@@ -150,15 +150,29 @@
         var p = 'data/images/' + (folder || 'chat') + '/' + Date.now() + '_' + Math.random().toString(36).slice(2, 7) + '.enc';
         await putText(p, await seal(bytes), null, '사진');
         imgCache[p] = URL.createObjectURL(blob);
+        try { if (window.caches) (await caches.open('cherry-img-v1')).put(imgKey(p), new Response(blob, { headers: { 'Content-Type': 'image/jpeg' } })); } catch (e) {}
         return { path: p, land: c.width > c.height, url: imgCache[p] };
     }
     var imgCache = {};
-    async function imageURL(p) {         // 암호화된 사진 → 화면에 띄울 주소
+    var imgWait = {};
+    function imgKey(p) { return location.origin + location.pathname.replace(/[^/]*$/, '') + '__img/' + p; }
+    async function imageURL(p) {         // 암호화된 사진 → 화면에 띄울 주소 (한 번 받은 건 기기에 저장해 두고 바로 띄움)
         if (imgCache[p]) return imgCache[p];
-        var f = await readText(p);
-        if (!f) return '';
-        imgCache[p] = URL.createObjectURL(new Blob([await unseal(f.text)], { type: 'image/jpeg' }));
-        return imgCache[p];
+        if (imgWait[p]) return imgWait[p];
+        imgWait[p] = (async function () {
+            var box = null;
+            try { box = window.caches ? await caches.open('cherry-img-v1') : null; } catch (e) { box = null; }
+            if (box) {
+                try { var hit = await box.match(imgKey(p)); if (hit) { imgCache[p] = URL.createObjectURL(await hit.blob()); return imgCache[p]; } } catch (e) {}
+            }
+            var f = await readText(p);
+            if (!f) return '';
+            var blob = new Blob([await unseal(f.text)], { type: 'image/jpeg' });
+            if (box) { try { await box.put(imgKey(p), new Response(blob, { headers: { 'Content-Type': 'image/jpeg' } })); } catch (e) {} }
+            imgCache[p] = URL.createObjectURL(blob);
+            return imgCache[p];
+        })();
+        try { return await imgWait[p]; } finally { delete imgWait[p]; }
     }
 
     // ---------------------------------------------------------------- AI 실행 (GitHub Actions)
