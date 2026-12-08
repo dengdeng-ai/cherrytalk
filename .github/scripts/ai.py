@@ -616,6 +616,27 @@ def money_item(item):
     return item
 
 
+STATUS_RE = re.compile(r'^\s*(?:([^\n:：()]{1,12})[:：]\s*)?\(\s*상메\s*[:：]\s*([^)\n]{0,60}?)\s*\)\s*$', re.M)
+
+
+def status_of(cfg, pid):
+    base = load(CONFIG, None) or {}
+    return (base.get('status') if pid == 'main' else ((base.get('people') or {}).get(pid) or {}).get('status')) or ''
+
+
+def pick_status(cfg, text):
+    """'(상메: …)' 줄 → ({인물 id: 새 상메}, 그 줄 뺀 글)"""
+    out = {}
+    for m in STATUS_RE.finditer(text):
+        who_n, val = (m.group(1) or '').strip(), m.group(2).strip().strip('"“”')
+        pid = room_pid(cfg)
+        if GROUP:
+            pid = next((k for k, pc in GROUP if who_n and (C(pc, 'ai_name') == who_n or C(pc, 'ai_name')[1:] == who_n)), GROUP[0][0])
+        if pid:
+            out[pid] = val[:60]
+    return out, STATUS_RE.sub('', text).strip()
+
+
 REACTS = ['❤️', '😂', '😮', '😢', '👍', '🔥']
 REACT_RE = re.compile(r'^\s*(?:[^\n:：]{1,12}[:：]\s*)?\(\s*반응\s*[:：]\s*([^)\n]{1,12}?)\s*\)\s*$', re.M)
 
@@ -759,12 +780,20 @@ def make_chat(store, cfg):
     if sent:
         prompt += fix_josa(f"\n- {u}이(가) 너한테 돈을 보냈어 ({', '.join(format(int(r['money'].get('amt') or 0), ',') + '원' for r in sent)}). 캐릭터답게 반응해.")
     prompt += fix_josa(f"\n- 아주 드물게, 상황상 진짜 그럴 만하면 {u}에게 돈을 보낼 수 있어. 그때는 말풍선 하나를 통째로 (송금: 10000원, 메모) 형식으로. 메모는 짧게, 없어도 돼.")
+    if cfg.get('ai_status', True):
+        cur = {k: status_of(cfg, k) for k, _ in GROUP} if GROUP else {room_pid(cfg): status_of(cfg, room_pid(cfg))}
+        now_s = ', '.join(f"{(C(dict(GROUP).get(k), 'ai_name') if GROUP else C(cfg, 'ai_name'))}: '{v or '(비어 있음)'}'" for k, v in cur.items())
+        prompt += (f"\n- 카톡 상태메시지(상메) 지금: {now_s}. 기분이나 상황이 바뀌었을 때만 아주 가끔 바꿔. 바꿀 땐 맨 끝 줄에 "
+                   + ("'이름: (상메: 새 상메)'" if GROUP else "(상메: 새 상메)") + " 형식으로 한 줄. 짧게, 캐릭터답게. 비우려면 (상메: ). 대부분은 안 바꿔.")
     if cfg.get('allow_ignore'):
         prompt += ('\n- 상황상 답장을 안 하는 게 자연스러우면(자는 중, 바쁨, 귀찮음, 기분 상함 등) 다른 말 없이 (읽씹) 한 줄만 써. '
                    '정말 그럴 때만, 자주 하지 마.')
     text, model = gemini(models(cfg, 'light'), system_prompt(cfg), prompt, temperature=float(C(cfg, 'temperature')),
                          think_level=think(cfg, 'chat'), images=imgs)
     at = stamp()
+    stat, text = pick_status(cfg, text) if cfg.get('ai_status', True) else ({}, text)
+    if stat:
+        print(f'[상메] {stat}')
     react = None
     rm = REACT_RE.search(text)
     if rm:
@@ -778,6 +807,8 @@ def make_chat(store, cfg):
         out = {'chat': [], 'answered_upto': max(r['at'] for r in pending)}
         if react:
             out['react'] = react
+        if stat:
+            out['status'] = stat
         return out
     if GROUP:
         items = [money_item({'id': new_id('a'), 'from': 'ai', 'who': w, 'text': b, 'at': at, 'model': model}) for w, b in group_bubbles(cfg, text)]
@@ -790,6 +821,8 @@ def make_chat(store, cfg):
         patch['got'] = [r['id'] for r in sent]          # 보낸 돈은 답장하면서 받은 걸로
     if react:
         patch['react'] = react
+    if stat:
+        patch['status'] = stat
     mem = make_memory(store, cfg, extra_chat=patch['chat'])
     if mem:
         patch['memory'] = mem
@@ -1095,8 +1128,17 @@ def main():
         except (OSError, TypeError):
             print('덧붙일 결과가 없어요.')
             return
-        if any(k != 'usage' for k in patch):
+        if any(k not in ('usage', 'status') for k in patch):
             write(STORE, apply(load_store(), patch))
+        if patch.get('status'):            # 캐릭터가 바꾼 상메 → 설정 파일
+            c0 = load(CONFIG, None)
+            if c0 is not None:
+                for pid, v in patch['status'].items():
+                    if pid == 'main':
+                        c0['status'] = v
+                    else:
+                        c0.setdefault('people', {}).setdefault(pid, {})['status'] = v
+                write(CONFIG, c0)
         if patch.get('usage'):
             add_usage(patch['usage'])
         print('저장했어요.')

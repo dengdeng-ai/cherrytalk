@@ -107,6 +107,7 @@
     user: '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/>',
     redo: '<path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4v4h-4"/>',
     cap: '<path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/>',
+    star: '<path d="M12 4.5l2.3 4.7 5.2.8-3.8 3.6.9 5.1L12 16.3l-4.6 2.4.9-5.1-3.8-3.6 5.2-.8z"/>',
     out: '<path d="M10 5H6a1.5 1.5 0 0 0-1.5 1.5v11A1.5 1.5 0 0 0 6 19h4"/><path d="M14 8l4 4-4 4M18 12H9"/>'
   };
   var REACTS = ['❤️', '😂', '😮', '😢', '👍', '🔥'], reactFor = null;
@@ -526,10 +527,11 @@
     var L = $('#friendList'); if (!L) return;
     var ids = friendIds(), un = C('user_name');
     var h = '<button class="frow me-row" type="button" data-friend="me"><div class="av big" data-pid="me"></div><div class="ft"><b>' + esc(un) + '</b>' + (cfg.user_status ? '<span>' + esc(cfg.user_status) + '</span>' : '') + '</div></button>'
-      + '<div class="fsub">친구 ' + ids.length + '</div>';
-    h += ids.map(function (pid) {
-      return '<button class="frow" type="button" data-friend="' + esc(pid) + '"><div class="av" data-pid="' + esc(pid) + '"></div><div class="ft"><b>' + esc(pname(pid)) + '</b>' + (pstatus(pid) ? '<span>' + esc(pstatus(pid)) + '</span>' : '') + '</div></button>';
-    }).join('');
+      + '';
+    var row = function (pid) { return '<button class="frow" type="button" data-friend="' + esc(pid) + '"><div class="av" data-pid="' + esc(pid) + '"></div><div class="ft"><b>' + esc(pname(pid)) + '</b>' + (pstatus(pid) ? '<span>' + esc(pstatus(pid)) + '</span>' : '') + '</div></button>'; };
+    var fv = cfg.friend_fav || {}, favs = ids.filter(function (pid) { return fv[pid]; });
+    if (favs.length) h += '<div class="fsub">즐겨찾기 ' + favs.length + '</div>' + favs.map(row).join('');
+    h += '<div class="fsub">친구 ' + ids.length + '</div>' + ids.map(row).join('');
     L.innerHTML = h;
     L.querySelectorAll('.av[data-pid]').forEach(function (el) { avatarHTML(el, el.dataset.pid); });
   }
@@ -541,11 +543,19 @@
   });
   ['pointerup', 'pointercancel', 'pointerleave', 'pointermove'].forEach(function (ev) { $('#friendList').addEventListener(ev, function (e) { if (ev === 'pointermove' && Math.abs(e.movementY || 0) < 4) return; clearTimeout(fPress); fPress = null; $('#friendList').querySelectorAll('.pressing').forEach(function (x) { x.classList.remove('pressing'); }); }); });
   $('#friendList').addEventListener('contextmenu', function (e) { var b = e.target.closest('[data-friend]'); if (b) { e.preventDefault(); clearTimeout(fPress); fLong = true; b.classList.remove('pressing'); friendMenu(b.dataset.friend, b); } });
+  async function toggleFav(pid) {
+    try {
+      cfg = await Core.modifyJSON(CFG, {}, function (d) { d.friend_fav = d.friend_fav || {}; if (d.friend_fav[pid]) delete d.friend_fav[pid]; else d.friend_fav[pid] = true; return d; }, '즐겨찾기');
+      renderFriends(); haptic(); toast((cfg.friend_fav || {})[pid] ? '즐겨찾기 했어요' : '즐겨찾기 뺐어요');
+      var st = $('.fprof .pstar'); if (st) st.classList.toggle('on', !!(cfg.friend_fav || {})[pid]);
+    } catch (e) { fail(e); }
+  }
   function friendMenu(pid, el) {
     var items = [];
     if (pid !== 'me') items.push({ label: '1:1 채팅', icon: 'chat', run: function () { openRoom(pid); } });
     items.push({ label: '프로필', icon: 'user', run: function () { openFriend(pid); } });
     items.push({ label: '프로필 편집', icon: 'edit', run: function () { editFriend(pid); } });
+    if (pid !== 'me') items.push({ label: (cfg.friend_fav || {})[pid] ? '즐겨찾기 해제' : '즐겨찾기', icon: 'star', run: function () { toggleFav(pid); } });
     popMenu(el, items);
   }
   $('#fAdd').onclick = function () { editFriend(null); };
@@ -656,6 +666,11 @@
   }
   function openFriend(pid) {
     var box = full(''); box.parentNode.classList.add('fprof');
+    if (pid !== 'me') {
+      var stb = document.createElement('button'); stb.type = 'button'; stb.className = 'ic pstar' + ((cfg.friend_fav || {})[pid] ? ' on' : ''); stb.setAttribute('aria-label', '즐겨찾기');
+      stb.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 4.5l2.3 4.7 5.2.8-3.8 3.6.9 5.1L12 16.3l-4.6 2.4.9-5.1-3.8-3.6 5.2-.8z"/></svg>';
+      stb.onclick = function () { toggleFav(pid); }; $('.full .top', layer).appendChild(stb);
+    }
     swipeDown(box.parentNode, null, closeLayer);
     box.innerHTML = '<div class="pcardx"><div class="av huge" data-pid="' + esc(pid) + '"></div><b></b><span></span></div>'
       + '<div class="pacts"><button type="button" data-act="chat"><svg viewBox="0 0 24 24"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 3.5V17H6.5A2.5 2.5 0 0 1 4 14.5z"/></svg><span>1:1 채팅</span></button>'
@@ -1217,6 +1232,7 @@
       waitR[r] = false;
       if (res === 'success') {
         try { setStore(r, await Core.reloadUntilChanged(RP(r), EMPTY(), old)); failed = {}; } catch (e) { fail(e); }
+        Core.readJSON(CFG, {}).then(function (x) { if (x && x.data && Object.keys(x.data).length) { cfg = x.data; if (curTab === 'vFriends') renderFriends(); } }).catch(function () {});   // 캐릭터가 상메를 바꿨을 수도
       } else {
         toast('답장을 못 받았어요. GitHub → Actions → ai 기록을 확인해 주세요');
         var lm = (stores[r].chat || []).filter(function (x) { return x.from === 'me'; }).pop(); if (lm) failed[lm.id] = 1;
@@ -1837,6 +1853,7 @@
       + [['', '안 받기'], ['some', '가끔 (하루 두 번까지)'], ['often', '자주 (하루 네 번까지)']].map(function (o) { return '<option value="' + o[0] + '"' + ((draft.first_msg || '') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>'
       + '<div class="two">' + fld('quiet_from', '선톡 안 받는 시간 (시작)', { num: 1, min: 0, max: 23, ph: '1' }) + fld('quiet_to', '끝', { num: 1, min: 0, max: 23, ph: '9' }) + '</div>'
       + '<label class="sw">사진을 그림으로 그리기 (NovelAI)<input type="checkbox" data-k="nai_on"' + (draft.nai_on ? ' checked' : '') + '></label>'
+      + '<label class="sw">캐릭터가 상메 바꾸기<input type="checkbox" data-k="ai_status"' + (draft.ai_status !== false ? ' checked' : '') + '></label>'
       + '<label class="sw">캐릭터도 이모지 반응<input type="checkbox" data-k="ai_react"' + (draft.ai_react !== false ? ' checked' : '') + '></label>'
       + '<label class="sw">가끔 읽씹<input type="checkbox" data-k="allow_ignore"' + (draft.allow_ignore ? ' checked' : '') + '></label>'
       + '<div class="two">' + fld('max_chat_replies_per_day', '하루 답장 한도', { num: 1, min: 1, max: 999 }) + fld('max_letter_replies', '편지 답글 한도', { num: 1, min: 0, max: 50 }) + '</div>'
@@ -1966,7 +1983,7 @@
     try {
       cfg = await Core.modifyJSON(CFG, {}, function (d) {
         // 고친 칸만 반영
-        var keys = ['ai_name', 'user_name', 'timezone', 'ai_photo', 'temperature', 'max_bubbles', 'one_sentence', 'max_chat_replies_per_day', 'max_letter_replies', 'memory_every', 'memory_chars', 'history', 'history_days', 'models.main', 'models.light', 'reply_delay', 'allow_ignore', 'first_msg', 'quiet_from', 'quiet_to', 'ai_react', 'nai_on']
+        var keys = ['ai_name', 'user_name', 'timezone', 'ai_photo', 'temperature', 'max_bubbles', 'one_sentence', 'max_chat_replies_per_day', 'max_letter_replies', 'memory_every', 'memory_chars', 'history', 'history_days', 'models.main', 'models.light', 'reply_delay', 'allow_ignore', 'first_msg', 'quiet_from', 'quiet_to', 'ai_react', 'nai_on', 'ai_status']
           .concat(FIELDS.map(function (f) { return f.k; })).concat(['rooms', 'prompt.group']);
         keys.forEach(function (k) { if (JSON.stringify(get(mine, k)) !== JSON.stringify(get(base, k))) set(d, k, get(mine, k)); });
         return d;
