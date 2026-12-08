@@ -635,7 +635,7 @@
     h += secOpen('look', '화면') + '<div class="fld"><label>모드</label></div><div class="seg3" id="modeSeg">'
       + [['auto', '자동'], ['light', '라이트'], ['dark', '다크']].map(function (o) { return '<button type="button" data-mode="' + o[0] + '" aria-pressed="' + (md === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>'
       + '<div class="fld"><label>카톡 테마</label></div><div class="ktrow" id="ktInfo"></div>'
-      + '<div class="btns"><button class="btn" type="button" id="ktPick">.ktheme 불러오기</button><button class="btn del" type="button" id="ktDel"' + (ktheme ? '' : ' hidden') + '>테마 끄기</button><input type="file" id="ktIn" accept=".ktheme,.zip,application/zip" hidden></div></details>';
+      + '<div class="btns"><button class="btn" type="button" id="ktPick">.ktheme 불러오기</button><button class="btn del" type="button" id="ktDel"' + (ktheme ? '' : ' hidden') + '>테마 끄기</button><input type="file" id="ktIn" hidden></div></details>';
     h += secOpen('prompt', (draft.ai_name || '메인') + ' 프롬프트') + '<p class="note pad">{ai} {user}는 이름으로 바뀜</p>' + FIELDS.map(function (f) { return fld(f.k, f.t, { area: 1, d: f.d, ph: f.ph, big: f.big }); }).join('') + '</details>';
     Object.keys(draft.people).forEach(function (pid) {
       h += secOpen('p-' + pid, draft.people[pid].ai_name || pid) + '<div class="pfrow"><div class="av" data-pf="' + esc(pid) + '"></div><button class="btn" type="button" data-pick="' + esc(pid) + '">프사 바꾸기</button></div>'
@@ -747,7 +747,7 @@
         ktheme = t; applyKT(); ktInfo(); $('#ktDel').hidden = false;
         await Core.modifyJSON(THEME, {}, function () { return t; }, '카톡 테마');
         toast('테마 적용했어요');
-      } catch (err) { toast(err.message || '테마를 못 읽었어요'); }
+      } catch (err) { toast(/zip|central|signature|end of data/i.test(err.message || '') ? 'ZIP 파일이 아니에요. .ktheme 원본 파일인지 확인해 주세요' : (err.message || '테마를 못 읽었어요')); }
       return;
     }
     if (e.target.id !== 'pfIn') return;
