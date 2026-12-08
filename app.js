@@ -285,6 +285,7 @@
   function go(tab) {
     curTab = tab;
     ['vRooms', 'vChat', 'vLetter', 'vSet'].forEach(function (t) { $('#' + t).hidden = t !== tab; });
+    $('#tabs').hidden = tab === 'vChat';
     document.querySelectorAll('#tabs button').forEach(function (b) { b.setAttribute('aria-current', b.dataset.tab === tab || (tab === 'vChat' && b.dataset.tab === 'vRooms')); });
     if (tab === 'vRooms') { renderRooms(); loadPreviews(); }
     if (tab === 'vChat') { var l = $('#log'); l.scrollTop = l.scrollHeight; }
