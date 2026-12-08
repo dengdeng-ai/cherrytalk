@@ -478,14 +478,16 @@
   var MEKEY = { name: 'user_name', photo: 'user_photo', status: 'user_status', character: 'prompt.user' };
   function fkey(pid, k) { if (pid === 'me') return MEKEY[k]; return pid === 'main' ? ({ name: 'ai_name', photo: 'ai_photo', status: 'status' }[k] || 'prompt.' + k) : 'people.' + pid + '.' + ({ name: 'ai_name', photo: 'ai_photo', status: 'status' }[k] || 'prompt.' + k); }
   function swipeDown(el, scroller, onClose) {
-    var sy = 0, dy = 0, t0 = 0, on = false;
+    var sy = 0, sx = 0, dy = 0, t0 = 0, on = false, dir = '';
     el.addEventListener('touchstart', function (e) {
       if (e.touches.length !== 1) return;
       if (scroller && scroller.scrollTop > 0) return;
-      sy = e.touches[0].clientY; dy = 0; t0 = Date.now(); on = true; el.style.transition = 'none';
+      sy = e.touches[0].clientY; sx = e.touches[0].clientX; dy = 0; t0 = Date.now(); on = true; dir = ''; el.style.transition = 'none';
     }, { passive: true });
     el.addEventListener('touchmove', function (e) {
       if (!on) return; dy = e.touches[0].clientY - sy;
+      if (!dir) { var ddx = Math.abs(e.touches[0].clientX - sx); if (ddx < 6 && Math.abs(dy) < 6) return; dir = ddx > Math.abs(dy) ? 'x' : 'y'; }
+      if (dir === 'x') { on = false; return; }
       if (dy <= 0) { el.style.transform = ''; return; }
       if (e.cancelable) e.preventDefault();
       el.style.transform = 'translateY(' + dy + 'px)';
@@ -568,7 +570,7 @@
       } catch (err) { sv.disabled = false; fail(err); }
     };
   }
-  function afterFriends() { renderFriends(); renderRooms(); renderHead(); renderChat(); if (!dirty) renderSettings(); }
+  function afterFriends() { renderFriends(); renderRooms(); renderHead(); renderChat(); if (!dirty) renderSettings(); else if ($('#meAv')) avatarHTML($('#meAv'), 'me'); }
 
   // ------------------------------------------------------------ 방 목록
   var previewAt = 0;
@@ -852,9 +854,23 @@
     { k: 'letter', label: '오늘 편지 받기', bg: '#d65b5b', svg: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M4 7l8 6 8-6"/>' }
   ];
   $('#bPhoto').onclick = function () {
-    var items = PLUS.filter(function (it) { return it.k !== 'letter' || (room === 'main' && !ms().letters[letterDay()]); });
-    layer.className = 'layer'; layer.innerHTML = '<div class="sheet plussheet"><i class="grab"></i></div>'; layer.hidden = false;
-    var sh = $('.sheet', layer); swipeDown(sh, null, closeLayer);
+    var items = PLUS.filter(function (it) { return it.k !== 'album' && (it.k !== 'letter' || (room === 'main' && !ms().letters[letterDay()])); });
+    layer.className = 'layer'; layer.innerHTML = '<div class="sheet plussheet"><i class="grab"></i><div class="rphead"><b>최근 사진</b><button type="button" class="rpsend" disabled>전송</button></div><div class="rpstrip"><button type="button" class="rpt rpalbum" aria-label="앨범"><svg viewBox="0 0 24 24"><path d="M4 8.5A2 2 0 0 1 6 6.5h1.8l1.2-2h6l1.2 2H18a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.5" r="3.2"/></svg></button></div></div>'; layer.hidden = false;
+    var sh = $('.sheet', layer), strip = $('.rpstrip', sh), sendB = $('.rpsend', sh), picked = [];
+    swipeDown(sh, strip, closeLayer);
+    $('.rpalbum', sh).onclick = function () { closeLayer(); plusAct('album'); };
+    recentPhotos().forEach(function (ph) {
+      var t = document.createElement('button'); t.type = 'button'; t.className = 'rpt'; t.innerHTML = '<i class="rpc"></i>';
+      Core.imageURL(ph.img).then(function (u) { if (u) t.style.backgroundImage = 'url("' + u + '")'; }).catch(function () {});
+      t.onclick = function () {
+        var i = picked.indexOf(ph); if (i >= 0) picked.splice(i, 1); else picked.push(ph);
+        strip.querySelectorAll('.rpt').forEach(function (x) { x.classList.remove('on'); x.firstChild && (x.firstChild.textContent = ''); });
+        picked.forEach(function (p2, n) { var el = p2._el; el.classList.add('on'); el.firstChild.textContent = n + 1; });
+        sendB.disabled = !picked.length; haptic();
+      };
+      ph._el = t; strip.appendChild(t);
+    });
+    sendB.onclick = function () { var list = picked.slice(); closeLayer(); list.forEach(function (ph, n) { setTimeout(function () { send({ img: ph.img, land: ph.land }); }, n * 120); }); };
     items.forEach(function (it) {
       var b = document.createElement('button'); b.type = 'button'; b.className = 'mi pl';
       b.innerHTML = '<span class="plic" style="background:' + it.bg + '"><svg viewBox="0 0 24 24">' + it.svg + '</svg></span><span></span>';
@@ -862,6 +878,11 @@
       b.onclick = function () { closeLayer(); plusAct(it.k); }; sh.appendChild(b);
     });
   };
+  function recentPhotos() {
+    var seen = {}, out = [];
+    Object.keys(stores).forEach(function (r) { (stores[r].chat || []).forEach(function (m) { if (m.img && !seen[m.img]) { seen[m.img] = 1; out.push({ img: m.img, land: m.land, at: m.at }); } }); });
+    return out.sort(function (a, b) { return a.at < b.at ? 1 : -1; }).slice(0, 24);
+  }
   function plusAct(k) {
     if (k === 'album') { $('#fileIn').removeAttribute('capture'); $('#fileIn').click(); }
     else if (k === 'camera') { $('#fileIn').setAttribute('capture', 'environment'); $('#fileIn').click(); }
@@ -876,9 +897,11 @@
     else if (k === 'letter') { go('vLetter'); makeLetter(letterDay(), false); }
   }
   $('#fileIn').onchange = async function () {
-    var f = this.files[0]; this.value = ''; if (!f) return;
-    toast('사진 올리는 중');
-    try { var up = await Core.uploadImage(f, 'chat'); send({ img: up.path, land: up.land }); } catch (e) { fail(e); }
+    var fs = Array.from(this.files || []).slice(0, 10); this.value = ''; if (!fs.length) return;
+    toast(fs.length > 1 ? '사진 ' + fs.length + '장 올리는 중' : '사진 올리는 중');
+    for (var i = 0; i < fs.length; i++) {
+      try { var up = await Core.uploadImage(fs[i], 'chat'); send({ img: up.path, land: up.land }); } catch (e) { fail(e); break; }
+    }
   };
 
   // ------------------------------------------------------------ 꾹 누르기
@@ -1137,7 +1160,7 @@
       + '<div class="btns"><button class="btn" type="button" id="keyReveal">보기</button><button class="btn" type="button" id="keyCopy2">복사</button><button class="btn" type="button" id="keyChange">바꾸기</button></div></details>';
     h += '<div style="height:24px"></div>';
     var B = $('#setBody'); B.innerHTML = hh + h;
-    var me = B.querySelector('.shome .me b'); me.textContent = draft.user_name || '나'; $('#meAv').textContent = (draft.user_name || '나').slice(0, 1);
+    var me = B.querySelector('.shome .me b'); me.textContent = draft.user_name || '나'; avatarHTML($('#meAv'), 'me');
     var labels = B.querySelectorAll('.gi');
     labels.forEach(function (b) { var k = b.dataset.sec; b.querySelector('.gl').textContent = ({ prompt: '대화 규칙', profile: '기본', look: '화면', group: '단톡방', ai: 'AI', memory: '기억', archive: '보관함', device: '이 기기' })[k]; });
     $('#setTitle').textContent = curSec ? (secTitles[curSec] || '설정') : '설정'; $('#setBack').hidden = !curSec;
