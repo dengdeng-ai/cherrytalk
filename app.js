@@ -1009,7 +1009,7 @@
     h += '<div class="ricard">' + riRow('photo', '사진') + (photos.length ? '<div class="ristrip"></div>' : '') + '</div>';
     h += '<div class="ricard">' + riRow('search', '대화 검색') + riRow('heart', '반응 모아 보기') + riRow('reload', '새로고침') + riRow('bg', '배경 사진') + '</div>';
     h += '<div class="ricard"><h4>대화상대</h4><div class="rimem"></div></div>';
-    h += '<div class="ricard">' + riRow('name', '채팅방 수정') + (x.custom ? riRow('leave', '채팅방 나가기', 'del') : '') + '</div>';
+    h += '<div class="ricard">' + riRow('name', '채팅방 수정') + riRow('clear', '대화 내용 모두 지우기', 'del') + (x.custom ? riRow('leave', '채팅방 나가기', 'del') : '') + '</div>';
     box.innerHTML = h;
     $('.rihead b', box).textContent = x.name + (x.group ? ' ' + (mem.length + 1) : '');
     var A = $('#riAv', box);
@@ -1039,6 +1039,7 @@
       else if (k === 'reload') { closeLayer(); if (!busyR[r]) reloadChat(); }
       else if (k === 'name') editRoom(r);
       else if (k === 'bg') bgMenu(r);
+      else if (k === 'clear') { closeLayer(); clearChat(r); }
       else if (k === 'leave') {
         if (!(await ask(x.name + ' 방에서 나갈까?', '목록에서만 빠지고 대화 기록은 저장소에 남아요.', '나가기', true))) return;
         await saveRooms(function (rs) { return rs.filter(function (g) { return g.id !== r; }); });
@@ -1343,6 +1344,7 @@
       { icon: 'copy', label: '복사', run: function () { navigator.clipboard.writeText(vis(m.text)).then(function () { toast('복사했어요'); }, function () { toast('복사를 못 했어요'); }); } },
       { icon: 'edit', label: '수정', run: function () { openEdit(id); } },
       { icon: 'cap', label: '캡처', run: function () { startCap(id); } },
+      { icon: 'del', label: '여러 개 삭제', del: true, run: function () { startCap(id, 'del'); } },
     ].concat(m.from === 'ai' && lastReply() && lastReply().ai.indexOf(m) >= 0 ? [{ icon: 'redo', label: '다시 답하기', run: function () { setTimeout(regenMenu, 60); } }] : []).concat([
       { icon: 'del', label: '삭제', del: true, run: async function () {
         if (!(await ask('이 말풍선을 지울까?', '', '삭제', true))) return;
@@ -1353,16 +1355,17 @@
     reactFor = m; if (el) popMenu(el, items); else menu(items); reactFor = null;
   }
   // 대화 캡처: 말풍선을 골라서 한 장 그림으로
-  var capSel = null;
+  var capSel = null, capMode = 'cap';
   function capRowOf(el) { var r = el.closest('.row,.day.skipline'); return r && r.id ? r.id.slice(2) : ''; }
-  function startCap(id) {
+  function startCap(id, mode) {
+    capMode = mode || 'cap';
     capSel = {}; if (id) capSel[id] = 1;
     $('#vChat').classList.add('capmode');
     var bar = document.createElement('div'); bar.className = 'capbar';
-    bar.innerHTML = '<button type="button" class="cx">취소</button><span class="cn"></span><button type="button" class="cok">캡처</button>';
+    bar.innerHTML = '<button type="button" class="cx">취소</button><span class="cn"></span><button type="button" class="cok' + (capMode === 'del' ? ' del' : '') + '">' + (capMode === 'del' ? '삭제' : '캡처') + '</button>';
     $('#vChat').appendChild(bar);
     bar.querySelector('.cx').onclick = endCap;
-    bar.querySelector('.cok').onclick = doCap;
+    bar.querySelector('.cok').onclick = capMode === 'del' ? doDel : doCap;
     paintCap();
   }
   function endCap() { capSel = null; $('#vChat').classList.remove('capmode'); var b = $('.capbar'); if (b) b.remove(); log.querySelectorAll('.capon').forEach(function (x) { x.classList.remove('capon'); }); }
@@ -1379,6 +1382,22 @@
     e.stopPropagation(); e.preventDefault();
     var id = r.id.slice(2); if (capSel[id]) delete capSel[id]; else capSel[id] = 1; haptic(); paintCap();
   }, true);
+  async function doDel() {
+    var ids = Object.keys(capSel || {}); if (!ids.length) return;
+    if (!(await ask(ids.length + '개를 지울까?', '', '삭제', true))) return;
+    var set = {}; ids.forEach(function (i) { set[i] = 1; }); endCap();
+    store.chat = store.chat.filter(function (x) { return !set[x.id]; }); renderChat();
+    Core.modifyJSON(RP(), EMPTY(), function (d) { norm(d); d.chat = d.chat.filter(function (x) { return !set[x.id]; }); }, '삭제').catch(function (e) { fail(e); reloadChat(); });
+    toast('지웠어요');
+  }
+  async function clearChat(r) {
+    var x = roomInfo(r);
+    if (!(await ask(x.name + ' 대화를 모두 지울까?', '기억은 남아요. 지운 대화는 되돌릴 수 없어요.', '모두 지우기', true))) return;
+    try {
+      setStore(r, await Core.modifyJSON(RP(r), EMPTY(), function (d) { norm(d); d.chat = []; d.answered_upto = ''; }, '대화 지우기'));
+      readAt[r] = ''; saveRead(); if (room === r) renderChat(true); renderRooms(); toast('지웠어요');
+    } catch (e) { fail(e); }
+  }
   async function doCap() {
     var ids = Object.keys(capSel || {}); if (!ids.length) return;
     var ok = $('.capbar .cok'); if (ok) { ok.disabled = true; ok.textContent = '만드는 중'; }
