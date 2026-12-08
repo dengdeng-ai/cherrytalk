@@ -158,7 +158,7 @@ def models(cfg, kind):
 
 
 def think(cfg, kind):
-    v = str((cfg.get('think') or {}).get(kind) or 'high').lower()
+    v = str((cfg.get('think') or {}).get(kind) or ('medium' if kind == 'chat' else 'high')).lower()
     return v if v in ('off', 'low', 'medium', 'high') else 'high'
 
 
@@ -260,6 +260,11 @@ def group_prompt(cfg):
     return '\n\n'.join(parts)
 
 
+def nodot(t):
+    """메신저처럼: 말풍선 끝 마침표 하나는 뗌 (... 이나 사진은 그대로)"""
+    return t if PHOTO.fullmatch(t) or t.endswith('..') else re.sub(r'(?<=\S)\.$', '', t)
+
+
 def group_bubbles(cfg, text):
     """'이름: 메시지' 줄 → [(인물 id, 메시지)]"""
     look = {}
@@ -282,7 +287,7 @@ def group_bubbles(cfg, text):
             continue                  # 모르는 이름 → 버림
         line = line.strip('"“”').strip()
         if line:
-            out.append((last, line))
+            out.append((last, nodot(line)))
     return out[:limit] or [(last, '…')]
 
 
@@ -316,6 +321,11 @@ def gemini(model_list, system, prompt, max_tokens=4096, temperature=0.95, think_
     content.append({'type': 'text', 'text': prompt})
     body = {'max_tokens': max_tokens, 'system': system, 'temperature': max(0.0, min(1.0, float(temperature))),
             'messages': [{'role': 'user', 'content': content}]}
+    if think_level != 'off':           # 먼저 생각하고 답하게 (오타 해석 등)
+        body['thinking'] = {'type': 'adaptive'}
+        body['output_config'] = {'effort': think_level}
+        body['max_tokens'] = max(max_tokens, 16000)
+        body.pop('temperature', None)
     errors = []
     temp = body.get('temperature')
     for model in model_list:
@@ -338,6 +348,9 @@ def gemini(model_list, system, prompt, max_tokens=4096, temperature=0.95, think_
             except urllib.error.HTTPError as e:
                 msg = e.read().decode(errors='replace')[:300]
                 errors.append(f'{model}: HTTP {e.code} {msg}')
+                if e.code == 400 and 'thinking' in body and any(w in msg for w in ('thinking', 'output_config', 'effort')):
+                    body.pop('thinking', None); body.pop('output_config', None); body['max_tokens'] = max_tokens
+                    continue                                 # 생각하기를 안 받으면 빼고 다시
                 if e.code == 400 and 'temperature' in msg and 'temperature' in body:
                     del body['temperature']          # 이 모델은 temperature 를 안 받음 → 빼고 다시
                     continue
@@ -439,7 +452,7 @@ def bubbles(cfg, text):
             parts = parts[:limit]
             break
         parts[i - 1:i + 1] = [parts[i - 1] + ' ' + parts[i]]
-    return parts or ['…']
+    return [nodot(p) for p in parts] or ['…']
 
 
 # ---------------------------------------------------------------- 내 메시지에 답장
@@ -484,7 +497,8 @@ def make_chat(store, cfg):
               f"{names(cfg, P(cfg, 'photo', PHOTO_RULE))}")
     prompt += fix_josa(f'\n- {u}의 오타·줄임말·대충 친 말은 앞뒤 맥락으로 원래 하려던 말을 짐작해서 받아. 글자 그대로 받아서 엉뚱한 소리 하지 마. 정말 모르겠으면 뭐라는 거냐고 되물어.'
                        '\n- 방금 온 메시지에 먼저 제대로 반응해. 대화에 없던 상황이나 행동을 갑자기 지어내지 마.'
-                       '\n- 시간 얘기는 대화 기록에 찍힌 시각대로만 해. 지어내지 마.')
+                       '\n- 시간 얘기는 대화 기록에 찍힌 시각대로만 해. 지어내지 마.'
+                       '\n- 한국어 오타는 보통 받침이나 글자가 빠지거나(기다리는데→기디는데), 옆 자판을 잘못 누르거나, 자음만 치는 식이야. 바로 앞 대화 흐름에 넣어 보고 제일 말 되는 뜻으로 읽어.')
     if imgs:
         prompt += fix_josa(f'\n- {u}이(가) 사진을 보냈어 (첨부). 사진을 직접 보고 그 내용에 맞게 반응해.')
     if cfg.get('allow_ignore'):
