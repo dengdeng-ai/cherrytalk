@@ -794,6 +794,11 @@
   });
   $('#bRevert').onclick = function () { renderSettings(); };
   $('#setBack').onclick = function () { showSec(''); };
+  $('#appReload').onclick = function () {
+    if (dirty) { toast('저장하거나 되돌려 주세요'); return; }
+    var u = location.pathname + '?r=' + Date.now() + location.hash;
+    location.replace(u);
+  };
   $('#bSave').onclick = async function () {
     var b = $('#bSave'); b.disabled = true;
     var base = JSON.parse(JSON.stringify(cfg || {})), mine = draft;
