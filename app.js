@@ -288,7 +288,7 @@
       return {
         first: await img(o['-ios-background-image']), group: await img(o['-ios-group-background-image']),
         ins: insets(o['-ios-title-edgeinsets'], dIns), gins: insets(o['-ios-group-title-edgeinsets'], insets(o['-ios-title-edgeinsets'], dIns)),
-        color: cssColor(o['-ios-text-color'])
+        color: cssColor(o['-ios-text-color']), unread: cssColor(o['-ios-unread-text-color'])
       };
     }
     var bg = st['BackgroundStyle-ChatRoom'] || {}, ib = st['InputBarStyle-Chat'] || {}, mf = st['ManifestStyle'] || {};
@@ -349,6 +349,9 @@
       if (t.input.btn) c += '#fChat .plus{color:' + t.input.btn + '}';
     }
     c += '.typing .b i{background:currentColor;opacity:.5}';
+    if (t.send.unread) c += '.unr{color:' + t.send.unread + '}';
+    if (t.bg || t.bgImg) c += '#vChat>.top{background:' + (t.bg || 'var(--bar)') + ';border-bottom-color:transparent}';
+    if (t.input && t.input.bg) c += '#fChat{background:transparent}#fChat .pill{background:' + t.input.bg + '}';
     var mm = t.main || {};
     var v = [];
     if (mm.bg) v.push('--bg:' + mm.bg);
@@ -578,6 +581,14 @@
     }
   }
   $('#bBack').onclick = function () { go('vRooms'); };
+  $('#bMenu').onclick = function () {
+    var x = roomInfo(room), items = [];
+    if (!x.group) items.push({ label: pname(x.pid) + ' 프로필', run: function () { openFriend(x.pid); } });
+    else x.members.forEach(function (m) { items.push({ label: pname(m) + ' 프로필', run: function () { openFriend(m); } }); });
+    items.push({ label: '반응 모아 보기', run: function () { $('#bFav').onclick(); } });
+    items.push({ label: '새로고침', run: function () { if (!busyR[room]) reloadChat(); } });
+    menu(items);
+  };
   $('#topAv').onclick = function () { var x = roomInfo(room); if (!x.group) openFriend(x.pid); };
   $('#topName').onclick = function () { var x = roomInfo(room); if (!x.group) openFriend(x.pid); };
 
@@ -660,12 +671,13 @@
       var heart = (m.react || m.fav) ? '<i class="fav">' + esc(m.react || '❤️') + '</i>' : '';
       var parts = [];
       if (m.img) parts.push('<div class="photo' + (m.land ? ' land' : '') + '" data-img="' + esc(m.img) + '" data-id="' + esc(m.id) + '">' + heart + '</div>');
-      var pm = !me && PHOTO_RE.exec(t);
+      var pm = PHOTO_RE.exec(t);
       if (pm) parts.push('<div class="pcard" data-id="' + esc(m.id) + '">' + heart + '<svg viewBox="0 0 24 24"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.8l1.2-2h5l1.2 2h1.8A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.3"/></svg><span>' + esc(pm[1]) + '</span></div>');
       else if (t) parts.push('<div class="b" data-id="' + esc(m.id) + '">' + linky(t) + heart + '</div>');
       else if (!m.img) parts.push('<div class="ooc" data-id="' + esc(m.id) + '">OOC</div>');
       body = '<div class="col">' + (!me && first ? '<div class="nm">' + esc(pname(spk)) + '</div>' : '') + parts.join('') + '</div>';
-      var meta = showT ? '<div class="meta"><span>' + timeLabel(m.at) + '</span></div>' : '';
+      var unr = me && (!store.answered_upto || m.at > store.answered_upto) && vis(m.text + (m.img ? 'x' : '')) ? '<span class="unr">1</span>' : '';
+      var meta = (showT || unr) ? '<div class="meta">' + unr + (showT ? '<span>' + timeLabel(m.at) + '</span>' : '') + '</div>' : '';
       var retry = me && failed[m.id] && m === lastMe ? '<button class="retry" type="button" data-retry="1" aria-label="다시 요청"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4v4h-4"/></svg></button>' : '';
       var pic = !me ? '<div class="pic">' + (first ? '<div class="av" data-pid="' + esc(spk) + '"></div>' : '') + '</div>' : '';
       h.push('<div class="row ' + (me ? 'me' : 'him') + (first ? ' first' : '') + '" id="m-' + esc(m.id) + '">' + pic + body + meta + retry + '</div>');
@@ -741,7 +753,37 @@
   log.addEventListener('dblclick', function (e) { var o = e.target.closest('.ooc'); if (o) openEdit(o.dataset.id); });
 
   // 사진
-  $('#bPhoto').onclick = function () { $('#fileIn').click(); };
+  var PLUS = [
+    { k: 'album', label: '사진', bg: '#2fb36a', svg: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M6.5 16l3.5-4 3 3 2-2 2.5 3"/><circle cx="15" cy="9" r="1.3"/>' },
+    { k: 'camera', label: '카메라', bg: '#7d8794', svg: '<path d="M4 8.5A2 2 0 0 1 6 6.5h1.8l1.2-2h6l1.2 2H18a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.5" r="3.2"/>' },
+    { k: 'pcard', label: '사진 설명으로 보내기', bg: '#5b8fd6', svg: '<rect x="4" y="5" width="16" height="14" rx="3"/><path d="M8 10h8M8 14h5"/>' },
+    { k: 'ooc', label: 'OOC 지시', bg: '#8d6bc7', svg: '<path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5H10l-4 3v-3H5A1.5 1.5 0 0 1 3.5 15V7A1.5 1.5 0 0 1 5 5.5z"/><path d="M8.5 11h7"/>' },
+    { k: 'letter', label: '오늘 편지 받기', bg: '#d65b5b', svg: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M4 7l8 6 8-6"/>' }
+  ];
+  $('#bPhoto').onclick = function () {
+    var items = PLUS.filter(function (it) { return it.k !== 'letter' || (room === 'main' && !ms().letters[letterDay()]); });
+    layer.className = 'layer'; layer.innerHTML = '<div class="sheet plussheet"><i class="grab"></i></div>'; layer.hidden = false;
+    var sh = $('.sheet', layer);
+    items.forEach(function (it) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'mi pl';
+      b.innerHTML = '<span class="plic" style="background:' + it.bg + '"><svg viewBox="0 0 24 24">' + it.svg + '</svg></span><span></span>';
+      b.lastChild.textContent = it.label;
+      b.onclick = function () { closeLayer(); plusAct(it.k); }; sh.appendChild(b);
+    });
+  };
+  function plusAct(k) {
+    if (k === 'album') { $('#fileIn').removeAttribute('capture'); $('#fileIn').click(); }
+    else if (k === 'camera') { $('#fileIn').setAttribute('capture', 'environment'); $('#fileIn').click(); }
+    else if (k === 'pcard') {
+      editBox('무슨 사진이야?', '').then(function (v) { v = (v || '').replace(/[()]/g, ' ').trim(); if (v) send({ text: '(사진: ' + v + ')' }); });
+    }
+    else if (k === 'ooc') {
+      var pre = tIn.value ? tIn.value.replace(/\s*$/, ' ') : '';
+      tIn.value = pre + '*OOC: *'; grow(tIn, 130); bSend.disabled = false; tIn.focus();
+      var pos = tIn.value.length - 1; try { tIn.setSelectionRange(pos, pos); } catch (e) {}
+    }
+    else if (k === 'letter') { go('vLetter'); makeLetter(letterDay(), false); }
+  }
   $('#fileIn').onchange = async function () {
     var f = this.files[0]; this.value = ''; if (!f) return;
     toast('사진 올리는 중');

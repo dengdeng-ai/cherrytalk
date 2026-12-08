@@ -63,20 +63,22 @@
 
   <!-- 채팅 -->
   <section class="view" id="vChat" hidden>
-    <header class="top">
+    <header class="top chat-top">
       <button class="ic back" id="bBack" aria-label="방 목록"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
-      <div class="av" id="topAv"></div>
+      <div class="av" id="topAv" hidden></div>
       <b class="ttl" id="topName"></b>
       <button class="ic" id="bSearch" aria-label="검색"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg></button>
-      <button class="ic" id="bFav" aria-label="하트 모아 보기"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
-      <button class="ic" id="bReload" aria-label="새로 고침"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4v4h-4"/></svg></button>
+      <button class="ic" id="bMenu" aria-label="메뉴"><svg viewBox="0 0 24 24"><path d="M4.5 7h15M4.5 12h15M4.5 17h15"/></svg></button>
+      <button id="bFav" hidden></button><button id="bReload" hidden></button>
     </header>
     <main class="log" id="log"></main>
     <form class="bar" id="fChat">
-      <button class="ic plus" type="button" id="bPhoto" aria-label="사진"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
-      <input type="file" id="fileIn" accept="image/*" hidden>
-      <textarea id="tIn" rows="1" aria-label="메시지"></textarea>
-      <button class="send" id="bSend" disabled aria-label="보내기"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+      <div class="pill">
+        <button class="plus" type="button" id="bPhoto" aria-label="사진"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></button>
+        <input type="file" id="fileIn" accept="image/*" hidden>
+        <textarea id="tIn" rows="1" aria-label="메시지"></textarea>
+        <button class="send" id="bSend" disabled aria-label="보내기"><svg viewBox="0 0 24 24"><path d="M12 18.5V6M6.5 11.5 12 6l5.5 5.5"/></svg></button>
+      </div>
     </form>
   </section>
 
