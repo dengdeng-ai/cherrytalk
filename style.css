@@ -411,3 +411,16 @@ button:active{transform:scale(.94)}
 .layer:not(.pop) .sheet{animation:upS .38s cubic-bezier(.2,1.15,.4,1)}
 .layer.mid .box{animation:zoom .3s cubic-bezier(.2,1.35,.4,1)}
 .layer.pop.in .ghost.rowghost{transform:scale(.97)}
+.day.skipline{display:flex;align-items:center;gap:5px;margin:18px 0 12px;background:var(--chip);color:var(--sub)}
+.day.skipline svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round}
+
+/* 이어서 진행 · 다시 답하기 */
+.sheet.rich{padding-bottom:calc(14px + env(safe-area-inset-bottom));max-height:86dvh;overflow-y:auto}
+.sheet.rich h3{margin:4px 22px 8px;font-size:18px;color:var(--ink)}
+.mi.rmi{gap:14px;padding:10px 22px}
+.ric{width:42px;height:42px;border-radius:13px;background:var(--chip);display:grid;place-items:center;flex:none;color:var(--ink)}
+.ric svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.rtx{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.rtx b{font-size:16px;font-weight:600;color:var(--ink)}
+.rtx small{font-size:13px;color:var(--sub)}
+.mi.rmi .chev{width:18px;height:18px;fill:none;stroke:var(--sub);stroke-width:2}

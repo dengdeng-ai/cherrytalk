@@ -395,7 +395,7 @@ def load_store():
     view = []                       # AI 에게 보여 줄 땐 OOC 를 뺀 대화 (지시만 있던 메시지는 없는 걸로)
     for r in s['chat']:
         t = re.sub(r'[ \t]{2,}', ' ', OOC_RE.sub(' ', str(r.get('text') or ''))).strip()
-        if r.get('from') == 'me' and not t and not r.get('img'):
+        if r.get('from') == 'me' and not t and not r.get('img') and not any(r.get(k) for k in ('skip', 'cont', 'regen')):
             continue
         view.append(dict(r, text=t))
     s['view'] = view
@@ -419,11 +419,17 @@ def history(store, cfg, n=None, days=None):
         rows = store['view'][-6:]
 
     def line(r):
+        if r.get('regen'):
+            return None
+        if r.get('cont'):
+            return f"--- (이어서 진행: {r.get('contLabel') or r['cont']}) ---"
+        if r.get('skip'):
+            return f"--- (시간 건너뜀: {r['skip']}) ---"
         t = f"[{r['at'][5:16].replace('T', ' ')}] {who(cfg, r)}: "
         if r.get('img'):
             return t + f"(사진을 보냄{' — 아래 첨부' if r.get('_new') else ''}) {r.get('text') or ''}".rstrip()
         return t + r['text']
-    return '\n'.join(line(r) for r in rows)
+    return '\n'.join(x for x in (line(r) for r in rows) if x)
 
 
 def memory(store):
@@ -518,6 +524,39 @@ def gap_note(store, pending, u, t):
     return fix_josa(' '.join(lines))
 
 
+CONT_NOTE = {
+    'basic': '앞 대화 흐름에 이어서',
+    'meet': '{u}이(가) 너랑 직접 만나게 되는 쪽으로 (만나자고 하거나, 근처라거나, 찾아가겠다거나)',
+    'pass': '지금 벌어지던 일은 이미 끝난 걸로 치고, 그다음 상황에서',
+    'third': '다른 인물이 자연스럽게 끼어든 상황에서 (옆에 누가 있다거나, 누가 찾아왔다거나). 그 인물은 세계관에 맞게',
+    'happen': '가벼운 해프닝이 생긴 상황에서',
+    'urgent': '급하고 심각한 일이 생긴 상황에서. 과장하지 말고 캐릭터답게',
+}
+REGEN_NOTE = {
+    'basic': '',
+    'char': '캐릭터 설정(성격, 말투, 관계)을 처음부터 다시 꼼꼼히 읽고 거기에 딱 맞게.',
+    'me': '{u}에 대한 정보를 다시 꼼꼼히 읽고 거기에 맞게.',
+    'style': '메시지 쓰는 법, 말투 규칙, 금지 사항을 다시 꼼꼼히 읽고 지켜서.',
+}
+
+
+def steer_note(store, pending, cfg, u):
+    """이어서 진행 · 다시 답하기 지시"""
+    out = ''
+    conts = [r for r in pending if r.get('cont')]
+    if conts:
+        c = conts[-1]
+        after = [r for r in pending if r['at'] > c['at'] and (r.get('text') or r.get('img'))]
+        how = CONT_NOTE.get(c['cont'], CONT_NOTE['basic']).replace('{u}', u)
+        out += fix_josa(f"\n- 이어서 진행: {how} 이야기를 이어가." + ('' if after else f" {u}의 새 메시지는 없으니 네가 먼저 보내는 메시지로 써."))
+    regs = [r for r in pending if r.get('regen')]
+    if regs:
+        g = regs[-1]
+        note = (g.get('regenNote') or '').strip() if g['regen'] == 'custom' else REGEN_NOTE.get(g['regen'], '').replace('{u}', u)
+        out += fix_josa('\n- 다시 답하기: 앞에서 쓴 답장이 마음에 안 들어서 지웠어. 같은 말 되풀이하지 말고 새로 써.' + (f' {note}' if note else ''))
+    return out
+
+
 def make_chat(store, cfg):
     upto = store.get('answered_upto') or ''
     pending = [r for r in store['view'] if r['from'] == 'me' and r['at'] > upto]
@@ -549,7 +588,14 @@ def make_chat(store, cfg):
                        '\n- 시간 얘기는 대화 기록에 찍힌 시각대로만 해. 지어내지 마.'
                        '\n- 시각은 고유어로 읽어(한 시, 두 시, 일곱 시, 열한 시). 칠 시, 이 시 같은 말 안 씀. 분은 십 분, 십사 분처럼.'
                        '\n- 한국어 오타는 보통 받침이나 글자가 빠지거나(기다리는데→기디는데), 옆 자판을 잘못 누르거나, 자음만 치는 식이야. 바로 앞 대화 흐름에 넣어 보고 제일 말 되는 뜻으로 읽어.')
-    prompt += gap_note(store, pending, u, t)
+    prompt += steer_note(store, pending, cfg, u)
+    skips = [r['skip'] for r in pending if r.get('skip')]
+    if skips:
+        after = [r for r in pending if r['at'] > max(x['at'] for x in pending if x.get('skip')) and not r.get('skip')]
+        prompt += fix_josa(f"\n- 이야기 속 시간이 '{skips[-1]}'(으)로 건너뛰었어. 그 사이 시간이 흐른 걸로 쳐. 위에 적힌 실제 시각, 걸린 시간은 무시하고 건너뛴 그 시점 기준으로 말해. 건너뛰기 전 대화는 이미 끝난 일이야."
+                           + ('' if after else f" 건너뛴 뒤 {u}의 메시지는 아직 없어. 그 시점에 네가 먼저 보낼 법한 메시지를 보내."))
+    else:
+        prompt += gap_note(store, pending, u, t)
     if imgs:
         prompt += fix_josa(f'\n- {u}이(가) 사진을 보냈어 (첨부). 사진을 직접 보고 그 내용에 맞게 반응해.')
     if cfg.get('allow_ignore'):
