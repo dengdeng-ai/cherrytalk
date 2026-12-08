@@ -215,3 +215,37 @@ summary{cursor:pointer;font-size:14px;font-weight:600}
 .viewer img{max-width:100%;max-height:100%;object-fit:contain}
 
 .toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:40;background:rgba(30,29,27,.92);color:#f4f2ee;padding:10px 16px;border-radius:14px;font-size:14px;max-width:88vw;text-align:center}
+
+/* 움직임 */
+.enter-r{animation:inR .24s cubic-bezier(.2,.8,.2,1)}
+.enter-l{animation:inL .22s cubic-bezier(.2,.8,.2,1)}
+.enter-f{animation:inF .18s ease-out}
+@keyframes inR{from{transform:translateX(28%);opacity:.4}to{transform:none;opacity:1}}
+@keyframes inL{from{transform:translateX(-18%);opacity:.5}to{transform:none;opacity:1}}
+@keyframes inF{from{opacity:.4}to{opacity:1}}
+.row.new{animation:pop .26s cubic-bezier(.2,.9,.3,1.2) both}
+.row.me.new{transform-origin:bottom right}.row.him.new{transform-origin:bottom left}
+@keyframes pop{from{transform:scale(.85) translateY(6px);opacity:0}to{transform:none;opacity:1}}
+.b,.pcard,.photo{transition:transform .18s ease}
+.pressing{transform:scale(.95)}
+button:active{transition:transform .08s}
+.room:active,.gi:active,.lrow:active{transform:scale(.98)}
+.layer:not(.pop){animation:fade .16s ease-out}
+.layer:not(.pop) .sheet{animation:up .22s cubic-bezier(.2,.8,.2,1)}
+.layer:not(.pop) .box{animation:zoom .18s cubic-bezier(.2,.8,.2,1)}
+@keyframes fade{from{background:rgba(0,0,0,0)}}
+@keyframes up{from{transform:translateY(40px);opacity:.3}}
+@keyframes zoom{from{transform:scale(.94);opacity:0}}
+
+/* 꾹 눌렀을 때 */
+.layer.pop{background:rgba(20,14,10,0);-webkit-backdrop-filter:blur(0);backdrop-filter:blur(0);transition:background .16s,backdrop-filter .16s,-webkit-backdrop-filter .16s;display:block}
+.layer.pop.in{background:rgba(20,14,10,.32);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.ghost{position:fixed;margin:0;transition:transform .2s cubic-bezier(.2,.9,.3,1.3);pointer-events:auto}
+.layer.pop.in .ghost{transform:scale(1.04)}
+.popcard{position:fixed;min-width:190px;background:var(--card);border-radius:16px;padding:4px;box-shadow:0 10px 30px rgba(0,0,0,.18);opacity:0;transform:scale(.85);transition:opacity .16s,transform .2s cubic-bezier(.2,.9,.3,1.2)}
+.layer.pop.in .popcard{opacity:1;transform:none}
+.pi{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;min-height:44px;padding:0 14px;border-radius:12px;font-size:15.5px;text-align:left}
+.pi:active{background:var(--chip)}
+.pi svg{width:20px;height:20px}
+.pi.on svg{fill:var(--acc);stroke:var(--acc)}
+.pi.del{color:#c0524a}

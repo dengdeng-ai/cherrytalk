@@ -23,7 +23,7 @@
   var GROUP_PH = '할 말 있는 사람만 말해. 한 명만 답해도 되고, 둘이 서로 받아쳐도 돼.\n가끔은 {user} 말과 상관없이 저들끼리 얘기가 새도 돼.\n각자 자기 말투 그대로. 다른 사람 말투를 따라 하지 마.';
 
   var stores = { main: EMPTY() }, room = 'main', store = stores.main, cfg = {}, ready = false;
-  var busyR = {}, againR = {}, timers = {}, savesR = {}, failed = {}, shown = 200;
+  var busyR = {}, againR = {}, timers = {}, savesR = {}, failed = {}, shown = 200, seenR = {};
   var letterBusy = false, openDay = null;
 
   // ------------------------------------------------------------ 방 · 사람
@@ -72,8 +72,54 @@
   // ------------------------------------------------------------ 겹창
   var layer = $('#layer');
   function closeLayer() { layer.hidden = true; layer.className = 'layer'; layer.innerHTML = ''; }
-  layer.addEventListener('click', function (e) { if (e.target === layer) closeLayer(); });
+  layer.addEventListener('click', function (e) { if (e.target === layer || e.target.classList.contains('ghost')) closePop(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !layer.hidden) closeLayer(); });
+  var hapEl = null;
+  function haptic() {
+    try {
+      if (navigator.vibrate && navigator.vibrate(10)) return;
+      if (!hapEl) {
+        hapEl = document.createElement('label'); hapEl.setAttribute('aria-hidden', 'true');
+        hapEl.style.cssText = 'position:fixed;left:-200px;top:0;opacity:0;pointer-events:none';
+        var i = document.createElement('input'); i.type = 'checkbox'; i.setAttribute('switch', ''); i.tabIndex = -1;
+        hapEl.appendChild(i); document.body.appendChild(hapEl);
+      }
+      hapEl.click();
+    } catch (e) {}
+  }
+  var MI = {
+    heart: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
+    copy: '<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/>',
+    edit: '<path d="M4.5 19.5l1-4L15 6a2 2 0 0 1 3 3l-9.5 9.5z"/><path d="M13.5 7.5l3 3"/>',
+    del: '<path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/>'
+  };
+  function popMenu(src, items) {
+    var rb = src.getBoundingClientRect(), W = src.offsetWidth, H = src.offsetHeight;
+    var r = { left: rb.left + rb.width / 2 - W / 2, top: rb.top + rb.height / 2 - H / 2, width: W, height: H };
+    r.right = r.left + W; r.bottom = r.top + H;
+    layer.className = 'layer pop'; layer.innerHTML = ''; layer.hidden = false;
+    var ghost = src.cloneNode(true); ghost.classList.add('ghost');
+    var cs = getComputedStyle(src), keep = ['background-color', 'background-image', 'background-size', 'color', 'border-radius', 'border-top-left-radius', 'border-top-right-radius', 'border-bottom-left-radius', 'border-bottom-right-radius', 'padding', 'font-size', 'line-height', 'font-family', 'white-space', 'border-style', 'border-width', 'border-color', 'border-image-source', 'border-image-slice', 'border-image-width', 'border-image-repeat', 'box-sizing', 'aspect-ratio', 'display', 'flex-direction', 'align-items', 'justify-content', 'gap', 'text-align', 'overflow'];
+    ghost.style.cssText = keep.map(function (k) { return k + ':' + cs.getPropertyValue(k); }).join(';') + ';left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px;max-width:none';
+    var mine = !!src.closest('.row.me');
+    var card = document.createElement('div'); card.className = 'popcard';
+    items.forEach(function (it) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'pi' + (it.del ? ' del' : '') + (it.on ? ' on' : '');
+      b.innerHTML = '<span></span><svg viewBox="0 0 24 24">' + MI[it.icon] + '</svg>'; b.firstChild.textContent = it.label;
+      b.onclick = function () { closePop(); it.run(); }; card.appendChild(b);
+    });
+    layer.appendChild(ghost); layer.appendChild(card);
+    var ch = items.length * 48 + 8, below = r.bottom + 10 + ch < innerHeight - 20;
+    var top = below ? r.bottom + 10 : Math.max(20, r.top - 10 - ch);
+    card.style.top = top + 'px';
+    if (mine) card.style.right = Math.max(12, innerWidth - r.right) + 'px'; else card.style.left = Math.max(12, r.left) + 'px';
+    card.style.transformOrigin = (below ? 'top ' : 'bottom ') + (mine ? 'right' : 'left');
+    requestAnimationFrame(function () { layer.classList.add('in'); });
+  }
+  function closePop() {
+    if (!layer.classList.contains('pop')) { closeLayer(); return; }
+    layer.classList.remove('in'); setTimeout(closeLayer, 140);
+  }
   function menu(items) {
     layer.className = 'layer'; layer.innerHTML = '<div class="sheet"></div>'; layer.hidden = false;
     var sh = $('.sheet', layer);
@@ -281,11 +327,14 @@
   }
 
   // ------------------------------------------------------------ 탭
-  var curTab = 'vChat';
+  var curTab = 'vChat', prevTab = '';
   function go(tab) {
     curTab = tab;
     ['vRooms', 'vChat', 'vLetter', 'vSet'].forEach(function (t) { $('#' + t).hidden = t !== tab; });
     $('#tabs').hidden = tab === 'vChat';
+    var v = $('#' + tab); v.classList.remove('enter-r', 'enter-l', 'enter-f'); void v.offsetWidth;
+    v.classList.add(tab === 'vChat' ? 'enter-r' : (prevTab === 'vChat' && tab === 'vRooms' ? 'enter-l' : 'enter-f'));
+    prevTab = tab;
     document.querySelectorAll('#tabs button').forEach(function (b) { b.setAttribute('aria-current', b.dataset.tab === tab || (tab === 'vChat' && b.dataset.tab === 'vRooms')); });
     if (tab === 'vRooms') { renderRooms(); loadPreviews(); }
     if (tab === 'vChat') { var l = $('#log'); l.scrollTop = l.scrollHeight; }
@@ -380,6 +429,9 @@
     if (busy) h.push('<div class="row him typing first"><div class="pic">' + (info.group ? '' : '<div class="av" data-pid="' + esc(info.pid) + '"></div>') + '</div><div class="col"><div class="b"><i></i><i></i><i></i></div></div></div>');
     if (!all.length && !busy) h.push('<div class="empty" style="margin:auto"></div>');
     log.innerHTML = h.join('');
+    var seen = seenR[room];
+    if (seen) log.querySelectorAll('.row[id]').forEach(function (rw) { if (!seen[rw.id]) rw.classList.add('new'); });
+    seen = seenR[room] = {}; log.querySelectorAll('.row[id]').forEach(function (rw) { seen[rw.id] = 1; });
     log.querySelectorAll('.av[data-pid]').forEach(function (el) { avatarHTML(el, el.dataset.pid); });
     log.querySelectorAll('.photo[data-img]').forEach(function (el) {
       Core.imageURL(el.dataset.img).then(function (u) { if (u) { var i = new Image(); i.src = u; i.alt = ''; el.appendChild(i); } }).catch(function () {});
@@ -457,25 +509,27 @@
   log.addEventListener('pointerdown', function (e) {
     var el = target(e); if (!el || el.closest('.typing')) return;
     pressX = e.clientX; pressY = e.clientY;
-    pressT = setTimeout(function () { pressT = null; if (navigator.vibrate) navigator.vibrate(8); msgMenu(el.dataset.id); }, 500);
+    el.classList.add('pressing');
+    pressT = setTimeout(function () { pressT = null; el.classList.remove('pressing'); haptic(); msgMenu(el.dataset.id, el); }, 450);
   });
   log.addEventListener('pointermove', function (e) { if (pressT && (Math.abs(e.clientX - pressX) > 8 || Math.abs(e.clientY - pressY) > 8)) { clearTimeout(pressT); pressT = null; } });
-  ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { log.addEventListener(ev, function () { clearTimeout(pressT); pressT = null; }); });
-  log.addEventListener('contextmenu', function (e) { var el = target(e); if (el) { e.preventDefault(); clearTimeout(pressT); pressT = null; msgMenu(el.dataset.id); } });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { log.addEventListener(ev, function () { clearTimeout(pressT); pressT = null; log.querySelectorAll('.pressing').forEach(function (x) { x.classList.remove('pressing'); }); }); });
+  log.addEventListener('contextmenu', function (e) { var el = target(e); if (el) { e.preventDefault(); if (pressT) { clearTimeout(pressT); pressT = null; el.classList.remove('pressing'); msgMenu(el.dataset.id, el); } } });
 
   function find(id) { return store.chat.find(function (x) { return x.id === id; }); }
-  function msgMenu(id) {
+  function msgMenu(id, el) {
     var m = find(id); if (!m) return;
-    menu([
-      { label: m.fav ? '하트 빼기' : '하트', run: function () { change(id, function (x) { x.fav = !x.fav; if (!x.fav) delete x.fav; }); } },
-      { label: '수정', run: function () { openEdit(id); } },
-      { label: '복사', run: function () { navigator.clipboard.writeText(vis(m.text)).then(function () { toast('복사했어요'); }, function () { toast('복사를 못 했어요'); }); } },
-      { label: '삭제', del: true, run: async function () {
+    var items = [
+      { icon: 'heart', on: !!m.fav, label: m.fav ? '하트 빼기' : '하트', run: function () { change(id, function (x) { x.fav = !x.fav; if (!x.fav) delete x.fav; }); } },
+      { icon: 'copy', label: '복사', run: function () { navigator.clipboard.writeText(vis(m.text)).then(function () { toast('복사했어요'); }, function () { toast('복사를 못 했어요'); }); } },
+      { icon: 'edit', label: '수정', run: function () { openEdit(id); } },
+      { icon: 'del', label: '삭제', del: true, run: async function () {
         if (!(await ask('이 말풍선을 지울까?', '', '삭제', true))) return;
         store.chat = store.chat.filter(function (x) { return x.id !== id; }); renderChat();
         Core.modifyJSON(RP(), EMPTY(), function (d) { norm(d); d.chat = d.chat.filter(function (x) { return x.id !== id; }); }, '삭제').catch(function (e) { fail(e); reloadChat(); });
       } }
-    ]);
+    ];
+    if (el) popMenu(el, items); else menu(items);
   }
   async function openEdit(id) {
     var m = find(id); if (!m) return;
