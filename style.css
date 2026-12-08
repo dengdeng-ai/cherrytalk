@@ -338,3 +338,8 @@ button:active{transform:scale(.94)}
 .mi.pl{gap:16px;padding:12px 22px;font-size:16.5px}
 .plic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:#fff;flex:none}
 .plic svg{width:20px;height:20px;stroke-width:1.8}
+
+.fprof{animation:sheetUp .26s cubic-bezier(.2,.8,.2,1)}
+.fprof>.top{background:transparent;border-bottom-color:transparent}
+@keyframes sheetUp{from{transform:translateY(40%);opacity:.4}}
+.sheet .grab{display:block;width:40px;height:5px;border-radius:3px;background:var(--line);margin:2px auto 8px}

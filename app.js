@@ -137,8 +137,8 @@
     layer.classList.remove('in'); setTimeout(closeLayer, 140);
   }
   function menu(items) {
-    layer.className = 'layer'; layer.innerHTML = '<div class="sheet"></div>'; layer.hidden = false;
-    var sh = $('.sheet', layer);
+    layer.className = 'layer'; layer.innerHTML = '<div class="sheet"><i class="grab"></i></div>'; layer.hidden = false;
+    var sh = $('.sheet', layer); swipeDown(sh, null, closeLayer);
     items.forEach(function (it) {
       var b = document.createElement('button'); b.type = 'button'; b.className = 'mi' + (it.del ? ' del' : ''); b.textContent = it.label;
       b.onclick = function () { closeLayer(); it.run(); }; sh.appendChild(b);
@@ -477,8 +477,32 @@
   $('#fAdd').onclick = function () { editFriend(null); };
   var MEKEY = { name: 'user_name', photo: 'user_photo', status: 'user_status', character: 'prompt.user' };
   function fkey(pid, k) { if (pid === 'me') return MEKEY[k]; return pid === 'main' ? ({ name: 'ai_name', photo: 'ai_photo', status: 'status' }[k] || 'prompt.' + k) : 'people.' + pid + '.' + ({ name: 'ai_name', photo: 'ai_photo', status: 'status' }[k] || 'prompt.' + k); }
+  function swipeDown(el, scroller, onClose) {
+    var sy = 0, dy = 0, t0 = 0, on = false;
+    el.addEventListener('touchstart', function (e) {
+      if (e.touches.length !== 1) return;
+      if (scroller && scroller.scrollTop > 0) return;
+      sy = e.touches[0].clientY; dy = 0; t0 = Date.now(); on = true; el.style.transition = 'none';
+    }, { passive: true });
+    el.addEventListener('touchmove', function (e) {
+      if (!on) return; dy = e.touches[0].clientY - sy;
+      if (dy <= 0) { el.style.transform = ''; return; }
+      if (e.cancelable) e.preventDefault();
+      el.style.transform = 'translateY(' + dy + 'px)';
+      layer.style.backgroundColor = 'rgba(0,0,0,' + Math.max(0, .38 - dy / 900) + ')';
+    }, { passive: false });
+    var end = function () {
+      if (!on) return; on = false;
+      var done = dy > 110 || (dy > 30 && dy / Math.max(1, Date.now() - t0) > 0.5);
+      el.style.transition = 'transform .22s cubic-bezier(.2,.8,.2,1)';
+      if (done) { el.style.transform = 'translateY(100%)'; setTimeout(function () { layer.style.backgroundColor = ''; onClose(); }, 200); }
+      else { el.style.transform = ''; layer.style.backgroundColor = ''; }
+    };
+    el.addEventListener('touchend', end); el.addEventListener('touchcancel', end);
+  }
   function openFriend(pid) {
     var box = full(''); box.parentNode.classList.add('fprof');
+    swipeDown(box.parentNode, null, closeLayer);
     box.innerHTML = '<div class="pcardx"><div class="av huge" data-pid="' + esc(pid) + '"></div><b></b><span></span></div>'
       + '<div class="pacts"><button type="button" data-act="chat"><svg viewBox="0 0 24 24"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 3.5V17H6.5A2.5 2.5 0 0 1 4 14.5z"/></svg><span>1:1 채팅</span></button>'
       + '<button type="button" data-act="now"><svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.2"/><path d="M11 17.5h2"/></svg><span>지금 채팅</span></button>'
@@ -830,7 +854,7 @@
   $('#bPhoto').onclick = function () {
     var items = PLUS.filter(function (it) { return it.k !== 'letter' || (room === 'main' && !ms().letters[letterDay()]); });
     layer.className = 'layer'; layer.innerHTML = '<div class="sheet plussheet"><i class="grab"></i></div>'; layer.hidden = false;
-    var sh = $('.sheet', layer);
+    var sh = $('.sheet', layer); swipeDown(sh, null, closeLayer);
     items.forEach(function (it) {
       var b = document.createElement('button'); b.type = 'button'; b.className = 'mi pl';
       b.innerHTML = '<span class="plic" style="background:' + it.bg + '"><svg viewBox="0 0 24 24">' + it.svg + '</svg></span><span></span>';
