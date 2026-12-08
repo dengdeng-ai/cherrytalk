@@ -432,3 +432,4 @@ button:active{transform:scale(.94)}
 #log{touch-action:manipulation}
 .fav.popin{animation:favPop .42s cubic-bezier(.2,1.6,.4,1)}
 @keyframes favPop{0%{transform:scale(0)}100%{transform:scale(1)}}
+#tIn::placeholder{color:var(--sub);opacity:.8}
