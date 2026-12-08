@@ -613,3 +613,4 @@ b,strong{font-weight:600}
 .frow .cgo svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
 .frow .ft b.missed{color:#d8402c}
 .callb{padding:4px 6px}.callb .callcard{background:none;border:0;padding:4px 6px;color:inherit;border-radius:0}.callb .callcard small{color:inherit;opacity:.6}
+#vChat.capmode .log{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}

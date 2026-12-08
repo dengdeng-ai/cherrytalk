@@ -1226,7 +1226,7 @@
   (function () {
     var V = $('#vChat'), sx = 0, sy = 0, dx = 0, t0 = 0, on = false, locked = false;
     V.addEventListener('touchstart', function (e) {
-      if (e.touches.length !== 1 || !layer.hidden) return;
+      if (e.touches.length !== 1 || !layer.hidden || capSel) return;
       var t = e.touches[0]; if (t.clientX > 36) return;
       sx = t.clientX; sy = t.clientY; dx = 0; t0 = Date.now(); on = true; locked = false;
     }, { passive: true });
@@ -1627,8 +1627,56 @@
     if (!capSel) return;
     var r = e.target.closest('.row[id]'); if (!r || r.classList.contains('typing')) return;
     e.stopPropagation(); e.preventDefault();
+    if (log.dataset.capdrag) return;
     var id = r.id.slice(2); if (capSel[id]) delete capSel[id]; else capSel[id] = 1; haptic(); paintCap();
   }, true);
+  // 드래그로 한 번에 고르기: 왼쪽 동그라미 줄에서 끌거나, 말풍선을 잠깐 누르고 끌면 범위 선택
+  (function () {
+    var dr = null, holdT = 0, raf = 0, lastY = 0;
+    function rowAt(y) {
+      var rows = log.querySelectorAll('.row[id]:not(.typing)'), best = null;
+      for (var i = 0; i < rows.length; i++) { var b = rows[i].getBoundingClientRect(); if (y >= b.top - 2 && y <= b.bottom + 2) return rows[i]; if (b.top > y) { best = best || rows[i]; } }
+      return null;
+    }
+    function apply() {
+      if (!dr) return;
+      var rows = [].slice.call(log.querySelectorAll('.row[id]:not(.typing)')), a = rows.indexOf(dr.start), cur = rowAt(lastY), b = cur ? rows.indexOf(cur) : dr.lastIdx;
+      if (b < 0 || a < 0) return; dr.lastIdx = b;
+      var sel = {}; Object.keys(dr.base).forEach(function (k) { sel[k] = 1; });
+      for (var i = Math.min(a, b); i <= Math.max(a, b); i++) { var id = rows[i].id.slice(2); if (dr.on) sel[id] = 1; else delete sel[id]; }
+      var n0 = Object.keys(capSel).length; capSel = sel; if (Object.keys(sel).length !== n0) haptic(); paintCap();
+    }
+    function edge() {
+      if (!dr) return; var b = log.getBoundingClientRect(), v = 0;
+      if (lastY < b.top + 60) v = -Math.ceil((b.top + 60 - lastY) / 6); else if (lastY > b.bottom - 60) v = Math.ceil((lastY - b.bottom + 60) / 6);
+      if (v) { log.scrollTop += v; apply(); }
+      raf = requestAnimationFrame(edge);
+    }
+    function begin(r) {
+      var id = r.id.slice(2), base = {}; Object.keys(capSel).forEach(function (k) { base[k] = 1; });
+      dr = { start: r, on: !capSel[id], base: base, lastIdx: -1, moved: false }; delete dr.base[id];
+      apply(); haptic(); raf = requestAnimationFrame(edge);
+    }
+    var sx = 0, sy = 0, sr = null;
+    log.addEventListener('touchstart', function (e) {
+      if (!capSel || e.touches.length > 1) return;
+      var t = e.touches[0], r = e.target.closest('.row[id]'); if (!r || r.classList.contains('typing')) return;
+      sx = t.clientX; sy = t.clientY; lastY = sy; sr = r;
+      if (t.clientX - log.getBoundingClientRect().left < 44) { begin(r); return; }
+      holdT = setTimeout(function () { if (sr) begin(sr); }, 280);
+    }, { passive: true });
+    log.addEventListener('touchmove', function (e) {
+      var t = e.touches[0];
+      if (!dr) { if (holdT && (Math.abs(t.clientX - sx) > 8 || Math.abs(t.clientY - sy) > 8)) { clearTimeout(holdT); holdT = 0; sr = null; } return; }
+      e.preventDefault(); lastY = t.clientY; dr.moved = true; apply();
+    }, { passive: false });
+    function stop(e) {
+      clearTimeout(holdT); holdT = 0; sr = null;
+      if (!dr) return; cancelAnimationFrame(raf);
+      dr = null; log.dataset.capdrag = '1'; setTimeout(function () { delete log.dataset.capdrag; }, 400);
+    }
+    log.addEventListener('touchend', stop); log.addEventListener('touchcancel', stop);
+  })();
   async function doDel() {
     var ids = Object.keys(capSel || {}); if (!ids.length) return;
     if (!(await ask(ids.length + '개를 지울까?', '', '삭제', true))) return;
