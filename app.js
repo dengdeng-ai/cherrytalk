@@ -1014,7 +1014,8 @@
     heart: '<path d="M12 19.5s-7-4.3-7-9.3A4 4 0 0 1 12 8a4 4 0 0 1 7 2.2c0 5-7 9.3-7 9.3z"/>',
     reload: '<path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4.5V8h-3.5"/>',
     name: '<path d="M4.5 19.5l1-4L15 6a2 2 0 0 1 3 3l-9.5 9.5z"/>',
-    bg: '<rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M3.5 15.5l4.5-4.5 4 4 2.5-2.5 6 6"/><circle cx="15.5" cy="9" r="1.5"/>'
+    bg: '<rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M3.5 15.5l4.5-4.5 4 4 2.5-2.5 6 6"/><circle cx="15.5" cy="9" r="1.5"/>',
+    cap: '<path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/>'
   };
   function riRow(k, label, cls) { return '<button type="button" class="rirow' + (cls ? ' ' + cls : '') + '" data-ri="' + k + '">' + (RI[k] ? '<svg viewBox="0 0 24 24">' + RI[k] + '</svg>' : '') + '<span>' + esc(label) + '</span></button>'; }
   // 채팅방 배경 사진 (방마다, 또는 모든 방)
@@ -1049,7 +1050,7 @@
     var photos = store.chat.filter(function (m) { return m.img; }).slice(-15).reverse();
     var h = '<div class="rihead"><div class="' + (x.group ? 'gav big' : 'av huge') + '" id="riAv"></div><b></b></div>';
     h += '<div class="ricard">' + riRow('photo', '사진') + (photos.length ? '<div class="ristrip"></div>' : '') + '</div>';
-    h += '<div class="ricard">' + riRow('search', '대화 검색') + riRow('heart', '반응 모아 보기') + riRow('reload', '새로고침') + riRow('bg', '배경 사진') + '</div>';
+    h += '<div class="ricard">' + riRow('search', '대화 검색') + riRow('cap', '대화 캡처') + riRow('heart', '반응 모아 보기') + riRow('reload', '새로고침') + riRow('bg', '배경 사진') + '</div>';
     h += '<div class="ricard"><h4>대화상대</h4><div class="rimem"></div></div>';
     h += '<div class="ricard">' + riRow('name', '채팅방 수정') + riRow('clear', '대화 내용 모두 지우기', 'del') + (x.custom ? riRow('leave', '채팅방 나가기', 'del') : '') + '</div>';
     box.innerHTML = h;
@@ -1081,6 +1082,7 @@
       else if (k === 'reload') { closeLayer(); if (!busyR[r]) reloadChat(); }
       else if (k === 'name') editRoom(r);
       else if (k === 'bg') bgMenu(r);
+      else if (k === 'cap') { closeLayer(); var last = store.chat[store.chat.length - 1]; startCap(last && last.id); }
       else if (k === 'clear') { closeLayer(); clearChat(r); }
       else if (k === 'leave') {
         if (!(await ask(x.name + ' 방에서 나갈까?', '목록에서만 빠지고 대화 기록은 저장소에 남아요.', '나가기', true))) return;
