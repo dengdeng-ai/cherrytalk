@@ -444,6 +444,4 @@ b,strong{font-weight:600}
 .fld label,.sw,summary{font-weight:500}
 .rihead b,.ubig b{font-weight:600}
 #vFriends>.top .ttl,#vRooms>.top .ttl,#vLetter>.top .ttl,#vSet>.top .ttl{font-size:21px;font-weight:600}
-:root{--cherry:#b3201a;--cherry-stem:#4c6b3a}
-.av.cdef{background:var(--chip)!important;position:relative}
-.av.cdef svg{position:absolute;left:14%;top:12%;width:72%;height:72%}
+.av.cdef{background:var(--chip)!important}
