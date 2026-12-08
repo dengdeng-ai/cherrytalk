@@ -580,3 +580,4 @@ b,strong{font-weight:600}
 .mepick .pk:has(input:checked){background:var(--chip)}
 .mepick .pk:has(input:checked) .av{box-shadow:0 0 0 2.5px var(--acc)}
 .mepick .pk:has(input:checked)::after{content:'';position:absolute;right:14px;top:50%;width:10px;height:5px;margin-top:-5px;border-left:2.2px solid var(--acc);border-bottom:2.2px solid var(--acc);transform:rotate(-45deg)}
+.capsheet *{font-family:inherit!important}
