@@ -224,6 +224,7 @@
       if (room !== 'main') setStore(room, (await Core.readJSON(RP(room), EMPTY())).data);
     } catch (e) { fail(e); return; }
     renderAll();
+    catchUp('main'); if (room !== 'main') catchUp(room);
   }
   async function reloadRoom(r) {
     try { setStore(r, (await Core.readJSON(RP(r), EMPTY())).data); } catch (e) { fail(e); return; }
@@ -503,7 +504,7 @@
     if (Date.now() - previewAt < 15000) return; previewAt = Date.now();
     var list = roomList().filter(function (x) { return x.id !== 'main'; });
     await Promise.all(list.map(function (x) {
-      return Core.readJSON(RP(x.id), EMPTY()).then(function (r) { if (!busyR[x.id]) setStore(x.id, r.data); }).catch(function () {});
+      return Core.readJSON(RP(x.id), EMPTY()).then(function (r) { if (!busyR[x.id]) { setStore(x.id, r.data); catchUp(x.id); } }).catch(function () {});
     }));
     if (curTab === 'vRooms') renderRooms();
   }
@@ -722,7 +723,22 @@
       });
     (savesR[r] = savesR[r] || []).push(job);
     if (!vis(m.text) && !m.img) { job.then(function () { toast('다음 답부터 반영돼요'); }, function () {}); return; }
-    clearTimeout(timers[r]); timers[r] = setTimeout(function () { fire(r); }, 4000);
+    clearTimeout(timers[r]); timers[r] = setTimeout(function () { timers[r] = null; fire(r); }, 4000 + replyDelay());
+  }
+  function replyDelay() {
+    var d = cfg.reply_delay;
+    if (d === 'some') return 15000 + Math.random() * 75000;
+    if (d === 'random') { var x = Math.random(); return x < 0.35 ? Math.random() * 20000 : x < 0.8 ? 30000 + Math.random() * 120000 : 150000 + Math.random() * 300000; }
+    return 0;
+  }
+  function pendingIn(r) {
+    var st = stores[r]; if (!st || !st.chat) return false;
+    var up = st.answered_upto || '';
+    return st.chat.some(function (m) { return m.from === 'me' && m.at > up && (vis(m.text) || m.img); });
+  }
+  function catchUp(r) {   // 앱을 닫아둔 사이 답 못 받은 방
+    if (busyR[r] || timers[r] || !pendingIn(r)) return;
+    timers[r] = setTimeout(function () { timers[r] = null; fire(r); }, 1500);
   }
   async function fire(r) {
     r = r || room;
@@ -1031,6 +1047,9 @@
       + fld('models.light', '메시지용 모델', { area: 1, lines: 1, d: '메시지·답글·기억 정리', ph: PH.models_light })
       + '<div class="two">' + fld('temperature', '창의성 (0~1)', { num: 1, step: 0.05, min: 0, max: 1 }) + fld('max_bubbles', '말풍선 최대', { num: 1, min: 1, max: 8 }) + '</div>'
       + '<label class="sw">말풍선 하나에 한 문장씩<input type="checkbox" data-k="one_sentence"' + (draft.one_sentence ? ' checked' : '') + '></label>'
+      + '<div class="fld"><label for="f-reply_delay">답장 속도</label><select id="f-reply_delay" data-k="reply_delay">'
+      + [['', '바로'], ['some', '조금 있다가 (15초~1분 반)'], ['random', '들쭉날쭉 (바로~7분)']].map(function (o) { return '<option value="' + o[0] + '"' + ((draft.reply_delay || '') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>'
+      + '<label class="sw">가끔 읽씹<input type="checkbox" data-k="allow_ignore"' + (draft.allow_ignore ? ' checked' : '') + '></label>'
       + '<div class="two">' + fld('max_chat_replies_per_day', '하루 답장 한도', { num: 1, min: 1, max: 999 }) + fld('max_letter_replies', '편지 답글 한도', { num: 1, min: 0, max: 50 }) + '</div>'
       + '<div class="two">' + fld('memory_every', '기억 정리 주기 (메시지)', { num: 1, min: 5, max: 500 }) + fld('memory_chars', '기억 길이 (자)', { num: 1, min: 100, max: 3000 }) + '</div>'
       + '<div class="two">' + fld('history', '읽을 대화 (개)', { num: 1, min: 4, max: 200 }) + fld('history_days', '읽을 대화 (일)', { num: 1, step: 0.5, min: 0.5, max: 60 }) + '</div></details>';
@@ -1155,7 +1174,7 @@
     try {
       cfg = await Core.modifyJSON(CFG, {}, function (d) {
         // 고친 칸만 반영
-        var keys = ['ai_name', 'user_name', 'timezone', 'ai_photo', 'temperature', 'max_bubbles', 'one_sentence', 'max_chat_replies_per_day', 'max_letter_replies', 'memory_every', 'memory_chars', 'history', 'history_days', 'models.main', 'models.light']
+        var keys = ['ai_name', 'user_name', 'timezone', 'ai_photo', 'temperature', 'max_bubbles', 'one_sentence', 'max_chat_replies_per_day', 'max_letter_replies', 'memory_every', 'memory_chars', 'history', 'history_days', 'models.main', 'models.light', 'reply_delay', 'allow_ignore']
           .concat(FIELDS.map(function (f) { return f.k; })).concat(['rooms', 'prompt.group']);
         keys.forEach(function (k) { if (JSON.stringify(get(mine, k)) !== JSON.stringify(get(base, k))) set(d, k, get(mine, k)); });
         return d;

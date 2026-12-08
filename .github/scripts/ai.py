@@ -484,9 +484,15 @@ def make_chat(store, cfg):
               f"{names(cfg, P(cfg, 'photo', PHOTO_RULE))}")
     if imgs:
         prompt += fix_josa(f'\n- {u}이(가) 사진을 보냈어 (첨부). 사진을 직접 보고 그 내용에 맞게 반응해.')
+    if cfg.get('allow_ignore'):
+        prompt += ('\n- 상황상 답장을 안 하는 게 자연스러우면(자는 중, 바쁨, 귀찮음, 기분 상함 등) 다른 말 없이 (읽씹) 한 줄만 써. '
+                   '정말 그럴 때만, 자주 하지 마.')
     text, model = gemini(models(cfg, 'light'), system_prompt(cfg), prompt, temperature=float(C(cfg, 'temperature')),
                          think_level=think(cfg, 'chat'), images=imgs)
     at = stamp()
+    if re.sub(r'[\s()（）.]', '', text) in ('읽씹', ''):
+        print('[읽씹]')
+        return {'chat': [], 'answered_upto': max(r['at'] for r in pending)}
     if GROUP:
         items = [{'id': new_id('a'), 'from': 'ai', 'who': w, 'text': b, 'at': at, 'model': model} for w, b in group_bubbles(cfg, text)]
     else:
