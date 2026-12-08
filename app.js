@@ -113,9 +113,10 @@
     else { $('#stepOldKey').hidden = false; $('#stepNewKey').hidden = true; }
   }
   var madeKey = '';
-  $('#mkKey').onclick = function () { madeKey = Core.newKey(); $('#keyShow').textContent = madeKey; $('#keyBox').hidden = false; $('#mkKey').hidden = true; };
+  $('#mkKey').onclick = function () { madeKey = Core.newKey(); $('#keyShow').textContent = madeKey; $('#keyBox').hidden = false; $('#mkKey').hidden = $('#haveKey').hidden = true; $('#keyDone').scrollIntoView({ block: 'center' }); };
+  $('#haveKey').onclick = function () { $('#stepNewKey').hidden = true; $('#stepOldKey').hidden = false; $('#keyIn').focus(); };
   $('#keyCopy').onclick = function () { navigator.clipboard.writeText(madeKey).then(function () { toast('복사했어요'); }, function () { toast('길게 눌러 직접 복사해 주세요'); }); };
-  $('#keyDone').onclick = function () { Core.keyText(madeKey); start('vSet'); };
+  $('#keyDone').addEventListener('click', function () { if (!madeKey) return; Core.keyText(madeKey); start('vSet'); });
   $('#keyOk').onclick = async function () {
     var v = $('#keyIn').value.trim(); if (!v) return;
     Core.keyText(v);

@@ -138,9 +138,10 @@ summary{cursor:pointer;font-size:14px;font-weight:600}
 .setup h1{font-size:26px;margin:0 0 24px}
 .step{display:flex;flex-direction:column;gap:10px;margin-bottom:28px}
 .step label{font-weight:700}
+.step .btn{width:100%;min-height:48px}
 .step input{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:12px}
 .note{font-size:13px;color:var(--sub);margin:0;line-height:1.5}
-.key{display:block;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;font-size:15px;word-break:break-all;user-select:all;-webkit-user-select:all}
+.key{display:block;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;font-size:15px;word-break:break-all;user-select:text;-webkit-user-select:text}
 
 /* 겹창 */
 .layer{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.38);display:flex;align-items:flex-end;justify-content:center}
