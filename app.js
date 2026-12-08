@@ -158,6 +158,7 @@
     try {
       var r = await Promise.all([Core.readJSON(CFG, {}), Core.readJSON(CHAT, EMPTY())]);
       cfg = r[0].data || {}; setStore('main', r[1].data);
+      Core.readJSON(THEME, null).then(function (x) { var d = x.data; ktheme = d && !d.off && d.send ? d : null; applyKT(); if (curTab === 'vSet') ktInfo(); }).catch(function () {});
       if (room !== 'main') setStore(room, (await Core.readJSON(RP(room), EMPTY())).data);
     } catch (e) { fail(e); return; }
     renderAll();
@@ -170,6 +171,114 @@
   }
   function reloadChat() { return reloadRoom(room); }
   function renderAll() { renderHead(); renderChat(true); renderLetters(); renderSettings(); renderRooms(); }
+
+  // ------------------------------------------------------------ 모드 · 카톡 테마
+  var THEME = 'data/theme.json', ktheme = null;
+  function mode() { try { return localStorage.getItem('cherry_mode') || 'auto'; } catch (e) { return 'auto'; } }
+  function setMode(m) {
+    try { if (m === 'auto') localStorage.removeItem('cherry_mode'); else localStorage.setItem('cherry_mode', m); } catch (e) {}
+    if (m === 'auto') delete document.documentElement.dataset.mode; else document.documentElement.dataset.mode = m;
+  }
+  function loadScript(src) {
+    return new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = src; sc.onload = res; sc.onerror = function () { rej(new Error('불러오기 실패')); }; document.head.appendChild(sc); });
+  }
+  function imgSize(url) { return new Promise(function (res) { var i = new Image(); i.onload = function () { res([i.naturalWidth, i.naturalHeight]); }; i.onerror = function () { res([0, 0]); }; i.src = url; }); }
+  function cssColor(v) {
+    v = String(v || '').trim().replace(/;$/, '');
+    if (/^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(v)) return v;
+    if (/^#[0-9a-f]{8}$/i.test(v)) return v;
+    if (/^rgba?\([\d\s.,%]+\)$/i.test(v)) return v;
+    return '';
+  }
+  async function readKTheme(file) {
+    if (!window.JSZip) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');
+    var zip = await JSZip.loadAsync(file);
+    var names = Object.keys(zip.files);
+    var cssName = names.find(function (n) { return /(^|\/)KakaoTalkTheme\.css$/i.test(n); }) || names.find(function (n) { return /\.css$/i.test(n); });
+    if (!cssName) throw new Error('KakaoTalkTheme.css가 없어요. iOS용 .ktheme인지 확인해 주세요');
+    var css = await zip.file(cssName).async('string');
+    var base = cssName.slice(0, cssName.lastIndexOf('/') + 1);
+    var st = {};
+    css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/([A-Za-z0-9_-]+)\s*\{([^}]*)\}/g, function (_, nm, body) {
+      var o = st[nm] = st[nm] || {};
+      body.split(';').forEach(function (d) { var i = d.indexOf(':'); if (i > 0) o[d.slice(0, i).trim().toLowerCase()] = d.slice(i + 1).trim(); });
+      return '';
+    });
+    async function img(ref) {
+      var m = /'([^']+)'|"([^"]+)"/.exec(ref || ''); if (!m) return null;
+      var raw = (m[1] || m[2]).replace(/^.*\//, ''), stem = raw.replace(/\.(png|jpe?g)$/i, ''), ext = (/\.(png|jpe?g)$/i.exec(raw) || ['', 'png'])[1];
+      var want = [[stem + '@3x.' + ext, 3], [stem + '@2x.' + ext, 2], [raw, 2]];
+      for (var k = 0; k < want.length; k++) {
+        var hit = names.find(function (n) { return n.toLowerCase() === (base + 'Images/' + want[k][0]).toLowerCase() || n.toLowerCase().endsWith('/' + want[k][0].toLowerCase()) || n.toLowerCase() === want[k][0].toLowerCase(); });
+        if (hit) {
+          var mime = /jpe?g$/i.test(hit) ? 'image/jpeg' : 'image/png';
+          var url = 'data:' + mime + ';base64,' + await zip.file(hit).async('base64');
+          var sz = await imgSize(url);
+          var pts = (ref.match(/(-?\d+(?:\.\d+)?)px/g) || []).map(parseFloat);
+          return { url: url, scale: want[k][1], w: sz[0], h: sz[1], x: pts[0], y: pts[1] };
+        }
+      }
+      return null;
+    }
+    function insets(v, d) { var n = (v || '').match(/-?\d+(?:\.\d+)?/g); return n && n.length >= 4 ? n.slice(0, 4).map(Number) : d; }
+    async function bubble(nm, dIns) {
+      var o = st[nm] || {};
+      return {
+        first: await img(o['-ios-background-image']), group: await img(o['-ios-group-background-image']),
+        ins: insets(o['-ios-title-edgeinsets'], dIns), gins: insets(o['-ios-group-title-edgeinsets'], insets(o['-ios-title-edgeinsets'], dIns)),
+        color: cssColor(o['-ios-text-color'])
+      };
+    }
+    var bg = st['BackgroundStyle-ChatRoom'] || {}, ib = st['InputBarStyle-Chat'] || {}, mf = st['ManifestStyle'] || {};
+    var t = {
+      name: (mf['-kakaotalk-theme-name'] || '').replace(/['"]/g, '') || file.name.replace(/\.(ktheme|zip)$/i, ''),
+      bg: cssColor(bg['background-color']), bgImg: (await img(bg['-ios-background-image'])) || null,
+      send: await bubble('MessageCellStyle-Send', [10, 10, 7, 12]),
+      recv: await bubble('MessageCellStyle-Receive', [10, 16, 7, 10]),
+      input: { bg: cssColor(ib['background-color']), sendBg: cssColor(ib['-ios-send-normal-background-color']), sendFg: cssColor(ib['-ios-send-normal-foreground-color']), btn: cssColor(ib['-ios-button-normal-foreground-color']) }
+    };
+    if (t.bgImg) t.bgImg = { url: t.bgImg.url };
+    if (!t.send.first && !t.recv.first && !t.bg && !t.bgImg) throw new Error('이 테마에서 채팅방 꾸밈을 못 찾았어요');
+    return t;
+  }
+  function bubbleCSS(sel, b, im, ins) {
+    var r = sel + '{' + (b.color ? 'color:' + b.color + ';' : '');
+    if (!im || !im.w) return r + '}';
+    var s = im.scale, x = isFinite(im.x) ? im.x : Math.floor(im.w / s / 2), y = isFinite(im.y) ? im.y : Math.floor(im.h / s / 2);
+    var T = Math.round(y * s), L = Math.round(x * s), Rr = Math.max(0, im.w - L - 1), Bb = Math.max(0, im.h - T - 1);
+    // 카톡 인셋은 top left bottom right 순서
+    return r + 'background:none!important;border-radius:0!important;border-style:solid;border-color:transparent;padding:0;'
+      + 'border-width:' + ins[0] + 'px ' + ins[3] + 'px ' + ins[2] + 'px ' + ins[1] + 'px;'
+      + 'border-image-source:url("' + im.url + '");border-image-slice:' + T + ' ' + Rr + ' ' + Bb + ' ' + L + ' fill;'
+      + 'border-image-width:' + (T / s) + 'px ' + (Rr / s) + 'px ' + (Bb / s) + 'px ' + (L / s) + 'px;border-image-repeat:stretch;'
+      + 'min-height:' + Math.ceil(im.h / s) + 'px;min-width:' + Math.ceil(im.w / s) + 'px}';
+  }
+  function applyKT() {
+    var el = $('#ktStyle'), t = ktheme; if (!el) return;
+    if (!t) { el.textContent = ''; return; }
+    var c = '';
+    if (t.bg || t.bgImg) c += '#log{' + (t.bg ? 'background-color:' + t.bg + ';' : '') + (t.bgImg ? 'background-image:url("' + t.bgImg.url + '");background-size:cover;background-position:center;' : '') + '}';
+    c += bubbleCSS('.row.me.first .b', t.send, t.send.first, t.send.ins);
+    c += bubbleCSS('.row.me:not(.first) .b', t.send, t.send.group || t.send.first, t.send.group ? t.send.gins : t.send.ins);
+    c += bubbleCSS('.row.him.first .b', t.recv, t.recv.first, t.recv.ins);
+    c += bubbleCSS('.row.him:not(.first) .b', t.recv, t.recv.group || t.recv.first, t.recv.group ? t.recv.gins : t.recv.ins);
+    if (t.input) {
+      if (t.input.bg) c += '#fChat{background:' + t.input.bg + '}';
+      if (t.input.sendBg) c += '#fChat .send:not(:disabled){background:' + t.input.sendBg + '}';
+      if (t.input.sendFg) c += '#fChat .send:not(:disabled){color:' + t.input.sendFg + '}';
+      if (t.input.btn) c += '#fChat .plus{color:' + t.input.btn + '}';
+    }
+    c += '.typing .b i{background:currentColor;opacity:.5}';
+    c += '.row.him .b .fav{bottom:-16px;right:-20px}.row.me .b .fav{bottom:-16px;left:-20px;right:auto}';
+    el.textContent = c;
+  }
+  function ktInfo() {
+    var box = $('#ktInfo'); if (!box) return;
+    if (!ktheme) { box.innerHTML = '<span class="note">기본 체리톡</span>'; return; }
+    var sw = function (im, bg) { return '<span class="sw2" style="' + (im ? 'background-image:url(&quot;' + im.url + '&quot;);background-size:contain;background-repeat:no-repeat;' : '') + (bg ? 'background-color:' + bg : '') + '"></span>'; };
+    box.innerHTML = sw(ktheme.bgImg, ktheme.bg) + sw(ktheme.recv.first) + sw(ktheme.send.first) + '<span></span>';
+    box.lastChild.textContent = ktheme.name || '카톡 테마';
+  }
 
   // ------------------------------------------------------------ 탭
   var curTab = 'vChat';
@@ -522,6 +631,11 @@
     var cfgN = JSON.parse(JSON.stringify(draft)); baseN = cfgN;
     h += secOpen('profile', '프로필') + '<div class="pfrow"><div class="av" data-pf="main"></div><button class="btn" type="button" data-pick="main">프사 바꾸기</button><input type="file" id="pfIn" accept="image/*" hidden></div>'
       + fld('ai_name', 'AI 이름') + fld('user_name', '나를 부를 이름') + fld('timezone', '시간대', { ph: DEF.timezone }) + '</details>';
+    var md = mode();
+    h += secOpen('look', '화면') + '<div class="fld"><label>모드</label></div><div class="seg3" id="modeSeg">'
+      + [['auto', '자동'], ['light', '라이트'], ['dark', '다크']].map(function (o) { return '<button type="button" data-mode="' + o[0] + '" aria-pressed="' + (md === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>'
+      + '<div class="fld"><label>카톡 테마</label></div><div class="ktrow" id="ktInfo"></div>'
+      + '<div class="btns"><button class="btn" type="button" id="ktPick">.ktheme 불러오기</button><button class="btn del" type="button" id="ktDel"' + (ktheme ? '' : ' hidden') + '>테마 끄기</button><input type="file" id="ktIn" accept=".ktheme,.zip,application/zip" hidden></div></details>';
     h += secOpen('prompt', (draft.ai_name || '메인') + ' 프롬프트') + '<p class="note pad">{ai} {user}는 이름으로 바뀜</p>' + FIELDS.map(function (f) { return fld(f.k, f.t, { area: 1, d: f.d, ph: f.ph, big: f.big }); }).join('') + '</details>';
     Object.keys(draft.people).forEach(function (pid) {
       h += secOpen('p-' + pid, draft.people[pid].ai_name || pid) + '<div class="pfrow"><div class="av" data-pf="' + esc(pid) + '"></div><button class="btn" type="button" data-pick="' + esc(pid) + '">프사 바꾸기</button></div>'
@@ -551,6 +665,7 @@
     h += '<div style="height:24px"></div>';
     var B = $('#setBody'); B.innerHTML = h;
     B.querySelectorAll('[data-pf]').forEach(function (el) { avatarHTML(el, el.dataset.pf); });
+    ktInfo();
     B.querySelectorAll('textarea[data-k]').forEach(function (t) { grow(t); count(t); });
     fillMemory();
   }
@@ -586,6 +701,14 @@
   var pickFor = 'main';
   setBody.addEventListener('click', async function (e) {
     var pk = e.target.closest('[data-pick]'); if (pk) { pickFor = pk.dataset.pick; $('#pfIn').click(); return; }
+    var mb = e.target.closest('[data-mode]'); if (mb) { setMode(mb.dataset.mode); document.querySelectorAll('#modeSeg button').forEach(function (b) { b.setAttribute('aria-pressed', b === mb); }); return; }
+    if (e.target.closest('#ktPick')) { $('#ktIn').click(); return; }
+    if (e.target.closest('#ktDel')) {
+      if (!(await ask('카톡 테마를 끌까?', '기본 체리톡 색으로 돌아가요.', '끄기'))) return;
+      ktheme = null; applyKT(); ktInfo(); $('#ktDel').hidden = true;
+      Core.modifyJSON(THEME, {}, function () { return { off: true }; }, '테마 끄기').catch(fail);
+      return;
+    }
     var id = e.target.closest('button') && e.target.closest('button').id;
     if (!id) return;
     else if (id === 'memSave') {
@@ -616,6 +739,17 @@
     }
   });
   $('#setBody').addEventListener('change', async function (e) {
+    if (e.target.id === 'ktIn') {
+      var kf = e.target.files[0]; e.target.value = ''; if (!kf) return;
+      toast('테마 읽는 중');
+      try {
+        var t = await readKTheme(kf);
+        ktheme = t; applyKT(); ktInfo(); $('#ktDel').hidden = false;
+        await Core.modifyJSON(THEME, {}, function () { return t; }, '카톡 테마');
+        toast('테마 적용했어요');
+      } catch (err) { toast(err.message || '테마를 못 읽었어요'); }
+      return;
+    }
     if (e.target.id !== 'pfIn') return;
     var f = e.target.files[0]; e.target.value = ''; if (!f) return;
     toast('사진 올리는 중');
