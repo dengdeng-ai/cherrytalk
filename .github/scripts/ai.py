@@ -147,8 +147,23 @@ def C(cfg, k):
     return DEFAULTS[k] if v in (None, '', []) else v
 
 
+OLD_ERA = re.compile(r'2004|200[0-9]년|폴더폰|버디버디|피처폰|싸이월드|이후의 것은 모른|이후의 것을 모른|연도는 무시|그 시절|시절\b')
+
+
+def era_clean(text):
+    """현대 방: 프롬프트 속 2004년·폴더폰 같은 시대 문장은 빼고 넘김"""
+    out = []
+    for line in str(text).split('\n'):
+        parts = re.split(r'(?<=[.!?。])\s+', line)
+        keep = [x for x in parts if not OLD_ERA.search(x)]
+        if keep or not line.strip():
+            out.append(' '.join(keep))
+    return re.sub(r'\n{3,}', '\n\n', '\n'.join(out)).strip()
+
+
 def P(cfg, k, d=''):
-    return str((cfg.get('prompt') or {}).get(k) or d).strip()
+    v = str((cfg.get('prompt') or {}).get(k) or d).strip()
+    return era_clean(v) if ERA == 'now' else v
 
 
 def models(cfg, kind):
