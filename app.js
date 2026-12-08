@@ -42,7 +42,8 @@
   function groups() { return (cfg.rooms && cfg.rooms.length) ? cfg.rooms : ROOMS_DEF; }
   function roomInfo(r) {
     var g = groups().find(function (x) { return x.id === r; });
-    if (g) return { id: r, group: true, name: g.name || r, members: g.members || [] };
+    if (g && (g.members || []).length === 1) return { id: r, group: false, name: g.name || pname(g.members[0]), pid: g.members[0], era: g.era || '', custom: true };
+    if (g) return { id: r, group: true, name: g.name || r, members: g.members || [], era: g.era || '', custom: true };
     return { id: r, group: false, name: pname(r), pid: r };
   }
   function roomList() { return [roomInfo('main')].concat(groups().map(function (g) { return roomInfo(g.id); })).concat(Object.keys(people()).map(roomInfo)); }
@@ -385,13 +386,20 @@
     var box = full(''); box.parentNode.classList.add('fprof');
     box.innerHTML = '<div class="pcardx"><div class="av huge" data-pid="' + esc(pid) + '"></div><b></b><span></span></div>'
       + '<div class="pacts"><button type="button" data-act="chat"><svg viewBox="0 0 24 24"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 3.5V17H6.5A2.5 2.5 0 0 1 4 14.5z"/></svg><span>1:1 채팅</span></button>'
+      + '<button type="button" data-act="now"><svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.2"/><path d="M11 17.5h2"/></svg><span>지금 채팅</span></button>'
       + '<button type="button" data-act="edit"' + (pid === 'me' ? ' class="solo"' : '') + '><svg viewBox="0 0 24 24"><path d="M4.5 19.5l1-4L15 6a2 2 0 0 1 3 3l-9.5 9.5z"/></svg><span>프로필 편집</span></button></div>';
     $('b', box).textContent = pname(pid); $('span', box).textContent = pstatus(pid);
-    if (pid === 'me') box.querySelector('[data-act=chat]').remove();
+    if (pid === 'me') { box.querySelector('[data-act=chat]').remove(); box.querySelector('[data-act=now]').remove(); }
     avatarHTML($('.av', box), pid);
     box.onclick = function (e) {
       var a = e.target.closest('[data-act]'); if (!a) return;
       if (a.dataset.act === 'chat') { closeLayer(); openRoom(pid); }
+      else if (a.dataset.act === 'now') {
+        var ex = groups().find(function (g) { return g.era === 'now' && (g.members || []).length === 1 && g.members[0] === pid; });
+        closeLayer();
+        if (ex) openRoom(ex.id);
+        else { var nid = pid + '-now'; saveRooms(function (rs) { if (!rs.some(function (g) { return g.id === nid; })) rs.push({ id: nid, name: pname(pid), members: [pid], era: 'now' }); }).then(function () { openRoom(nid); }); }
+      }
       else editFriend(pid);
     };
   }
@@ -454,26 +462,70 @@
     if (curTab === 'vRooms') renderRooms();
   }
   function lastOf(r) { var c = (stores[r] || {}).chat || []; for (var i = c.length - 1; i >= 0; i--) { var t = vis(c[i].text); if (t || c[i].img) return c[i]; } return null; }
-  function renderEra() { var b = $('#eraBtn'); if (b) { b.textContent = cfg.era === 'now' ? '지금' : '2004'; b.classList.toggle('now', cfg.era === 'now'); } }
-  $('#eraBtn').onclick = async function () {
-    var next = cfg.era === 'now' ? '2004' : 'now';
-    if (!(await ask(next === 'now' ? '지금 시대로 바꿀까?' : '2004년으로 돌아갈까?', next === 'now' ? '모두 요즘 사람처럼 스마트폰 메신저를 써요. 다음 답장부터 바뀌어요.' : '폴더폰 문자 시절로 돌아가요. 다음 답장부터 바뀌어요.', '바꾸기'))) return;
-    haptic();
-    try { cfg = await Core.modifyJSON(CFG, {}, function (d) { d.era = next; return d; }, '시대 ' + next); renderEra(); toast(next === 'now' ? '지금 시대' : '2004년'); if (!dirty) renderSettings(); } catch (err) { fail(err); }
-  };
   function renderRooms() {
-    renderEra();
     var L = $('#roomList'); if (!L) return;
     L.innerHTML = roomList().map(function (x) {
       var m = lastOf(x.id), t = m ? (vis(m.text) || '사진') : '';
       if (m && x.group && m.from === 'ai' && m.who) t = pname(m.who) + ': ' + t;
       var pics = x.group ? '<div class="gav">' + x.members.slice(0, 2).map(function (pid) { return '<div class="av" data-pid="' + esc(pid) + '"></div>'; }).join('') + '</div>' : '<div class="av" data-pid="' + esc(x.pid) + '"></div>';
-      return '<button class="room" type="button" data-room="' + esc(x.id) + '">' + pics + '<div class="rt"><b>' + esc(x.name) + (x.group ? '<small>' + (x.members.length + 1) + '</small>' : '') + '</b><span>' + esc(t) + '</span></div>'
+      return '<button class="room" type="button" data-room="' + esc(x.id) + '">' + pics + '<div class="rt"><b>' + esc(x.name) + (x.group ? '<small>' + (x.members.length + 1) + '</small>' : '') + (x.era === 'now' ? '<em class="etag">지금</em>' : '') + '</b><span>' + esc(t) + '</span></div>'
         + (m ? '<time>' + (dayOf(m.at) === stamp().slice(0, 10) ? timeLabel(m.at) : (+m.at.slice(5, 7)) + '월 ' + (+m.at.slice(8, 10)) + '일') + '</time>' : '') + (busyR[x.id] ? '<i class="rdot"></i>' : '') + '</button>';
     }).join('');
     L.querySelectorAll('.av[data-pid]').forEach(function (el) { avatarHTML(el, el.dataset.pid); });
   }
-  $('#roomList').addEventListener('click', function (e) { var b = e.target.closest('[data-room]'); if (b) openRoom(b.dataset.room); });
+  var roomPress = null, roomLong = false;
+  $('#roomList').addEventListener('click', function (e) { var b = e.target.closest('[data-room]'); if (!b) return; if (roomLong) { roomLong = false; return; } openRoom(b.dataset.room); });
+  $('#roomList').addEventListener('pointerdown', function (e) {
+    var b = e.target.closest('[data-room]'); if (!b) return; roomLong = false;
+    roomPress = setTimeout(function () { roomPress = null; roomLong = true; haptic(); roomMenu(b.dataset.room); }, 500);
+  });
+  ['pointerup', 'pointercancel', 'pointerleave', 'pointermove'].forEach(function (ev) { $('#roomList').addEventListener(ev, function (e) { if (ev === 'pointermove' && Math.abs(e.movementY || 0) < 4) return; clearTimeout(roomPress); roomPress = null; }); });
+  $('#roomList').addEventListener('contextmenu', function (e) { var b = e.target.closest('[data-room]'); if (b) { e.preventDefault(); clearTimeout(roomPress); roomLong = true; roomMenu(b.dataset.room); } });
+  function roomMenu(r) {
+    var x = roomInfo(r); if (!x.custom) return;
+    menu([
+      { label: '방 이름 바꾸기', run: async function () {
+        var v = await editBox('방 이름', x.name); if (v === null || !v.trim()) return;
+        saveRooms(function (rs) { rs.forEach(function (g) { if (g.id === r) g.name = v.trim(); }); });
+      } },
+      { label: '방 삭제', del: true, run: async function () {
+        if (!(await ask(x.name + ' 방을 지울까?', '목록에서만 빠지고 대화 기록은 저장소에 남아요.', '삭제', true))) return;
+        saveRooms(function (rs) { return rs.filter(function (g) { return g.id !== r; }); });
+      } }
+    ]);
+  }
+  async function saveRooms(fn) {
+    try {
+      cfg = await Core.modifyJSON(CFG, {}, function (d) {
+        var rs = (d.rooms && d.rooms.length) ? d.rooms : JSON.parse(JSON.stringify(ROOMS_DEF));
+        d.rooms = fn(rs) || rs; return d;
+      }, '방');
+      renderRooms(); renderHead(); if (!dirty) renderSettings();
+    } catch (e) { fail(e); }
+  }
+  $('#roomAdd').onclick = function () { newChat(); };
+  function newChat(preset) {
+    var box = full('새 채팅');
+    var hd = $('.full .top', layer), sv = document.createElement('button'); sv.type = 'button'; sv.className = 'btn pri small'; sv.textContent = '만들기'; hd.appendChild(sv);
+    var era = (preset && preset.era) || '2004';
+    box.innerHTML = '<div class="fedit"><div class="fld"><label for="ncName">방 이름</label><input id="ncName" maxlength="24"></div>'
+      + '<div class="fld"><label>시대</label></div><div class="seg3 two2" id="ncEra"><button type="button" data-e="2004">2004년</button><button type="button" data-e="now">지금</button></div>'
+      + '<div class="fld"><label>누구랑</label></div><div class="picks">' + friendIds().map(function (pid) {
+        return '<label class="pk"><input type="checkbox" value="' + esc(pid) + '"><span class="av" data-pid="' + esc(pid) + '"></span><b></b></label>';
+      }).join('') + '</div></div>';
+    box.querySelectorAll('.pk').forEach(function (l) { var pid = l.querySelector('input').value; l.querySelector('b').textContent = pname(pid); avatarHTML(l.querySelector('.av'), pid); });
+    var paint = function () { box.querySelectorAll('#ncEra button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.e === era); }); };
+    paint(); $('#ncEra').onclick = function (e) { var b = e.target.closest('[data-e]'); if (b) { era = b.dataset.e; paint(); } };
+    var nameIn = $('#ncName');
+    sv.onclick = async function () {
+      var mem = Array.from(box.querySelectorAll('.pk input:checked')).map(function (i) { return i.value; });
+      if (!mem.length) { toast('누구랑 할지 골라 주세요'); return; }
+      var id = 'r' + Date.now().toString(36), nm = nameIn.value.trim() || mem.map(pname).join('·');
+      sv.disabled = true;
+      await saveRooms(function (rs) { rs.push({ id: id, name: nm, members: mem, era: era === 'now' ? 'now' : '' }); });
+      closeLayer(); openRoom(id);
+    };
+  }
   async function openRoom(r) {
     room = r; store = stores[r] || (stores[r] = EMPTY()); shown = 200;
     renderHead(); renderChat(true); go('vChat');
@@ -494,7 +546,7 @@
   }
   function renderHead() {
     var x = roomInfo(room), A = $('#topAv');
-    $('#topName').textContent = x.name + (x.group ? ' ' + (x.members.length + 1) : '');
+    $('#topName').textContent = x.name + (x.group ? ' ' + (x.members.length + 1) : '') + (x.era === 'now' ? ' · 지금' : '');
     A.innerHTML = ''; A.className = x.group ? 'gav' : 'av';
     if (x.group) x.members.slice(0, 2).forEach(function (pid) { var d = document.createElement('div'); d.className = 'av'; A.appendChild(d); avatarHTML(d, pid); });
     else avatarHTML(A, x.pid);

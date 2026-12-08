@@ -206,7 +206,7 @@ def person_cfg(cfg, pid):
 
 
 def setup_room(cfg, room):
-    global STORE, ROOM_NAME, ARCHIVE
+    global STORE, ROOM_NAME, ARCHIVE, ERA
     room = (room or 'main').strip()
     if room == 'main':
         return cfg
@@ -214,9 +214,16 @@ def setup_room(cfg, room):
         sys.exit('방 이름이 이상해요.')
     STORE = f'data/rooms/{room}.json'
     ARCHIVE = f'data/archive/{room}-'
+    if room.endswith('-now'):          # 같은 사람, 지금 시대 방
+        ERA = 'now'
+        return person_cfg(cfg, room[:-4])
     g = next((r for r in (cfg.get('rooms') or ROOMS_DEF) if r.get('id') == room), None)
     if not g:
         return person_cfg(cfg, room)
+    if g.get('era') == 'now':
+        ERA = 'now'
+    if len(g.get('members') or []) == 1:   # 따로 만든 1:1 방
+        return person_cfg(cfg, g['members'][0])
     GROUP[:] = [(m, person_cfg(cfg, m)) for m in g.get('members') or []]
     ROOM_NAME = g.get('name') or room
     c = json.loads(json.dumps(cfg))
@@ -624,7 +631,7 @@ def main():
     ap.add_argument('--room', default='main')
     a = ap.parse_args()
     cfg = load(CONFIG, None) or {}
-    ERA = 'now' if cfg.get('era') == 'now' else '2004'
+    ERA = '2004'
     cfg = setup_room(cfg, a.room)
     try:
         TZ = ZoneInfo(C(cfg, 'timezone'))
