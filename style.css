@@ -120,8 +120,16 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .rbox textarea{flex:1;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:10px 12px;resize:none;min-height:44px;max-height:160px}
 
 /* 설정 */
-.sec{padding:18px 16px 6px}
-.sec h2{font-size:13px;color:var(--sub);font-weight:700;margin:0 0 10px}
+.sec{margin:0 12px 8px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:0 14px}
+.sec:first-child{margin-top:12px}
+.sec>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;min-height:52px;font-size:15px;font-weight:700;cursor:pointer}
+.sec>summary::-webkit-details-marker{display:none}
+.sec>summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--sub);border-bottom:2px solid var(--sub);transform:rotate(45deg);margin:-4px 4px 0 0;transition:transform .15s}
+.sec[open]>summary::after{transform:rotate(-135deg);margin-top:4px}
+.sec[open]{padding-bottom:6px}
+.note.pad{margin:0 0 12px}
+.sec .fld input,.sec .fld textarea,.sec .fld select{background:var(--bg)}
+.sec .btn{background:var(--bg)}
 .fld{margin-bottom:14px}
 .fld label{display:flex;justify-content:space-between;gap:8px;font-size:14px;font-weight:600;margin-bottom:5px}
 .fld label small{font-weight:400;color:var(--sub);font-size:12px}

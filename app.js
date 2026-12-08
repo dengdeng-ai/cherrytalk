@@ -511,6 +511,8 @@
     if (opt.area) return '<div class="fld"><label for="f-' + k + '">' + label + '<small data-cnt="' + k + '"></small></label>' + (opt.d ? '<p>' + esc(opt.d) + '</p>' : '') + '<textarea id="f-' + k + '" data-k="' + k + '"' + (opt.lines ? ' data-lines="1"' : '') + (opt.big ? ' class="big"' : '') + ' placeholder="' + esc(opt.ph || '') + '">' + esc(v || '') + '</textarea></div>';
     return '<div class="fld"><label for="f-' + k + '">' + label + '</label><input id="f-' + k + '" data-k="' + k + '" value="' + esc(v == null ? '' : v) + '" placeholder="' + esc(opt.ph || '') + '"></div>';
   }
+  var openS = { profile: true };
+  function secOpen(key, title) { return '<details class="sec" data-s="' + key + '"' + (openS[key] ? ' open' : '') + '><summary>' + esc(title) + '</summary>'; }
   function renderSettings() {
     draft = JSON.parse(JSON.stringify(cfg || {})); dirty = false; $('#saveBar').hidden = true;
     var h = '';
@@ -518,34 +520,34 @@
     draft.people = draft.people || {};
     Object.keys(PEOPLE_DEF).forEach(function (k) { draft.people[k] = draft.people[k] || {}; if (!draft.people[k].ai_name) draft.people[k].ai_name = PEOPLE_DEF[k]; });
     var cfgN = JSON.parse(JSON.stringify(draft)); baseN = cfgN;
-    h += '<div class="sec"><h2>프로필</h2><div class="pfrow"><div class="av" data-pf="main"></div><button class="btn" type="button" data-pick="main">프사 바꾸기</button><input type="file" id="pfIn" accept="image/*" hidden></div>'
-      + fld('ai_name', 'AI 이름') + fld('user_name', '나를 부를 이름') + fld('timezone', '시간대', { ph: DEF.timezone }) + '</div>';
-    h += '<div class="sec"><h2>프롬프트 · {ai} {user}는 이름으로 바뀜</h2>' + FIELDS.map(function (f) { return fld(f.k, f.t, { area: 1, d: f.d, ph: f.ph, big: f.big }); }).join('') + '</div>';
+    h += secOpen('profile', '프로필') + '<div class="pfrow"><div class="av" data-pf="main"></div><button class="btn" type="button" data-pick="main">프사 바꾸기</button><input type="file" id="pfIn" accept="image/*" hidden></div>'
+      + fld('ai_name', 'AI 이름') + fld('user_name', '나를 부를 이름') + fld('timezone', '시간대', { ph: DEF.timezone }) + '</details>';
+    h += secOpen('prompt', (draft.ai_name || '메인') + ' 프롬프트') + '<p class="note pad">{ai} {user}는 이름으로 바뀜</p>' + FIELDS.map(function (f) { return fld(f.k, f.t, { area: 1, d: f.d, ph: f.ph, big: f.big }); }).join('') + '</details>';
     Object.keys(draft.people).forEach(function (pid) {
-      h += '<div class="sec"><h2>' + esc(draft.people[pid].ai_name || pid) + '</h2><div class="pfrow"><div class="av" data-pf="' + esc(pid) + '"></div><button class="btn" type="button" data-pick="' + esc(pid) + '">프사 바꾸기</button></div>'
+      h += secOpen('p-' + pid, draft.people[pid].ai_name || pid) + '<div class="pfrow"><div class="av" data-pf="' + esc(pid) + '"></div><button class="btn" type="button" data-pick="' + esc(pid) + '">프사 바꾸기</button></div>'
         + fld('people.' + pid + '.ai_name', '이름')
         + fld('people.' + pid + '.prompt.character', '캐릭터 프롬프트', { area: 1, big: true })
         + fld('people.' + pid + '.prompt.examples', '말투 예시', { area: 1 })
-        + fld('people.' + pid + '.prompt.rules', '절대 규칙', { area: 1 }) + '</div>';
+        + fld('people.' + pid + '.prompt.rules', '절대 규칙', { area: 1 }) + '</details>';
     });
-    h += '<div class="sec"><h2>단톡방</h2>' + draft.rooms.map(function (g, i) {
+    h += secOpen('group', '단톡방') + draft.rooms.map(function (g, i) {
       return fld('rooms.' + i + '.name', g.members.map(function (m) { return m === 'main' ? (draft.ai_name || '메인') : ((draft.people[m] || {}).ai_name || m); }).join('·') + ' 방 이름');
-    }).join('') + fld('prompt.group', '단톡 쓰는 법', { area: 1, ph: GROUP_PH }) + '</div>';
-    h += '<div class="sec"><h2>AI</h2>'
+    }).join('') + fld('prompt.group', '단톡 쓰는 법', { area: 1, ph: GROUP_PH }) + '</details>';
+    h += secOpen('ai', 'AI')
       + fld('models.main', '편지용 모델', { area: 1, lines: 1, d: '한 줄에 하나, 위에서부터 시도', ph: PH.models_main })
       + fld('models.light', '메시지용 모델', { area: 1, lines: 1, d: '메시지·답글·기억 정리', ph: PH.models_light })
       + '<div class="two">' + fld('temperature', '창의성 (0~1)', { num: 1, step: 0.05, min: 0, max: 1 }) + fld('max_bubbles', '말풍선 최대', { num: 1, min: 1, max: 8 }) + '</div>'
       + '<label class="sw">말풍선 하나에 한 문장씩<input type="checkbox" data-k="one_sentence"' + (draft.one_sentence ? ' checked' : '') + '></label>'
       + '<div class="two">' + fld('max_chat_replies_per_day', '하루 답장 한도', { num: 1, min: 1, max: 999 }) + fld('max_letter_replies', '편지 답글 한도', { num: 1, min: 0, max: 50 }) + '</div>'
       + '<div class="two">' + fld('memory_every', '기억 정리 주기 (메시지)', { num: 1, min: 5, max: 500 }) + fld('memory_chars', '기억 길이 (자)', { num: 1, min: 100, max: 3000 }) + '</div>'
-      + '<div class="two">' + fld('history', '읽을 대화 (개)', { num: 1, min: 4, max: 200 }) + fld('history_days', '읽을 대화 (일)', { num: 1, step: 0.5, min: 0.5, max: 60 }) + '</div></div>';
-    h += '<div class="sec"><h2>기억</h2><div class="fld"><label for="memTa">지금 기억<small id="memLeft"></small></label><textarea id="memTa"></textarea></div>'
-      + '<div class="btns"><button class="btn" type="button" id="memSave" disabled>기억 저장</button><button class="btn" type="button" id="memRun">지금 다시 정리</button></div><div id="memLog"></div></div>';
-    h += '<div class="sec"><h2>보관함</h2><div class="btns"><button class="btn" type="button" id="arcBtn">지난달 대화 보기</button></div></div>';
-    h += '<div class="sec"><h2>이 기기</h2><div class="kv">저장소 ' + esc(Core.repo()) + ' · <a href="https://github.com/' + esc(Core.repo()) + '/actions" target="_blank" rel="noopener">Actions 기록</a></div>'
+      + '<div class="two">' + fld('history', '읽을 대화 (개)', { num: 1, min: 4, max: 200 }) + fld('history_days', '읽을 대화 (일)', { num: 1, step: 0.5, min: 0.5, max: 60 }) + '</div></details>';
+    h += secOpen('memory', '기억') + '<div class="fld"><label for="memTa">지금 기억<small id="memLeft"></small></label><textarea id="memTa"></textarea></div>'
+      + '<div class="btns"><button class="btn" type="button" id="memSave" disabled>기억 저장</button><button class="btn" type="button" id="memRun">지금 다시 정리</button></div><div id="memLog"></div></details>';
+    h += secOpen('archive', '보관함') + '<div class="btns"><button class="btn" type="button" id="arcBtn">지난달 대화 보기</button></div></details>';
+    h += secOpen('device', '이 기기') + '<div class="kv">저장소 ' + esc(Core.repo()) + ' · <a href="https://github.com/' + esc(Core.repo()) + '/actions" target="_blank" rel="noopener">Actions 기록</a></div>'
       + '<div class="btns"><button class="btn" type="button" id="tokChange">토큰 바꾸기</button><button class="btn del" type="button" id="tokDel">토큰 지우기</button></div>'
       + '<div class="fld"><label>열쇠</label><code class="key" id="keyView">••••••••••••</code></div>'
-      + '<div class="btns"><button class="btn" type="button" id="keyReveal">보기</button><button class="btn" type="button" id="keyCopy2">복사</button><button class="btn" type="button" id="keyChange">바꾸기</button></div></div>';
+      + '<div class="btns"><button class="btn" type="button" id="keyReveal">보기</button><button class="btn" type="button" id="keyCopy2">복사</button><button class="btn" type="button" id="keyChange">바꾸기</button></div></details>';
     h += '<div style="height:24px"></div>';
     var B = $('#setBody'); B.innerHTML = h;
     B.querySelectorAll('[data-pf]').forEach(function (el) { avatarHTML(el, el.dataset.pf); });
@@ -563,6 +565,11 @@
     $('#memLog').innerHTML = lg.length ? '<details><summary>지난 기억 ' + lg.length + '개</summary>' + lg.map(function (x) { return '<div class="mlog"><b>' + esc(String(x.at || '').slice(0, 10)) + '</b>\n' + esc(x.summary) + '</div>'; }).join('') + '</details>' : '';
   }
   var setBody = $('#setBody');
+  setBody.addEventListener('toggle', function (e) {
+    var d = e.target; if (!d.matches || !d.matches('details.sec')) return;
+    openS[d.dataset.s] = d.open;
+    if (d.open) d.querySelectorAll('textarea').forEach(function (t) { grow(t); });
+  }, true);
   setBody.addEventListener('input', function (e) {
     var el = e.target;
     if (el.id === 'memTa') { el.dataset.touched = '1'; $('#memSave').disabled = false; grow(el); return; }
