@@ -497,7 +497,8 @@
   $('#tabs').onclick = function (e) {
     var b = e.target.closest('button'); if (!b) return;
     if (curTab === 'vSet' && dirty && b.dataset.tab !== 'vSet') { toast('저장하거나 되돌려 주세요'); return; }
-    if (curTab === 'vSet' && b.dataset.tab === 'vSet') { showSec(''); return; }
+    if (b.dataset.tab === 'vSet' && !dirty) showSec('');
+    if (curTab === 'vSet' && b.dataset.tab === 'vSet') { $('#setBody').scrollTo({ top: 0, behavior: 'smooth' }); return; }
     go(b.dataset.tab);
   };
 
