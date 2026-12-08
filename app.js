@@ -4,7 +4,7 @@
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var CHAT = 'data/chat.json', CFG = 'data/config.json';
   var EMPTY = function () { return { chat: [], letters: {}, memory: { summary: '', upto: '' } }; };
-  var DEF = { quiet_from: 1, quiet_to: 9,
+  var DEF = { quiet_from: 1, quiet_to: 9, nai_steps: 28, nai_scale: 5, nai_rescale: 0, nai_seed: 0,
     ai_name: 'AI', user_name: '나', timezone: 'America/Los_Angeles', temperature: 0.95, max_bubbles: 4, one_sentence: false,
     max_chat_replies_per_day: 60, max_letter_replies: 5, memory_every: 40, memory_chars: 600, history: 30, history_days: 3
   };
@@ -1874,6 +1874,7 @@
   function secOpen(key, title) { secTitles[key] = title; return '<details class="sec" data-s="' + key + '" open' + (curSec === key ? '' : ' hidden') + '><summary>' + esc(title) + '</summary>'; }
   var ICON = {
     usage: '<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>',
+    nai: '<rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M3.5 15.5l4.5-4.5 4 4 2.5-2.5 6 6"/><circle cx="15.5" cy="9" r="1.5"/>',
     profile: '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/>',
     look: '<path d="M5 19c2.5 0 3.5-1.2 3.5-3a2.5 2.5 0 0 1 5 0c0 1.8-1.5 3-4 3z"/><path d="M11 13.5 18.5 5a1.6 1.6 0 0 1 2.3 2.3L12.8 15"/>',
     group: '<path d="M3.5 6.5A2 2 0 0 1 5.5 4.5h8a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H9l-3.5 3v-3H5.5a2 2 0 0 1-2-2z"/><path d="M18.5 9.5h.5a2 2 0 0 1 2 2v4.5a2 2 0 0 1-2 2v2.5l-3-2.5h-4a2 2 0 0 1-2-2"/>',
@@ -1885,7 +1886,7 @@
   };
   function homeHTML() {
     var items = [['profile', '기본', 'icon'], ['look', '화면', 'icon'], ['prompt', '대화 규칙', 'icon']];
-    items = items.concat([['group', '단톡방', 'icon'], ['ai', 'AI', 'icon'], ['memory', '기억', 'icon'], ['usage', '사용량', 'icon'], ['archive', '보관함', 'icon'], ['device', '이 기기', 'icon']]);
+    items = items.concat([['group', '단톡방', 'icon'], ['ai', 'AI', 'icon'], ['memory', '기억', 'icon'], ['nai', '그림', 'icon'], ['usage', '사용량', 'icon'], ['archive', '보관함', 'icon'], ['device', '이 기기', 'icon']]);
     return '<div class="shome"' + (curSec ? ' hidden' : '') + '><div class="me"><div class="av big" id="meAv"></div><div><b></b><span>' + esc(Core.repo()) + '</span></div></div><div class="sgrid">'
       + items.map(function (it) {
         var ic = it[2] === 'icon' ? '<svg viewBox="0 0 24 24">' + ICON[it[0]] + '</svg>' : '<div class="av" data-pf="' + esc(it[2]) + '"></div>';
@@ -1957,7 +1958,6 @@
       + '<div class="fld"><label for="f-first_msg">선톡</label><select id="f-first_msg" data-k="first_msg">'
       + [['', '안 받기'], ['some', '가끔 (하루 두 번까지)'], ['often', '자주 (하루 네 번까지)']].map(function (o) { return '<option value="' + o[0] + '"' + ((draft.first_msg || '') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>'
       + '<div class="two">' + fld('quiet_from', '선톡 안 받는 시간 (시작)', { num: 1, min: 0, max: 23, ph: '1' }) + fld('quiet_to', '끝', { num: 1, min: 0, max: 23, ph: '9' }) + '</div>'
-      + '<label class="sw">사진을 그림으로 그리기 (NovelAI)<input type="checkbox" data-k="nai_on"' + (draft.nai_on ? ' checked' : '') + '></label>'
       + '<label class="sw">캐릭터가 상메 바꾸기<input type="checkbox" data-k="ai_status"' + (draft.ai_status !== false ? ' checked' : '') + '></label>'
       + '<label class="sw">캐릭터도 이모지 반응<input type="checkbox" data-k="ai_react"' + (draft.ai_react !== false ? ' checked' : '') + '></label>'
       + '<label class="sw">가끔 읽씹<input type="checkbox" data-k="allow_ignore"' + (draft.allow_ignore ? ' checked' : '') + '></label>'
@@ -1966,6 +1966,20 @@
       + '<div class="two">' + fld('history', '읽을 대화 (개)', { num: 1, min: 4, max: 200 }) + fld('history_days', '읽을 대화 (일)', { num: 1, step: 0.5, min: 0.5, max: 60 }) + '</div></details>';
     h += secOpen('memory', '기억') + '<div class="fld"><label for="memTa">지금 기억<small id="memLeft"></small></label><textarea id="memTa"></textarea></div>'
       + '<div class="btns"><button class="btn" type="button" id="memSave" disabled>기억 저장</button><button class="btn" type="button" id="memRun">지금 다시 정리</button></div><div id="memLog"></div></details>';
+    var NAI_NEG_DEF = 'nsfw, nude, lowres, bad anatomy, bad hands, missing fingers, extra digits, fewer digits, text, logo, signature, watermark, username, error, cropped, worst quality, low quality, jpeg artifacts, blurry';
+    h += secOpen('nai', '그림 (NovelAI)')
+      + '<label class="sw">사진을 그림으로 그리기<input type="checkbox" data-k="nai_on"' + (draft.nai_on ? ' checked' : '') + '></label>'
+      + fld('nai_style', '그림체 태그', { area: 1, ph: 'artist:..., year 2005, ...' })
+      + fld('nai_neg', '네거티브', { area: 1, ph: NAI_NEG_DEF })
+      + '<div class="fld"><label for="f-nai_model">모델</label><select id="f-nai_model" data-k="nai_model">'
+      + [['nai-diffusion-4-5-full', 'V4.5 Full'], ['nai-diffusion-4-5-curated', 'V4.5 Curated'], ['nai-diffusion-4-full', 'V4 Full'], ['nai-diffusion-4-curated-preview', 'V4 Curated']].map(function (o) { return '<option value="' + o[0] + '"' + ((draft.nai_model || 'nai-diffusion-4-5-full') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>'
+      + '<div class="fld"><label for="f-nai_sampler">샘플러</label><select id="f-nai_sampler" data-k="nai_sampler">'
+      + [['k_euler_ancestral', 'Euler Ancestral'], ['k_euler', 'Euler'], ['k_dpmpp_2s_ancestral', 'DPM++ 2S Ancestral'], ['k_dpmpp_2m_sde', 'DPM++ 2M SDE'], ['k_dpmpp_2m', 'DPM++ 2M'], ['k_dpmpp_sde', 'DPM++ SDE']].map(function (o) { return '<option value="' + o[0] + '"' + ((draft.nai_sampler || 'k_euler_ancestral') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>'
+      + '<div class="two">' + fld('nai_steps', '스텝', { num: 1, min: 1, max: 50 }) + fld('nai_scale', '가이던스', { num: 1, step: 0.1, min: 0, max: 10 }) + '</div>'
+      + '<div class="two">' + fld('nai_rescale', '리스케일', { num: 1, step: 0.02, min: 0, max: 1 }) + fld('nai_seed', '시드 (0이면 랜덤)', { num: 1, min: 0, max: 4294967295 }) + '</div>'
+      + '<div class="fld"><label for="f-nai_size">크기 (사람 나올 때)</label><select id="f-nai_size" data-k="nai_size">'
+      + [['832x1216', '세로 832×1216'], ['1024x1024', '정사각 1024×1024'], ['1216x832', '가로 1216×832']].map(function (o) { return '<option value="' + o[0] + '"' + ((draft.nai_size || '832x1216') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>'
+      + '</details>';
     h += secOpen('usage', '사용량') + '<div id="useBox"><p class="note pad">불러오는 중</p></div></details>';
     h += secOpen('archive', '보관함') + '<div class="btns"><button class="btn" type="button" id="arcBtn">지난달 대화 보기</button></div></details>';
     h += secOpen('device', '이 기기') + '<div class="fld"><label>알림</label><p id="pushNote"></p></div><div class="btns"><button class="btn pri" type="button" id="pushOn">알림 켜기</button></div>' + '<div class="kv">저장소 ' + esc(Core.repo()) + ' · <a href="https://github.com/' + esc(Core.repo()) + '/actions" target="_blank" rel="noopener">Actions 기록</a></div>'
@@ -1976,7 +1990,7 @@
     var B = $('#setBody'); B.innerHTML = hh + h;
     var me = B.querySelector('.shome .me b'); me.textContent = draft.user_name || '나'; avatarHTML($('#meAv'), 'me');
     var labels = B.querySelectorAll('.gi');
-    labels.forEach(function (b) { var k = b.dataset.sec; b.querySelector('.gl').textContent = ({ prompt: '대화 규칙', profile: '기본', look: '화면', group: '단톡방', ai: 'AI', memory: '기억', usage: '사용량', archive: '보관함', device: '이 기기' })[k]; });
+    labels.forEach(function (b) { var k = b.dataset.sec; b.querySelector('.gl').textContent = ({ prompt: '대화 규칙', profile: '기본', look: '화면', group: '단톡방', ai: 'AI', memory: '기억', nai: '그림', usage: '사용량', archive: '보관함', device: '이 기기' })[k]; });
     $('#setTitle').textContent = curSec ? (secTitles[curSec] || '설정') : '설정'; $('#setBack').hidden = !curSec;
     B.querySelectorAll('[data-pf]').forEach(function (el) { avatarHTML(el, el.dataset.pf); });
     ktInfo(); pushInfo();
@@ -2088,7 +2102,7 @@
     try {
       cfg = await Core.modifyJSON(CFG, {}, function (d) {
         // 고친 칸만 반영
-        var keys = ['ai_name', 'user_name', 'timezone', 'ai_photo', 'temperature', 'max_bubbles', 'one_sentence', 'max_chat_replies_per_day', 'max_letter_replies', 'memory_every', 'memory_chars', 'history', 'history_days', 'models.main', 'models.light', 'reply_delay', 'allow_ignore', 'first_msg', 'quiet_from', 'quiet_to', 'ai_react', 'nai_on', 'ai_status']
+        var keys = ['ai_name', 'user_name', 'timezone', 'ai_photo', 'temperature', 'max_bubbles', 'one_sentence', 'max_chat_replies_per_day', 'max_letter_replies', 'memory_every', 'memory_chars', 'history', 'history_days', 'models.main', 'models.light', 'reply_delay', 'allow_ignore', 'first_msg', 'quiet_from', 'quiet_to', 'ai_react', 'nai_on', 'ai_status', 'nai_style', 'nai_neg', 'nai_model', 'nai_sampler', 'nai_steps', 'nai_scale', 'nai_rescale', 'nai_seed', 'nai_size']
           .concat(FIELDS.map(function (f) { return f.k; })).concat(['rooms', 'prompt.group']);
         keys.forEach(function (k) { if (JSON.stringify(get(mine, k)) !== JSON.stringify(get(base, k))) set(d, k, get(mine, k)); });
         return d;

@@ -666,7 +666,8 @@ def nai_prompt(cfg, desc):
     except SystemExit:
         return ''
     tags = re.sub(r'[\r\n]+', ' ', tags).strip().strip('`').strip()
-    return ', '.join(x for x in [tags, era, 'masterpiece, best quality'] if x)
+    style = re.sub(r'[\r\n]+', ' ', str(cfg.get('nai_style') or '')).strip().strip(',')
+    return ', '.join(x for x in [style, tags, era, '' if style else 'masterpiece, best quality'] if x)
 
 
 def nai_draw(cfg, desc):
@@ -679,14 +680,25 @@ def nai_draw(cfg, desc):
     prompt = nai_prompt(cfg, desc)
     if not prompt:
         return None
-    selfie = '1boy' in prompt
-    w, h = (832, 1216) if selfie else (1024, 1024)
+    selfie = '1boy' in prompt or '1girl' in prompt
+    def num(k, d, lo, hi):
+        try:
+            return max(lo, min(hi, float(cfg.get(k) if cfg.get(k) not in (None, '') else d)))
+        except (TypeError, ValueError):
+            return d
+    size = str(cfg.get('nai_size') or '832x1216')
+    w, h = (int(size.split('x')[0]), int(size.split('x')[1])) if selfie and re.fullmatch(r'\d+x\d+', size) else (1024, 1024)
+    neg = str(cfg.get('nai_neg') or '').strip() or NAI_NEG
+    if 'nsfw' not in neg:
+        neg = 'nsfw, nude, ' + neg              # 노출 그림은 항상 막기
+    seed = int(num('nai_seed', 0, 0, 2 ** 32 - 1)) or random.randint(1, 2 ** 32 - 1)
     body = {'input': prompt, 'model': cfg.get('nai_model') or 'nai-diffusion-4-5-full', 'action': 'generate',
-            'parameters': {'params_version': 3, 'width': w, 'height': h, 'scale': 5, 'sampler': 'k_euler_ancestral',
-                           'steps': 28, 'n_samples': 1, 'ucPreset': 0, 'qualityToggle': True, 'noise_schedule': 'karras',
-                           'seed': random.randint(1, 2 ** 32 - 1), 'negative_prompt': NAI_NEG,
+            'parameters': {'params_version': 3, 'width': w, 'height': h, 'scale': num('nai_scale', 5, 0, 10),
+                           'sampler': cfg.get('nai_sampler') or 'k_euler_ancestral', 'cfg_rescale': num('nai_rescale', 0, 0, 1),
+                           'steps': int(num('nai_steps', 28, 1, 50)), 'n_samples': 1, 'ucPreset': 0, 'qualityToggle': True, 'noise_schedule': 'karras',
+                           'seed': seed, 'negative_prompt': neg,
                            'v4_prompt': {'caption': {'base_caption': prompt, 'char_captions': []}, 'use_coords': False, 'use_order': True},
-                           'v4_negative_prompt': {'caption': {'base_caption': NAI_NEG, 'char_captions': []}, 'legacy_uc': False}}}
+                           'v4_negative_prompt': {'caption': {'base_caption': neg, 'char_captions': []}, 'legacy_uc': False}}}
     req = urllib.request.Request('https://image.novelai.net/ai/generate-image', data=json.dumps(body).encode(), method='POST',
                                  headers={'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token})
     try:
@@ -723,7 +735,7 @@ def draw_photos(cfg, items):
         pc = cfg
         if GROUP and it.get('who'):
             pc = next((c for k, c in GROUP if k == it['who']), cfg)
-            pc = dict(pc, nai_on=cfg.get('nai_on'), nai_model=cfg.get('nai_model'))
+            pc = dict(pc, **{k: v for k, v in cfg.items() if k.startswith('nai_') and k != 'nai_look'})
         got = nai_draw(pc, m.group(1))
         if got:
             it.update(got)
