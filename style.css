@@ -543,3 +543,8 @@ b,strong{font-weight:600}
 .pstar.on svg{fill:currentColor}
 .pi.on svg{fill:none}
 .viewer{touch-action:none}
+
+/* 프사가 정사각형이 아니어도 칸을 꽉 채우게 */
+.av{position:relative}
+.gav .av{position:absolute}
+.av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
