@@ -293,6 +293,7 @@
   $('#tabs').onclick = function (e) {
     var b = e.target.closest('button'); if (!b) return;
     if (curTab === 'vSet' && dirty && b.dataset.tab !== 'vSet') { toast('저장하거나 되돌려 주세요'); return; }
+    if (curTab === 'vSet' && b.dataset.tab === 'vSet') { showSec(''); return; }
     go(b.dataset.tab);
   };
 
@@ -620,8 +621,35 @@
     if (opt.area) return '<div class="fld"><label for="f-' + k + '">' + label + '<small data-cnt="' + k + '"></small></label>' + (opt.d ? '<p>' + esc(opt.d) + '</p>' : '') + '<textarea id="f-' + k + '" data-k="' + k + '"' + (opt.lines ? ' data-lines="1"' : '') + (opt.big ? ' class="big"' : '') + ' placeholder="' + esc(opt.ph || '') + '">' + esc(v || '') + '</textarea></div>';
     return '<div class="fld"><label for="f-' + k + '">' + label + '</label><input id="f-' + k + '" data-k="' + k + '" value="' + esc(v == null ? '' : v) + '" placeholder="' + esc(opt.ph || '') + '"></div>';
   }
-  var openS = { profile: true };
-  function secOpen(key, title) { return '<details class="sec" data-s="' + key + '"' + (openS[key] ? ' open' : '') + '><summary>' + esc(title) + '</summary>'; }
+  var curSec = '', secTitles = {};
+  function secOpen(key, title) { secTitles[key] = title; return '<details class="sec" data-s="' + key + '" open' + (curSec === key ? '' : ' hidden') + '><summary>' + esc(title) + '</summary>'; }
+  var ICON = {
+    profile: '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/>',
+    look: '<path d="M5 19c2.5 0 3.5-1.2 3.5-3a2.5 2.5 0 0 1 5 0c0 1.8-1.5 3-4 3z"/><path d="M11 13.5 18.5 5a1.6 1.6 0 0 1 2.3 2.3L12.8 15"/>',
+    group: '<path d="M3.5 6.5A2 2 0 0 1 5.5 4.5h8a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H9l-3.5 3v-3H5.5a2 2 0 0 1-2-2z"/><path d="M18.5 9.5h.5a2 2 0 0 1 2 2v4.5a2 2 0 0 1-2 2v2.5l-3-2.5h-4a2 2 0 0 1-2-2"/>',
+    ai: '<path d="M12 3.5 13.8 9l5.7 1.8-5.7 1.8L12 18.5l-1.8-5.9L4.5 10.8 10.2 9z"/><path d="M18.5 16.5l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/>',
+    memory: '<path d="M7 3.5h10a1 1 0 0 1 1 1v16l-6-3.8-6 3.8v-16a1 1 0 0 1 1-1z"/>',
+    archive: '<rect x="3.5" y="4.5" width="17" height="4.5" rx="1"/><path d="M5 9v9.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9"/><path d="M10 13h4"/>',
+    device: '<rect x="7" y="3" width="10" height="18" rx="2.2"/><path d="M11 17.5h2"/>'
+  };
+  function homeHTML() {
+    var items = [['profile', '기본', 'icon'], ['look', '화면', 'icon'], ['prompt', draft.ai_name || '메인', 'main']];
+    Object.keys(draft.people).forEach(function (pid) { items.push(['p-' + pid, draft.people[pid].ai_name || pid, pid]); });
+    items = items.concat([['group', '단톡방', 'icon'], ['ai', 'AI', 'icon'], ['memory', '기억', 'icon'], ['archive', '보관함', 'icon'], ['device', '이 기기', 'icon']]);
+    return '<div class="shome"' + (curSec ? ' hidden' : '') + '><div class="me"><div class="av big" id="meAv"></div><div><b></b><span>' + esc(Core.repo()) + '</span></div></div><div class="sgrid">'
+      + items.map(function (it) {
+        var ic = it[2] === 'icon' ? '<svg viewBox="0 0 24 24">' + ICON[it[0]] + '</svg>' : '<div class="av" data-pf="' + esc(it[2]) + '"></div>';
+        return '<button type="button" class="gi" data-sec="' + esc(it[0]) + '"><span class="gic">' + ic + '</span><span class="gl"></span></button>';
+      }).join('') + '</div></div>';
+  }
+  function showSec(key) {
+    curSec = key;
+    var B = $('#setBody');
+    B.querySelector('.shome').hidden = !!key;
+    B.querySelectorAll('details.sec').forEach(function (d) { d.hidden = d.dataset.s !== key; if (!d.hidden) d.querySelectorAll('textarea').forEach(function (t) { grow(t); }); });
+    $('#setTitle').textContent = key ? (secTitles[key] || '설정') : '설정';
+    $('#setBack').hidden = !key; B.scrollTop = 0;
+  }
   function renderSettings() {
     draft = JSON.parse(JSON.stringify(cfg || {})); dirty = false; $('#saveBar').hidden = true;
     var h = '';
@@ -629,7 +657,8 @@
     draft.people = draft.people || {};
     Object.keys(PEOPLE_DEF).forEach(function (k) { draft.people[k] = draft.people[k] || {}; if (!draft.people[k].ai_name) draft.people[k].ai_name = PEOPLE_DEF[k]; });
     var cfgN = JSON.parse(JSON.stringify(draft)); baseN = cfgN;
-    h += secOpen('profile', '프로필') + '<div class="pfrow"><div class="av" data-pf="main"></div><button class="btn" type="button" data-pick="main">프사 바꾸기</button><input type="file" id="pfIn" accept="image/*" hidden></div>'
+    var hh = homeHTML();
+    h += secOpen('profile', '기본') + '<div class="pfrow"><div class="av" data-pf="main"></div><button class="btn" type="button" data-pick="main">프사 바꾸기</button><input type="file" id="pfIn" accept="image/*" hidden></div>'
       + fld('ai_name', 'AI 이름') + fld('user_name', '나를 부를 이름') + fld('timezone', '시간대', { ph: DEF.timezone }) + '</details>';
     var md = mode();
     h += secOpen('look', '화면') + '<div class="fld"><label>모드</label></div><div class="seg3" id="modeSeg">'
@@ -663,7 +692,11 @@
       + '<div class="fld"><label>열쇠</label><code class="key" id="keyView">••••••••••••</code></div>'
       + '<div class="btns"><button class="btn" type="button" id="keyReveal">보기</button><button class="btn" type="button" id="keyCopy2">복사</button><button class="btn" type="button" id="keyChange">바꾸기</button></div></details>';
     h += '<div style="height:24px"></div>';
-    var B = $('#setBody'); B.innerHTML = h;
+    var B = $('#setBody'); B.innerHTML = hh + h;
+    var me = B.querySelector('.shome .me b'); me.textContent = draft.user_name || '나'; $('#meAv').textContent = (draft.user_name || '나').slice(0, 1);
+    var labels = B.querySelectorAll('.gi');
+    labels.forEach(function (b) { var k = b.dataset.sec; b.querySelector('.gl').textContent = k === 'prompt' ? (draft.ai_name || '메인') : (k.indexOf('p-') === 0 ? (draft.people[k.slice(2)].ai_name || k) : ({ profile: '기본', look: '화면', group: '단톡방', ai: 'AI', memory: '기억', archive: '보관함', device: '이 기기' })[k]); });
+    $('#setTitle').textContent = curSec ? (secTitles[curSec] || '설정') : '설정'; $('#setBack').hidden = !curSec;
     B.querySelectorAll('[data-pf]').forEach(function (el) { avatarHTML(el, el.dataset.pf); });
     ktInfo();
     B.querySelectorAll('textarea[data-k]').forEach(function (t) { grow(t); count(t); });
@@ -682,7 +715,6 @@
   var setBody = $('#setBody');
   setBody.addEventListener('toggle', function (e) {
     var d = e.target; if (!d.matches || !d.matches('details.sec')) return;
-    openS[d.dataset.s] = d.open;
     if (d.open) d.querySelectorAll('textarea').forEach(function (t) { grow(t); });
   }, true);
   setBody.addEventListener('input', function (e) {
@@ -700,6 +732,7 @@
   });
   var pickFor = 'main';
   setBody.addEventListener('click', async function (e) {
+    var gi = e.target.closest('[data-sec]'); if (gi) { showSec(gi.dataset.sec); return; }
     var pk = e.target.closest('[data-pick]'); if (pk) { pickFor = pk.dataset.pick; $('#pfIn').click(); return; }
     var mb = e.target.closest('[data-mode]'); if (mb) { setMode(mb.dataset.mode); document.querySelectorAll('#modeSeg button').forEach(function (b) { b.setAttribute('aria-pressed', b === mb); }); return; }
     if (e.target.closest('#ktPick')) { $('#ktIn').click(); return; }
@@ -760,6 +793,7 @@
     catch (err) { fail(err); }
   });
   $('#bRevert').onclick = function () { renderSettings(); };
+  $('#setBack').onclick = function () { showSec(''); };
   $('#bSave').onclick = async function () {
     var b = $('#bSave'); b.disabled = true;
     var base = JSON.parse(JSON.stringify(cfg || {})), mine = draft;
@@ -800,3 +834,4 @@
   // ------------------------------------------------------------ 시작
   if (Core.token() && Core.keyText()) start('vRooms'); else showSetup();
 })();
+
