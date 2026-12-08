@@ -412,26 +412,40 @@
   function b64u(u8) { return Core.b64(u8).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
   async function enablePush() {
     if (!canPush()) { pushInfo(); return; }
-    var b = $('#pushOn'); if (b) b.disabled = true;
+    var b = $('#pushOn'), step = '권한';
+    var note = function (t) { var n = $('#pushNote'); if (n) n.textContent = t; };
     try {
-      var perm = await Notification.requestPermission();
+      var perm = Notification.permission === 'granted' ? 'granted' : await new Promise(function (res) {
+        var r = Notification.requestPermission(function (x) { res(x); }); if (r && r.then) r.then(res);
+      });
       if (perm !== 'granted') { toast('알림이 허용되지 않았어요'); return; }
-      var reg = await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready;
+      if (b) b.disabled = true;
+      step = '서비스 워커'; note('연결하는 중');
+      var reg = await navigator.serviceWorker.register('sw.js', { scope: './' });
+      if (!reg.active) {
+        await new Promise(function (res, rej) {
+          var w = reg.installing || reg.waiting, to = setTimeout(function () { rej(new Error('서비스 워커가 켜지지 않아요')); }, 15000);
+          if (!w) { clearTimeout(to); res(); return; }
+          w.addEventListener('statechange', function () { if (w.state === 'activated') { clearTimeout(to); res(); } if (w.state === 'redundant') { clearTimeout(to); rej(new Error('서비스 워커 설치 실패')); } });
+        });
+      }
+      step = '열쇠';
       var box = (await Core.readJSON(PUSH, {})).data || {}, vapid = box.vapid;
       if (!vapid || !vapid.pub || !vapid.priv) {
         var kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
         vapid = { pub: b64u(new Uint8Array(await crypto.subtle.exportKey('raw', kp.publicKey))), priv: b64u(new Uint8Array(await crypto.subtle.exportKey('pkcs8', kp.privateKey))) };
       }
+      step = '구독';
       var old = await reg.pushManager.getSubscription(); if (old) { try { await old.unsubscribe(); } catch (e) {} }
       var sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Core.unb64(vapid.pub) });
-      var sj = sub.toJSON();
+      var sj = sub.toJSON(); step = '저장';
       await Core.modifyJSON(PUSH, {}, function (d) {
         d.vapid = (d.vapid && d.vapid.priv) ? d.vapid : vapid;
         d.subs = (d.subs || []).filter(function (x) { return x.endpoint !== sj.endpoint; }).slice(-4).concat([sj]);
         return d;
       }, '알림');
       toast('알림 켰어요');
-    } catch (e) { toast('알림을 못 켰어요: ' + (e.message || e.name || '')); }
+    } catch (e) { toast('알림을 못 켰어요 (' + step + '): ' + (e.message || e.name || '')); }
     finally { if (b) b.disabled = false; pushInfo(); }
   }
   function routeHash() {
