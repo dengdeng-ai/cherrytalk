@@ -297,9 +297,12 @@ def gemini(model_list, system, prompt, max_tokens=4096, temperature=0.95, think_
     body = {'max_tokens': max_tokens, 'system': system, 'temperature': max(0.0, min(1.0, float(temperature))),
             'messages': [{'role': 'user', 'content': content}]}
     errors = []
+    temp = body.get('temperature')
     for model in model_list:
         body['model'] = model
-        for attempt in range(3):
+        if temp is not None:
+            body['temperature'] = temp
+        for attempt in range(4):
             req = urllib.request.Request(
                 'https://api.anthropic.com/v1/messages', data=json.dumps(body).encode(), method='POST',
                 headers={'Content-Type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01'})
@@ -315,6 +318,9 @@ def gemini(model_list, system, prompt, max_tokens=4096, temperature=0.95, think_
             except urllib.error.HTTPError as e:
                 msg = e.read().decode(errors='replace')[:300]
                 errors.append(f'{model}: HTTP {e.code} {msg}')
+                if e.code == 400 and 'temperature' in msg and 'temperature' in body:
+                    del body['temperature']          # 이 모델은 temperature 를 안 받음 → 빼고 다시
+                    continue
                 if e.code in (429, 500, 529) and attempt < 2:
                     time.sleep(15 * (attempt + 1))      # 한도·과부하 → 잠깐 쉬고 다시
                     continue
