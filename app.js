@@ -550,7 +550,7 @@
   }
   $('#fAdd').onclick = function () { editFriend(null); };
   var MEKEY = { name: 'user_name', photo: 'user_photo', status: 'user_status', character: 'prompt.user' };
-  function fkey(pid, k) { if (pid === 'me') return MEKEY[k]; return pid === 'main' ? ({ name: 'ai_name', photo: 'ai_photo', status: 'status', nick: 'ai_nick' }[k] || 'prompt.' + k) : 'people.' + pid + '.' + ({ name: 'ai_name', photo: 'ai_photo', status: 'status', nick: 'nick' }[k] || 'prompt.' + k); }
+  function fkey(pid, k) { if (pid === 'me') return MEKEY[k]; return pid === 'main' ? ({ name: 'ai_name', photo: 'ai_photo', status: 'status', nick: 'ai_nick', look: 'nai_look' }[k] || 'prompt.' + k) : 'people.' + pid + '.' + ({ name: 'ai_name', photo: 'ai_photo', status: 'status', nick: 'nick', look: 'nai_look' }[k] || 'prompt.' + k); }
   function swipeDown(el, scroller, onClose) {
     var sy = 0, sx = 0, dy = 0, t0 = 0, on = false, dir = '';
     el.addEventListener('touchstart', function (e) {
@@ -696,10 +696,12 @@
       + (pid === 'me' ? '<div class="fld"><label for="feChar">내 프로필</label><p>캐릭터들이 알고 있을 나에 대한 정보 · 모든 방에 들어가</p><textarea id="feChar" class="big"></textarea></div>'
         : '<div class="fld"><label for="feChar">캐릭터 프롬프트</label><p>{ai} {user}는 이름으로 바뀜</p><textarea id="feChar" class="big"></textarea></div>'
         + '<div class="fld"><label for="feEx">말투 예시</label><textarea id="feEx"></textarea></div>'
-        + '<div class="fld"><label for="feRule">절대 규칙</label><textarea id="feRule"></textarea></div>')
+        + '<div class="fld"><label for="feRule">절대 규칙</label><textarea id="feRule"></textarea></div>'
+        + '<div class="fld"><label for="feLook">외모 태그</label><p>사진을 그림으로 그릴 때 본인이 나오면 들어가는 NovelAI 태그</p><textarea id="feLook"></textarea></div>')
       + (!isNew && pid !== 'main' ? '<div class="btns"><button class="btn del" type="button" id="feDel">친구 삭제</button></div>' : '') + '</div>';
     $('#feName').value = src.name || ''; if ($('#feNick')) $('#feNick').value = isNew ? '' : pnick(pid); $('#feStat').value = src.status || '';
     $('#feChar').value = src.prompt.character || ''; if ($('#feEx')) { $('#feEx').value = src.prompt.examples || ''; $('#feRule').value = src.prompt.rules || ''; }
+    if ($('#feLook')) $('#feLook').value = isNew ? '' : (pid === 'main' ? cfg.nai_look : (people()[pid] || {}).nai_look) || '';
     var photo = src.photo || '', av = $('#feAv'), clr = $('#feClear');
     var defAv = function () {     // 프사 없을 때: 카톡 테마 기본 프사, 없으면 이름 첫 글자
       av.innerHTML = ''; av.classList.remove('kdef', 'cdef'); clr.hidden = !photo;
@@ -726,6 +728,7 @@
       var name = $('#feName').value.trim(); if (!name) { toast('이름을 넣어 주세요'); $('#feName').focus(); return; }
       var vals = { name: name, status: $('#feStat').value.trim(), photo: photo, character: $('#feChar').value };
       if ($('#feNick')) vals.nick = $('#feNick').value.trim();
+      if ($('#feLook')) vals.look = $('#feLook').value.trim();
       if ($('#feEx')) { vals.examples = $('#feEx').value; vals.rules = $('#feRule').value; }
       sv.disabled = true;
       try {
@@ -1833,6 +1836,7 @@
       + '<div class="fld"><label for="f-first_msg">선톡</label><select id="f-first_msg" data-k="first_msg">'
       + [['', '안 받기'], ['some', '가끔 (하루 두 번까지)'], ['often', '자주 (하루 네 번까지)']].map(function (o) { return '<option value="' + o[0] + '"' + ((draft.first_msg || '') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>'
       + '<div class="two">' + fld('quiet_from', '선톡 안 받는 시간 (시작)', { num: 1, min: 0, max: 23, ph: '1' }) + fld('quiet_to', '끝', { num: 1, min: 0, max: 23, ph: '9' }) + '</div>'
+      + '<label class="sw">사진을 그림으로 그리기 (NovelAI)<input type="checkbox" data-k="nai_on"' + (draft.nai_on ? ' checked' : '') + '></label>'
       + '<label class="sw">캐릭터도 이모지 반응<input type="checkbox" data-k="ai_react"' + (draft.ai_react !== false ? ' checked' : '') + '></label>'
       + '<label class="sw">가끔 읽씹<input type="checkbox" data-k="allow_ignore"' + (draft.allow_ignore ? ' checked' : '') + '></label>'
       + '<div class="two">' + fld('max_chat_replies_per_day', '하루 답장 한도', { num: 1, min: 1, max: 999 }) + fld('max_letter_replies', '편지 답글 한도', { num: 1, min: 0, max: 50 }) + '</div>'
@@ -1962,7 +1966,7 @@
     try {
       cfg = await Core.modifyJSON(CFG, {}, function (d) {
         // 고친 칸만 반영
-        var keys = ['ai_name', 'user_name', 'timezone', 'ai_photo', 'temperature', 'max_bubbles', 'one_sentence', 'max_chat_replies_per_day', 'max_letter_replies', 'memory_every', 'memory_chars', 'history', 'history_days', 'models.main', 'models.light', 'reply_delay', 'allow_ignore', 'first_msg', 'quiet_from', 'quiet_to', 'ai_react']
+        var keys = ['ai_name', 'user_name', 'timezone', 'ai_photo', 'temperature', 'max_bubbles', 'one_sentence', 'max_chat_replies_per_day', 'max_letter_replies', 'memory_every', 'memory_chars', 'history', 'history_days', 'models.main', 'models.light', 'reply_delay', 'allow_ignore', 'first_msg', 'quiet_from', 'quiet_to', 'ai_react', 'nai_on']
           .concat(FIELDS.map(function (f) { return f.k; })).concat(['rooms', 'prompt.group']);
         keys.forEach(function (k) { if (JSON.stringify(get(mine, k)) !== JSON.stringify(get(base, k))) set(d, k, get(mine, k)); });
         return d;

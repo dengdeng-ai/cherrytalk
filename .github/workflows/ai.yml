@@ -51,6 +51,7 @@ jobs:
     env:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       VAULT_KEY: ${{ secrets.VAULT_KEY }}
+      NAI_TOKEN: ${{ secrets.NAI_TOKEN }}
       MODE: ${{ inputs.mode || 'first' }}
       ROOM: ${{ inputs.room }}
       WAIT: ${{ inputs.wait }}
@@ -61,7 +62,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install -q cryptography pywebpush
+      - run: pip install -q cryptography pywebpush pillow
 
       - name: 만들기
         run: |

@@ -203,6 +203,7 @@ def person_cfg(cfg, pid):
     for k in ('character', 'examples', 'rules'):
         pr[k] = ((p.get('prompt') or {}).get(k) or '')
     c['prompt'] = pr
+    c['nai_look'] = p.get('nai_look') or ''
     return c
 
 
@@ -431,7 +432,7 @@ def history(store, cfg, n=None, days=None):
             mo = r['money']
             return t + f"(송금 {int(mo.get('amt') or 0):,}원{' · ' + mo['memo'] if mo.get('memo') else ''}{' · 받음' if mo.get('got') else ''})"
         if r.get('img'):
-            return t + f"(사진을 보냄{' — 아래 첨부' if r.get('_new') else ''}) {r.get('text') or ''}".rstrip()
+            return t + f"(사진을 보냄{' — 아래 첨부' if r.get('_new') else ''}) {r.get('caption') or r.get('text') or ''}".rstrip()
         return t + r['text']
     return '\n'.join(x for x in (line(r) for r in rows) if x)
 
@@ -619,6 +620,94 @@ REACTS = ['❤️', '😂', '😮', '😢', '👍', '🔥']
 REACT_RE = re.compile(r'^\s*(?:[^\n:：]{1,12}[:：]\s*)?\(\s*반응\s*[:：]\s*([^)\n]{1,12}?)\s*\)\s*$', re.M)
 
 
+# ---------------------------------------------------------------- 사진을 진짜 그림으로 (NovelAI)
+NAI_NEG = ('nsfw, nude, lowres, bad anatomy, bad hands, missing fingers, extra digits, fewer digits, text, logo, signature, '
+           'watermark, username, error, cropped, worst quality, low quality, jpeg artifacts, blurry')
+NAI_STYLE = 'photo (medium), realistic lighting, smartphone photo, candid, no humans'
+
+
+def nai_prompt(cfg, desc):
+    """사진 설명 → NovelAI 태그. 본인이 찍힌 사진이면 외모 태그를 그대로 넣음"""
+    look = (cfg.get('nai_look') or '').strip()
+    era = '2000s (style), y2k' if ERA == '2004' else ''
+    ask = (f"메신저로 보낸 사진 설명을 NovelAI(danbooru 태그) 프롬프트로 바꿔. 영어 태그만 쉼표로, 한 줄로.\n"
+           f"사진 설명: {desc}\n"
+           f"보낸 사람: {C(cfg, 'ai_name')}\n"
+           f"- 사람이 안 나오는 사진(물건, 풍경, 음식 등)이면 'no humans'를 넣고 장면 태그만.\n"
+           f"- 보낸 사람 본인이 나오는 사진(셀카, 거울샷, 손이나 몸 일부)이면 '1boy'와 아래 외모 태그를 글자 그대로 넣어. 외모 태그: {look or '(없음)'}\n"
+           f"- 다른 사람은 넣지 마. 노출이나 성적인 태그는 절대 넣지 마.\n"
+           f"- 시대: {'2004년 한국' if ERA == '2004' else '현재'}. 폰 사진 느낌.")
+    try:
+        tags, _ = gemini(models(cfg, 'light'), '너는 이미지 프롬프트를 만드는 도구야. 태그 한 줄만 출력해.', ask, max_tokens=400, temperature=0.4, think_level='off')
+    except SystemExit:
+        return ''
+    tags = re.sub(r'[\r\n]+', ' ', tags).strip().strip('`').strip()
+    return ', '.join(x for x in [tags, era, 'masterpiece, best quality'] if x)
+
+
+def nai_draw(cfg, desc):
+    """그림 한 장 → 저장소 경로. 못 그리면 None"""
+    token = os.environ.get('NAI_TOKEN', '').strip()
+    if not token or not cfg.get('nai_on'):
+        return None
+    import io
+    import zipfile
+    prompt = nai_prompt(cfg, desc)
+    if not prompt:
+        return None
+    selfie = '1boy' in prompt
+    w, h = (832, 1216) if selfie else (1024, 1024)
+    body = {'input': prompt, 'model': cfg.get('nai_model') or 'nai-diffusion-4-5-full', 'action': 'generate',
+            'parameters': {'params_version': 3, 'width': w, 'height': h, 'scale': 5, 'sampler': 'k_euler_ancestral',
+                           'steps': 28, 'n_samples': 1, 'ucPreset': 0, 'qualityToggle': True, 'noise_schedule': 'karras',
+                           'seed': random.randint(1, 2 ** 32 - 1), 'negative_prompt': NAI_NEG,
+                           'v4_prompt': {'caption': {'base_caption': prompt, 'char_captions': []}, 'use_coords': False, 'use_order': True},
+                           'v4_negative_prompt': {'caption': {'base_caption': NAI_NEG, 'char_captions': []}, 'legacy_uc': False}}}
+    req = urllib.request.Request('https://image.novelai.net/ai/generate-image', data=json.dumps(body).encode(), method='POST',
+                                 headers={'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token})
+    try:
+        with urllib.request.urlopen(req, timeout=120) as r:
+            raw = r.read()
+        with zipfile.ZipFile(io.BytesIO(raw)) as z:
+            png = z.read(z.namelist()[0])
+    except urllib.error.HTTPError as e:
+        print(f'[그림] 실패 HTTP {e.code} {e.read()[:200]!r}')
+        return None
+    except Exception as e:
+        print(f'[그림] 실패 {type(e).__name__}')
+        return None
+    data = png
+    try:
+        from PIL import Image
+        im = Image.open(io.BytesIO(png)).convert('RGB')
+        out = io.BytesIO(); im.save(out, 'JPEG', quality=88); data = out.getvalue()
+    except Exception:
+        pass
+    rel = f"data/images/ai/{int(time.time() * 1000)}_{random.randint(1000, 9999)}.enc"
+    os.makedirs(os.path.dirname(path(rel)), exist_ok=True)
+    with open(path(rel), 'w', encoding='utf-8') as f:
+        f.write(seal(data))
+    print(f'[그림] {rel} ← {prompt[:120]}')
+    return {'img': rel, 'land': w > h}
+
+
+def draw_photos(cfg, items):
+    for it in items:
+        m = PHOTO.fullmatch((it.get('text') or '').strip())
+        if not m:
+            continue
+        pc = cfg
+        if GROUP and it.get('who'):
+            pc = next((c for k, c in GROUP if k == it['who']), cfg)
+            pc = dict(pc, nai_on=cfg.get('nai_on'), nai_model=cfg.get('nai_model'))
+        got = nai_draw(pc, m.group(1))
+        if got:
+            it.update(got)
+            it['caption'] = m.group(1)
+            it['text'] = ''
+    return items
+
+
 def make_chat(store, cfg):
     upto = store.get('answered_upto') or ''
     pending = [r for r in store['view'] if r['from'] == 'me' and r['at'] > upto]
@@ -694,6 +783,7 @@ def make_chat(store, cfg):
         items = [money_item({'id': new_id('a'), 'from': 'ai', 'who': w, 'text': b, 'at': at, 'model': model}) for w, b in group_bubbles(cfg, text)]
     else:
         items = [money_item({'id': new_id('a'), 'from': 'ai', 'text': b, 'at': at, 'model': model}) for b in bubbles(cfg, text)]
+    draw_photos(cfg, items)
     patch = {'chat': items,
              'answered_upto': max(r['at'] for r in pending)}
     if sent:
@@ -768,7 +858,7 @@ def make_first(store, cfg):
     text, model = gemini(models(cfg, 'light'), system_prompt(cfg), prompt, temperature=float(C(cfg, 'temperature')),
                          think_level=think(cfg, 'chat'))
     at = stamp()
-    items = [{'id': new_id('a'), 'from': 'ai', 'text': b, 'at': at, 'model': model, 'first': True} for b in bubbles(cfg, text)]
+    items = draw_photos(cfg, [{'id': new_id('a'), 'from': 'ai', 'text': b, 'at': at, 'model': model, 'first': True} for b in bubbles(cfg, text)])
     return {'chat': items}
 
 
@@ -921,7 +1011,7 @@ def push(cfg, patch):
     if patch.get('chat'):
         lines = []
         for r in patch['chat'][:4]:
-            t = '사진' if PHOTO.fullmatch(r.get('text') or '') else (r.get('text') or '')
+            t = '사진' if (r.get('img') or PHOTO.fullmatch(r.get('text') or '')) else ('송금' if r.get('money') else (r.get('text') or ''))
             lines.append((who(cfg, r) + ': ' if GROUP else '') + t)
         msgs.append({'title': room_name, 'body': '\n'.join(lines), 'room': ROOM or 'main'})
     if patch.get('letter'):
