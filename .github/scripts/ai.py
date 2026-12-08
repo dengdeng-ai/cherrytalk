@@ -13,6 +13,7 @@ import argparse
 import base64
 import json
 import os
+import random
 import re
 import sys
 import time
@@ -619,6 +620,71 @@ def make_chat(store, cfg):
     return patch
 
 
+# ---------------------------------------------------------------- 선톡
+FIRST = {'some': (4, 0.15, 2), 'often': (2, 0.35, 4)}     # 마지막 대화 뒤 최소 시간, 한 시간마다 확률, 하루 최대
+
+
+def first_room(cfg):
+    """선톡 보낼 1:1 방을 고름. 조건 안 맞으면 None"""
+    lvl = cfg.get('first_msg') or ''
+    if lvl not in FIRST:
+        print('선톡 꺼짐')
+        return None
+    gap_h, prob, cap = FIRST[lvl]
+    t = now()
+    try:
+        q0, q1 = int(cfg.get('quiet_from', 1)), int(cfg.get('quiet_to', 9))
+    except (TypeError, ValueError):
+        q0, q1 = 1, 9
+    h = t.hour
+    if (q0 <= h < q1) if q0 < q1 else (h >= q0 or h < q1):
+        print('조용한 시간')
+        return None
+    if not os.environ.get('FIRST_FORCE') and random.random() > prob:
+        print('이번엔 안 보냄')
+        return None
+    people = cfg.get('people') or {}
+    ids = ['main'] + [k for k in dict.fromkeys(list(PEOPLE_DEF) + list(people)) if not (people.get(k) or {}).get('removed')]
+    day = t.strftime('%Y-%m-%d')
+    sent, cands = 0, []
+    for r in ids:
+        st = load('data/chat.json' if r == 'main' else f'data/rooms/{r}.json', None) or {}
+        chat = st.get('chat') or []
+        sent += sum(1 for m in chat if m.get('first') and m.get('at', '')[:10] == day)
+        if r != 'main' and not chat:
+            continue                     # 한 번도 얘기 안 한 사람은 빼기
+        last = chat[-1] if chat else None
+        if last and last.get('from') == 'ai' and last.get('first'):
+            continue                     # 선톡에 아직 답 안 했으면 또 안 보냄
+        if last and (mins(last['at'], t.isoformat()) or 0) < gap_h * 60:
+            continue
+        cands.append(r)
+    if sent >= cap or not cands:
+        print('보낼 방 없음' if cands == [] else '오늘 선톡 다 씀')
+        return None
+    return random.choice(cands)
+
+
+def make_first(store, cfg):
+    t = now()
+    u = C(cfg, 'user_name')
+    last = store['view'][-1] if store['view'] else None
+    gap = say_gap(mins(last['at'], t.isoformat())).replace(' 만에', '') + ' 전' if last else '없음'
+    prompt = (fix_josa(f"지금은 {date_label(t.strftime('%Y-%m-%d'))} {t.strftime('%H:%M')}. {u}이(가) 한동안 조용해. 마지막 대화는 {gap}. 네가 먼저 메시지를 보내.\n\n") +
+              f"# 기억 (지금까지 알게 된 것)\n{memory(store)}\n\n"
+              f"# 대화 (최근)\n{history(store, cfg) or '(없음)'}\n\n"
+              f"# 쓰는 법\n{names(cfg, P(cfg, 'chat', '짧은 말풍선 1~3개. 메신저처럼 자연스럽게.'))}\n"
+              f"- 말풍선마다 줄을 바꿔. 메시지 본문만, 최대 {C(cfg, 'max_bubbles')}줄.\n"
+              "- 먼저 연락하는 이유는 캐릭터답게 사소하고 자연스럽게 (지금 하는 일, 문득 생각난 것, 용건 하나). 1~2개면 충분.\n"
+              "- 앞에서 끝난 얘기를 굳이 다시 꺼내지 마. 연락 없었던 걸 따지거나 서운해하지 마.\n"
+              "- 시각은 고유어로 읽어(한 시, 일곱 시). 시간은 위에 적힌 숫자만 써.")
+    text, model = gemini(models(cfg, 'light'), system_prompt(cfg), prompt, temperature=float(C(cfg, 'temperature')),
+                         think_level=think(cfg, 'chat'))
+    at = stamp()
+    items = [{'id': new_id('a'), 'from': 'ai', 'text': b, 'at': at, 'model': model, 'first': True} for b in bubbles(cfg, text)]
+    return {'chat': items}
+
+
 # ---------------------------------------------------------------- 편지 · 답글
 def make_letter(store, cfg, day, force):
     if day in store['letters'] and not force:
@@ -800,7 +866,7 @@ def add_usage(u):
 def main():
     global TZ, ERA, ROOM
     ap = argparse.ArgumentParser()
-    ap.add_argument('mode', choices=['chat', 'letter', 'reply', 'memory', 'apply', 'push'])
+    ap.add_argument('mode', choices=['chat', 'letter', 'reply', 'memory', 'apply', 'push', 'first'])
     ap.add_argument('patch', nargs='?')
     ap.add_argument('--date', default='')
     ap.add_argument('--force', action='store_true')
@@ -809,6 +875,18 @@ def main():
     a = ap.parse_args()
     cfg = load(CONFIG, None) or {}
     ERA = '2004'
+    if a.mode == 'first':                # 선톡: 방은 여기서 고름
+        try:
+            TZ = ZoneInfo(C(cfg, 'timezone'))
+        except Exception:
+            pass
+        a.room = first_room(cfg)
+        if not a.room:
+            return
+        if os.environ.get('GITHUB_ENV'):
+            with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as f:
+                f.write(f'FIRST_ROOM={a.room}\n')
+        print(f'[선톡] {a.room}')
     ROOM = a.room
     cfg = setup_room(cfg, a.room)
     try:
@@ -842,6 +920,8 @@ def main():
         sys.exit('편지는 메인 방에서만 써요.')
     if a.mode == 'chat':
         patch = make_chat(store, cfg)
+    elif a.mode == 'first':
+        patch = make_first(store, cfg)
     elif a.mode == 'letter':
         patch = make_letter(store, cfg, a.date or letter_day(), a.force)
     elif a.mode == 'reply':

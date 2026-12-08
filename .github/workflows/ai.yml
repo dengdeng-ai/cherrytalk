@@ -5,6 +5,8 @@
 name: ai
 
 on:
+  schedule:
+    - cron: '23 * * * *'      # 선톡: 한 시간마다 보낼지 말지 정함 (설정에서 켜야 보냄)
   workflow_dispatch:
     inputs:
       mode:
@@ -12,7 +14,7 @@ on:
         required: true
         default: chat
         type: choice
-        options: [chat, letter, reply, memory]
+        options: [chat, letter, reply, memory, first]
       room:
         description: '방 (main · 사람 id · 단톡 id)'
         required: false
@@ -49,7 +51,7 @@ jobs:
     env:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       VAULT_KEY: ${{ secrets.VAULT_KEY }}
-      MODE: ${{ inputs.mode }}
+      MODE: ${{ inputs.mode || 'first' }}
       ROOM: ${{ inputs.room }}
       WAIT: ${{ inputs.wait }}
       DAY: ${{ inputs.date }}
@@ -79,11 +81,12 @@ jobs:
           for i in 1 2 3 4 5; do
             git fetch -q origin "$GITHUB_REF_NAME"
             git reset -q --hard FETCH_HEAD
-            python .github/scripts/ai.py apply "$RUNNER_TEMP/patch.json" --room "${ROOM:-main}"
+            R="${FIRST_ROOM:-${ROOM:-main}}"
+            python .github/scripts/ai.py apply "$RUNNER_TEMP/patch.json" --room "$R"
             git add data
             git diff --cached --quiet && { echo '바뀐 것 없음'; exit 0; }
-            git commit -q -m "AI: $MODE ${ROOM:-main}"
-            git push -q origin "HEAD:$GITHUB_REF_NAME" && { python .github/scripts/ai.py push "$RUNNER_TEMP/patch.json" --room "${ROOM:-main}" || true; exit 0; }
+            git commit -q -m "AI: $MODE $R"
+            git push -q origin "HEAD:$GITHUB_REF_NAME" && { python .github/scripts/ai.py push "$RUNNER_TEMP/patch.json" --room "$R" || true; exit 0; }
             sleep $((i * 3))
           done
           exit 1

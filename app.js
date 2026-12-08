@@ -4,7 +4,7 @@
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var CHAT = 'data/chat.json', CFG = 'data/config.json';
   var EMPTY = function () { return { chat: [], letters: {}, memory: { summary: '', upto: '' } }; };
-  var DEF = {
+  var DEF = { quiet_from: 1, quiet_to: 9,
     ai_name: 'AI', user_name: '나', timezone: 'America/Los_Angeles', temperature: 0.95, max_bubbles: 4, one_sentence: false,
     max_chat_replies_per_day: 60, max_letter_replies: 5, memory_every: 40, memory_chars: 600, history: 30, history_days: 3
   };
@@ -1432,7 +1432,7 @@
     var rec = (d.recent || []).slice(-20).reverse();
     if (rec.length) h += '<div class="fld"><label>최근</label></div><div class="ucard">' + rec.map(function (r) {
       var nm = r.room === 'main' || !r.room ? pname('main') : roomInfo(r.room).name;
-      var md = { chat: '답장', letter: '편지', reply: '답글', memory: '기억' }[r.mode] || r.mode;
+      var md = { chat: '답장', letter: '편지', reply: '답글', memory: '기억', first: '선톡' }[r.mode] || r.mode;
       return '<div class="urow"><b>' + esc(nm) + ' · ' + esc(md) + '</b><span>' + esc((+r.at.slice(5, 7)) + '/' + (+r.at.slice(8, 10)) + ' ' + timeLabel(r.at)) + ' · ' + nTok(r.in) + ' / ' + nTok(r.out) + '</span><em>$' + costOf(r.model, { in: r.in, out: r.out }).toFixed(3) + '</em></div>';
     }).join('') + '</div>';
     if (!rec.length && !rows) h = '<p class="note pad">아직 기록 없음</p>';
@@ -1472,6 +1472,9 @@
       + '<label class="sw">말풍선 하나에 한 문장씩<input type="checkbox" data-k="one_sentence"' + (draft.one_sentence ? ' checked' : '') + '></label>'
       + '<div class="fld"><label for="f-reply_delay">답장 속도</label><select id="f-reply_delay" data-k="reply_delay">'
       + [['', '바로'], ['some', '조금 있다가 (15초~1분 반)'], ['random', '들쭉날쭉 (바로~7분)']].map(function (o) { return '<option value="' + o[0] + '"' + ((draft.reply_delay || '') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>'
+      + '<div class="fld"><label for="f-first_msg">선톡</label><select id="f-first_msg" data-k="first_msg">'
+      + [['', '안 받기'], ['some', '가끔 (하루 두 번까지)'], ['often', '자주 (하루 네 번까지)']].map(function (o) { return '<option value="' + o[0] + '"' + ((draft.first_msg || '') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>'
+      + '<div class="two">' + fld('quiet_from', '선톡 안 받는 시간 (시작)', { num: 1, min: 0, max: 23, ph: '1' }) + fld('quiet_to', '끝', { num: 1, min: 0, max: 23, ph: '9' }) + '</div>'
       + '<label class="sw">가끔 읽씹<input type="checkbox" data-k="allow_ignore"' + (draft.allow_ignore ? ' checked' : '') + '></label>'
       + '<div class="two">' + fld('max_chat_replies_per_day', '하루 답장 한도', { num: 1, min: 1, max: 999 }) + fld('max_letter_replies', '편지 답글 한도', { num: 1, min: 0, max: 50 }) + '</div>'
       + '<div class="two">' + fld('memory_every', '기억 정리 주기 (메시지)', { num: 1, min: 5, max: 500 }) + fld('memory_chars', '기억 길이 (자)', { num: 1, min: 100, max: 3000 }) + '</div>'
@@ -1599,7 +1602,7 @@
     try {
       cfg = await Core.modifyJSON(CFG, {}, function (d) {
         // 고친 칸만 반영
-        var keys = ['ai_name', 'user_name', 'timezone', 'ai_photo', 'temperature', 'max_bubbles', 'one_sentence', 'max_chat_replies_per_day', 'max_letter_replies', 'memory_every', 'memory_chars', 'history', 'history_days', 'models.main', 'models.light', 'reply_delay', 'allow_ignore']
+        var keys = ['ai_name', 'user_name', 'timezone', 'ai_photo', 'temperature', 'max_bubbles', 'one_sentence', 'max_chat_replies_per_day', 'max_letter_replies', 'memory_every', 'memory_chars', 'history', 'history_days', 'models.main', 'models.light', 'reply_delay', 'allow_ignore', 'first_msg', 'quiet_from', 'quiet_to']
           .concat(FIELDS.map(function (f) { return f.k; })).concat(['rooms', 'prompt.group']);
         keys.forEach(function (k) { if (JSON.stringify(get(mine, k)) !== JSON.stringify(get(base, k))) set(d, k, get(mine, k)); });
         return d;
