@@ -400,3 +400,14 @@ button:active{transform:scale(.94)}
 .sbunder{display:flex;flex-direction:column;background-color:var(--bg);overflow:hidden}
 .sbunder .scroll{overflow:hidden}
 .layer:not(.pop):not(.mid)>.full{animation:riIn .26s cubic-bezier(.2,.8,.2,1)}
+
+/* 쫀득한 눌림 */
+.frow,.room,.gi,.rirow,.rimrow,.mi,.btn,.lrow,.pacts button,.pi,.rith,.tabs button,.ic,.hit,.pk{transition:transform .34s cubic-bezier(.2,1.5,.4,1),background-color .15s;-webkit-tap-highlight-color:transparent}
+.frow:active,.room:active,.rirow:active,.rimrow:active,.mi:active,.lrow:active,.pi:active,.hit:active,.pk:active{transform:scale(.975);transition-duration:.12s}
+.gi:active,.btn:active,.pacts button:active,.rith:active,.tabs button:active,.ic:active{transform:scale(.9);transition-duration:.12s}
+.frow.pressing,.room.pressing{transform:scale(.95);transition:transform .45s cubic-bezier(.3,.7,.3,1)}
+.ghost.rowghost{background:var(--bg)!important;border-radius:16px!important;box-shadow:0 8px 26px rgba(0,0,0,.14)}
+@keyframes upS{from{transform:translateY(100%)}}
+.layer:not(.pop) .sheet{animation:upS .38s cubic-bezier(.2,1.15,.4,1)}
+.layer.mid .box{animation:zoom .3s cubic-bezier(.2,1.35,.4,1)}
+.layer.pop.in .ghost.rowghost{transform:scale(.97)}
