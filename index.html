@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<title>체리톡</title>
+<meta name="theme-color" content="#f7f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1c1b1a" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="체리톡">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app" id="app">
+
+  <!-- 설치 -->
+  <section class="setup" id="setup" hidden>
+    <div class="setup-in">
+      <h1>처음 설정</h1>
+      <div class="step" id="stepToken">
+        <label for="tokIn">GitHub 토큰</label>
+        <p class="note">GitHub → Settings → Developer settings → Fine-grained tokens. 이 저장소만, Contents·Actions 읽기/쓰기.</p>
+        <input id="tokIn" type="password" autocomplete="off" spellcheck="false">
+        <button class="btn pri" id="tokOk" type="button">확인</button>
+      </div>
+      <div class="step" id="stepNewKey" hidden>
+        <label>열쇠</label>
+        <button class="btn pri" id="mkKey" type="button">새 열쇠 만들기</button>
+        <div id="keyBox" hidden>
+          <code class="key" id="keyShow"></code>
+          <button class="btn" id="keyCopy" type="button">복사</button>
+          <p class="note">저장소 Settings → Secrets and variables → Actions → New repository secret, 이름 <b>VAULT_KEY</b>로 넣고 메모장에도 따로 보관. 잃어버리면 대화를 못 열어.</p>
+          <button class="btn pri" id="keyDone" type="button">넣었어</button>
+        </div>
+      </div>
+      <div class="step" id="stepOldKey" hidden>
+        <label for="keyIn">열쇠 붙여넣기</label>
+        <input id="keyIn" type="password" autocomplete="off" spellcheck="false">
+        <button class="btn pri" id="keyOk" type="button">확인</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 채팅 -->
+  <section class="view" id="vChat" hidden>
+    <header class="top">
+      <div class="av" id="topAv"></div>
+      <b class="ttl" id="topName"></b>
+      <button class="ic" id="bSearch" aria-label="검색"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg></button>
+      <button class="ic" id="bFav" aria-label="하트 모아 보기"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
+      <button class="ic" id="bReload" aria-label="새로 고침"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4v4h-4"/></svg></button>
+    </header>
+    <main class="log" id="log"></main>
+    <form class="bar" id="fChat">
+      <button class="ic plus" type="button" id="bPhoto" aria-label="사진"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+      <input type="file" id="fileIn" accept="image/*" hidden>
+      <textarea id="tIn" rows="1" aria-label="메시지"></textarea>
+      <button class="send" id="bSend" disabled aria-label="보내기"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+    </form>
+  </section>
+
+  <!-- 편지 -->
+  <section class="view" id="vLetter" hidden>
+    <header class="top"><b class="ttl">편지</b></header>
+    <div class="scroll" id="letterList"></div>
+    <div class="scroll" id="letterOne" hidden></div>
+  </section>
+
+  <!-- 설정 -->
+  <section class="view" id="vSet" hidden>
+    <header class="top"><b class="ttl">설정</b></header>
+    <div class="scroll" id="setBody"></div>
+    <div class="savebar" id="saveBar" hidden>
+      <button class="btn" type="button" id="bRevert">되돌리기</button>
+      <button class="btn pri" type="button" id="bSave">저장</button>
+    </div>
+  </section>
+
+  <nav class="tabs" id="tabs" hidden>
+    <button data-tab="vChat"><svg viewBox="0 0 24 24"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 3.5V17H6.5A2.5 2.5 0 0 1 4 14.5z"/></svg><span>채팅</span></button>
+    <button data-tab="vLetter"><svg viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M4 7l8 6 8-6"/></svg><span>편지</span></button>
+    <button data-tab="vSet"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/></svg><span>설정</span></button>
+  </nav>
+</div>
+
+<div class="layer" id="layer" hidden></div>
+<div class="toast" id="toast" hidden></div>
+
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

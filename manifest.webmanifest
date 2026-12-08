@@ -1,0 +1,13 @@
+{
+  "name": "체리톡",
+  "short_name": "체리톡",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ecebe7",
+  "theme_color": "#f7f6f3",
+  "icons": [
+    { "src": "icon-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
