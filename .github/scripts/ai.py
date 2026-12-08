@@ -626,10 +626,50 @@ def apply(store, patch):
     return store
 
 
+# ---------------------------------------------------------------- 알림 (Web Push)
+#   data/push.json (암호화) = {vapid: {pub, priv}, subs: [구독...]} — 앱 설정에서 알림 켤 때 생김
+def push(cfg, patch):
+    box = load('data/push.json', None) or {}
+    subs, priv = box.get('subs') or [], (box.get('vapid') or {}).get('priv')
+    if not subs or not priv:
+        return
+    try:
+        from pywebpush import webpush, WebPushException
+    except ImportError:
+        print('[알림] pywebpush 없음')
+        return
+    room_name = ROOM_NAME or C(cfg, 'ai_name')
+    msgs = []
+    if patch.get('chat'):
+        lines = []
+        for r in patch['chat'][:4]:
+            t = '사진' if PHOTO.fullmatch(r.get('text') or '') else (r.get('text') or '')
+            lines.append((who(cfg, r) + ': ' if GROUP else '') + t)
+        msgs.append({'title': room_name, 'body': '\n'.join(lines), 'room': ROOM or 'main'})
+    if patch.get('letter'):
+        msgs.append({'title': C(cfg, 'ai_name'), 'body': '편지가 왔어', 'room': 'main', 'letter': True})
+    if patch.get('reply'):
+        msgs.append({'title': C(cfg, 'ai_name'), 'body': clip(patch['reply']['item'].get('text'), 120), 'room': 'main', 'letter': True})
+    for m in msgs:
+        for sub in subs:
+            try:
+                webpush(sub, json.dumps(m, ensure_ascii=False), vapid_private_key=priv,
+                        vapid_claims={'sub': 'mailto:cherrytalk@users.noreply.github.com'}, ttl=86400)
+                print('[알림] 보냄')
+            except WebPushException as e:
+                code = getattr(getattr(e, 'response', None), 'status_code', '?')
+                print(f'[알림] 실패 {code}')
+            except Exception as e:
+                print(f'[알림] 실패 {type(e).__name__}')
+
+
+ROOM = ''
+
+
 def main():
-    global TZ, ERA
+    global TZ, ERA, ROOM
     ap = argparse.ArgumentParser()
-    ap.add_argument('mode', choices=['chat', 'letter', 'reply', 'memory', 'apply'])
+    ap.add_argument('mode', choices=['chat', 'letter', 'reply', 'memory', 'apply', 'push'])
     ap.add_argument('patch', nargs='?')
     ap.add_argument('--date', default='')
     ap.add_argument('--force', action='store_true')
@@ -638,11 +678,19 @@ def main():
     a = ap.parse_args()
     cfg = load(CONFIG, None) or {}
     ERA = '2004'
+    ROOM = a.room
     cfg = setup_room(cfg, a.room)
     try:
         TZ = ZoneInfo(C(cfg, 'timezone'))
     except Exception:
         pass
+    if a.mode == 'push':
+        try:
+            with open(a.patch, encoding='utf-8') as f:
+                push(cfg, json.load(f))
+        except (OSError, TypeError, ValueError):
+            pass
+        return
     if a.mode == 'apply':
         try:
             with open(a.patch, encoding='utf-8') as f:

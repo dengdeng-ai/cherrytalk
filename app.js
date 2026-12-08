@@ -23,7 +23,7 @@
   var GROUP_PH = '할 말 있는 사람만 말해. 한 명만 답해도 되고, 둘이 서로 받아쳐도 돼.\n가끔은 {user} 말과 상관없이 저들끼리 얘기가 새도 돼.\n각자 자기 말투 그대로. 다른 사람 말투를 따라 하지 마.';
 
   var stores = { main: EMPTY() }, room = 'main', store = stores.main, cfg = {}, ready = false;
-  var busyR = {}, againR = {}, timers = {}, savesR = {}, failed = {}, shown = 200, seenR = {};
+  var waitR = {}, busyR = {}, againR = {}, timers = {}, savesR = {}, failed = {}, shown = 200, seenR = {};
   var letterBusy = false, openDay = null;
 
   // ------------------------------------------------------------ 방 · 사람
@@ -225,6 +225,8 @@
     } catch (e) { fail(e); return; }
     renderAll();
     catchUp('main'); if (room !== 'main') catchUp(room);
+    routeHash();
+    if (canPush() && Notification.permission === 'granted') navigator.serviceWorker.register('sw.js').catch(function () {});
   }
   async function reloadRoom(r) {
     try { setStore(r, (await Core.readJSON(RP(r), EMPTY())).data); } catch (e) { fail(e); return; }
@@ -388,6 +390,52 @@
     box.innerHTML = sw(ktheme.bgImg, ktheme.bg) + sw(ktheme.recv.first) + sw(ktheme.send.first) + '<span></span>';
     box.lastChild.textContent = ktheme.name || '카톡 테마';
   }
+
+  // ------------------------------------------------------------ 알림
+  var PUSH = 'data/push.json';
+  function canPush() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
+  function standalone() { return (window.navigator.standalone === true) || matchMedia('(display-mode: standalone)').matches; }
+  function pushInfo() {
+    var n = $('#pushNote'), b = $('#pushOn'); if (!n) return;
+    if (!canPush()) { n.textContent = standalone() ? '이 기기는 웹 알림을 지원하지 않아요' : '홈 화면에 추가한 앱에서 켤 수 있어요'; b.hidden = true; return; }
+    var p = Notification.permission;
+    n.textContent = p === 'granted' ? '켜져 있어요' : p === 'denied' ? '아이폰 설정 → 알림 → 체리톡에서 허용해 주세요' : '꺼져 있어요';
+    b.hidden = p === 'denied'; b.textContent = p === 'granted' ? '다시 연결' : '알림 켜기';
+  }
+  function b64u(u8) { return Core.b64(u8).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  async function enablePush() {
+    if (!canPush()) { pushInfo(); return; }
+    var b = $('#pushOn'); if (b) b.disabled = true;
+    try {
+      var perm = await Notification.requestPermission();
+      if (perm !== 'granted') { toast('알림이 허용되지 않았어요'); return; }
+      var reg = await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready;
+      var box = (await Core.readJSON(PUSH, {})).data || {}, vapid = box.vapid;
+      if (!vapid || !vapid.pub || !vapid.priv) {
+        var kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+        vapid = { pub: b64u(new Uint8Array(await crypto.subtle.exportKey('raw', kp.publicKey))), priv: b64u(new Uint8Array(await crypto.subtle.exportKey('pkcs8', kp.privateKey))) };
+      }
+      var old = await reg.pushManager.getSubscription(); if (old) { try { await old.unsubscribe(); } catch (e) {} }
+      var sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Core.unb64(vapid.pub) });
+      var sj = sub.toJSON();
+      await Core.modifyJSON(PUSH, {}, function (d) {
+        d.vapid = (d.vapid && d.vapid.priv) ? d.vapid : vapid;
+        d.subs = (d.subs || []).filter(function (x) { return x.endpoint !== sj.endpoint; }).slice(-4).concat([sj]);
+        return d;
+      }, '알림');
+      toast('알림 켰어요');
+    } catch (e) { toast('알림을 못 켰어요: ' + (e.message || e.name || '')); }
+    finally { if (b) b.disabled = false; pushInfo(); }
+  }
+  function routeHash() {
+    var h = location.hash || '';
+    if (h.indexOf('#room-') === 0) { openRoom(decodeURIComponent(h.slice(6))); history.replaceState(null, '', location.pathname); }
+    else if (h === '#letter') { go('vLetter'); history.replaceState(null, '', location.pathname); }
+  }
+  if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function (e) {
+    var d = e.data || {}; if (!ready) return;
+    if (d.letter) { closeLayer(); go('vLetter'); reloadRoom('main'); } else if (d.open) { closeLayer(); openRoom(d.open); }
+  });
 
   // ------------------------------------------------------------ 탭
   var curTab = 'vChat', prevTab = '', swiped = false;
@@ -656,7 +704,7 @@
   var log = $('#log');
   function renderChat(jump) {
     var near = log.scrollHeight - log.scrollTop - log.clientHeight < 140;
-    var all = store.chat, from = Math.max(0, all.length - shown), rows = all.slice(from), info = roomInfo(room), busy = busyR[room];
+    var all = store.chat, from = Math.max(0, all.length - shown), rows = all.slice(from), info = roomInfo(room), busy = busyR[room] && !waitR[room];
     var h = [];
     if (from > 0) h.push('<div class="more">이전 대화</div>');
     var lastDay = from > 0 ? dayOf(all[from - 1].at) : '';
@@ -723,12 +771,12 @@
       });
     (savesR[r] = savesR[r] || []).push(job);
     if (!vis(m.text) && !m.img) { job.then(function () { toast('다음 답부터 반영돼요'); }, function () {}); return; }
-    clearTimeout(timers[r]); timers[r] = setTimeout(function () { timers[r] = null; fire(r); }, 4000 + replyDelay());
+    clearTimeout(timers[r]); timers[r] = setTimeout(function () { timers[r] = null; fire(r); }, 4000);
   }
   function replyDelay() {
     var d = cfg.reply_delay;
     if (d === 'some') return 15000 + Math.random() * 75000;
-    if (d === 'random') { var x = Math.random(); return x < 0.35 ? Math.random() * 20000 : x < 0.8 ? 30000 + Math.random() * 120000 : 150000 + Math.random() * 300000; }
+    if (d === 'random') { var x = Math.random(); return x < 0.35 ? Math.random() * 20000 : x < 0.8 ? 30000 + Math.random() * 120000 : 150000 + Math.random() * 120000; }
     return 0;
   }
   function pendingIn(r) {
@@ -738,9 +786,9 @@
   }
   function catchUp(r) {   // 앱을 닫아둔 사이 답 못 받은 방
     if (busyR[r] || timers[r] || !pendingIn(r)) return;
-    timers[r] = setTimeout(function () { timers[r] = null; fire(r); }, 1500);
+    timers[r] = setTimeout(function () { timers[r] = null; fire(r, true); }, 1500);
   }
-  async function fire(r) {
+  async function fire(r, noWait) {
     r = r || room;
     if (busyR[r]) { againR[r] = true; return; }
     busyR[r] = true; if (room === r) renderChat(true);
@@ -749,7 +797,10 @@
     savesR[r] = [];
     if (ok) {
       var old = (stores[r] || {}).updated_at, res;
-      try { res = await Core.runAI('chat', { room: r }); } catch (e) { res = 'failure'; fail(e); }
+      var wait = noWait ? 0 : Math.round(replyDelay() / 1000); waitR[r] = wait > 0;
+      if (wait > 0 && room === r) renderChat();
+      try { res = await Core.runAI('chat', { room: r, wait: String(wait) }); } catch (e) { res = 'failure'; fail(e); }
+      waitR[r] = false;
       if (res === 'success') {
         try { setStore(r, await Core.reloadUntilChanged(RP(r), EMPTY(), old)); failed = {}; } catch (e) { fail(e); }
       } else {
@@ -1056,7 +1107,7 @@
     h += secOpen('memory', '기억') + '<div class="fld"><label for="memTa">지금 기억<small id="memLeft"></small></label><textarea id="memTa"></textarea></div>'
       + '<div class="btns"><button class="btn" type="button" id="memSave" disabled>기억 저장</button><button class="btn" type="button" id="memRun">지금 다시 정리</button></div><div id="memLog"></div></details>';
     h += secOpen('archive', '보관함') + '<div class="btns"><button class="btn" type="button" id="arcBtn">지난달 대화 보기</button></div></details>';
-    h += secOpen('device', '이 기기') + '<div class="kv">저장소 ' + esc(Core.repo()) + ' · <a href="https://github.com/' + esc(Core.repo()) + '/actions" target="_blank" rel="noopener">Actions 기록</a></div>'
+    h += secOpen('device', '이 기기') + '<div class="fld"><label>알림</label><p id="pushNote"></p></div><div class="btns"><button class="btn pri" type="button" id="pushOn">알림 켜기</button></div>' + '<div class="kv">저장소 ' + esc(Core.repo()) + ' · <a href="https://github.com/' + esc(Core.repo()) + '/actions" target="_blank" rel="noopener">Actions 기록</a></div>'
       + '<div class="btns"><button class="btn" type="button" id="tokChange">토큰 바꾸기</button><button class="btn del" type="button" id="tokDel">토큰 지우기</button></div>'
       + '<div class="fld"><label>열쇠</label><code class="key" id="keyView">••••••••••••</code></div>'
       + '<div class="btns"><button class="btn" type="button" id="keyReveal">보기</button><button class="btn" type="button" id="keyCopy2">복사</button><button class="btn" type="button" id="keyChange">바꾸기</button></div></details>';
@@ -1067,7 +1118,7 @@
     labels.forEach(function (b) { var k = b.dataset.sec; b.querySelector('.gl').textContent = ({ prompt: '대화 규칙', profile: '기본', look: '화면', group: '단톡방', ai: 'AI', memory: '기억', archive: '보관함', device: '이 기기' })[k]; });
     $('#setTitle').textContent = curSec ? (secTitles[curSec] || '설정') : '설정'; $('#setBack').hidden = !curSec;
     B.querySelectorAll('[data-pf]').forEach(function (el) { avatarHTML(el, el.dataset.pf); });
-    ktInfo();
+    ktInfo(); pushInfo();
     B.querySelectorAll('textarea[data-k]').forEach(function (t) { grow(t); count(t); });
     fillMemory();
   }
@@ -1130,6 +1181,7 @@
       fillMemory();
     }
     else if (id === 'arcBtn') openArchive();
+    else if (id === 'pushOn') enablePush();
     else if (id === 'tokChange') { var v2 = await editBox('새 GitHub 토큰', ''); if (v2 && v2.trim()) { Core.token(v2.trim()); try { await Core.api(''); toast('바꿨어요'); } catch (err) { fail(err); } } }
     else if (id === 'tokDel') { if (await ask('이 기기에서 토큰을 지울까?', '다시 쓰려면 토큰을 새로 넣어야 해요.', '지우기', true)) { Core.token(''); showSetup(); } }
     else if (id === 'keyReveal') { var kv = $('#keyView'); kv.textContent = kv.textContent.indexOf('•') === 0 ? Core.keyText() : '••••••••••••'; }
