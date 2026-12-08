@@ -487,7 +487,10 @@ def other_memory(cfg):
     u = C(cfg, 'user_name')
     out = []
     def summ(path):
-        st = load(path, None) or {}
+        try:
+            st = load(path, None) or {}
+        except Exception:
+            return ''
         return ((st.get('memory') or {}).get('summary') or '').strip()
     me = persona_of(cfg, ROOM)
     if GROUP:
@@ -833,6 +836,7 @@ def make_chat(store, cfg):
                        '\n- 방금 온 메시지에 먼저 제대로 반응해. 대화에 없던 상황이나 행동을 갑자기 지어내지 마.'
                        '\n- 시간 얘기는 대화 기록에 찍힌 시각대로만 해. 지어내지 마.'
                        '\n- 말끝을 \'~다\'(간다, 마신다, 해놨다, 안 친다)로 맺는 건 한 답장에 많아야 하나. 나머지는 카톡 반말처럼 ~어, ~아, ~지, ~냐, ~네, ~거든, ~고, 명사나 동사 원형으로 툭 끊기를 섞어.'
+                       + ('\n- 띄어쓰기는 맞춤법대로 다 지키지 마. 카톡 치듯 짧은 말은 붙여 써(뭐하냐, 왜그래, 알았어, 안잤냐). 다만 읽기 힘들 만큼 다 붙이지는 마.' if cfg.get('loose_space', True) else '') +
                        '\n- 시각은 고유어로 읽어(한 시, 두 시, 일곱 시, 열한 시). 칠 시, 이 시 같은 말 안 씀. 분은 십 분, 십사 분처럼.'
                        '\n- 한국어 오타는 보통 받침이나 글자가 빠지거나(기다리는데→기디는데), 옆 자판을 잘못 누르거나, 자음만 치는 식이야. 바로 앞 대화 흐름에 넣어 보고 제일 말 되는 뜻으로 읽어.')
     prompt += steer_note(store, pending, cfg, u)
@@ -960,6 +964,7 @@ def make_first(store, cfg):
               "- 먼저 연락하는 이유는 캐릭터답게 사소하고 자연스럽게 (지금 하는 일, 문득 생각난 것, 용건 하나). 1~2개면 충분.\n"
               "- 앞에서 끝난 얘기를 굳이 다시 꺼내지 마. 연락 없었던 걸 따지거나 서운해하지 마.\n"
               "- 말끝을 '~다'로 맺는 문어투 말고 카톡 반말로.\n"
+              + ("- 띄어쓰기는 카톡 치듯 대충. 짧은 말은 붙여 써.\n" if cfg.get('loose_space', True) else '') +
               "- 시각은 고유어로 읽어(한 시, 일곱 시). 시간은 위에 적힌 숫자만 써.")
     text, model = gemini(models(cfg, 'light'), system_prompt(cfg), prompt, temperature=float(C(cfg, 'temperature')),
                          think_level=think(cfg, 'chat'))
