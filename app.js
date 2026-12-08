@@ -850,11 +850,15 @@
   function renderRooms() {
     var L = $('#roomList'); if (!L) return;
     var pins = cfg.room_pin || [], favs = cfg.room_fav || {}, mutes = cfg.room_mute || {};
-    var list = roomList().map(function (x, i) { return { x: x, i: i, at: (lastOf(x.id) || {}).at || '', pin: pins.indexOf(x.id) }; });
-    list.sort(function (a, b) {          // 고정한 방 먼저, 그다음 최근 대화 순
+    var made = function (id) { var m = /^r([0-9a-z]+)$/.exec(id); var n = m ? parseInt(m[1], 36) : 0; return n > 1.5e12 && n < 4e12 ? n : 0; };   // 만든 시각 (새 채팅 방)
+    var list = roomList().filter(function (x) {        // 대화한 적 없는 기본 방은 숨김 (만든 방, 고정한 방, 메인은 항상)
+      if (x.id === 'main' || (x.custom && made(x.id)) || pins.indexOf(x.id) >= 0) return true;
+      var st = stores[x.id]; return !!(st && (st.chat || []).length);
+    }).map(function (x, i) { var l = lastOf(x.id), t = l ? Date.parse(l.at) || 0 : 0; return { x: x, i: i, t: Math.max(t, made(x.id)), pin: pins.indexOf(x.id) }; });
+    list.sort(function (a, b) {          // 고정한 방 먼저, 그다음 최근에 대화했거나 만든 순
       if ((a.pin >= 0) !== (b.pin >= 0)) return a.pin >= 0 ? -1 : 1;
       if (a.pin >= 0) return a.pin - b.pin;
-      if (a.at !== b.at) return a.at < b.at ? 1 : -1;
+      if (a.t !== b.t) return b.t - a.t;
       return a.i - b.i;
     });
     L.innerHTML = list.map(function (o) { return o.x; }).map(function (x) {
