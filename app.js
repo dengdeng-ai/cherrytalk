@@ -29,7 +29,14 @@
   // ------------------------------------------------------------ 방 · 사람
   function RP(r) { r = r || room; return r === 'main' ? CHAT : 'data/rooms/' + r + '.json'; }
   function ms() { return stores.main || (stores.main = EMPTY()); }
-  function setStore(r, d) { stores[r] = norm(d); if (r === room) store = stores[r]; }
+  var localR = {};   // 아직 저장 중인 내 메시지 (다시 읽어와도 사라지지 않게)
+  function setStore(r, d) {
+    d = norm(d);
+    var loc = localR[r];
+    if (loc) Object.keys(loc).forEach(function (id) { if (!d.chat.some(function (x) { return x.id === id; })) d.chat.push(loc[id]); });
+    if (loc) d.chat.sort(function (a, b) { return a.at < b.at ? -1 : a.at > b.at ? 1 : 0; });
+    stores[r] = d; if (r === room) store = stores[r];
+  }
   function people() {
     var p = cfg.people || {}, out = {};
     Object.keys(PEOPLE_DEF).forEach(function (k) { out[k] = Object.assign({ ai_name: PEOPLE_DEF[k] }, p[k] || {}); if (!out[k].ai_name) out[k].ai_name = PEOPLE_DEF[k]; });
@@ -757,7 +764,7 @@
       var pic = !me ? '<div class="pic">' + (first ? '<div class="av" data-pid="' + esc(spk) + '"></div>' : '') + '</div>' : '';
       h.push('<div class="row ' + (me ? 'me' : 'him') + (first ? ' first' : '') + '" id="m-' + esc(m.id) + '">' + pic + body + meta + retry + '</div>');
     });
-    if (busy) h.push('<div class="row him typing first"><div class="pic">' + (info.group ? '' : '<div class="av" data-pid="' + esc(info.pid) + '"></div>') + '</div><div class="col"><div class="b"><i></i><i></i><i></i></div></div></div>');
+    if (busy) h.push('<div class="row him typing"><div class="pic">' + (info.group ? '' : '<div class="av" data-pid="' + esc(info.pid) + '"></div>') + '</div><div class="col"><div class="b"><i></i><i></i><i></i></div></div></div>');
     if (!all.length && !busy) h.push('<div class="empty" style="margin:auto"></div>');
     log.innerHTML = h.join('');
     var seen = seenR[room];
@@ -788,10 +795,11 @@
   function send(extra) {
     var r = room, st = store;
     var m = Object.assign({ id: uid('m'), from: 'me', text: '', at: stamp() }, extra);
-    st.chat.push(m); renderChat(true);
+    st.chat.push(m); (localR[r] = localR[r] || {})[m.id] = m; renderChat(true);
     var job = Core.modifyJSON(RP(r), EMPTY(), function (d) { norm(d); if (!d.chat.some(function (x) { return x.id === m.id; })) d.chat.push(m); }, '메시지')
-      .catch(function (e) {
-        st.chat = st.chat.filter(function (x) { return x.id !== m.id; }); if (room === r) renderChat();
+      .then(function (d) { delete localR[r][m.id]; return d; }, function (e) {
+        delete localR[r][m.id];
+        stores[r].chat = stores[r].chat.filter(function (x) { return x.id !== m.id; }); if (room === r) { store = stores[r]; renderChat(); }
         if (m.text && !tIn.value && room === r) { tIn.value = m.text; grow(tIn, 130); bSend.disabled = false; }
         fail(e); throw e;
       });
