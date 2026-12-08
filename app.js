@@ -371,6 +371,10 @@
     c += bubbleCSS('.row.me:not(.first) .b', t.send, t.send.group || t.send.first, t.send.group ? t.send.gins : t.send.ins);
     c += bubbleCSS('.row.him.first .b', t.recv, t.recv.first, t.recv.ins);
     c += bubbleCSS('.row.him:not(.first) .b', t.recv, t.recv.group || t.recv.first, t.recv.group ? t.recv.gins : t.recv.ins);
+    // 반응 배지: 테마 말풍선은 글자 칸 바깥에 테두리 그림이 있어서 그만큼 밖으로
+    var gi = function (b) { return (b.gins || b.ins || [0, 0, 0, 0]); };
+    if (t.recv.first) c += '.row.him .b .fav,.row.him .pcard .fav{top:' + -(gi(t.recv)[0] + 9) + 'px;right:' + -((t.recv.ins || gi(t.recv))[3] + 9) + 'px}';
+    if (t.send.first) c += '.row.me .b .fav,.row.me .pcard .fav{top:' + -(gi(t.send)[0] + 9) + 'px;left:' + -((t.send.ins || gi(t.send))[1] + 9) + 'px}';
     if (t.input) {
       var ink = (t.main && t.main.title) || '#222', pillBg = t.input.bg || '#fff';
       if (t.input.bg) c += '#fChat{background:' + t.input.bg + '}';

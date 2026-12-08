@@ -425,11 +425,10 @@ button:active{transform:scale(.94)}
 .rtx small{font-size:13px;color:var(--sub)}
 .mi.rmi .chev{width:18px;height:18px;fill:none;stroke:var(--sub);stroke-width:2}
 
-/* 이모지 반응: 시간 가리지 않게 말풍선 아래 안쪽으로 */
-.row .b .fav,.row .pcard .fav,.row .photo .fav{bottom:-14px;top:auto}
-.row.him .fav{right:auto;left:10px}
-.row.me .fav{left:auto;right:10px}
-.row .b:has(.fav),.row .pcard:has(.fav),.row .photo:has(.fav){margin-bottom:14px}
+/* 이모지 반응: 말풍선 위 모서리 (상대는 오른쪽 위, 내 건 토끼 피해서 왼쪽 위) */
+.row .b .fav,.row .pcard .fav,.row .photo .fav{top:-9px;bottom:auto;z-index:2}
+.row.him .fav{left:auto;right:-9px}
+.row.me .fav{right:auto;left:-9px}
 #log{touch-action:manipulation}
 .fav.popin{animation:favPop .42s cubic-bezier(.2,1.6,.4,1)}
 @keyframes favPop{0%{transform:scale(0)}100%{transform:scale(1)}}
