@@ -390,6 +390,7 @@
     c += bubbleCSS('.row.him:not(.first) .b', t.recv, t.recv.group || t.recv.first, t.recv.group ? t.recv.gins : t.recv.ins);
     // 테마 말풍선은 왼쪽에 장식 자리가 있어서 프사와 너무 떨어져 보임 → 그만큼 당김
     if (t.recv.first) c += '.row.him .b,.row.him .pcard,.row.him .photo,.row.him .money{margin-left:-12px}';
+    if (t.send.first) c += '.row.me .b,.row.me .pcard,.row.me .photo,.row.me .money{margin-right:-12px}';
     // 반응 배지: 테마 말풍선은 글자 칸 바깥에 테두리 그림이 있어서 그만큼 밖으로
     var gi = function (b) { return (b.gins || b.ins || [0, 0, 0, 0]); };
     if (t.recv.first) c += '.row.him .b .fav,.row.him .pcard .fav{top:' + -(gi(t.recv)[0] + 9) + 'px;right:' + -((t.recv.ins || gi(t.recv))[3] + 9) + 'px}';
