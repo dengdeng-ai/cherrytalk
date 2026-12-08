@@ -300,6 +300,22 @@
       input: { bg: cssColor(ib['background-color']), sendBg: cssColor(ib['-ios-send-normal-background-color']), sendFg: cssColor(ib['-ios-send-normal-foreground-color']), btn: cssColor(ib['-ios-button-normal-foreground-color']) }
     };
     if (t.bgImg) t.bgImg = { url: t.bgImg.url };
+    var u = async function (ref) { var x = await img(ref); return x ? x.url : ''; };
+    var tb = st['TabBarStyle-Main'] || {}, hd = st['HeaderStyle-Main'] || {}, mv = st['MainViewStyle-Primary'] || {}, mv2 = st['MainViewStyle-Secondary'] || {},
+      sec = st['SectionTitleStyle-Main'] || {}, ft = st['FeatureStyle-Primary'] || {}, af = st['ButtonStyle-AddFriend'] || {}, dp = st['DefaultProfileStyle'] || {};
+    var tabs = {};
+    for (var tk of ['friends', 'chats', 'now', 'call', 'more']) {
+      tabs[tk] = [await u(tb['-ios-' + tk + '-normal-icon-image']), await u(tb['-ios-' + tk + '-selected-icon-image'])];
+    }
+    var profs = [], pm, pre = /'([^']+)'|"([^"]+)"/g;
+    while ((pm = pre.exec(dp['-ios-profile-images'] || ''))) { var pu = await u("'" + (pm[1] || pm[2]) + "'"); if (pu) profs.push(pu); }
+    t.main = {
+      bg: cssColor(mv['background-color']), bgImg: await u(mv['-ios-background-image']), bg2: cssColor(mv2['background-color']),
+      title: cssColor(mv['-ios-text-color']), desc: cssColor(mv['-ios-description-text-color']), para: cssColor(mv['-ios-paragraph-text-color']),
+      sel: cssColor(mv['-ios-selected-background-color']), header: cssColor(hd['-ios-text-color']), section: cssColor(sec['-ios-text-color']),
+      feature: cssColor(ft['-ios-text-color']), tabBg: cssColor(tb['background-color']), tabImg: await u(tb['-ios-background-image']),
+      tabs: tabs, addFriend: await u(af['-ios-image']), profiles: profs
+    };
     if (!t.send.first && !t.recv.first && !t.bg && !t.bgImg) throw new Error('이 테마에서 채팅방 꾸밈을 못 찾았어요');
     return t;
   }
@@ -317,6 +333,8 @@
   }
   function applyKT() {
     var el = $('#ktStyle'), t = ktheme; if (!el) return;
+    if (t && t.main) document.documentElement.dataset.mode = 'light'; else setMode(mode());
+    if (ready) setTimeout(function () { renderHead(); renderChat(); renderRooms(); renderFriends(); }, 0);
     if (!t) { el.textContent = ''; return; }
     var c = '';
     if (t.bg || t.bgImg) c += '#log{' + (t.bg ? 'background-color:' + t.bg + ';' : '') + (t.bgImg ? 'background-image:url("' + t.bgImg.url + '");background-size:cover;background-position:center;' : '') + '}';
@@ -331,6 +349,31 @@
       if (t.input.btn) c += '#fChat .plus{color:' + t.input.btn + '}';
     }
     c += '.typing .b i{background:currentColor;opacity:.5}';
+    var mm = t.main || {};
+    var v = [];
+    if (mm.bg) v.push('--bg:' + mm.bg);
+    if (mm.title) v.push('--ink:' + mm.title, '--sub:color-mix(in srgb,' + mm.title + ' 55%,' + (mm.bg || '#fff') + ')', '--av:' + (mm.header || mm.title));
+    if (mm.feature || mm.header) v.push('--acc:' + (mm.feature || mm.header));
+    if (mm.sel) v.push('--chip:' + mm.sel, '--line:' + mm.sel, '--field:' + mm.sel);
+    if (mm.bg2 || mm.bg) v.push('--bar:' + (mm.bg2 || mm.bg));
+    if (v.length) c += ':root,:root[data-mode]{' + v.join(';') + '}';
+    if (mm.bg || mm.bgImg) c += '#vFriends,#vRooms,#vLetter,#vSet{' + (mm.bg ? 'background-color:' + mm.bg + ';' : '') + (mm.bgImg ? 'background-image:url("' + mm.bgImg + '");background-size:cover;background-position:center top;' : '') + '}'
+      + '#vFriends>.top,#vRooms>.top,#vLetter>.top,#vSet>.top{background:transparent;border-bottom-color:transparent}';
+    if (mm.header) c += '.top .ttl,.top .ic{color:' + mm.header + '}';
+    if (mm.desc) c += '.frow .ft span{color:' + mm.desc + '}';
+    if (mm.para) c += '.room .rt span{color:' + mm.para + '}';
+    if (mm.section) c += '.fsub{color:' + mm.section + '}';
+    if (mm.sel) c += '.frow:active,.room:active,.lrow:active{background:' + mm.sel + '}';
+    if (mm.tabBg || mm.tabImg) c += '.tabs{' + (mm.tabBg ? 'background-color:' + mm.tabBg + ';' : '') + (mm.tabImg ? 'background-image:url("' + mm.tabImg + '");background-size:cover;background-position:center top;' : '') + 'border-top-color:transparent}';
+    var tmap = { vFriends: 'friends', vRooms: 'chats', vLetter: 'now', vSet: 'more' }, anyTab = false;
+    Object.keys(tmap).forEach(function (tab) {
+      var pair = (mm.tabs || {})[tmap[tab]] || []; if (!pair[0]) return; anyTab = true;
+      c += '.tabs button[data-tab=' + tab + ']{background-image:url("' + pair[0] + '")}';
+      if (pair[1]) c += '.tabs button[data-tab=' + tab + '][aria-current=true]{background-image:url("' + pair[1] + '")}';
+    });
+    if (anyTab) c += '.tabs button{background-repeat:no-repeat;background-position:center 4px;background-size:38px 38px;min-height:50px}.tabs button svg,.tabs button span{visibility:hidden}';
+    if (mm.addFriend) c += '#fAdd svg{display:none}#fAdd{background:url("' + mm.addFriend + '") center/contain no-repeat;width:42px}';
+    c += '.av.kdef{background:transparent!important}';
     c += '.row.him .b .fav{bottom:-16px;right:-20px}.row.me .b .fav{bottom:-16px;left:-20px;right:auto}';
     el.textContent = c;
   }
@@ -539,7 +582,12 @@
   // ------------------------------------------------------------ 프사
   async function avatarHTML(el, pid) {
     pid = pid || (el.dataset && el.dataset.pid) || 'main';
-    var name = pname(pid), ph = pphoto(pid); el.textContent = name.slice(0, 1);
+    var name = pname(pid), ph = pphoto(pid); el.textContent = name.slice(0, 1); el.classList.remove('kdef');
+    var dps = ktheme && ktheme.main && ktheme.main.profiles;
+    if (!ph && dps && dps.length) {
+      var hsh = 0; for (var q = 0; q < pid.length; q++) hsh = (hsh * 31 + pid.charCodeAt(q)) | 0;
+      el.textContent = ''; el.classList.add('kdef'); var di = new Image(); di.src = dps[Math.abs(hsh) % dps.length]; di.alt = ''; el.appendChild(di); return;
+    }
     if (ph) {
       try { var u = await Core.imageURL(ph); if (u) { el.textContent = ''; var i = new Image(); i.src = u; i.alt = ''; el.appendChild(i); } } catch (e) {}
     }
