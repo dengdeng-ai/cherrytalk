@@ -505,6 +505,7 @@
     var sy = 0, sx = 0, dy = 0, t0 = 0, on = false, dir = '';
     el.addEventListener('touchstart', function (e) {
       if (e.touches.length !== 1) return;
+      if (e.touches[0].clientX < 36) return;            // 왼쪽 끝은 뒤로가기 몫
       if (scroller && scroller.scrollTop > 0) return;
       sy = e.touches[0].clientY; sx = e.touches[0].clientX; dy = 0; t0 = Date.now(); on = true; dir = ''; el.style.transition = 'none';
     }, { passive: true });
@@ -1022,12 +1023,45 @@
     var el = document.getElementById('m-' + id); if (!el) return;
     el.scrollIntoView({ block: 'center' }); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
   }
+  // 왼쪽 가장자리에서 오른쪽으로 밀어서 뒤로
+  function swipeBack(el, onBack, when) {
+    var sx = 0, sy = 0, dx = 0, t0 = 0, on = false, locked = false;
+    el.addEventListener('touchstart', function (e) {
+      if (e.touches.length !== 1 || (when && !when())) return;
+      var t = e.touches[0]; if (t.clientX > 36) return;
+      sx = t.clientX; sy = t.clientY; dx = 0; t0 = Date.now(); on = true; locked = false;
+    }, { passive: true });
+    el.addEventListener('touchmove', function (e) {
+      if (!on) return;
+      var t = e.touches[0], mx = t.clientX - sx, my = t.clientY - sy;
+      if (!locked) {
+        if (Math.abs(my) > 10 && Math.abs(my) > Math.abs(mx)) { on = false; return; }
+        if (mx < 8) return;
+        locked = true; el.style.transition = 'none';
+      }
+      dx = Math.max(0, mx); e.preventDefault();
+      el.style.transform = 'translateX(' + dx + 'px)';
+    }, { passive: false });
+    function end() {
+      if (!on) return; on = false; if (!locked) return;
+      var W = el.offsetWidth, v = dx / Math.max(1, Date.now() - t0), done = dx > W * 0.35 || v > 0.6;
+      el.style.transition = 'transform .22s cubic-bezier(.2,.8,.2,1)';
+      el.style.transform = done ? 'translateX(' + W + 'px)' : '';
+      setTimeout(function () {
+        el.style.transition = ''; el.style.transform = '';
+        if (done) { haptic(); onBack(); }
+      }, 230);
+    }
+    el.addEventListener('touchend', end); el.addEventListener('touchcancel', end);
+  }
+  swipeBack($('#vSet'), function () { showSec(''); }, function () { return !!curSec && layer.hidden; });
   function full(title, withQuery) {
     layer.className = 'layer'; layer.hidden = false;
     layer.innerHTML = '<div class="full"><header class="top"><button class="ic back" type="button" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>'
       + (withQuery ? '<input class="q" type="search" enterkeyhint="search">' : '<b class="ttl"></b>') + '</header><div class="scroll"></div></div>';
     if (!withQuery) $('.ttl', layer).textContent = title;
     $('.back', layer).onclick = closeLayer;
+    swipeBack($('.full', layer), closeLayer);
     return $('.scroll', layer);
   }
   function hitHTML(m, q) {
