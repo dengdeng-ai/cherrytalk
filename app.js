@@ -1543,6 +1543,33 @@
     el.scrollIntoView({ block: 'center' }); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
   }
   document.addEventListener('touchstart', function () {}, { passive: true });   // 아이폰에서 눌림 효과(:active) 켜기
+  // 크게 본 사진: 위아래로 끌면 따라오다가 놓으면 닫힘
+  function viewerSwipe(v) {
+    var im = v.querySelector('img'), sy = 0, sx = 0, dy = 0, t0 = 0, on = false;
+    v.addEventListener('touchstart', function (e) { if (e.touches.length !== 1) { on = false; return; } on = true; sy = e.touches[0].clientY; sx = e.touches[0].clientX; dy = 0; t0 = Date.now(); im.style.transition = 'none'; v.style.transition = 'none'; }, { passive: true });
+    v.addEventListener('touchmove', function (e) {
+      if (!on || e.touches.length !== 1) return;
+      dy = e.touches[0].clientY - sy; var dx = e.touches[0].clientX - sx;
+      if (e.cancelable) e.preventDefault();
+      var k = Math.min(1, Math.abs(dy) / 500);
+      im.style.transform = 'translate(' + dx * 0.4 + 'px,' + dy + 'px) scale(' + (1 - k * 0.25) + ')';
+      v.style.backgroundColor = 'rgba(0,0,0,' + (1 - k * 0.9).toFixed(3) + ')';
+    }, { passive: false });
+    var end = function () {
+      if (!on) return; on = false;
+      var fast = Math.abs(dy) / Math.max(1, Date.now() - t0) > 0.5;
+      if (Math.abs(dy) > 110 || (fast && Math.abs(dy) > 30)) {
+        im.style.transition = 'transform .22s ease-in,opacity .22s'; v.style.transition = 'background-color .22s';
+        im.style.transform = 'translateY(' + (dy > 0 ? innerHeight : -innerHeight) + 'px) scale(.8)'; im.style.opacity = '0'; v.style.backgroundColor = 'rgba(0,0,0,0)';
+        setTimeout(function () { v.remove(); }, 220);
+      } else if (Math.abs(dy) > 4) {
+        im.style.transition = 'transform .35s cubic-bezier(.2,1.3,.4,1)'; v.style.transition = 'background-color .25s';
+        im.style.transform = ''; v.style.backgroundColor = '';
+      }
+    };
+    v.addEventListener('touchend', end); v.addEventListener('touchcancel', end);
+  }
+  new MutationObserver(function (ms) { ms.forEach(function (m) { m.addedNodes.forEach(function (n) { if (n.classList && n.classList.contains('viewer')) viewerSwipe(n); }); }); }).observe(document.body, { childList: true });
   // 왼쪽 가장자리에서 오른쪽으로 밀어서 뒤로 (손 따라 움직이고, 아래 화면이 살짝 따라옴)
   function swipeBack(el, onBack, opt) {
     opt = opt || {};
