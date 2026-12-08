@@ -443,3 +443,4 @@ b,strong{font-weight:600}
 .sec>summary,.btn.pri,.seg3 button[aria-pressed=true],.step label{font-weight:600}
 .fld label,.sw,summary{font-weight:500}
 .rihead b,.ubig b{font-weight:600}
+#vFriends>.top .ttl,#vRooms>.top .ttl,#vLetter>.top .ttl,#vSet>.top .ttl{font-size:21px;font-weight:600}
