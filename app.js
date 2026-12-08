@@ -607,7 +607,7 @@
       : (function (p) { return { name: p.ai_name, photo: p.ai_photo, status: p.status, prompt: p.prompt || {} }; })(people()[pid] || {}));
     var box = full(isNew ? '친구 추가' : '프로필 편집');
     var hd = $('.full .top', layer), sv = document.createElement('button'); sv.type = 'button'; sv.className = 'btn pri small'; sv.textContent = '저장'; hd.appendChild(sv);
-    box.innerHTML = '<div class="fedit"><div class="pfrow"><div class="av big" id="feAv"></div><button class="btn" type="button" id="fePick">프사 바꾸기</button><input type="file" id="feIn" accept="image/*" hidden></div>'
+    box.innerHTML = '<div class="fedit"><div class="pfrow"><div class="av big" id="feAv"></div><button class="btn" type="button" id="fePick">프사 바꾸기</button><button class="btn" type="button" id="feClear" hidden>기본 프사</button><input type="file" id="feIn" accept="image/*" hidden></div>'
       + '<div class="fld"><label for="feName">이름</label><input id="feName" maxlength="20"></div>'
       + (pid === 'me' ? '' : '<div class="fld"><label for="feNick">저장 이름</label><input id="feNick" maxlength="20"></div>')
       + '<div class="fld"><label for="feStat">상태메시지</label><input id="feStat" maxlength="60"></div>'
@@ -618,15 +618,22 @@
       + (!isNew && pid !== 'main' ? '<div class="btns"><button class="btn del" type="button" id="feDel">친구 삭제</button></div>' : '') + '</div>';
     $('#feName').value = src.name || ''; if ($('#feNick')) $('#feNick').value = isNew ? '' : pnick(pid); $('#feStat').value = src.status || '';
     $('#feChar').value = src.prompt.character || ''; if ($('#feEx')) { $('#feEx').value = src.prompt.examples || ''; $('#feRule').value = src.prompt.rules || ''; }
-    var photo = src.photo || '', av = $('#feAv');
-    av.textContent = (src.name || '?').slice(0, 1);
-    if (photo) Core.imageURL(photo).then(function (u) { if (u) { av.textContent = ''; var i = new Image(); i.src = u; av.appendChild(i); } }).catch(function () {});
+    var photo = src.photo || '', av = $('#feAv'), clr = $('#feClear');
+    var defAv = function () {     // 프사 없을 때: 카톡 테마 기본 프사, 없으면 이름 첫 글자
+      av.innerHTML = ''; av.classList.remove('kdef', 'cdef'); clr.hidden = !photo;
+      var dps = ktheme && ktheme.main && ktheme.main.profiles;
+      if (dps && dps.length) { var h = 0, k = id; for (var q = 0; q < k.length; q++) h = (h * 31 + k.charCodeAt(q)) | 0; av.classList.add('kdef'); var di = new Image(); di.src = dps[Math.abs(h) % dps.length]; av.appendChild(di); }
+      else cherryAv(av);
+    };
+    defAv();
+    if (photo) Core.imageURL(photo).then(function (u) { if (u) { av.textContent = ''; av.classList.remove('kdef', 'cdef'); var i = new Image(); i.src = u; av.appendChild(i); } }).catch(function () {});
+    clr.onclick = function () { photo = ''; defAv(); };
     box.querySelectorAll('textarea').forEach(function (t) { grow(t); t.oninput = function () { grow(t); }; });
-    $('#feName').oninput = function () { if (!photo) av.textContent = (this.value || '?').slice(0, 1); };
+    $('#feName').oninput = function () { if (!photo) defAv(); };
     $('#fePick').onclick = function () { $('#feIn').click(); };
     $('#feIn').onchange = async function () {
       var f = this.files[0]; this.value = ''; if (!f) return; toast('사진 올리는 중');
-      try { var up = await Core.uploadImage(f, 'profile'); photo = up.path; av.innerHTML = '<img alt="">'; av.firstChild.src = up.url; } catch (err) { fail(err); }
+      try { var up = await Core.uploadImage(f, 'profile'); photo = up.path; av.classList.remove('kdef', 'cdef'); av.innerHTML = '<img alt="">'; av.firstChild.src = up.url; clr.hidden = false; } catch (err) { fail(err); }
     };
     if ($('#feDel')) $('#feDel').onclick = async function () {
       if (!(await ask(pname(pid) + ' 친구를 지울까?', '대화 기록은 저장소에 남아요.', '삭제', true))) return;
@@ -860,16 +867,20 @@
   })();
 
   // ------------------------------------------------------------ 프사
+  // 테마 없을 때 기본 프사: 체리
+  var CHERRY = '<svg viewBox="0 0 48 48" aria-hidden="true" style="stroke:none"><path d="M24 9c-2 6-6 12-11 18M24 9c2 7 3 12 9 20" style="fill:none;stroke:var(--cherry-stem);stroke-width:2.4;stroke-linecap:round"/><path d="M24 9c4-2 8-2 11 1-4 1-8 1-11-1z" style="fill:var(--cherry-stem)"/><circle cx="14" cy="32" r="7.5" style="fill:var(--cherry)"/><circle cx="33" cy="33" r="7.5" style="fill:var(--cherry)"/><circle cx="11.5" cy="29.5" r="1.8" style="fill:#fff;opacity:.55"/><circle cx="30.5" cy="30.5" r="1.8" style="fill:#fff;opacity:.55"/></svg>';
+  function cherryAv(el) { el.textContent = ''; el.classList.add('cdef'); el.insertAdjacentHTML('beforeend', CHERRY); }
   async function avatarHTML(el, pid) {
     pid = pid || (el.dataset && el.dataset.pid) || 'main';
-    var name = pname(pid), ph = pphoto(pid); el.textContent = name.slice(0, 1); el.classList.remove('kdef');
+    var name = pname(pid), ph = pphoto(pid); el.textContent = name.slice(0, 1); el.classList.remove('kdef', 'cdef');
     var dps = ktheme && ktheme.main && ktheme.main.profiles;
     if (!ph && dps && dps.length) {
       var hsh = 0; for (var q = 0; q < pid.length; q++) hsh = (hsh * 31 + pid.charCodeAt(q)) | 0;
       el.textContent = ''; el.classList.add('kdef'); var di = new Image(); di.src = dps[Math.abs(hsh) % dps.length]; di.alt = ''; el.appendChild(di); return;
     }
+    if (!ph) { cherryAv(el); return; }
     if (ph) {
-      try { var u = await Core.imageURL(ph); if (u) { el.textContent = ''; var i = new Image(); i.src = u; i.alt = ''; el.appendChild(i); } } catch (e) {}
+      try { var u = await Core.imageURL(ph); if (u) { el.classList.remove('cdef'); el.textContent = ''; var i = new Image(); i.src = u; i.alt = ''; el.appendChild(i); } } catch (e) {}
     }
   }
   function renderHead() {
