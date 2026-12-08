@@ -9,12 +9,11 @@ self.addEventListener('push', function (e) {
   var keep = d.items ? caches.open('cherry-push').then(function (c) { return c.put('./__push/' + Date.now() + '-' + Math.random().toString(36).slice(2), new Response(JSON.stringify(d), { headers: { 'Content-Type': 'application/json' } })); }).catch(function () {}) : Promise.resolve();
   var tell = self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (cs) { cs.forEach(function (c) { c.postMessage({ push: d.room || 'main', data: d.items ? d : null }); }); });
   e.waitUntil(Promise.all([keep, tell]));
-  e.waitUntil(self.registration.showNotification(d.title || '체리톡', {
+  e.waitUntil(self.registration.showNotification(d.sub ? d.title + ' · ' + d.sub : (d.title || '체리톡'), {
     body: d.body || '',
     icon: 'icon-180.png',
     badge: 'icon-180.png',
-    tag: 'room-' + (d.room || 'main'),
-    renotify: true,
+    tag: d.tag ? 'm-' + d.tag : 'room-' + (d.room || 'main') + '-' + Date.now(),
     data: { room: d.room || 'main', letter: !!d.letter }
   }));
 });

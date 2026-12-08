@@ -207,7 +207,36 @@ def person_cfg(cfg, pid):
     return c
 
 
+def persona_of(cfg, room):
+    """그 방에서 쓰는 멀티프로필 id ('' = 기본 프로필)"""
+    room = room or 'main'
+    g = next((r for r in (cfg.get('rooms') or ROOMS_DEF) if r.get('id') == room), None) or {}
+    pid = (cfg.get('room_persona') or {}).get(room) or g.get('persona') or ''
+    p = (cfg.get('personas') or {}).get(pid) or {}
+    return pid if p and not p.get('removed') else ''
+
+
+def wear_persona(c, pid, base):
+    p = (base.get('personas') or {}).get(pid) or {}
+    if not pid or not p:
+        return c
+    c = json.loads(json.dumps(c))
+    c['user_name'] = p.get('name') or c.get('user_name')
+    c.setdefault('prompt', {})['user'] = p.get('info') or ''
+    return c
+
+
 def setup_room(cfg, room):
+    pid = persona_of(cfg, room)
+    c = _setup_room(cfg, room)
+    if pid:
+        c = wear_persona(c, pid, cfg)
+        GROUP[:] = [(m, wear_persona(pc, pid, cfg)) for m, pc in GROUP]
+        print(f'[프로필] {pid}')
+    return c
+
+
+def _setup_room(cfg, room):
     global STORE, ROOM_NAME, ARCHIVE, ERA
     room = (room or 'main').strip()
     if room == 'main':
@@ -460,8 +489,11 @@ def other_memory(cfg):
     def summ(path):
         st = load(path, None) or {}
         return ((st.get('memory') or {}).get('summary') or '').strip()
+    me = persona_of(cfg, ROOM)
     if GROUP:
         for m, pc in GROUP:
+            if persona_of(cfg, m) != me:
+                continue                      # 다른 프로필로 나눈 얘기는 섞지 않음
             t = summ('data/chat.json' if m == 'main' else f'data/rooms/{m}.json')
             if t:
                 out.append(fix_josa(f"## {C(pc, 'ai_name')}이(가) {u}이랑(랑) 따로 나눈 것 ({C(pc, 'ai_name')}만 알아. 다른 사람은 모르니까 함부로 꺼내지 마)\n{clip(t, 700)}"))
@@ -469,7 +501,7 @@ def other_memory(cfg):
         pid = room_pid(cfg)
         for g in (cfg.get('rooms') or ROOMS_DEF):
             mem = g.get('members') or []
-            if len(mem) > 1 and pid in mem and g.get('id') != ROOM:
+            if len(mem) > 1 and pid in mem and g.get('id') != ROOM and persona_of(cfg, g.get('id')) == me:
                 t = summ(f"data/rooms/{g['id']}.json")
                 if t:
                     out.append(f"## 단톡방 '{g.get('name') or g['id']}'에서 있었던 것\n{clip(t, 500)}")
@@ -1085,21 +1117,26 @@ def push(cfg, patch):
     room_name = ROOM_NAME or C(cfg, 'ai_name')
     msgs = []
     if patch.get('chat'):
-        lines = []
-        for r in patch['chat'][:4]:
-            t = '사진' if (r.get('img') or PHOTO.fullmatch(r.get('text') or '')) else ('송금' if r.get('money') else (r.get('text') or ''))
-            lines.append((who(cfg, r) + ': ' if GROUP else '') + t)
-        m0 = {'title': room_name, 'body': '\n'.join(lines), 'room': ROOM or 'main'}
-        # 답장 내용도 같이 실어 보냄 → 앱이 저장소를 다시 읽기 전에 바로 띄움 (4KB 안쪽일 때만)
+        # 말풍선마다 알림 하나씩 (카톡처럼). 첫 알림에 답장 내용을 실어서 앱이 바로 띄우게
         keep = ('id', 'from', 'who', 'text', 'at', 'img', 'land', 'caption', 'money', 'first', 'model')
-        m1 = dict(m0, items=[{k: r[k] for k in keep if k in r} for r in patch['chat']], upto=patch.get('answered_upto') or '',
-                  react=patch.get('react'), got=patch.get('got'))
-        msgs.append(m1 if len(json.dumps(m1, ensure_ascii=False).encode()) < 3300 else m0)
+        extra = {'items': [{k: r[k] for k in keep if k in r} for r in patch['chat']], 'upto': patch.get('answered_upto') or '',
+                 'react': patch.get('react'), 'got': patch.get('got')}
+        for i, r in enumerate(patch['chat'][:8]):
+            t = '사진' if (r.get('img') or PHOTO.fullmatch(r.get('text') or '')) else ('송금' if r.get('money') else (r.get('text') or ''))
+            m0 = {'title': (who(cfg, r) if GROUP else room_name), 'body': t, 'room': ROOM or 'main', 'tag': r.get('id')}
+            if GROUP:
+                m0['sub'] = room_name
+            if i == 0:
+                m1 = dict(m0, **extra)
+                m0 = m1 if len(json.dumps(m1, ensure_ascii=False).encode()) < 3300 else m0
+            msgs.append(m0)
     if patch.get('letter'):
         msgs.append({'title': C(cfg, 'ai_name'), 'body': '편지가 왔어', 'room': 'main', 'letter': True})
     if patch.get('reply'):
         msgs.append({'title': C(cfg, 'ai_name'), 'body': clip(patch['reply']['item'].get('text'), 120), 'room': 'main', 'letter': True})
-    for m in msgs:
+    for n, m in enumerate(msgs):
+        if n:
+            time.sleep(0.6)                 # 순서대로 도착하게
         for sub in subs:
             try:
                 webpush(sub, json.dumps(m, ensure_ascii=False), vapid_private_key=priv,

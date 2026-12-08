@@ -44,10 +44,14 @@
     Object.keys(out).forEach(function (k) { if (out[k].removed) delete out[k]; });
     return out;
   }
-  function realName(pid) { return pid === 'me' ? C('user_name') : pid === 'main' ? C('ai_name') : ((people()[pid] || {}).ai_name || pid); }
-  function pnick(pid) { return pid === 'me' ? '' : pid === 'main' ? (cfg.ai_nick || '') : ((people()[pid] || {}).nick || ''); }
+  // 멀티프로필(다른 나): pid가 'me:아이디'
+  function isMe(pid) { return pid === 'me' || String(pid).indexOf('me:') === 0; }
+  function persona(pid) { return String(pid).indexOf('me:') === 0 ? ((cfg.personas || {})[pid.slice(3)] || {}) : null; }
+  function roomMe(r) { var g = (cfg.rooms || []).find(function (x) { return x.id === r; }); var p = (cfg.room_persona || {})[r] || (g && g.persona) || ''; return p && (cfg.personas || {})[p] && !(cfg.personas[p] || {}).removed ? 'me:' + p : 'me'; }
+  function realName(pid) { var pp = persona(pid); if (pp) return pp.name || '나'; return pid === 'me' ? C('user_name') : pid === 'main' ? C('ai_name') : ((people()[pid] || {}).ai_name || pid); }
+  function pnick(pid) { return isMe(pid) ? '' : pid === 'main' ? (cfg.ai_nick || '') : ((people()[pid] || {}).nick || ''); }
   function pname(pid) { return pnick(pid) || realName(pid); }
-  function pphoto(pid) { return pid === 'me' ? cfg.user_photo : pid === 'main' ? cfg.ai_photo : (people()[pid] || {}).ai_photo; }
+  function pphoto(pid) { var pp = persona(pid); if (pp) return pp.photo; return pid === 'me' ? cfg.user_photo : pid === 'main' ? cfg.ai_photo : (people()[pid] || {}).ai_photo; }
   function groups() { return (cfg.rooms && cfg.rooms.length) ? cfg.rooms : ROOMS_DEF; }
   function roomInfo(r) {
     var g = groups().find(function (x) { return x.id === r; });
@@ -384,6 +388,8 @@
     c += bubbleCSS('.row.me:not(.first) .b', t.send, t.send.group || t.send.first, t.send.group ? t.send.gins : t.send.ins);
     c += bubbleCSS('.row.him.first .b', t.recv, t.recv.first, t.recv.ins);
     c += bubbleCSS('.row.him:not(.first) .b', t.recv, t.recv.group || t.recv.first, t.recv.group ? t.recv.gins : t.recv.ins);
+    // 테마 말풍선은 왼쪽에 장식 자리가 있어서 프사와 너무 떨어져 보임 → 그만큼 당김
+    if (t.recv.first) c += '.row.him .b,.row.him .pcard,.row.him .photo,.row.him .money{margin-left:-12px}';
     // 반응 배지: 테마 말풍선은 글자 칸 바깥에 테두리 그림이 있어서 그만큼 밖으로
     var gi = function (b) { return (b.gins || b.ins || [0, 0, 0, 0]); };
     if (t.recv.first) c += '.row.him .b .fav,.row.him .pcard .fav{top:' + -(gi(t.recv)[0] + 9) + 'px;right:' + -((t.recv.ins || gi(t.recv))[3] + 9) + 'px}';
@@ -522,12 +528,15 @@
 
   // ------------------------------------------------------------ 친구
   function friendIds() { return ['main'].concat(Object.keys(people())); }
-  function pstatus(pid) { return pid === 'me' ? (cfg.user_status || '') : pid === 'main' ? (cfg.status || '') : ((people()[pid] || {}).status || ''); }
+  function pstatus(pid) { var pp = persona(pid); if (pp) return pp.status || ''; return pid === 'me' ? (cfg.user_status || '') : pid === 'main' ? (cfg.status || '') : ((people()[pid] || {}).status || ''); }
   function renderFriends() {
     var L = $('#friendList'); if (!L) return;
     var ids = friendIds(), un = C('user_name');
     var h = '<button class="frow me-row" type="button" data-friend="me"><div class="av big" data-pid="me"></div><div class="ft"><b>' + esc(un) + '</b>' + (cfg.user_status ? '<span>' + esc(cfg.user_status) + '</span>' : '') + '</div></button>'
       + '';
+    var mps = Object.keys(cfg.personas || {}).filter(function (k) { return !(cfg.personas[k] || {}).removed; });
+    h += '<div class="fsub mph">멀티프로필 ' + mps.length + '<button type="button" class="ic" id="mpAdd" aria-label="멀티프로필 추가"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></button></div>'
+      + mps.map(function (k) { var pid = 'me:' + k; return '<button class="frow" type="button" data-friend="' + esc(pid) + '"><div class="av" data-pid="' + esc(pid) + '"></div><div class="ft"><b>' + esc(pname(pid)) + '</b>' + (pstatus(pid) ? '<span>' + esc(pstatus(pid)) + '</span>' : '') + '</div></button>'; }).join('');
     var row = function (pid) { return '<button class="frow" type="button" data-friend="' + esc(pid) + '"><div class="av" data-pid="' + esc(pid) + '"></div><div class="ft"><b>' + esc(pname(pid)) + '</b>' + (pstatus(pid) ? '<span>' + esc(pstatus(pid)) + '</span>' : '') + '</div></button>'; };
     var fv = cfg.friend_fav || {}, favs = ids.filter(function (pid) { return fv[pid]; });
     if (favs.length) h += '<div class="fsub">즐겨찾기 ' + favs.length + '</div>' + favs.map(row).join('');
@@ -536,7 +545,7 @@
     L.querySelectorAll('.av[data-pid]').forEach(function (el) { avatarHTML(el, el.dataset.pid); });
   }
   var fPress = null, fLong = false;
-  $('#friendList').addEventListener('click', function (e) { var b = e.target.closest('[data-friend]'); if (!b) return; if (fLong) { fLong = false; return; } openFriend(b.dataset.friend); });
+  $('#friendList').addEventListener('click', function (e) { if (e.target.closest('#mpAdd')) { editFriend(null, true); return; } var b = e.target.closest('[data-friend]'); if (!b) return; if (fLong) { fLong = false; return; } openFriend(b.dataset.friend); });
   $('#friendList').addEventListener('pointerdown', function (e) {
     var b = e.target.closest('[data-friend]'); if (!b) return; fLong = false; b.classList.add('pressing');
     fPress = setTimeout(function () { fPress = null; fLong = true; b.classList.remove('pressing'); haptic(); friendMenu(b.dataset.friend, b); }, 450);
@@ -552,16 +561,16 @@
   }
   function friendMenu(pid, el) {
     var items = [];
-    if (pid !== 'me') items.push({ label: '1:1 채팅', icon: 'chat', run: function () { openRoom(pid); } });
+    if (!isMe(pid)) items.push({ label: '1:1 채팅', icon: 'chat', run: function () { openRoom(pid); } });
     items.push({ label: '프로필', icon: 'user', run: function () { openFriend(pid); } });
     items.push({ label: '프로필 편집', icon: 'edit', run: function () { editFriend(pid); } });
-    if (pid !== 'me') items.push({ label: (cfg.friend_fav || {})[pid] ? '즐겨찾기 해제' : '즐겨찾기', icon: 'star', run: function () { toggleFav(pid); } });
+    if (!isMe(pid)) items.push({ label: (cfg.friend_fav || {})[pid] ? '즐겨찾기 해제' : '즐겨찾기', icon: 'star', run: function () { toggleFav(pid); } });
     popMenu(el, items);
   }
   $('#fAdd').onclick = function () { editFriend(null); };
   var MEKEY = { name: 'user_name', photo: 'user_photo', status: 'user_status', character: 'prompt.user', cover: 'user_cover' };
-  function pcover(pid) { return pid === 'me' ? cfg.user_cover : pid === 'main' ? cfg.ai_cover : (people()[pid] || {}).cover; }
-  function fkey(pid, k) { if (pid === 'me') return MEKEY[k]; return pid === 'main' ? ({ name: 'ai_name', photo: 'ai_photo', status: 'status', nick: 'ai_nick', look: 'nai_look', cover: 'ai_cover' }[k] || 'prompt.' + k) : 'people.' + pid + '.' + ({ name: 'ai_name', photo: 'ai_photo', status: 'status', nick: 'nick', look: 'nai_look', cover: 'cover' }[k] || 'prompt.' + k); }
+  function pcover(pid) { var pp = persona(pid); if (pp) return pp.cover; return pid === 'me' ? cfg.user_cover : pid === 'main' ? cfg.ai_cover : (people()[pid] || {}).cover; }
+  function fkey(pid, k) { if (pid === 'me') return MEKEY[k]; if (String(pid).indexOf('me:') === 0) return 'personas.' + pid.slice(3) + '.' + ({ character: 'info' }[k] || k); return pid === 'main' ? ({ name: 'ai_name', photo: 'ai_photo', status: 'status', nick: 'ai_nick', look: 'nai_look', cover: 'ai_cover' }[k] || 'prompt.' + k) : 'people.' + pid + '.' + ({ name: 'ai_name', photo: 'ai_photo', status: 'status', nick: 'nick', look: 'nai_look', cover: 'cover' }[k] || 'prompt.' + k); }
   function swipeDown(el, scroller, onClose) {
     var sy = 0, sx = 0, dy = 0, t0 = 0, on = false, dir = '';
     el.addEventListener('touchstart', function (e) {
@@ -692,7 +701,7 @@
   }
   function openFriend(pid) {
     var box = full(''); box.parentNode.classList.add('fprof');
-    if (pid !== 'me') {
+    if (!isMe(pid)) {
       var stb = document.createElement('button'); stb.type = 'button'; stb.className = 'ic pstar' + ((cfg.friend_fav || {})[pid] ? ' on' : ''); stb.setAttribute('aria-label', '즐겨찾기');
       stb.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 4.5l2.3 4.7 5.2.8-3.8 3.6.9 5.1L12 16.3l-4.6 2.4.9-5.1-3.8-3.6 5.2-.8z"/></svg>';
       stb.onclick = function () { toggleFav(pid); }; $('.full .top', layer).appendChild(stb);
@@ -701,13 +710,13 @@
     box.innerHTML = '<div class="pcardx"><div class="av huge" data-pid="' + esc(pid) + '"></div><b></b><span></span></div>'
       + '<div class="pacts"><button type="button" data-act="chat"><svg viewBox="0 0 24 24"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 3.5V17H6.5A2.5 2.5 0 0 1 4 14.5z"/></svg><span>1:1 채팅</span></button>'
       + '<button type="button" data-act="now"><svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.2"/><path d="M11 17.5h2"/></svg><span>현대 채팅</span></button>'
-      + '<button type="button" data-act="edit"' + (pid === 'me' ? ' class="solo"' : '') + '><svg viewBox="0 0 24 24"><path d="M4.5 19.5l1-4L15 6a2 2 0 0 1 3 3l-9.5 9.5z"/></svg><span>프로필 편집</span></button></div>';
+      + '<button type="button" data-act="edit"' + (isMe(pid) ? ' class="solo"' : '') + '><svg viewBox="0 0 24 24"><path d="M4.5 19.5l1-4L15 6a2 2 0 0 1 3 3l-9.5 9.5z"/></svg><span>프로필 편집</span></button></div>';
     $('b', box).textContent = pname(pid); $('span', box).textContent = pstatus(pid);
     // 프로필 배경: 배경 사진이 있으면 그것, 없으면 프사를 흐리게 깔기
     var F = box.parentNode, bgEl = document.createElement('div'); bgEl.className = 'pbg'; F.insertBefore(bgEl, F.firstChild);
     var cv = pcover(pid), src = cv || pphoto(pid);
     if (src) Core.imageURL(src).then(function (u) { if (u) { bgEl.style.backgroundImage = 'url("' + u + '")'; bgEl.classList.add(cv ? 'cover' : 'blur'); F.classList.add('hasbg'); } }).catch(function () {});
-    if (pid === 'me') { box.querySelector('[data-act=chat]').remove(); box.querySelector('[data-act=now]').remove(); }
+    if (isMe(pid)) { box.querySelector('[data-act=chat]').remove(); box.querySelector('[data-act=now]').remove(); }
     avatarHTML($('.av', box), pid);
     var pav = $('.av', box), pt = 0;
     pav.addEventListener('click', function () {      // 두 번 톡톡 → 프사 크게
@@ -728,22 +737,25 @@
       else editFriend(pid);
     };
   }
-  function editFriend(pid) {
-    var isNew = !pid, id = pid || ('f' + Date.now().toString(36));
-    var src = isNew ? {} : pid === 'me' ? { name: cfg.user_name, photo: cfg.user_photo, status: cfg.user_status, prompt: { character: (cfg.prompt || {}).user } } : (pid === 'main' ? { name: cfg.ai_name, photo: cfg.ai_photo, status: cfg.status, prompt: cfg.prompt || {} }
+  function editFriend(pid, newMe) {
+    var isNew = !pid || !!newMe, id = newMe ? 'me:' + Date.now().toString(36) : (pid || ('f' + Date.now().toString(36)));
+    if (newMe) pid = id;
+    var pp0 = persona(pid);
+    var src = isNew ? {} : pp0 ? { name: pp0.name, photo: pp0.photo, status: pp0.status, prompt: { character: pp0.info } } : pid === 'me' ? { name: cfg.user_name, photo: cfg.user_photo, status: cfg.user_status, prompt: { character: (cfg.prompt || {}).user } } : (pid === 'main' ? { name: cfg.ai_name, photo: cfg.ai_photo, status: cfg.status, prompt: cfg.prompt || {} }
       : (function (p) { return { name: p.ai_name, photo: p.ai_photo, status: p.status, prompt: p.prompt || {} }; })(people()[pid] || {}));
-    var box = full(isNew ? '친구 추가' : '프로필 편집');
+    src.prompt = src.prompt || {};
+    var box = full(newMe ? '멀티프로필 추가' : isNew ? '친구 추가' : '프로필 편집');
     var hd = $('.full .top', layer), sv = document.createElement('button'); sv.type = 'button'; sv.className = 'btn pri small'; sv.textContent = '저장'; hd.appendChild(sv);
     box.innerHTML = '<div class="fedit"><div class="pfrow"><div class="av big" id="feAv"></div><button class="btn" type="button" id="fePick">프사 바꾸기</button><button class="btn" type="button" id="feClear" hidden>기본 프사</button><button class="btn" type="button" id="feCover">배경 사진</button><input type="file" id="feCvIn" accept="image/*" hidden><input type="file" id="feIn" accept="image/*" hidden></div>'
       + '<div class="fld"><label for="feName">이름</label><input id="feName" maxlength="20"></div>'
-      + (pid === 'me' ? '' : '<div class="fld"><label for="feNick">저장 이름</label><input id="feNick" maxlength="20"></div>')
+      + (isMe(pid) ? '' : '<div class="fld"><label for="feNick">저장 이름</label><input id="feNick" maxlength="20"></div>')
       + '<div class="fld"><label for="feStat">상태메시지</label><input id="feStat" maxlength="60"></div>'
-      + (pid === 'me' ? '<div class="fld"><label for="feChar">내 프로필</label><p>캐릭터들이 알고 있을 나에 대한 정보 · 모든 방에 들어가</p><textarea id="feChar" class="big"></textarea></div>'
+      + (isMe(pid) ? '<div class="fld"><label for="feChar">내 프로필</label><p>' + (pid === 'me' ? '캐릭터들이 알고 있을 나에 대한 정보 · 다른 프로필을 안 고른 방에 들어가' : '이 프로필로 대화하는 방에만 들어가') + '</p><textarea id="feChar" class="big"></textarea></div>'
         : '<div class="fld"><label for="feChar">캐릭터 프롬프트</label><p>{ai} {user}는 이름으로 바뀜</p><textarea id="feChar" class="big"></textarea></div>'
         + '<div class="fld"><label for="feEx">말투 예시</label><textarea id="feEx"></textarea></div>'
         + '<div class="fld"><label for="feRule">절대 규칙</label><textarea id="feRule"></textarea></div>'
         + '<div class="fld"><label for="feLook">외모 태그</label><p>사진을 그림으로 그릴 때 본인이 나오면 들어가는 NovelAI 태그</p><textarea id="feLook"></textarea></div>')
-      + (!isNew && pid !== 'main' && pid !== 'me' ? '<div class="btns"><button class="btn del" type="button" id="feDel">친구 삭제</button></div>' : '') + '</div>';
+      + (!isNew && pid !== 'main' && pid !== 'me' ? '<div class="btns"><button class="btn del" type="button" id="feDel">' + (persona(pid) ? '멀티프로필 삭제' : '친구 삭제') + '</button></div>' : '') + '</div>';
     $('#feName').value = src.name || ''; if ($('#feNick')) $('#feNick').value = isNew ? '' : pnick(pid); $('#feStat').value = src.status || '';
     $('#feChar').value = src.prompt.character || ''; if ($('#feEx')) { $('#feEx').value = src.prompt.examples || ''; $('#feRule').value = src.prompt.rules || ''; }
     if ($('#feLook')) $('#feLook').value = isNew ? '' : (pid === 'main' ? cfg.nai_look : (people()[pid] || {}).nai_look) || '';
@@ -776,8 +788,8 @@
       try { var up = await Core.uploadImage(f, 'profile'); photo = up.path; av.classList.remove('kdef', 'cdef'); av.innerHTML = '<img alt="">'; av.firstChild.src = up.url; clr.hidden = false; } catch (err) { fail(err); }
     };
     if ($('#feDel')) $('#feDel').onclick = async function () {
-      if (!(await ask(pname(pid) + ' 친구를 지울까?', '대화 기록은 저장소에 남아요.', '삭제', true))) return;
-      try { cfg = await Core.modifyJSON(CFG, {}, function (d) { set(d, 'people.' + pid + '.removed', true); return d; }, '친구 삭제'); closeLayer(); afterFriends(); toast('지웠어요'); } catch (err) { fail(err); }
+      if (!(await ask(pname(pid) + (persona(pid) ? ' 프로필을 지울까?' : ' 친구를 지울까?'), persona(pid) ? '이 프로필을 쓰던 방은 기본 프로필로 돌아가요.' : '대화 기록은 저장소에 남아요.', '삭제', true))) return;
+      try { cfg = await Core.modifyJSON(CFG, {}, function (d) { if (persona(pid)) set(d, 'personas.' + pid.slice(3) + '.removed', true); else set(d, 'people.' + pid + '.removed', true); return d; }, '친구 삭제'); closeLayer(); afterFriends(); toast('지웠어요'); } catch (err) { fail(err); }
     };
     sv.onclick = async function () {
       var name = $('#feName').value.trim(); if (!name) { toast('이름을 넣어 주세요'); $('#feName').focus(); return; }
@@ -790,7 +802,8 @@
       try {
         cfg = await Core.modifyJSON(CFG, {}, function (d) {
           Object.keys(vals).forEach(function (k) { set(d, fkey(id, k), vals[k]); });
-          if (id !== 'main' && id !== 'me' && d.people && d.people[id]) delete d.people[id].removed;
+          if (id !== 'main' && !isMe(id) && d.people && d.people[id]) delete d.people[id].removed;
+          if (persona(id) !== null && d.personas && d.personas[id.slice(3)]) delete d.personas[id.slice(3)].removed;
           return d;
         }, isNew ? '친구 추가' : '프로필 수정');
         afterFriends(); toast(isNew ? '추가했어요' : '저장했어요');
@@ -822,7 +835,10 @@
     var n = 0; for (var i = c.length - 1; i >= 0 && c[i].at > readAt[r]; i--) if (c[i].from === 'ai' && (vis(c[i].text) || c[i].img || c[i].money)) n++;
     return n;
   }
-  function markRead(r) { var a = lastAt(r); if (a && readAt[r] !== a) { readAt[r] = a; saveRead(); } badges(); }
+  function markRead(r) {
+    var a = lastAt(r); if (a && readAt[r] !== a) { readAt[r] = a; saveRead(); } badges();
+    try { navigator.serviceWorker.getRegistration().then(function (reg) { if (reg && reg.getNotifications) reg.getNotifications().then(function (ns) { ns.forEach(function (n) { if ((n.data || {}).room === r) n.close(); }); }); }).catch(function () {}); } catch (e) {}
+  }
   function badges() {
     var tot = 0, mu = cfg.room_mute || {}; roomList().forEach(function (x) { if (!mu[x.id]) tot += unreadOf(x.id); });
     var tb = document.querySelector('#tabs button[data-tab=vRooms]'), bd = tb && tb.querySelector('.tbadge');
@@ -943,6 +959,9 @@
           return '<label class="pk"><input type="checkbox" value="' + esc(pid) + '"' + (mem.indexOf(pid) >= 0 ? ' checked' : '') + '><span class="av" data-pid="' + esc(pid) + '"></span><b></b></label>';
         }).join('') + '</div>';
     }
+    var mps = Object.keys(cfg.personas || {}).filter(function (k) { return !(cfg.personas[k] || {}).removed; }), curMe = roomMe(r);
+    if (mps.length) h += '<div class="fld"><label for="erMe">이 방에서 나</label><select id="erMe"><option value="">' + esc(C('user_name')) + ' (기본)</option>'
+      + mps.map(function (k) { return '<option value="' + esc(k) + '"' + (curMe === 'me:' + k ? ' selected' : '') + '>' + esc(cfg.personas[k].name || k) + '</option>'; }).join('') + '</select></div>';
     box.innerHTML = h + '</div>';
     $('#erName').value = g ? (g.name || '') : ((cfg.room_names || {})[r] || '');
     $('#erName').placeholder = g ? mem.map(pname).join('·') : pname(r);
@@ -961,6 +980,10 @@
           cfg = await Core.modifyJSON(CFG, {}, function (d) { d.room_names = d.room_names || {}; if (nm) d.room_names[r] = nm; else delete d.room_names[r]; return d; }, '방 이름');
           renderRooms(); renderHead();
         } catch (e) { fail(e); }
+      }
+      if ($('#erMe')) {
+        var pv = $('#erMe').value;
+        try { cfg = await Core.modifyJSON(CFG, {}, function (d) { d.room_persona = d.room_persona || {}; if (pv) d.room_persona[r] = pv; else delete d.room_persona[r]; return d; }, '방 프로필'); renderRooms(); } catch (e) { fail(e); }
       }
       sv.disabled = false; toast('저장했어요');
     };
@@ -983,7 +1006,9 @@
       + '<div class="fld"><label>시대</label></div><div class="seg3 two2" id="ncEra"><button type="button" data-e="2004">2004년</button><button type="button" data-e="now">현대</button></div>'
       + '<div class="fld"><label>누구랑</label></div><div class="picks">' + friendIds().map(function (pid) {
         return '<label class="pk"><input type="checkbox" value="' + esc(pid) + '"><span class="av" data-pid="' + esc(pid) + '"></span><b></b></label>';
-      }).join('') + '</div></div>';
+      }).join('') + '</div>'
+      + (function () { var mps = Object.keys(cfg.personas || {}).filter(function (k) { return !(cfg.personas[k] || {}).removed; }); return mps.length ? '<div class="fld"><label for="ncMe">이 방에서 나</label><select id="ncMe"><option value="">' + esc(C('user_name')) + ' (기본)</option>' + mps.map(function (k) { return '<option value="' + esc(k) + '">' + esc(cfg.personas[k].name || k) + '</option>'; }).join('') + '</select></div>' : ''; })()
+      + '</div>';
     box.querySelectorAll('.pk').forEach(function (l) { var pid = l.querySelector('input').value; l.querySelector('b').textContent = pname(pid); avatarHTML(l.querySelector('.av'), pid); });
     var paint = function () { box.querySelectorAll('#ncEra button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.e === era); }); };
     paint(); $('#ncEra').onclick = function (e) { var b = e.target.closest('[data-e]'); if (b) { era = b.dataset.e; paint(); } };
@@ -993,7 +1018,8 @@
       if (!mem.length) { toast('누구랑 할지 골라 주세요'); return; }
       var id = 'r' + Date.now().toString(36), nm = nameIn.value.trim() || mem.map(pname).join('·');
       sv.disabled = true;
-      await saveRooms(function (rs) { rs.push({ id: id, name: nm, members: mem, era: era === 'now' ? 'now' : '' }); });
+      var pv = $('#ncMe') ? $('#ncMe').value : '';
+      await saveRooms(function (rs) { rs.push({ id: id, name: nm, members: mem, era: era === 'now' ? 'now' : '', persona: pv || undefined }); });
       closeLayer(); openRoom(id);
     };
   }
@@ -1067,9 +1093,9 @@
       st.appendChild(t);
     });
     var ml = $('.rimem', box);
-    ['me'].concat(mem).forEach(function (pid) {
+    [roomMe(r)].concat(mem).forEach(function (pid) {
       var b = document.createElement('button'); b.type = 'button'; b.className = 'rimrow';
-      b.innerHTML = '<div class="av"></div>' + (pid === 'me' ? '<i class="me">나</i>' : '') + '<span></span>';
+      b.innerHTML = '<div class="av"></div>' + (isMe(pid) ? '<i class="me">나</i>' : '') + '<span></span>';
       b.lastChild.textContent = pname(pid); avatarHTML(b.firstChild, pid);
       b.onclick = function () { closeLayer(); setTimeout(function () { openFriend(pid); }, 0); };
       ml.appendChild(b);
@@ -1327,7 +1353,7 @@
   function setReply(m) {
     var old = $('#fChat .rq'); if (old) old.remove();
     if (!m) { replyTo = null; return; }
-    var who = m.from === 'me' ? C('user_name') : pname(roomInfo(room).group ? (m.who || 'main') : (roomInfo(room).pid || 'main'));
+    var who = m.from === 'me' ? pname(roomMe(room)) : pname(roomInfo(room).group ? (m.who || 'main') : (roomInfo(room).pid || 'main'));
     var txt = vis(m.text) || (m.img ? '사진' : m.money ? '송금 ' + won(m.money.amt) : '');
     replyTo = { id: m.id, who: who, text: txt.slice(0, 80) };
     var q = document.createElement('div'); q.className = 'rq';
@@ -1530,6 +1556,10 @@
         var c = src.cloneNode(true); c.removeAttribute('id'); c.classList.remove('capon', 'shit', 'scur', 'flash'); c.querySelectorAll('.unr,.retry').forEach(function (x) { x.remove(); });
         inner.appendChild(c);
       });
+      // 아이폰은 blob 주소 그림을 캡처에 못 넣어서, 그림을 전부 data 주소로 바꿔 둠
+      var toData = function (u) { return fetch(u).then(function (r) { return r.blob(); }).then(function (b) { return new Promise(function (ok) { var fr = new FileReader(); fr.onload = function () { ok(fr.result); }; fr.onerror = function () { ok(u); }; fr.readAsDataURL(b); }); }).catch(function () { return u; }); };
+      await Promise.all(Array.from(sheet.querySelectorAll('img')).map(function (im) { var u = im.getAttribute('src') || ''; if (!u || u.indexOf('data:') === 0) return null; return toData(im.src).then(function (d) { im.src = d; }); }));
+      var bgu = /url\("?(blob:[^")]+)"?\)/.exec(sheet.style.backgroundImage || ''); if (bgu) sheet.style.backgroundImage = 'url("' + (await toData(bgu[1])) + '")';
       sheet.style.position = 'fixed'; sheet.style.left = '-10000px'; sheet.style.top = '0';
       document.body.appendChild(sheet);
       var opt = { pixelRatio: Math.min(3, window.devicePixelRatio || 2), cacheBust: false, skipFonts: true, style: { position: 'static', left: '0', top: '0', transform: 'none' } };
@@ -1773,7 +1803,7 @@
   function hitHTML(m, q) {
     var t = vis(m.text) || (m.img ? '사진' : m.money ? '송금 ' + won(m.money.amt) : 'OOC'), s = esc(t);
     if (q) { var re = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'); s = s.replace(re, function (x) { return '<mark>' + x + '</mark>'; }); }
-    var who = m.from === 'me' ? C('user_name') : pname(roomInfo(room).group ? (m.who || 'main') : (roomInfo(room).pid || 'main'));
+    var who = m.from === 'me' ? pname(roomMe(room)) : pname(roomInfo(room).group ? (m.who || 'main') : (roomInfo(room).pid || 'main'));
     return '<button class="hit" type="button" data-go="' + esc(m.id) + '"><small>' + esc(who) + ' · ' + dayLabel(dayOf(m.at)) + ' ' + timeLabel(m.at) + '</small><span>' + s + '</span></button>';
   }
   $('#bFav').onclick = function () {
