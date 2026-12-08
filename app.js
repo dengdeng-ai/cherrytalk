@@ -421,7 +421,7 @@
     if (mm.section) c += '.fsub{color:' + mm.section + '}';
     if (mm.sel) c += '.frow:active,.room:active,.lrow:active{background:' + mm.sel + '}';
     if (mm.tabBg || mm.tabImg) c += '.tabs{' + (mm.tabBg ? 'background-color:' + mm.tabBg + ';' : '') + (mm.tabImg ? 'background-image:url("' + mm.tabImg + '");background-size:cover;background-position:center top;' : '') + 'border-top-color:transparent}';
-    var tmap = { vFriends: 'friends', vRooms: 'chats', vLetter: 'now', vSet: 'more' }, anyTab = false;
+    var tmap = { vFriends: 'friends', vRooms: 'chats', vCall: 'call', vLetter: 'now', vSet: 'more' }, anyTab = false;
     Object.keys(tmap).forEach(function (tab) {
       var pair = (mm.tabs || {})[tmap[tab]] || []; if (!pair[0]) return; anyTab = true;
       c += '.tabs button[data-tab=' + tab + ']{background-image:url("' + pair[0] + '")}';
@@ -506,8 +506,9 @@
   var curTab = 'vChat', prevTab = '', swiped = false;
   function go(tab) {
     curTab = tab; setTimeout(syncBar, 0);
-    ['vFriends', 'vRooms', 'vChat', 'vLetter', 'vSet'].forEach(function (t) { $('#' + t).hidden = t !== tab; });
+    ['vFriends', 'vRooms', 'vChat', 'vCall', 'vLetter', 'vSet'].forEach(function (t) { $('#' + t).hidden = t !== tab; });
     if (tab === 'vFriends') renderFriends();
+    if (tab === 'vCall') { renderCalls(); loadPreviews(); }
     if (tab === 'vRooms') renderRooms();
     $('#tabs').hidden = tab === 'vChat';
     var v = $('#' + tab); v.classList.remove('enter-r', 'enter-l', 'enter-f'); void v.offsetWidth;
@@ -684,6 +685,29 @@
       return '<div class="cl ' + (m.from === 'me' ? 'me' : 'him') + '"><b>' + esc(nm) + '</b><span>' + esc(vis(m.text)) + '</span></div>';
     }).join('');
   }
+  // 통화 탭: 최근 통화 기록 + 친구에게 바로 걸기
+  function renderCalls() {
+    var L = $('#callList'); if (!L) return;
+    var recs = [];
+    Object.keys(stores).forEach(function (r) { ((stores[r] || {}).chat || []).forEach(function (m) { if (m.callEnd) recs.push({ r: r, m: m }); }); });
+    recs.sort(function (a, b) { return a.m.at < b.m.at ? 1 : -1; });
+    var h = '';
+    if (recs.length) h += '<div class="fsub">최근 통화</div>' + recs.slice(0, 30).map(function (o) {
+      var x = roomInfo(o.r), sec = o.m.callEnd.sec;
+      return '<button class="frow callrec" type="button" data-callroom="' + esc(o.r) + '" data-cid="' + esc(o.m.callEnd.id) + '"><div class="av" data-pid="' + esc(x.group ? '' : (x.pid || 'main')) + '"></div><div class="ft"><b' + (sec ? '' : ' class="missed"') + '>' + esc(x.name) + '</b><span>' + (sec ? '음성통화 ' + mmss(sec) : '취소') + ' · ' + esc((+o.m.at.slice(5, 7)) + '/' + (+o.m.at.slice(8, 10)) + ' ' + timeLabel(o.m.at)) + '</span></div>'
+        + '<i class="cgo" data-callgo="' + esc(o.r) + '"><svg viewBox="0 0 24 24"><path d="M5 4.5h3l1.5 4-2 1.3a11 11 0 0 0 6.7 6.7l1.3-2 4 1.5v3a1.5 1.5 0 0 1-1.6 1.5A16 16 0 0 1 3.5 6.1 1.5 1.5 0 0 1 5 4.5z"/></svg></i></button>';
+    }).join('');
+    h += '<div class="fsub">친구</div>' + friendIds().map(function (pid) {
+      return '<button class="frow" type="button" data-callgo="' + esc(pid) + '"><div class="av" data-pid="' + esc(pid) + '"></div><div class="ft"><b>' + esc(pname(pid)) + '</b></div><i class="cgo"><svg viewBox="0 0 24 24"><path d="M5 4.5h3l1.5 4-2 1.3a11 11 0 0 0 6.7 6.7l1.3-2 4 1.5v3a1.5 1.5 0 0 1-1.6 1.5A16 16 0 0 1 3.5 6.1 1.5 1.5 0 0 1 5 4.5z"/></svg></i></button>';
+    }).join('');
+    L.innerHTML = h;
+    L.querySelectorAll('.av[data-pid]').forEach(function (el) { if (el.dataset.pid) avatarHTML(el, el.dataset.pid); else cherryAv(el); });
+  }
+  $('#callList') && $('#callList').addEventListener('click', async function (e) {
+    var g = e.target.closest('[data-callgo]'), rec = e.target.closest('.callrec');
+    if (g && (g.classList.contains('cgo') || !rec)) { haptic(); await openRoom(g.dataset.callgo); setTimeout(startCall, 250); return; }
+    if (rec) { await openRoom(rec.dataset.callroom); setTimeout(function () { callScript(rec.dataset.cid); }, 200); }
+  });
   function startCall() {
     if (CALL) return;
     var r = room, info = roomInfo(r), id = uid('c'), who = info.group ? info.name : pname(info.pid || 'main');
