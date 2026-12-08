@@ -579,6 +579,11 @@
     };
     el.addEventListener('touchend', end); el.addEventListener('touchcancel', end);
   }
+  function bigPic(el) {                     // 프사 크게 보기
+    var im = el && el.querySelector('img'); if (!im || !im.src) return;
+    var v = document.createElement('div'); v.className = 'viewer'; v.innerHTML = '<img alt="">'; v.firstChild.src = im.src;
+    v.onclick = function () { v.remove(); }; document.body.appendChild(v);
+  }
   function openFriend(pid) {
     var box = full(''); box.parentNode.classList.add('fprof');
     swipeDown(box.parentNode, null, closeLayer);
@@ -589,7 +594,14 @@
     $('b', box).textContent = pname(pid); $('span', box).textContent = pstatus(pid);
     if (pid === 'me') { box.querySelector('[data-act=chat]').remove(); box.querySelector('[data-act=now]').remove(); }
     avatarHTML($('.av', box), pid);
+    var pav = $('.av', box), pt = 0;
+    pav.addEventListener('click', function () {      // 두 번 톡톡 → 프사 크게
+      var now3 = Date.now(); if (now3 - pt > 330) { pt = now3; return; } pt = 0;
+      var im = pav.querySelector('img'); if (!im) return;
+      haptic(); var v = document.createElement('div'); v.className = 'viewer'; v.innerHTML = '<img alt="">'; v.firstChild.src = im.src; v.onclick = function () { v.remove(); }; document.body.appendChild(v);
+    });
     box.onclick = function (e) {
+      if (e.target.closest('.pcardx .av')) { bigPic(e.target.closest('.av')); return; }
       var a = e.target.closest('[data-act]'); if (!a) return;
       if (a.dataset.act === 'chat') { closeLayer(); openRoom(pid); }
       else if (a.dataset.act === 'now') {
@@ -795,6 +807,7 @@
     var A = $('#riAv', box);
     if (x.group) mem.slice(0, 2).forEach(function (pid) { var d = document.createElement('div'); d.className = 'av'; A.appendChild(d); avatarHTML(d, pid); });
     else avatarHTML(A, x.pid);
+    A.onclick = function () { if (!x.group) bigPic(A); };
     var st = $('.ristrip', box);
     photos.forEach(function (m) {
       var t = document.createElement('button'); t.type = 'button'; t.className = 'rith';

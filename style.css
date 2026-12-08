@@ -445,3 +445,4 @@ b,strong{font-weight:600}
 .rihead b,.ubig b{font-weight:600}
 #vFriends>.top .ttl,#vRooms>.top .ttl,#vLetter>.top .ttl,#vSet>.top .ttl{font-size:21px;font-weight:600}
 .av.cdef{background:var(--chip)!important}
+.viewer{animation:fade .18s ease-out}.viewer img{animation:zoom .26s cubic-bezier(.2,1.2,.4,1)}
