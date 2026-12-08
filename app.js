@@ -123,13 +123,13 @@
       });
       var plus = document.createElement('button'); plus.type = 'button'; plus.className = 'em more'; plus.setAttribute('aria-label', '다른 이모지');
       plus.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg>';
-      plus.onclick = function () { closePop(); setTimeout(function () { pickEmoji(rf.id); }, 160); }; bar.appendChild(plus);
+      plus.onclick = function () { closePop(function () { pickEmoji(rf.id); }); }; bar.appendChild(plus);
       card.appendChild(bar);
     }
     items.forEach(function (it) {
       var b = document.createElement('button'); b.type = 'button'; b.className = 'pi' + (it.del ? ' del' : '') + (it.on ? ' on' : '');
       b.innerHTML = '<span></span><svg viewBox="0 0 24 24">' + MI[it.icon] + '</svg>'; b.firstChild.textContent = it.label;
-      b.onclick = function () { closePop(); it.run(); }; card.appendChild(b);
+      b.onclick = function () { closePop(it.run); }; card.appendChild(b);
     });
     layer.appendChild(ghost); layer.appendChild(card);
     var ch = items.length * 48 + 8 + (rf ? 56 : 0), below = r.bottom + 10 + ch < innerHeight - 20;
@@ -139,9 +139,10 @@
     card.style.transformOrigin = (below ? 'top ' : 'bottom ') + (mine ? 'right' : 'left');
     requestAnimationFrame(function () { layer.classList.add('in'); });
   }
-  function closePop() {
-    if (!layer.classList.contains('pop')) { closeLayer(); return; }
-    layer.classList.remove('in'); setTimeout(closeLayer, 140);
+  function closePop(after) {
+    var go = function () { closeLayer(); if (after) after(); };
+    if (!layer.classList.contains('pop')) { go(); return; }
+    layer.classList.remove('in'); setTimeout(go, 140);
   }
   function menu(items) {
     layer.className = 'layer'; layer.innerHTML = '<div class="sheet"><i class="grab"></i></div>'; layer.hidden = false;

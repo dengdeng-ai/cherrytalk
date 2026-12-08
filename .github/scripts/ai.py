@@ -482,6 +482,9 @@ def make_chat(store, cfg):
               f"# 대화 (마지막이 방금 온 메시지)\n{history(store, cfg)}\n\n" +
               how +
               f"{names(cfg, P(cfg, 'photo', PHOTO_RULE))}")
+    prompt += fix_josa(f'\n- {u}의 오타·줄임말·대충 친 말은 앞뒤 맥락으로 원래 하려던 말을 짐작해서 받아. 글자 그대로 받아서 엉뚱한 소리 하지 마. 정말 모르겠으면 뭐라는 거냐고 되물어.'
+                       '\n- 방금 온 메시지에 먼저 제대로 반응해. 대화에 없던 상황이나 행동을 갑자기 지어내지 마.'
+                       '\n- 시간 얘기는 대화 기록에 찍힌 시각대로만 해. 지어내지 마.')
     if imgs:
         prompt += fix_josa(f'\n- {u}이(가) 사진을 보냈어 (첨부). 사진을 직접 보고 그 내용에 맞게 반응해.')
     if cfg.get('allow_ignore'):
