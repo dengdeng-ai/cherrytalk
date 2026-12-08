@@ -305,3 +305,11 @@ button:active{transform:scale(.94)}
 .pk input{width:22px;height:22px;accent-color:var(--acc);flex:none}
 .pk .av{width:40px;height:40px;border-radius:15px;font-size:15px}
 .pk b{font-size:15.5px}
+
+/* 스와이프 뒤로 */
+.app{overflow:hidden}
+#vChat.dragging{position:absolute;inset:0;z-index:6;background:var(--bg);box-shadow:-8px 0 24px rgba(0,0,0,.12);will-change:transform}
+#vRooms.under{will-change:transform}
+.snap{transition:transform .23s cubic-bezier(.2,.8,.2,1)!important}
+.pic .av,#topAv,#topName{cursor:pointer}
+.pic .av:active,#topAv:active{transform:scale(.92);transition:transform .12s}

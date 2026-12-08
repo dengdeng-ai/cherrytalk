@@ -386,14 +386,14 @@
   }
 
   // ------------------------------------------------------------ 탭
-  var curTab = 'vChat', prevTab = '';
+  var curTab = 'vChat', prevTab = '', swiped = false;
   function go(tab) {
     curTab = tab;
     ['vFriends', 'vRooms', 'vChat', 'vLetter', 'vSet'].forEach(function (t) { $('#' + t).hidden = t !== tab; });
     if (tab === 'vFriends') renderFriends();
     $('#tabs').hidden = tab === 'vChat';
     var v = $('#' + tab); v.classList.remove('enter-r', 'enter-l', 'enter-f'); void v.offsetWidth;
-    v.classList.add(tab === 'vChat' ? 'enter-r' : (prevTab === 'vChat' && tab === 'vRooms' ? 'enter-l' : 'enter-f'));
+    if (!swiped) v.classList.add(tab === 'vChat' ? 'enter-r' : (prevTab === 'vChat' && tab === 'vRooms' ? 'enter-l' : 'enter-f'));
     prevTab = tab;
     document.querySelectorAll('#tabs button').forEach(function (b) { b.setAttribute('aria-current', b.dataset.tab === tab || (tab === 'vChat' && b.dataset.tab === 'vRooms')); });
     if (tab === 'vRooms') { renderRooms(); loadPreviews(); }
@@ -578,6 +578,46 @@
     }
   }
   $('#bBack').onclick = function () { go('vRooms'); };
+  $('#topAv').onclick = function () { var x = roomInfo(room); if (!x.group) openFriend(x.pid); };
+  $('#topName').onclick = function () { var x = roomInfo(room); if (!x.group) openFriend(x.pid); };
+
+  // 왼쪽 가장자리에서 오른쪽으로 밀면 목록으로
+  (function () {
+    var V = $('#vChat'), sx = 0, sy = 0, dx = 0, t0 = 0, on = false, locked = false;
+    V.addEventListener('touchstart', function (e) {
+      if (e.touches.length !== 1 || !layer.hidden) return;
+      var t = e.touches[0]; if (t.clientX > 36) return;
+      sx = t.clientX; sy = t.clientY; dx = 0; t0 = Date.now(); on = true; locked = false;
+    }, { passive: true });
+    V.addEventListener('touchmove', function (e) {
+      if (!on) return;
+      var t = e.touches[0], mx = t.clientX - sx, my = t.clientY - sy;
+      if (!locked) {
+        if (Math.abs(my) > 10 && Math.abs(my) > Math.abs(mx)) { on = false; return; }
+        if (mx < 8) return;
+        locked = true; $('#vRooms').hidden = false; $('#tabs').hidden = false; renderRooms();
+        V.classList.add('dragging'); $('#vRooms').classList.add('under');
+      }
+      dx = Math.max(0, mx); e.preventDefault();
+      V.style.transform = 'translateX(' + dx + 'px)';
+      $('#vRooms').style.transform = 'translateX(' + (-25 + dx / V.offsetWidth * 25) + '%)';
+    }, { passive: false });
+    function end() {
+      if (!on) return; on = false; if (!locked) return;
+      var W = V.offsetWidth, v = dx / Math.max(1, Date.now() - t0), done = dx > W * 0.35 || v > 0.6;
+      V.classList.add('snap'); $('#vRooms').classList.add('snap');
+      V.style.transform = 'translateX(' + (done ? W : 0) + 'px)';
+      $('#vRooms').style.transform = done ? 'translateX(0)' : 'translateX(-25%)';
+      setTimeout(function () {
+        V.classList.remove('dragging', 'snap'); $('#vRooms').classList.remove('under', 'snap');
+        V.style.transform = ''; $('#vRooms').style.transform = '';
+        if (done) { swiped = true; go('vRooms'); swiped = false; }
+        else { $('#vRooms').hidden = true; $('#tabs').hidden = true; }
+      }, 230);
+      if (done) haptic();
+    }
+    V.addEventListener('touchend', end); V.addEventListener('touchcancel', end);
+  })();
 
   // ------------------------------------------------------------ 프사
   async function avatarHTML(el, pid) {
@@ -694,6 +734,7 @@
   }
   log.addEventListener('click', function (e) {
     if (e.target.closest('[data-retry]')) { failed = {}; fire(room); return; }
+    var avp = e.target.closest('.pic .av[data-pid]'); if (avp) { openFriend(avp.dataset.pid); return; }
     var ph = e.target.closest('.photo img');
     if (ph) { var v = document.createElement('div'); v.className = 'viewer'; v.innerHTML = '<img alt="">'; v.firstChild.src = ph.src; v.onclick = function () { v.remove(); }; document.body.appendChild(v); }
   });
