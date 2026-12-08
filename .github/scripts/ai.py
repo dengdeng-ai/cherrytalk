@@ -147,7 +147,7 @@ def C(cfg, k):
     return DEFAULTS[k] if v in (None, '', []) else v
 
 
-OLD_ERA = re.compile(r'2004|200[0-9]년|폴더폰|버디버디|피처폰|싸이월드|이후의 것은 모른|이후의 것을 모른|연도는 무시|그 시절|시절\b')
+OLD_ERA = re.compile(r'2004|200[0-9]년|폴더폰|버디버디|피처폰|싸이월드|이후의 것은 모른|이후의 것을 모른|연도는 무시|문자 시절')
 
 
 def era_clean(text):
