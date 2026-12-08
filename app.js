@@ -591,8 +591,9 @@
           if (id !== 'main' && id !== 'me' && d.people && d.people[id]) delete d.people[id].removed;
           return d;
         }, isNew ? '친구 추가' : '프로필 수정');
-        closeLayer(); afterFriends(); toast(isNew ? '추가했어요' : '저장했어요');
-        openFriend(id);
+        afterFriends(); toast(isNew ? '추가했어요' : '저장했어요');
+        if (isNew) { isNew = false; var tt = $('.full .top .ttl', layer); if (tt) tt.textContent = '프로필 편집'; }
+        sv.disabled = false;
       } catch (err) { sv.disabled = false; fail(err); }
     };
   }
@@ -1151,6 +1152,7 @@
   var curSec = '', secTitles = {};
   function secOpen(key, title) { secTitles[key] = title; return '<details class="sec" data-s="' + key + '" open' + (curSec === key ? '' : ' hidden') + '><summary>' + esc(title) + '</summary>'; }
   var ICON = {
+    usage: '<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>',
     profile: '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/>',
     look: '<path d="M5 19c2.5 0 3.5-1.2 3.5-3a2.5 2.5 0 0 1 5 0c0 1.8-1.5 3-4 3z"/><path d="M11 13.5 18.5 5a1.6 1.6 0 0 1 2.3 2.3L12.8 15"/>',
     group: '<path d="M3.5 6.5A2 2 0 0 1 5.5 4.5h8a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H9l-3.5 3v-3H5.5a2 2 0 0 1-2-2z"/><path d="M18.5 9.5h.5a2 2 0 0 1 2 2v4.5a2 2 0 0 1-2 2v2.5l-3-2.5h-4a2 2 0 0 1-2-2"/>',
@@ -1162,15 +1164,43 @@
   };
   function homeHTML() {
     var items = [['profile', '기본', 'icon'], ['look', '화면', 'icon'], ['prompt', '대화 규칙', 'icon']];
-    items = items.concat([['group', '단톡방', 'icon'], ['ai', 'AI', 'icon'], ['memory', '기억', 'icon'], ['archive', '보관함', 'icon'], ['device', '이 기기', 'icon']]);
+    items = items.concat([['group', '단톡방', 'icon'], ['ai', 'AI', 'icon'], ['memory', '기억', 'icon'], ['usage', '사용량', 'icon'], ['archive', '보관함', 'icon'], ['device', '이 기기', 'icon']]);
     return '<div class="shome"' + (curSec ? ' hidden' : '') + '><div class="me"><div class="av big" id="meAv"></div><div><b></b><span>' + esc(Core.repo()) + '</span></div></div><div class="sgrid">'
       + items.map(function (it) {
         var ic = it[2] === 'icon' ? '<svg viewBox="0 0 24 24">' + ICON[it[0]] + '</svg>' : '<div class="av" data-pf="' + esc(it[2]) + '"></div>';
         return '<button type="button" class="gi" data-sec="' + esc(it[0]) + '"><span class="gic">' + ic + '</span><span class="gl"></span></button>';
       }).join('') + '</div></div>';
   }
+  // 토큰 사용량 (가격: 100만 토큰당 달러 · 입력, 출력, 캐시 읽기, 캐시 쓰기)
+  var PRICE = { opus: [4, 20, 0.2, 5], sonnet: [2, 10, 0.1, 2.5], haiku: [1, 5, 0.1, 1.25] };
+  function priceOf(model) { var k = Object.keys(PRICE).find(function (x) { return String(model).indexOf(x) >= 0; }); return PRICE[k || 'opus']; }
+  function costOf(model, u) { var p = priceOf(model); return ((u.in || 0) * p[0] + (u.out || 0) * p[1] + (u.cr || 0) * p[2] + (u.cw || 0) * p[3]) / 1e6; }
+  function nTok(n) { n = +n || 0; return n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : String(n); }
+  async function renderUsage() {
+    var box = $('#useBox'); if (!box) return;
+    var d; try { d = (await Core.readJSON('data/usage.json', {})).data || {}; } catch (e) { box.innerHTML = '<p class="note pad">못 불러왔어요</p>'; return; }
+    var mo = new Date(), key = mo.getFullYear() + '-' + String(mo.getMonth() + 1).padStart(2, '0');
+    var cur = (d.months || {})[key] || {}, tin = 0, tout = 0, tc = 0, n = 0, rows = '';
+    Object.keys(cur).forEach(function (m) {
+      var u = cur[m], c = costOf(m, u), inn = (u.in || 0) + (u.cr || 0) + (u.cw || 0);
+      tin += inn; tout += u.out || 0; tc += c; n += u.n || 0;
+      rows += '<div class="urow"><b>' + esc(m.replace(/^claude-/, '')) + '</b><span>' + (u.n || 0) + '번 · 입력 ' + nTok(inn) + ' · 출력 ' + nTok(u.out) + '</span><em>$' + c.toFixed(2) + '</em></div>';
+    });
+    var pct = Math.min(100, tc);
+    var h = '<div class="ubig"><small>' + (mo.getMonth() + 1) + '월</small><b>$' + tc.toFixed(2) + '</b><span>입력 ' + nTok(tin) + ' · 출력 ' + nTok(tout) + ' · ' + n + '번</span>'
+      + '<div class="ubar"><i style="width:' + pct + '%"></i></div><small>월 $100 중 ' + pct.toFixed(1) + '%</small></div>';
+    if (rows) h += '<div class="ucard">' + rows + '</div>';
+    var rec = (d.recent || []).slice(-20).reverse();
+    if (rec.length) h += '<div class="fld"><label>최근</label></div><div class="ucard">' + rec.map(function (r) {
+      var nm = r.room === 'main' || !r.room ? pname('main') : roomInfo(r.room).name;
+      var md = { chat: '답장', letter: '편지', reply: '답글', memory: '기억' }[r.mode] || r.mode;
+      return '<div class="urow"><b>' + esc(nm) + ' · ' + esc(md) + '</b><span>' + esc((+r.at.slice(5, 7)) + '/' + (+r.at.slice(8, 10)) + ' ' + timeLabel(r.at)) + ' · ' + nTok(r.in) + ' / ' + nTok(r.out) + '</span><em>$' + costOf(r.model, { in: r.in, out: r.out }).toFixed(3) + '</em></div>';
+    }).join('') + '</div>';
+    if (!rec.length && !rows) h = '<p class="note pad">아직 기록 없음</p>';
+    box.innerHTML = h;
+  }
   function showSec(key) {
-    curSec = key;
+    curSec = key; if (key === 'usage') renderUsage();
     var B = $('#setBody');
     B.querySelector('.shome').hidden = !!key;
     B.querySelectorAll('details.sec').forEach(function (d) { d.hidden = d.dataset.s !== key; if (!d.hidden) d.querySelectorAll('textarea').forEach(function (t) { grow(t); }); });
@@ -1209,6 +1239,7 @@
       + '<div class="two">' + fld('history', '읽을 대화 (개)', { num: 1, min: 4, max: 200 }) + fld('history_days', '읽을 대화 (일)', { num: 1, step: 0.5, min: 0.5, max: 60 }) + '</div></details>';
     h += secOpen('memory', '기억') + '<div class="fld"><label for="memTa">지금 기억<small id="memLeft"></small></label><textarea id="memTa"></textarea></div>'
       + '<div class="btns"><button class="btn" type="button" id="memSave" disabled>기억 저장</button><button class="btn" type="button" id="memRun">지금 다시 정리</button></div><div id="memLog"></div></details>';
+    h += secOpen('usage', '사용량') + '<div id="useBox"><p class="note pad">불러오는 중</p></div></details>';
     h += secOpen('archive', '보관함') + '<div class="btns"><button class="btn" type="button" id="arcBtn">지난달 대화 보기</button></div></details>';
     h += secOpen('device', '이 기기') + '<div class="fld"><label>알림</label><p id="pushNote"></p></div><div class="btns"><button class="btn pri" type="button" id="pushOn">알림 켜기</button></div>' + '<div class="kv">저장소 ' + esc(Core.repo()) + ' · <a href="https://github.com/' + esc(Core.repo()) + '/actions" target="_blank" rel="noopener">Actions 기록</a></div>'
       + '<div class="btns"><button class="btn" type="button" id="tokChange">토큰 바꾸기</button><button class="btn del" type="button" id="tokDel">토큰 지우기</button></div>'
@@ -1218,7 +1249,7 @@
     var B = $('#setBody'); B.innerHTML = hh + h;
     var me = B.querySelector('.shome .me b'); me.textContent = draft.user_name || '나'; avatarHTML($('#meAv'), 'me');
     var labels = B.querySelectorAll('.gi');
-    labels.forEach(function (b) { var k = b.dataset.sec; b.querySelector('.gl').textContent = ({ prompt: '대화 규칙', profile: '기본', look: '화면', group: '단톡방', ai: 'AI', memory: '기억', archive: '보관함', device: '이 기기' })[k]; });
+    labels.forEach(function (b) { var k = b.dataset.sec; b.querySelector('.gl').textContent = ({ prompt: '대화 규칙', profile: '기본', look: '화면', group: '단톡방', ai: 'AI', memory: '기억', usage: '사용량', archive: '보관함', device: '이 기기' })[k]; });
     $('#setTitle').textContent = curSec ? (secTitles[curSec] || '설정') : '설정'; $('#setBack').hidden = !curSec;
     B.querySelectorAll('[data-pf]').forEach(function (el) { avatarHTML(el, el.dataset.pf); });
     ktInfo(); pushInfo();

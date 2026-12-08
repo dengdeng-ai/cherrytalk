@@ -310,6 +310,10 @@ def system_prompt(cfg):
 
 
 # ---------------------------------------------------------------- Claude 호출 (모델 차례로)
+USAGE = []                         # 이번 실행에서 쓴 토큰
+USAGE_FILE = 'data/usage.json'
+
+
 def gemini(model_list, system, prompt, max_tokens=4096, temperature=0.95, think_level='high', images=None):
     """이름은 템플릿 그대로 두고 Claude API 를 부름. 위 모델부터 써 보고, 모델 이름이 틀렸거나 막히면 다음 모델"""
     if os.environ.get('AI_MOCK'):       # 테스트용: 실제 호출 없이
@@ -339,6 +343,9 @@ def gemini(model_list, system, prompt, max_tokens=4096, temperature=0.95, think_
             try:
                 with urllib.request.urlopen(req, timeout=180) as r:
                     data = json.load(r)
+                u = data.get('usage') or {}
+                USAGE.append({'model': model, 'in': int(u.get('input_tokens') or 0), 'out': int(u.get('output_tokens') or 0),
+                              'cr': int(u.get('cache_read_input_tokens') or 0), 'cw': int(u.get('cache_creation_input_tokens') or 0)})
                 text = ''.join(p.get('text', '') for p in data.get('content') or [] if p.get('type') == 'text').strip()
                 if text:
                     print(f'[모델] {model}')
@@ -469,6 +476,37 @@ def new_photos(store, pending):
     return out[-3:]
 
 
+def mins(a, b):
+    try:
+        return int(abs((datetime.fromisoformat(b) - datetime.fromisoformat(a)).total_seconds()) // 60)
+    except (TypeError, ValueError):
+        return None
+
+
+def say_gap(n):
+    if n is None:
+        return '모름'
+    if n < 1:
+        return '1분도 안 돼서'
+    if n < 60:
+        return f'{n}분 만에'
+    h, m = divmod(n, 60)
+    return f'{h}시간 {m}분 만에' if m else f'{h}시간 만에'
+
+
+def gap_note(store, pending, u, t):
+    """시간 계산은 코드가 해서 숫자를 그대로 줌 (모델이 시각 빼기를 자주 틀림)"""
+    first = pending[0]['at']
+    prev_ai = [r['at'] for r in store['view'] if r['from'] == 'ai' and r['at'] < first]
+    lines = [f"\n- 지금 시각 {t.strftime('%H:%M')}."]
+    if prev_ai:
+        lines.append(f"{u}의 이번 메시지는 네 마지막 말 이후 {say_gap(mins(prev_ai[-1], first))} 왔어.")
+    ago = mins(pending[-1]['at'], t.isoformat()) or 0
+    lines.append(f"{u}이(가) 마지막으로 보낸 건 " + ('방금.' if ago < 1 else say_gap(ago).replace(' 만에', '') + ' 전.'))
+    lines.append('시간이나 걸린 시간을 말할 땐 이 숫자만 써. 직접 계산하지 마. 몇 분 뒤, 몇 시까지 같은 마감은 지금 시각 기준으로 말이 되게.')
+    return fix_josa(' '.join(lines))
+
+
 def make_chat(store, cfg):
     upto = store.get('answered_upto') or ''
     pending = [r for r in store['view'] if r['from'] == 'me' and r['at'] > upto]
@@ -499,6 +537,7 @@ def make_chat(store, cfg):
                        '\n- 방금 온 메시지에 먼저 제대로 반응해. 대화에 없던 상황이나 행동을 갑자기 지어내지 마.'
                        '\n- 시간 얘기는 대화 기록에 찍힌 시각대로만 해. 지어내지 마.'
                        '\n- 한국어 오타는 보통 받침이나 글자가 빠지거나(기다리는데→기디는데), 옆 자판을 잘못 누르거나, 자음만 치는 식이야. 바로 앞 대화 흐름에 넣어 보고 제일 말 되는 뜻으로 읽어.')
+    prompt += gap_note(store, pending, u, t)
     if imgs:
         prompt += fix_josa(f'\n- {u}이(가) 사진을 보냈어 (첨부). 사진을 직접 보고 그 내용에 맞게 반응해.')
     if cfg.get('allow_ignore'):
@@ -683,6 +722,23 @@ def push(cfg, patch):
 ROOM = ''
 
 
+def add_usage(u):
+    d = load(USAGE_FILE, None) or {}
+    months = d.setdefault('months', {})
+    mo = months.setdefault(u['at'][:7], {})
+    for c in u.get('calls') or []:
+        m = mo.setdefault(c['model'], {'in': 0, 'out': 0, 'cr': 0, 'cw': 0, 'n': 0})
+        for k in ('in', 'out', 'cr', 'cw'):
+            m[k] += int(c.get(k) or 0)
+        m['n'] += 1
+    rec = d.setdefault('recent', [])
+    rec.append({'at': u['at'], 'mode': u.get('mode'), 'room': u.get('room'),
+                'in': sum(c['in'] + c.get('cr', 0) + c.get('cw', 0) for c in u['calls']),
+                'out': sum(c['out'] for c in u['calls']), 'model': u['calls'][-1]['model']})
+    d['recent'] = rec[-60:]
+    write(USAGE_FILE, d)
+
+
 def main():
     global TZ, ERA, ROOM
     ap = argparse.ArgumentParser()
@@ -715,7 +771,10 @@ def main():
         except (OSError, TypeError):
             print('덧붙일 결과가 없어요.')
             return
-        write(STORE, apply(load_store(), patch))
+        if any(k != 'usage' for k in patch):
+            write(STORE, apply(load_store(), patch))
+        if patch.get('usage'):
+            add_usage(patch['usage'])
         print('저장했어요.')
         return
     if not cfg:
@@ -732,6 +791,9 @@ def main():
     else:
         mem = make_memory(store, cfg, force=True)
         patch = {'memory': mem} if mem else None
+    if USAGE:
+        patch = patch or {}
+        patch['usage'] = {'mode': a.mode, 'room': a.room, 'at': stamp(), 'calls': USAGE}
     if patch and a.out:
         write_plain(a.out, patch)
         print('만들었어요.')
