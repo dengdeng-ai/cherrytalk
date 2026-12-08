@@ -255,9 +255,20 @@
   // ------------------------------------------------------------ 모드 · 카톡 테마
   var THEME = 'data/theme.json', ktheme = null;
   function mode() { try { return localStorage.getItem('cherry_mode') || 'auto'; } catch (e) { return 'auto'; } }
+  // 맨 위 상태바 색 = 지금 화면 윗부분 색
+  function syncBar() {
+    requestAnimationFrame(function () {
+      var v = document.querySelector('.view:not([hidden])'), el = v && v.querySelector('.top'), c = '';
+      [el, v, document.body].some(function (x) { if (!x) return false; var b = getComputedStyle(x).backgroundColor; if (b && b !== 'transparent' && !/rgba\([^)]*,\s*0\)$/.test(b)) { c = b; return true; } return false; });
+      if (!c) return;
+      document.querySelectorAll('meta[name=theme-color]').forEach(function (m) { m.setAttribute('content', c); });
+    });
+  }
+  try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', syncBar); } catch (e) {}
   function setMode(m) {
     try { if (m === 'auto') localStorage.removeItem('cherry_mode'); else localStorage.setItem('cherry_mode', m); } catch (e) {}
     if (m === 'auto') delete document.documentElement.dataset.mode; else document.documentElement.dataset.mode = m;
+    syncBar();
   }
   function loadScript(src) {
     return new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = src; sc.onload = res; sc.onerror = function () { rej(new Error('불러오기 실패')); }; document.head.appendChild(sc); });
@@ -364,7 +375,7 @@
     var el = $('#ktStyle'), t = ktheme; if (!el) return;
     if (t && t.main) document.documentElement.dataset.mode = 'light'; else setMode(mode());
     if (ready) setTimeout(function () { renderHead(); renderChat(); renderRooms(); renderFriends(); }, 0);
-    if (!t) { el.textContent = ''; return; }
+    if (!t) { el.textContent = ''; syncBar(); return; }
     var c = '';
     if (t.bg || t.bgImg) c += '#log{' + (t.bg ? 'background-color:' + t.bg + ';' : '') + (t.bgImg ? 'background-image:url("' + t.bgImg.url + '");background-size:cover;background-position:center;' : '') + '}';
     c += bubbleCSS('.row.me.first .b', t.send, t.send.first, t.send.ins);
@@ -412,7 +423,7 @@
     if (mm.addFriend) c += '#fAdd svg{display:none}#fAdd{background:url("' + mm.addFriend + '") center/contain no-repeat;width:42px}';
     c += '.av.kdef{background:transparent!important}';
 
-    el.textContent = c;
+    el.textContent = c; syncBar();
   }
   function ktInfo() {
     var box = $('#ktInfo'); if (!box) return;
@@ -486,7 +497,7 @@
   // ------------------------------------------------------------ 탭
   var curTab = 'vChat', prevTab = '', swiped = false;
   function go(tab) {
-    curTab = tab;
+    curTab = tab; setTimeout(syncBar, 0);
     ['vFriends', 'vRooms', 'vChat', 'vLetter', 'vSet'].forEach(function (t) { $('#' + t).hidden = t !== tab; });
     if (tab === 'vFriends') renderFriends();
     $('#tabs').hidden = tab === 'vChat';
