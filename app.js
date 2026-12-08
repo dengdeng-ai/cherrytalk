@@ -987,7 +987,7 @@
       var b = document.createElement('button'); b.type = 'button'; b.className = 'mi pl';
       b.innerHTML = '<span class="plic" style="background:' + it.bg + '"><svg viewBox="0 0 24 24">' + it.svg + '</svg></span><span></span>';
       b.lastChild.textContent = it.label;
-      b.onclick = function () { closeLayer(); plusAct(it.k); }; sh.appendChild(b);
+      b.onclick = function () { if (it.k === 'album' || it.k === 'camera') { plusAct(it.k); return; } closeLayer(); plusAct(it.k); }; sh.appendChild(b);
     });
   };
   function plusAct(k) {
@@ -1005,6 +1005,7 @@
   }
   $('#fileIn').onchange = async function () {
     var fs = Array.from(this.files || []).slice(0, 10); this.value = ''; if (!fs.length) return;
+    if ($('.plussheet', layer)) closeLayer();
     toast(fs.length > 1 ? '사진 ' + fs.length + '장 올리는 중' : '사진 올리는 중');
     for (var i = 0; i < fs.length; i++) {
       try { var up = await Core.uploadImage(fs[i], 'chat'); send({ img: up.path, land: up.land }); } catch (e) { fail(e); break; }
