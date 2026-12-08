@@ -106,6 +106,7 @@
     chat: '<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 3.5V17H6.5A2.5 2.5 0 0 1 4 14.5z"/>',
     user: '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/>',
     redo: '<path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4v4h-4"/>',
+    cap: '<path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/>',
     out: '<path d="M10 5H6a1.5 1.5 0 0 0-1.5 1.5v11A1.5 1.5 0 0 0 6 19h4"/><path d="M14 8l4 4-4 4M18 12H9"/>'
   };
   var REACTS = ['❤️', '😂', '😮', '😢', '👍', '🔥'], reactFor = null;
@@ -490,7 +491,7 @@
   }
   if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function (e) {
     var d = e.data || {}; if (!ready) return;
-    if (d.push) { peek(d.push); return; }
+    if (d.push) { peek(d.push, true); return; }
     if (d.letter) { closeLayer(); go('vLetter'); reloadRoom('main'); } else if (d.open) { closeLayer(); openRoom(d.open); }
   });
 
@@ -875,7 +876,7 @@
       if (room === r) renderChat(true);
     }
   }
-  $('#bBack').onclick = function () { closeSearch(); go('vRooms'); };
+  $('#bBack').onclick = function () { closeSearch(); if (capSel) endCap(); go('vRooms'); };
   var RI = {
     photo: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M6.5 16l3.5-4 3 3 2-2 2.5 3"/><circle cx="15" cy="9" r="1.3"/>',
     search: '<circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/>',
@@ -1063,6 +1064,7 @@
     if (!all.length && !busy) h.push('<div class="empty" style="margin:auto"></div>');
     log.innerHTML = h.join('');
     if (sHits.length) paintHits();
+    if (capSel) paintCap();
     var seen = seenR[room];
     if (seen) log.querySelectorAll('.row[id]').forEach(function (rw) { if (!seen[rw.id]) rw.classList.add('new'); });
     seen = seenR[room] = {}; log.querySelectorAll('.row[id]').forEach(function (rw) { seen[rw.id] = 1; });
@@ -1135,7 +1137,7 @@
       var old = (stores[r] || {}).updated_at, res;
       var wait = noWait ? 0 : Math.round(replyDelay() / 1000); waitR[r] = wait > 0;
       if (wait > 0 && room === r) renderChat();
-      var pk = setInterval(function () { if (!waitR[r] || Date.now() - t0 > wait * 1000) peek(r); }, 7000), t0 = Date.now();
+      var pk = setInterval(function () { if (!waitR[r] || Date.now() - t0 > wait * 1000) peek(r, true); }, 7000), t0 = Date.now();
       try { res = await Core.runAI('chat', { room: r, wait: String(wait) }); } catch (e) { res = 'failure'; fail(e); }
       clearInterval(pk);
       waitR[r] = false;
@@ -1151,11 +1153,15 @@
   }
   // 답장 도착을 Actions 끝나길 기다리지 않고 바로 확인 (알림 왔는데 입력 중으로 남는 문제)
   var peeking = {};
-  async function peek(r) {
-    if (peeking[r] || !pendingIn(r)) return; peeking[r] = true;
+  function newAI(d, st) {        // 저장소 쪽에 내가 아직 못 본 AI 말풍선이 있나
+    var have = {}; ((st && st.chat) || []).forEach(function (x) { have[x.id] = 1; });
+    return ((d && d.chat) || []).some(function (x) { return x.from === 'ai' && !have[x.id]; });
+  }
+  async function peek(r, force) {
+    if (peeking[r] || (!force && !pendingIn(r))) return; peeking[r] = true;
     try {
       var d = (await Core.readJSON(RP(r), EMPTY())).data, st = stores[r] || {};
-      if (d && (d.answered_upto || '') > (st.answered_upto || '')) { setStore(r, d); waitR[r] = false; if (room === r) renderChat(true); if (curTab === 'vRooms') renderRooms(); }
+      if (d && ((d.answered_upto || '') > (st.answered_upto || '') || newAI(d, st))) { setStore(r, d); waitR[r] = false; if (room === r) renderChat(true); if (curTab === 'vRooms') renderRooms(); }
     } catch (e) {} finally { peeking[r] = false; }
   }
   var lastTap = { id: '', t: 0 };
@@ -1184,22 +1190,22 @@
   var PLUS = [
     { k: 'album', label: '사진', bg: '#2fb36a', svg: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M6.5 16l3.5-4 3 3 2-2 2.5 3"/><circle cx="15" cy="9" r="1.3"/>' },
     { k: 'camera', label: '카메라', bg: '#7d8794', svg: '<path d="M4 8.5A2 2 0 0 1 6 6.5h1.8l1.2-2h6l1.2 2H18a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.5" r="3.2"/>' },
-    { k: 'pcard', label: '사진 설명으로 보내기', bg: '#5b8fd6', svg: '<rect x="4" y="5" width="16" height="14" rx="3"/><path d="M8 10h8M8 14h5"/>' },
+    { k: 'pcard', label: '사진 설명', bg: '#5b8fd6', svg: '<rect x="4" y="5" width="16" height="14" rx="3"/><path d="M8 10h8M8 14h5"/>' },
     { k: 'cont', label: '이어서 진행', bg: '#c98a3a', svg: '<path d="M6 6l6 6-6 6M13 6l6 6-6 6"/>' },
     { k: 'money', label: '송금', bg: '#3d7a5a', svg: '<rect x="3.5" y="6" width="17" height="12" rx="2.5"/><path d="M8 10l1.6 4.5L12 10l2.4 4.5L16 10M7.5 12h9"/>' },
     { k: 'ooc', label: 'OOC 지시', bg: '#8d6bc7', svg: '<path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5H10l-4 3v-3H5A1.5 1.5 0 0 1 3.5 15V7A1.5 1.5 0 0 1 5 5.5z"/><path d="M8.5 11h7"/>' },
-    { k: 'letter', label: '오늘 편지 받기', bg: '#d65b5b', svg: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M4 7l8 6 8-6"/>' }
+    { k: 'letter', label: '오늘 편지', bg: '#d65b5b', svg: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M4 7l8 6 8-6"/>' }
   ];
   $('#bPhoto').onclick = function () {
     var items = PLUS.filter(function (it) { return it.k !== 'letter' || (room === 'main' && !ms().letters[letterDay()]); });
-    layer.className = 'layer'; layer.innerHTML = '<div class="sheet plussheet"><i class="grab"></i></div>'; layer.hidden = false;
-    var sh = $('.sheet', layer);
+    layer.className = 'layer'; layer.innerHTML = '<div class="sheet plussheet"><i class="grab"></i><div class="plgrid"></div></div>'; layer.hidden = false;
+    var sh = $('.sheet', layer), gd = $('.plgrid', sh);
     swipeDown(sh, null, closeLayer);
     items.forEach(function (it) {
-      var b = document.createElement('button'); b.type = 'button'; b.className = 'mi pl';
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'pl';
       b.innerHTML = '<span class="plic" style="background:' + it.bg + '"><svg viewBox="0 0 24 24">' + it.svg + '</svg></span><span></span>';
       b.lastChild.textContent = it.label;
-      b.onclick = function () { if (it.k === 'album' || it.k === 'camera') { plusAct(it.k); return; } closeLayer(); plusAct(it.k); }; sh.appendChild(b);
+      b.onclick = function () { if (it.k === 'album' || it.k === 'camera') { plusAct(it.k); return; } closeLayer(); plusAct(it.k); }; gd.appendChild(b);
     });
   };
   function plusAct(k) {
@@ -1230,7 +1236,7 @@
   var pressT = null, pressX = 0, pressY = 0;
   function target(e) { return e.target.closest('.b[data-id],.pcard[data-id],.photo[data-id],.ooc[data-id],.skipline[data-id],.money[data-id]'); }
   log.addEventListener('pointerdown', function (e) {
-    var el = target(e); if (!el || el.closest('.typing')) return;
+    var el = target(e); if (!el || el.closest('.typing') || capSel) return;
     pressX = e.clientX; pressY = e.clientY;
     el.classList.add('pressing');
     pressT = setTimeout(function () { pressT = null; el.classList.remove('pressing'); haptic(); msgMenu(el.dataset.id, el); }, 450);
@@ -1246,6 +1252,7 @@
     var items = [
       { icon: 'copy', label: '복사', run: function () { navigator.clipboard.writeText(vis(m.text)).then(function () { toast('복사했어요'); }, function () { toast('복사를 못 했어요'); }); } },
       { icon: 'edit', label: '수정', run: function () { openEdit(id); } },
+      { icon: 'cap', label: '캡처', run: function () { startCap(id); } },
     ].concat(m.from === 'ai' && lastReply() && lastReply().ai.indexOf(m) >= 0 ? [{ icon: 'redo', label: '다시 답하기', run: function () { setTimeout(regenMenu, 60); } }] : []).concat([
       { icon: 'del', label: '삭제', del: true, run: async function () {
         if (!(await ask('이 말풍선을 지울까?', '', '삭제', true))) return;
@@ -1254,6 +1261,69 @@
       } }
     ]);
     reactFor = m; if (el) popMenu(el, items); else menu(items); reactFor = null;
+  }
+  // 대화 캡처: 말풍선을 골라서 한 장 그림으로
+  var capSel = null;
+  function capRowOf(el) { var r = el.closest('.row,.day.skipline'); return r && r.id ? r.id.slice(2) : ''; }
+  function startCap(id) {
+    capSel = {}; if (id) capSel[id] = 1;
+    $('#vChat').classList.add('capmode');
+    var bar = document.createElement('div'); bar.className = 'capbar';
+    bar.innerHTML = '<button type="button" class="cx">취소</button><span class="cn"></span><button type="button" class="cok">캡처</button>';
+    $('#vChat').appendChild(bar);
+    bar.querySelector('.cx').onclick = endCap;
+    bar.querySelector('.cok').onclick = doCap;
+    paintCap();
+  }
+  function endCap() { capSel = null; $('#vChat').classList.remove('capmode'); var b = $('.capbar'); if (b) b.remove(); log.querySelectorAll('.capon').forEach(function (x) { x.classList.remove('capon'); }); }
+  function paintCap() {
+    if (!capSel) return;
+    log.querySelectorAll('.row[id]').forEach(function (r) { r.classList.toggle('capon', !!capSel[r.id.slice(2)]); });
+    var n = Object.keys(capSel).length, c = $('.capbar .cn'), ok = $('.capbar .cok');
+    if (c) c.textContent = n ? n + '개 선택' : '말풍선을 골라 주세요';
+    if (ok) ok.disabled = !n;
+  }
+  log.addEventListener('click', function (e) {
+    if (!capSel) return;
+    var r = e.target.closest('.row[id]'); if (!r || r.classList.contains('typing')) return;
+    e.stopPropagation(); e.preventDefault();
+    var id = r.id.slice(2); if (capSel[id]) delete capSel[id]; else capSel[id] = 1; haptic(); paintCap();
+  }, true);
+  async function doCap() {
+    var ids = Object.keys(capSel || {}); if (!ids.length) return;
+    var ok = $('.capbar .cok'); if (ok) { ok.disabled = true; ok.textContent = '만드는 중'; }
+    try {
+      if (!window.htmlToImage) await loadScript('lib/html-to-image.js');
+      var V = $('#vChat'), w = log.clientWidth, sheet = document.createElement('div');
+      sheet.className = 'capsheet'; sheet.style.width = w + 'px';
+      var cs = getComputedStyle(log), vs = getComputedStyle(V);
+      sheet.style.backgroundColor = cs.backgroundColor !== 'rgba(0, 0, 0, 0)' ? cs.backgroundColor : (vs.backgroundColor !== 'rgba(0, 0, 0, 0)' ? vs.backgroundColor : getComputedStyle(document.body).backgroundColor);
+      var bgi = vs.backgroundImage !== 'none' ? vs.backgroundImage : cs.backgroundImage;
+      if (bgi && bgi !== 'none') { sheet.style.backgroundImage = bgi; sheet.style.backgroundSize = 'cover'; sheet.style.backgroundPosition = 'center'; }
+      var inner = document.createElement('div'); inner.id = 'log'; inner.className = log.className; sheet.appendChild(inner);
+      var lastDay = '';
+      store.chat.forEach(function (m) {
+        if (!capSel[m.id]) return;
+        var src = document.getElementById('m-' + m.id); if (!src) return;
+        var d = dayOf(m.at); if (d !== lastDay) { var dd = document.createElement('div'); dd.className = 'day'; dd.textContent = dayLabel(d); inner.appendChild(dd); lastDay = d; }
+        var c = src.cloneNode(true); c.removeAttribute('id'); c.classList.remove('capon', 'shit', 'scur', 'flash'); c.querySelectorAll('.unr,.retry').forEach(function (x) { x.remove(); });
+        inner.appendChild(c);
+      });
+      sheet.style.position = 'fixed'; sheet.style.left = '-10000px'; sheet.style.top = '0';
+      document.body.appendChild(sheet);
+      var opt = { pixelRatio: Math.min(3, window.devicePixelRatio || 2), cacheBust: false, skipFonts: true, style: { position: 'static', left: '0', top: '0', transform: 'none' } };
+      await htmlToImage.toBlob(sheet, opt).catch(function () {});        // 아이폰은 첫 번은 그림이 빠질 때가 있어서 한 번 더
+      var blob = await htmlToImage.toBlob(sheet, opt);
+      sheet.remove(); endCap();
+      if (!blob) throw new Error('캡처를 못 만들었어요');
+      var file = new File([blob], '체리톡_' + stamp().slice(0, 16).replace(/[-:T]/g, '') + '.png', { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+      var v = document.createElement('div'); v.className = 'viewer'; v.innerHTML = '<img alt="">'; v.firstChild.src = URL.createObjectURL(blob); v.onclick = function () { v.remove(); }; document.body.appendChild(v);
+      toast('사진을 꾹 눌러서 저장하세요');
+    } catch (e) {
+      var s2 = $('.capsheet'); if (s2) s2.remove();
+      toast((e && e.message) || '캡처를 못 했어요'); if (ok) { ok.disabled = false; ok.textContent = '캡처'; }
+    }
   }
   function skipMenu(m, el) {
     popMenu(el, [{ icon: 'del', label: '삭제', del: true, run: function () {
@@ -1509,8 +1579,8 @@
   $('#bReload').onclick = function () { if (!busyR[room]) reloadChat(); };
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState !== 'visible' || !ready) return;
-    if (!busyR[room]) reloadChat(); else peek(room);
-    Object.keys(busyR).forEach(function (r) { if (busyR[r] && r !== room) peek(r); });
+    if (!busyR[room]) reloadChat(); else peek(room, true);
+    Object.keys(busyR).forEach(function (r) { if (busyR[r] && r !== room) peek(r, true); });
     if (room !== 'main' && !busyR.main && !letterBusy) reloadRoom('main');
     if (curTab === 'vRooms') { previewAt = 0; loadPreviews(); }
   });
