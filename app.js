@@ -1972,7 +1972,7 @@
       + fld('nai_style', '그림체 태그', { area: 1, ph: 'artist:..., year 2005, ...' })
       + fld('nai_neg', '네거티브', { area: 1, ph: NAI_NEG_DEF })
       + '<div class="fld"><label for="f-nai_model">모델</label><select id="f-nai_model" data-k="nai_model">'
-      + [['nai-diffusion-4-5-full', 'V4.5 Full'], ['nai-diffusion-4-5-curated', 'V4.5 Curated'], ['nai-diffusion-4-full', 'V4 Full'], ['nai-diffusion-4-curated-preview', 'V4 Curated']].map(function (o) { return '<option value="' + o[0] + '"' + ((draft.nai_model || 'nai-diffusion-4-5-full') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>'
+      + [['nai-diffusion-5-full', 'V5 Full'], ['nai-diffusion-5-curated', 'V5 Curated'], ['nai-diffusion-4-5-full', 'V4.5 Full'], ['nai-diffusion-4-5-curated', 'V4.5 Curated']].map(function (o) { return '<option value="' + o[0] + '"' + ((draft.nai_model || 'nai-diffusion-5-full') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>'
       + '<div class="fld"><label for="f-nai_sampler">샘플러</label><select id="f-nai_sampler" data-k="nai_sampler">'
       + [['k_euler_ancestral', 'Euler Ancestral'], ['k_euler', 'Euler'], ['k_dpmpp_2s_ancestral', 'DPM++ 2S Ancestral'], ['k_dpmpp_2m_sde', 'DPM++ 2M SDE'], ['k_dpmpp_2m', 'DPM++ 2M'], ['k_dpmpp_sde', 'DPM++ SDE']].map(function (o) { return '<option value="' + o[0] + '"' + ((draft.nai_sampler || 'k_euler_ancestral') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>'
       + '<div class="two">' + fld('nai_steps', '스텝', { num: 1, min: 1, max: 50 }) + fld('nai_scale', '가이던스', { num: 1, step: 0.1, min: 0, max: 10 }) + '</div>'

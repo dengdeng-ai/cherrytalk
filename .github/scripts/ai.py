@@ -692,25 +692,34 @@ def nai_draw(cfg, desc):
     if 'nsfw' not in neg:
         neg = 'nsfw, nude, ' + neg              # 노출 그림은 항상 막기
     seed = int(num('nai_seed', 0, 0, 2 ** 32 - 1)) or random.randint(1, 2 ** 32 - 1)
-    body = {'input': prompt, 'model': cfg.get('nai_model') or 'nai-diffusion-4-5-full', 'action': 'generate',
+    body = {'input': prompt, 'model': cfg.get('nai_model') or 'nai-diffusion-5-full', 'action': 'generate',
             'parameters': {'params_version': 3, 'width': w, 'height': h, 'scale': num('nai_scale', 5, 0, 10),
                            'sampler': cfg.get('nai_sampler') or 'k_euler_ancestral', 'cfg_rescale': num('nai_rescale', 0, 0, 1),
                            'steps': int(num('nai_steps', 28, 1, 50)), 'n_samples': 1, 'ucPreset': 0, 'qualityToggle': True, 'noise_schedule': 'karras',
                            'seed': seed, 'negative_prompt': neg,
                            'v4_prompt': {'caption': {'base_caption': prompt, 'char_captions': []}, 'use_coords': False, 'use_order': True},
                            'v4_negative_prompt': {'caption': {'base_caption': neg, 'char_captions': []}, 'legacy_uc': False}}}
-    req = urllib.request.Request('https://image.novelai.net/ai/generate-image', data=json.dumps(body).encode(), method='POST',
-                                 headers={'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token})
-    try:
-        with urllib.request.urlopen(req, timeout=120) as r:
-            raw = r.read()
-        with zipfile.ZipFile(io.BytesIO(raw)) as z:
-            png = z.read(z.namelist()[0])
-    except urllib.error.HTTPError as e:
-        print(f'[그림] 실패 HTTP {e.code} {e.read()[:200]!r}')
-        return None
-    except Exception as e:
-        print(f'[그림] 실패 {type(e).__name__}')
+    png = None
+    tried = []
+    for model in dict.fromkeys([body['model'], 'nai-diffusion-5-full', 'nai-diffusion-4-5-full']):   # 모델 이름이 안 맞으면 다음 걸로
+        body['model'] = model
+        req = urllib.request.Request('https://image.novelai.net/ai/generate-image', data=json.dumps(body).encode(), method='POST',
+                                     headers={'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token})
+        try:
+            with urllib.request.urlopen(req, timeout=150) as r:
+                raw = r.read()
+            with zipfile.ZipFile(io.BytesIO(raw)) as z:
+                png = z.read(z.namelist()[0])
+            print(f'[그림] 모델 {model}')
+            break
+        except urllib.error.HTTPError as e:
+            tried.append(f'{model}: HTTP {e.code} {e.read()[:200]!r}')
+            if e.code in (401, 402, 403, 429):
+                break                                 # 토큰·Anlas·한도 문제는 모델 바꿔도 같음
+        except Exception as e:
+            tried.append(f'{model}: {type(e).__name__}')
+    if png is None:
+        print('[그림] 실패\n' + '\n'.join(tried))
         return None
     data = png
     try:
