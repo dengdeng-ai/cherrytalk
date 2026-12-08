@@ -1288,7 +1288,7 @@
   setBody.addEventListener('click', async function (e) {
     var gi = e.target.closest('[data-sec]'); if (gi) { showSec(gi.dataset.sec); return; }
     var pk = e.target.closest('[data-pick]'); if (pk) { pickFor = pk.dataset.pick; $('#pfIn').click(); return; }
-    var mb = e.target.closest('[data-mode]'); if (mb) { setMode(mb.dataset.mode); document.querySelectorAll('#modeSeg button').forEach(function (b) { b.setAttribute('aria-pressed', b === mb); }); return; }
+    var mb = e.target.closest('#modeSeg [data-mode]'); if (mb) { setMode(mb.dataset.mode); document.querySelectorAll('#modeSeg button').forEach(function (b) { b.setAttribute('aria-pressed', b === mb); }); return; }
     if (e.target.closest('#ktPick')) { $('#ktIn').click(); return; }
     if (e.target.closest('#ktDel')) {
       if (!(await ask('카톡 테마를 끌까?', '기본 체리톡 색으로 돌아가요.', '끄기'))) return;
