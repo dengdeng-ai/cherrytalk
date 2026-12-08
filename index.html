@@ -49,9 +49,15 @@
     </div>
   </section>
 
+  <!-- 친구 -->
+  <section class="view" id="vFriends" hidden>
+    <header class="top"><b class="ttl">친구</b><button class="ic" id="fAdd" type="button" aria-label="친구 추가"><svg viewBox="0 0 24 24"><circle cx="10" cy="8.5" r="3.5"/><path d="M3.5 20c.8-3.6 3.4-5.5 6.5-5.5 1.6 0 3 .5 4.1 1.4"/><path d="M18 14v6M15 17h6"/></svg></button></header>
+    <div class="scroll" id="friendList"></div>
+  </section>
+
   <!-- 방 목록 -->
   <section class="view" id="vRooms" hidden>
-    <header class="top"><b class="ttl">채팅</b></header>
+    <header class="top"><b class="ttl">채팅</b><button class="era" id="eraBtn" type="button" aria-label="시대 바꾸기">2004</button></header>
     <div class="scroll" id="roomList"></div>
   </section>
 
@@ -92,6 +98,7 @@
   </section>
 
   <nav class="tabs" id="tabs" hidden>
+    <button data-tab="vFriends"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/></svg><span>친구</span></button>
     <button data-tab="vRooms"><svg viewBox="0 0 24 24"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 3.5V17H6.5A2.5 2.5 0 0 1 4 14.5z"/></svg><span>채팅</span></button>
     <button data-tab="vLetter"><svg viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M4 7l8 6 8-6"/></svg><span>편지</span></button>
     <button data-tab="vSet"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/></svg><span>설정</span></button>

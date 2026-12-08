@@ -102,8 +102,19 @@ def letter_day(t=None):
     return ((t or now()) - timedelta(hours=5)).strftime('%Y-%m-%d')
 
 
+ERA = '2004'
+ERA_NOTE = {
+    '2004': ('시대: 2004년 봄, 한국. 대화에 붙는 실제 날짜의 연도는 무시하고 늘 2004년으로 친다. '
+             '2004년 이후의 물건이나 서비스(스마트폰, 카톡, SNS 등)는 모른다. 연락은 폴더폰 문자나 버디버디.'),
+    'now': ('시대 설정 변경: 지금은 요즘(현재)이다. 캐릭터 설정에 2004년, 폴더폰, 문자, 버디버디, 2004년 이후를 모른다는 내용이 있어도 전부 무시하고, '
+            '같은 인물이 요즘 사람으로 스마트폰 메신저를 쓰는 것으로 한다. 나이, 학교, 관계, 성격, 말투는 그대로. 요즘 물건과 문화를 자연스럽게 안다.'),
+}
+
+
 def date_label(day):
     d = datetime.strptime(day, '%Y-%m-%d')
+    if ERA == '2004':
+        return f'{d.month}월 {d.day}일 {WEEK[d.weekday()]}요일'
     return f'{d.year}년 {d.month}월 {d.day}일 {WEEK[d.weekday()]}요일'
 
 
@@ -229,6 +240,7 @@ def group_prompt(cfg):
         parts.append('\n'.join(block))
     if P(cfg, 'user'):
         parts.append(names(cfg, '{user}에 대해\n' + P(cfg, 'user')))
+    parts.append(ERA_NOTE.get(ERA, ERA_NOTE['2004']))
     who_list = ', '.join(C(pc, 'ai_name') for _, pc in GROUP)
     parts.append(names(cfg, f"형식 규칙\n- 지금은 단톡방 '{ROOM_NAME}'. {{user}}와(과) {who_list}이(가) 같이 있어. "
                             '위 설정에 1:1이라고 돼 있어도 지금은 단톡이야.\n'
@@ -275,6 +287,7 @@ def system_prompt(cfg):
         v = P(cfg, k)
         if v:
             parts.append((names(cfg, title) + '\n' if title else '') + names(cfg, v))
+    parts.append(ERA_NOTE.get(ERA, ERA_NOTE['2004']))
     parts.append(names(cfg, '형식 규칙\n- 지금은 {ai}이(가) {user}와(과) 휴대폰 메신저로 대화하는 상황이야.\n'
                        '- 행동 묘사(*…*, (웃음) 같은 괄호)는 쓰지 말고, 실제로 보낼 말만 써.\n'
                        '- 아래 [대화] 안의 [시각] 표시는 참고용이야. 답에는 시각을 붙이지 마.'))
@@ -601,7 +614,7 @@ def apply(store, patch):
 
 
 def main():
-    global TZ
+    global TZ, ERA
     ap = argparse.ArgumentParser()
     ap.add_argument('mode', choices=['chat', 'letter', 'reply', 'memory', 'apply'])
     ap.add_argument('patch', nargs='?')
@@ -611,6 +624,7 @@ def main():
     ap.add_argument('--room', default='main')
     a = ap.parse_args()
     cfg = load(CONFIG, None) or {}
+    ERA = 'now' if cfg.get('era') == 'now' else '2004'
     cfg = setup_room(cfg, a.room)
     try:
         TZ = ZoneInfo(C(cfg, 'timezone'))
