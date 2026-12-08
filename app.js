@@ -579,6 +579,51 @@
     };
     el.addEventListener('touchend', end); el.addEventListener('touchcancel', end);
   }
+  // 프사 자르기: 끌어서 옮기고, 두 손가락이나 막대로 확대. 정사각형으로 잘라서 돌려줌
+  function cropPic(file) {
+    return new Promise(function (res) {
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function () {
+        var cv = document.createElement('div'); cv.className = 'cropper';
+        cv.innerHTML = '<div class="crhead"><button type="button" class="crx">취소</button><b>프사 자르기</b><button type="button" class="crok">완료</button></div>'
+          + '<div class="crstage"><img alt=""><div class="crmask"></div></div><input type="range" class="crzoom" min="1" max="4" step="0.01" value="1">';
+        document.body.appendChild(cv);
+        var st = cv.querySelector('.crstage'), im = cv.querySelector('img'), zr = cv.querySelector('.crzoom'); im.src = url;
+        var box = 0, base = 1, z = 1, x = 0, y = 0;
+        function fit() { var r = st.getBoundingClientRect(); box = Math.min(r.width, r.height) * 0.86; base = box / Math.min(img.width, img.height); clamp(); draw(); }
+        function clamp() { var w = img.width * base * z, h = img.height * base * z, mx = Math.max(0, (w - box) / 2), my = Math.max(0, (h - box) / 2); x = Math.max(-mx, Math.min(mx, x)); y = Math.max(-my, Math.min(my, y)); }
+        function draw() { im.style.width = img.width * base * z + 'px'; im.style.height = img.height * base * z + 'px'; im.style.transform = 'translate(-50%,-50%) translate(' + x + 'px,' + y + 'px)'; st.style.setProperty('--box', box + 'px'); }
+        var pts = {}, last = null, pinch = null;
+        st.addEventListener('pointerdown', function (e) { st.setPointerCapture(e.pointerId); pts[e.pointerId] = { x: e.clientX, y: e.clientY }; last = null; pinch = null; });
+        st.addEventListener('pointermove', function (e) {
+          if (!pts[e.pointerId]) return; pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+          var ids = Object.keys(pts);
+          if (ids.length >= 2) {
+            var a = pts[ids[0]], b = pts[ids[1]], d = Math.hypot(a.x - b.x, a.y - b.y);
+            if (pinch) { z = Math.max(1, Math.min(4, pinch.z * d / pinch.d)); zr.value = z; }
+            else pinch = { d: d, z: z };
+          } else {
+            if (last) { x += e.clientX - last.x; y += e.clientY - last.y; }
+            last = { x: e.clientX, y: e.clientY };
+          }
+          clamp(); draw();
+        });
+        ['pointerup', 'pointercancel'].forEach(function (ev) { st.addEventListener(ev, function (e) { delete pts[e.pointerId]; last = null; pinch = null; }); });
+        zr.oninput = function () { z = +zr.value; clamp(); draw(); };
+        var done = function (out) { cv.remove(); URL.revokeObjectURL(url); res(out); };
+        cv.querySelector('.crx').onclick = function () { done(null); };
+        cv.querySelector('.crok').onclick = function () {
+          var k = 1 / (base * z), sw = box * k, sx = img.width / 2 - (box / 2 + x) * k, sy = img.height / 2 - (box / 2 + y) * k;
+          var c = document.createElement('canvas'), O = Math.min(720, Math.round(sw)); c.width = c.height = Math.max(64, O);
+          c.getContext('2d').drawImage(img, sx, sy, sw, sw, 0, 0, c.width, c.height);
+          c.toBlob(function (b) { done(b); }, 'image/jpeg', 0.9);
+        };
+        requestAnimationFrame(fit);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); toast('사진을 못 열었어요'); res(null); };
+      img.src = url;
+    });
+  }
   function bigPic(el) {                     // 프사 크게 보기
     var im = el && el.querySelector('img'); if (!im || !im.src) return;
     var v = document.createElement('div'); v.className = 'viewer'; v.innerHTML = '<img alt="">'; v.firstChild.src = im.src;
@@ -644,7 +689,8 @@
     $('#feName').oninput = function () { if (!photo) defAv(); };
     $('#fePick').onclick = function () { $('#feIn').click(); };
     $('#feIn').onchange = async function () {
-      var f = this.files[0]; this.value = ''; if (!f) return; toast('사진 올리는 중');
+      var f = this.files[0]; this.value = ''; if (!f) return;
+      f = await cropPic(f); if (!f) return; toast('사진 올리는 중');
       try { var up = await Core.uploadImage(f, 'profile'); photo = up.path; av.classList.remove('kdef', 'cdef'); av.innerHTML = '<img alt="">'; av.firstChild.src = up.url; clr.hidden = false; } catch (err) { fail(err); }
     };
     if ($('#feDel')) $('#feDel').onclick = async function () {
@@ -1640,6 +1686,7 @@
     }
     if (e.target.id !== 'pfIn') return;
     var f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    f = await cropPic(f); if (!f) return;
     toast('사진 올리는 중');
     try {
       var up = await Core.uploadImage(f, 'profile'); set(draft, pickFor === 'main' ? 'ai_photo' : 'people.' + pickFor + '.ai_photo', up.path);

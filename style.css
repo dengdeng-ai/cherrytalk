@@ -446,3 +446,14 @@ b,strong{font-weight:600}
 #vFriends>.top .ttl,#vRooms>.top .ttl,#vLetter>.top .ttl,#vSet>.top .ttl{font-size:21px;font-weight:600}
 .av.cdef{background:var(--chip)!important}
 .viewer{animation:fade .18s ease-out}.viewer img{animation:zoom .26s cubic-bezier(.2,1.2,.4,1)}
+
+/* 프사 자르기 */
+.cropper{position:fixed;inset:0;z-index:40;background:#000;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 calc(18px + env(safe-area-inset-bottom));animation:fade .18s ease-out}
+.crhead{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;color:#fff}
+.crhead b{font-size:16px}
+.crhead button{color:#fff;font-size:16px;padding:8px 6px;background:none;border:0}
+.crhead .crok{font-weight:600}
+.crstage{position:relative;flex:1;overflow:hidden;touch-action:none}
+.crstage img{position:absolute;left:50%;top:50%;max-width:none;user-select:none;-webkit-user-select:none;pointer-events:none}
+.crmask{position:absolute;left:50%;top:50%;width:var(--box);height:var(--box);transform:translate(-50%,-50%);border-radius:37%;box-shadow:0 0 0 9999px rgba(0,0,0,.55);outline:1px solid rgba(255,255,255,.7);pointer-events:none}
+.crzoom{margin:16px 28px 0;accent-color:#fff}
