@@ -407,7 +407,7 @@
     if (anyTab) c += '.tabs button{background-repeat:no-repeat;background-position:center 4px;background-size:38px 38px;min-height:50px}.tabs button svg,.tabs button span{visibility:hidden}';
     if (mm.addFriend) c += '#fAdd svg{display:none}#fAdd{background:url("' + mm.addFriend + '") center/contain no-repeat;width:42px}';
     c += '.av.kdef{background:transparent!important}';
-    c += '.row.him .b .fav{bottom:-16px;right:-20px}.row.me .b .fav{bottom:-16px;left:-20px;right:auto}';
+
     el.textContent = c;
   }
   function ktInfo() {
@@ -990,7 +990,19 @@
       if (d && (d.answered_upto || '') > (st.answered_upto || '')) { setStore(r, d); waitR[r] = false; if (room === r) renderChat(true); if (curTab === 'vRooms') renderRooms(); }
     } catch (e) {} finally { peeking[r] = false; }
   }
+  var lastTap = { id: '', t: 0 };
   log.addEventListener('click', function (e) {
+    var tb = e.target.closest('.b[data-id],.pcard[data-id]');
+    if (tb && !tb.closest('.typing')) {         // 두 번 톡톡 → 하트
+      var now2 = Date.now(), tid = tb.dataset.id;
+      if (lastTap.id === tid && now2 - lastTap.t < 330) {
+        lastTap = { id: '', t: 0 };
+        var mm = find(tid);
+        if (mm) { haptic(); setReact(tid, (mm.react || (mm.fav ? '❤️' : '')) === '❤️' ? '' : '❤️'); var nb = document.querySelector('[data-id="' + tid + '"] .fav'); if (nb) nb.classList.add('popin'); }
+        return;
+      }
+      lastTap = { id: tid, t: now2 };
+    }
     if (e.target.closest('[data-retry]')) { failed = {}; fire(room); return; }
     var avp = e.target.closest('.pic .av[data-pid]'); if (avp) { openFriend(avp.dataset.pid); return; }
     var ph = e.target.closest('.photo img');
@@ -1275,7 +1287,7 @@
     return '<button class="hit" type="button" data-go="' + esc(m.id) + '"><small>' + esc(who) + ' · ' + dayLabel(dayOf(m.at)) + ' ' + timeLabel(m.at) + '</small><span>' + s + '</span></button>';
   }
   $('#bFav').onclick = function () {
-    var box = full('하트');
+    var box = full('반응');
     var list = store.chat.filter(function (m) { return m.fav || m.react; }).reverse();
     box.innerHTML = list.length ? list.map(function (m) { return hitHTML(m); }).join('') : '<div class="empty">아직 없음</div>';
     box.onclick = function (e) { var b = e.target.closest('[data-go]'); if (b) jumpTo(b.dataset.go); };

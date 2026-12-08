@@ -424,3 +424,12 @@ button:active{transform:scale(.94)}
 .rtx b{font-size:16px;font-weight:600;color:var(--ink)}
 .rtx small{font-size:13px;color:var(--sub)}
 .mi.rmi .chev{width:18px;height:18px;fill:none;stroke:var(--sub);stroke-width:2}
+
+/* 이모지 반응: 시간 가리지 않게 말풍선 아래 안쪽으로 */
+.row .b .fav,.row .pcard .fav,.row .photo .fav{bottom:-14px;top:auto}
+.row.him .fav{right:auto;left:10px}
+.row.me .fav{left:auto;right:10px}
+.row .b:has(.fav),.row .pcard:has(.fav),.row .photo:has(.fav){margin-bottom:14px}
+#log{touch-action:manipulation}
+.fav.popin{animation:favPop .42s cubic-bezier(.2,1.6,.4,1)}
+@keyframes favPop{0%{transform:scale(0)}100%{transform:scale(1)}}
