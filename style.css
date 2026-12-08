@@ -328,7 +328,7 @@ button:active{transform:scale(.94)}
 .bar .plus{flex:none;width:38px;height:38px;border-radius:50%;background:var(--field);display:grid;place-items:center;color:var(--sub)}
 .bar .plus svg{width:20px;height:20px;stroke-width:2}
 .bar .send{width:38px;height:38px;transition:transform .15s cubic-bezier(.2,.9,.3,1.3),opacity .15s}
-.bar .send:disabled{opacity:0;transform:scale(.5);pointer-events:none;width:0;margin-left:-6px}
+.bar .send:disabled{opacity:.45;pointer-events:none}
 .unr{color:var(--acc);font-weight:700;font-size:11.5px;line-height:1.1}
 .row .pic .av{border-radius:40%}
 
