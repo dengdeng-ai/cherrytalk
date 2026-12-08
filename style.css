@@ -517,3 +517,21 @@ b,strong{font-weight:600}
 .capbar .cn{font-size:14px;color:var(--sub)}
 .capsheet{padding:14px 0 18px}
 .capsheet #log{overflow:visible;height:auto;flex:none}
+
+/* 채팅 목록 밀기 */
+.rwrap{position:relative;overflow:hidden}
+.rwrap .racts{position:absolute;top:0;bottom:0;display:flex;visibility:hidden}
+.rwrap.sw .racts{visibility:visible}
+.rwrap.sw .room{background-color:var(--bg);z-index:1}
+.racts.l{left:0}
+.racts.r{right:0}
+.racts button{width:66px;display:grid;place-items:center;border:0;color:#fff;font-size:14px;font-weight:600}
+.racts.l button{background:#5d8fd6}
+.racts.l button:nth-child(2){background:#6d9ddf}
+.racts.l button:nth-child(3){background:#7dabe6}
+.racts.l button svg{width:24px;height:24px;stroke:#fff;stroke-width:1.8}
+.racts.l button.on svg{fill:#fff}
+.racts.r .rd{background:#9b9b9b}
+.racts.r .lv{background:#e5483b}
+.room .rt b .rmark{width:14px;height:14px;stroke:var(--sub);stroke-width:1.9;flex:none}
+.ucnt.mute{background:#b8b0a6}

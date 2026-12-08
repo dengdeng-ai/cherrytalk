@@ -765,7 +765,7 @@
   }
   function markRead(r) { var a = lastAt(r); if (a && readAt[r] !== a) { readAt[r] = a; saveRead(); } badges(); }
   function badges() {
-    var tot = 0; roomList().forEach(function (x) { tot += unreadOf(x.id); });
+    var tot = 0, mu = cfg.room_mute || {}; roomList().forEach(function (x) { if (!mu[x.id]) tot += unreadOf(x.id); });
     var tb = document.querySelector('#tabs button[data-tab=vRooms]'), bd = tb && tb.querySelector('.tbadge');
     if (tb && !bd) { bd = document.createElement('i'); bd.className = 'tbadge'; tb.appendChild(bd); }
     if (bd) { bd.textContent = tot > 99 ? '99+' : tot; bd.hidden = !tot; }
@@ -773,19 +773,90 @@
   }
   function renderRooms() {
     var L = $('#roomList'); if (!L) return;
-    L.innerHTML = roomList().map(function (x) {
+    var pins = cfg.room_pin || [], favs = cfg.room_fav || {}, mutes = cfg.room_mute || {};
+    var list = roomList().map(function (x, i) { return { x: x, i: i, at: (lastOf(x.id) || {}).at || '', pin: pins.indexOf(x.id) }; });
+    list.sort(function (a, b) {          // 고정한 방 먼저, 그다음 최근 대화 순
+      if ((a.pin >= 0) !== (b.pin >= 0)) return a.pin >= 0 ? -1 : 1;
+      if (a.pin >= 0) return a.pin - b.pin;
+      if (a.at !== b.at) return a.at < b.at ? 1 : -1;
+      return a.i - b.i;
+    });
+    L.innerHTML = list.map(function (o) { return o.x; }).map(function (x) {
       var m = lastOf(x.id), t = m ? (vis(m.text) || (m.money ? '송금 ' + won(m.money.amt) : '사진')) : '';
       if (m && x.group && m.from === 'ai' && m.who) t = pname(m.who) + ': ' + t;
       var pics = x.group ? '<div class="gav">' + x.members.slice(0, 2).map(function (pid) { return '<div class="av" data-pid="' + esc(pid) + '"></div>'; }).join('') + '</div>' : '<div class="av" data-pid="' + esc(x.pid) + '"></div>';
-      return '<button class="room" type="button" data-room="' + esc(x.id) + '">' + pics + '<div class="rt"><b>' + esc(x.name) + (x.group ? '<small>' + (x.members.length + 1) + '</small>' : '') + (x.era === 'now' ? '<em class="etag">현재</em>' : '') + '</b><span>' + esc(t) + '</span></div>'
+      var pinOn = pins.indexOf(x.id) >= 0, favOn = !!favs[x.id], muteOn = !!mutes[x.id];
+      var acts = '<div class="racts l"><button type="button" data-ra="fav" class="' + (favOn ? 'on' : '') + '" aria-label="즐겨찾기"><svg viewBox="0 0 24 24">' + RICON.star + '</svg></button>'
+        + '<button type="button" data-ra="mute" class="' + (muteOn ? 'on' : '') + '" aria-label="알림"><svg viewBox="0 0 24 24">' + (muteOn ? RICON.bell : RICON.belloff) + '</svg></button>'
+        + '<button type="button" data-ra="pin" class="' + (pinOn ? 'on' : '') + '" aria-label="고정"><svg viewBox="0 0 24 24">' + RICON.pin + '</svg></button></div>'
+        + '<div class="racts r"><button type="button" data-ra="read" class="rd">읽음</button>' + (x.custom ? '<button type="button" data-ra="leave" class="lv">나가기</button>' : '') + '</div>';
+      return '<div class="rwrap" data-rw="' + esc(x.id) + '">' + acts + '<button class="room' + (pinOn ? ' pinned' : '') + '" type="button" data-room="' + esc(x.id) + '">' + pics + '<div class="rt"><b>' + esc(x.name) + (x.group ? '<small>' + (x.members.length + 1) + '</small>' : '') + (x.era === 'now' ? '<em class="etag">현재</em>' : '')
+        + (favOn ? '<svg class="rmark" viewBox="0 0 24 24">' + RICON.star + '</svg>' : '') + (muteOn ? '<svg class="rmark" viewBox="0 0 24 24">' + RICON.belloff + '</svg>' : '') + (pinOn ? '<svg class="rmark" viewBox="0 0 24 24">' + RICON.pin + '</svg>' : '') + '</b><span>' + esc(t) + '</span></div>'
         + '<div class="rside">' + (m ? '<time>' + (dayOf(m.at) === stamp().slice(0, 10) ? timeLabel(m.at) : (+m.at.slice(5, 7)) + '월 ' + (+m.at.slice(8, 10)) + '일') + '</time>' : '')
-        + (function () { var n = unreadOf(x.id); return n ? '<i class="ucnt">' + (n > 99 ? '99+' : n) + '</i>' : ''; })() + '</div>' + (busyR[x.id] ? '<i class="rdot"></i>' : '') + '</button>';
+        + (function () { var n = unreadOf(x.id); return n ? '<i class="ucnt' + (muteOn ? ' mute' : '') + '">' + (n > 99 ? '99+' : n) + '</i>' : ''; })() + '</div>' + (busyR[x.id] ? '<i class="rdot"></i>' : '') + '</button></div>';
     }).join('');
     badges();
     L.querySelectorAll('.av[data-pid]').forEach(function (el) { avatarHTML(el, el.dataset.pid); });
   }
+  var RICON = {
+    star: '<path d="M12 4.5l2.3 4.7 5.2.8-3.8 3.6.9 5.1L12 16.3l-4.6 2.4.9-5.1-3.8-3.6 5.2-.8z"/>',
+    bell: '<path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 1.5H5z"/><path d="M10 20.5h4"/>',
+    belloff: '<path d="M6.5 16.5V11a5.5 5.5 0 0 1 8.6-4.5M17.5 11v5.5l1.5 1.5H5"/><path d="M10 20.5h4M4 4l16 16"/>',
+    pin: '<path d="M9 4h6l-1 5 3 3v2H7v-2l3-3z"/><path d="M12 14v6"/>'
+  };
+  // 채팅 목록 옆으로 밀기: 오른쪽으로 → 즐겨찾기·알림·고정, 왼쪽으로 → 읽음·나가기
+  var openRw = null, rwSwiped = false;
+  function closeRw(except) { document.querySelectorAll('.rwrap.sw .room').forEach(function (b) { if (b !== except) { b.style.transition = 'transform .25s cubic-bezier(.2,.9,.3,1.1)'; b.style.transform = ''; var w = b.parentNode; setTimeout(function () { if (!b.style.transform) w.classList.remove('sw'); }, 270); } }); if (!except) openRw = null; }
+  (function () {
+    var L = $('#roomList'), sx = 0, sy = 0, dx = 0, base = 0, on = false, lock = '', btn = null, t0 = 0;
+    L.addEventListener('touchstart', function (e) {
+      var b = e.target.closest('.room'); if (!b || e.touches.length !== 1) return;
+      if (e.target.closest('.racts')) return;
+      btn = b; sx = e.touches[0].clientX; sy = e.touches[0].clientY; dx = 0; on = true; lock = ''; t0 = Date.now();
+      var m = /translateX\((-?[\d.]+)px\)/.exec(b.style.transform || ''); base = m ? +m[1] : 0;
+    }, { passive: true });
+    L.addEventListener('touchmove', function (e) {
+      if (!on) return;
+      var mx = e.touches[0].clientX - sx, my = e.touches[0].clientY - sy;
+      if (!lock) { if (Math.abs(mx) < 8 && Math.abs(my) < 8) return; lock = Math.abs(mx) > Math.abs(my) ? 'x' : 'y'; if (lock === 'x') { clearTimeout(roomPress); roomPress = null; btn.classList.remove('pressing'); closeRw(btn); btn.parentNode.classList.add('sw'); } }
+      if (lock !== 'x') return;
+      e.preventDefault();
+      var w = btn.parentNode, lw = w.querySelector('.racts.l').offsetWidth, rw = w.querySelector('.racts.r').offsetWidth, x = base + mx;
+      if (x > lw) x = lw + (x - lw) * 0.25; if (x < -rw) x = -rw + (x + rw) * 0.25;
+      dx = x; btn.style.transition = 'none'; btn.style.transform = 'translateX(' + x + 'px)';
+    }, { passive: false });
+    function end() {
+      if (!on) return; on = false; if (lock !== 'x') return;
+      rwSwiped = true; setTimeout(function () { rwSwiped = false; }, 350);
+      var w = btn.parentNode, lw = w.querySelector('.racts.l').offsetWidth, rw = w.querySelector('.racts.r').offsetWidth, v = (dx - base) / Math.max(1, Date.now() - t0);
+      var to = 0;
+      if (dx > lw * 0.4 || v > 0.5 && dx > 0) to = lw;
+      if (dx < -rw * 0.4 || v < -0.5 && dx < 0) to = -rw;
+      btn.style.transition = 'transform .32s cubic-bezier(.2,1.2,.4,1)'; btn.style.transform = to ? 'translateX(' + to + 'px)' : '';
+      openRw = to ? btn : null; if (to) haptic(); else setTimeout(function () { if (!btn.style.transform) w.classList.remove('sw'); }, 330);
+    }
+    L.addEventListener('touchend', end); L.addEventListener('touchcancel', end);
+    document.addEventListener('touchstart', function (e) { if (openRw && !e.target.closest('.rwrap')) closeRw(); }, { passive: true });
+    L.addEventListener('click', async function (e) {
+      var a = e.target.closest('[data-ra]'); if (!a) return;
+      e.stopPropagation();
+      var r = a.closest('.rwrap').dataset.rw, k = a.dataset.ra; haptic(); closeRw();
+      if (k === 'read') { readAt[r] = lastAt(r); saveRead(); renderRooms(); return; }
+      if (k === 'leave') { var x = roomInfo(r); if (!(await ask(x.name + ' 방에서 나갈까?', '목록에서만 빠지고 대화 기록은 저장소에 남아요.', '나가기', true))) return; saveRooms(function (rs) { return rs.filter(function (g) { return g.id !== r; }); }); return; }
+      try {
+        cfg = await Core.modifyJSON(CFG, {}, function (d) {
+          if (k === 'pin') { var p2 = (d.room_pin || []).filter(function (y) { return y !== r; }); if ((cfg.room_pin || []).indexOf(r) < 0) p2.unshift(r); d.room_pin = p2; }
+          if (k === 'fav') { d.room_fav = d.room_fav || {}; if (d.room_fav[r]) delete d.room_fav[r]; else d.room_fav[r] = true; }
+          if (k === 'mute') { d.room_mute = d.room_mute || {}; if (d.room_mute[r]) delete d.room_mute[r]; else d.room_mute[r] = true; }
+          return d;
+        }, '채팅 목록');
+        renderRooms();
+        toast(k === 'pin' ? ((cfg.room_pin || []).indexOf(r) >= 0 ? '위에 고정했어요' : '고정 풀었어요') : k === 'fav' ? ((cfg.room_fav || {})[r] ? '즐겨찾기 했어요' : '즐겨찾기 뺐어요') : ((cfg.room_mute || {})[r] ? '알림 껐어요' : '알림 켰어요'));
+      } catch (err) { fail(err); }
+    }, true);
+  })();
   var roomPress = null, roomLong = false;
-  $('#roomList').addEventListener('click', function (e) { var b = e.target.closest('[data-room]'); if (!b) return; if (roomLong) { roomLong = false; return; } openRoom(b.dataset.room); });
+  $('#roomList').addEventListener('click', function (e) { var b = e.target.closest('[data-room]'); if (!b) return; if (roomLong) { roomLong = false; return; } if (rwSwiped) return; if (openRw) { closeRw(); return; } openRoom(b.dataset.room); });
   $('#roomList').addEventListener('pointerdown', function (e) {
     var b = e.target.closest('[data-room]'); if (!b) return; roomLong = false;
     b.classList.add('pressing');

@@ -904,6 +904,9 @@ def apply(store, patch):
 # ---------------------------------------------------------------- 알림 (Web Push)
 #   data/push.json (암호화) = {vapid: {pub, priv}, subs: [구독...]} — 앱 설정에서 알림 켤 때 생김
 def push(cfg, patch):
+    if (cfg.get('room_mute') or {}).get(ROOM or 'main'):
+        print('[알림] 이 방은 알림 꺼짐')
+        return
     box = load('data/push.json', None) or {}
     subs, priv = box.get('subs') or [], (box.get('vapid') or {}).get('priv')
     if not subs or not priv:
