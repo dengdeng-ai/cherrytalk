@@ -542,6 +542,3 @@ b,strong{font-weight:600}
 .fprof .top{justify-content:space-between}
 .pstar.on svg{fill:currentColor}
 .pi.on svg{fill:none}
-
-/* 아이폰은 16px 밑의 입력칸을 누르면 화면을 확대함 → 입력칸은 전부 16px 이상 */
-input:not([type=checkbox]):not([type=range]):not([type=file]),textarea,select{font-size:max(16px,1em)!important}
