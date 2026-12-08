@@ -13,6 +13,11 @@ on:
         default: chat
         type: choice
         options: [chat, letter, reply, memory]
+      room:
+        description: '방 (main · 사람 id · 단톡 id)'
+        required: false
+        default: main
+        type: string
       date:
         description: '편지 날짜 YYYY-MM-DD (비우면 오늘)'
         required: false
@@ -40,6 +45,7 @@ jobs:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       VAULT_KEY: ${{ secrets.VAULT_KEY }}
       MODE: ${{ inputs.mode }}
+      ROOM: ${{ inputs.room }}
       DAY: ${{ inputs.date }}
       FORCE: ${{ inputs.force }}
     steps:
@@ -51,7 +57,7 @@ jobs:
 
       - name: 만들기
         run: |
-          args=("$MODE" --out "$RUNNER_TEMP/patch.json")
+          args=("$MODE" --room "${ROOM:-main}" --out "$RUNNER_TEMP/patch.json")
           [ -n "$DAY" ] && args+=(--date "$DAY")
           [ "$FORCE" = "true" ] && args+=(--force)
           python .github/scripts/ai.py "${args[@]}"
@@ -65,10 +71,10 @@ jobs:
           for i in 1 2 3 4 5; do
             git fetch -q origin "$GITHUB_REF_NAME"
             git reset -q --hard FETCH_HEAD
-            python .github/scripts/ai.py apply "$RUNNER_TEMP/patch.json"
+            python .github/scripts/ai.py apply "$RUNNER_TEMP/patch.json" --room "${ROOM:-main}"
             git add data
             git diff --cached --quiet && { echo '바뀐 것 없음'; exit 0; }
-            git commit -q -m "AI: $MODE"
+            git commit -q -m "AI: $MODE ${ROOM:-main}"
             git push -q origin "HEAD:$GITHUB_REF_NAME" && exit 0
             sleep $((i * 3))
           done

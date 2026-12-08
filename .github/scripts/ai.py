@@ -172,7 +172,104 @@ def names(cfg, s):
     return fix_josa(s.replace('{ai}', C(cfg, 'ai_name')).replace('{user}', C(cfg, 'user_name')))
 
 
+# ---------------------------------------------------------------- 방 (1:1 · 단톡)
+#   main = 메인 캐릭터(data/chat.json). 그 밖의 방은 data/rooms/<방>.json
+PEOPLE_DEF = {'chanhee': '임찬희', 'bomin': '류보민'}
+ROOMS_DEF = [{'id': 'house', 'name': '천사하우스', 'members': ['main', 'bomin']},
+             {'id': 'haedam', 'name': '해담고', 'members': ['main', 'chanhee']}]
+GROUP = []          # 단톡이면 [(인물 id, 그 인물 설정), ...]
+ROOM_NAME = ''
+
+
+def person_cfg(cfg, pid):
+    if pid == 'main':
+        return cfg
+    p = (cfg.get('people') or {}).get(pid) or {}
+    c = json.loads(json.dumps(cfg))
+    c['ai_name'] = p.get('ai_name') or PEOPLE_DEF.get(pid, pid)
+    pr = dict(cfg.get('prompt') or {})
+    for k in ('character', 'examples', 'rules'):
+        pr[k] = ((p.get('prompt') or {}).get(k) or '')
+    c['prompt'] = pr
+    return c
+
+
+def setup_room(cfg, room):
+    global STORE, ROOM_NAME, ARCHIVE
+    room = (room or 'main').strip()
+    if room == 'main':
+        return cfg
+    if not re.fullmatch(r'[a-z0-9_-]{1,40}', room):
+        sys.exit('방 이름이 이상해요.')
+    STORE = f'data/rooms/{room}.json'
+    ARCHIVE = f'data/archive/{room}-'
+    g = next((r for r in (cfg.get('rooms') or ROOMS_DEF) if r.get('id') == room), None)
+    if not g:
+        return person_cfg(cfg, room)
+    GROUP[:] = [(m, person_cfg(cfg, m)) for m in g.get('members') or []]
+    ROOM_NAME = g.get('name') or room
+    c = json.loads(json.dumps(cfg))
+    c['ai_name'] = '·'.join(C(pc, 'ai_name') for _, pc in GROUP)
+    return c
+
+
+GROUP_RULE = ('- 할 말 있는 사람만 말해. 한 명만 답해도 되고, 둘이 서로 받아쳐도 돼.\n'
+              '- 가끔은 {user} 말과 상관없이 저들끼리 얘기가 새도 돼.\n'
+              '- 각자 자기 말투 그대로. 다른 사람 말투를 따라 하지 마.')
+
+
+def group_prompt(cfg):
+    parts = []
+    for m, pc in GROUP:
+        block = [f'# {C(pc, "ai_name")}', names(pc, P(pc, 'character'))]
+        if P(pc, 'examples'):
+            block.append(names(pc, '말투 예시\n' + P(pc, 'examples')))
+        if P(pc, 'rules'):
+            block.append(names(pc, '절대 규칙\n' + P(pc, 'rules')))
+        parts.append('\n'.join(block))
+    if P(cfg, 'user'):
+        parts.append(names(cfg, '{user}에 대해\n' + P(cfg, 'user')))
+    who_list = ', '.join(C(pc, 'ai_name') for _, pc in GROUP)
+    parts.append(names(cfg, f"형식 규칙\n- 지금은 단톡방 '{ROOM_NAME}'. {{user}}와(과) {who_list}이(가) 같이 있어. "
+                            '위 설정에 1:1이라고 돼 있어도 지금은 단톡이야.\n'
+                            '- 말풍선 하나에 한 줄. 줄마다 맨 앞에 보낸 사람 이름과 콜론을 붙여. 예) 이름: 메시지\n'
+                            '- 행동 묘사(*…*, (웃음) 같은 괄호)는 쓰지 말고, 실제로 보낼 말만 써.\n'
+                            '- 아래 [대화] 안의 [시각] 표시는 참고용이야. 답에는 시각을 붙이지 마.'))
+    if OOC:
+        parts.append(names(cfg, '{user}의 지시 (OOC · 대화 밖에서 남긴 지시. 여기에 대답하거나 언급하지 말고, 모든 답에 그대로 따를 것. 서로 겹치면 나중 것 우선)\n')
+                     + '\n'.join(f'- {t}' for t in OOC))
+    return '\n\n'.join(parts)
+
+
+def group_bubbles(cfg, text):
+    """'이름: 메시지' 줄 → [(인물 id, 메시지)]"""
+    look = {}
+    for m, pc in GROUP:
+        n = C(pc, 'ai_name')
+        look[n] = m
+        if len(n) == 3:
+            look[n[1:]] = m           # 서미르 → 미르
+    limit = int(C(cfg, 'max_bubbles')) + 3
+    out, last = [], (GROUP[0][0] if GROUP else 'main')
+    text = PHOTO.sub(lambda mm: f'(사진: {mm.group(1).strip()})', clean(text))
+    for line in re.split(r'\n+', text):
+        line = line.strip()
+        if not line:
+            continue
+        mm = re.match(r'^([^:：\s][^:：]{0,11}?)\s*[:：]\s*(.+)$', line)
+        if mm and mm.group(1).strip() in look:
+            last, line = look[mm.group(1).strip()], mm.group(2).strip()
+        elif mm and not PHOTO.fullmatch(line) and len(mm.group(1)) <= 6:
+            continue                  # 모르는 이름 → 버림
+        line = line.strip('"“”').strip()
+        if line:
+            out.append((last, line))
+    return out[:limit] or [(last, '…')]
+
+
 def system_prompt(cfg):
+    if GROUP:
+        return group_prompt(cfg)
     parts = []
     for k, title in PROMPT_PARTS:
         v = P(cfg, k)
@@ -249,6 +346,10 @@ def load_store():
 
 
 def who(cfg, r):
+    if r.get('from') == 'ai' and r.get('who') and GROUP:
+        for m, pc in GROUP:
+            if m == r['who']:
+                return C(pc, 'ai_name')
     return C(cfg, 'ai_name') if r['from'] == 'ai' else C(cfg, 'user_name')
 
 
@@ -343,19 +444,28 @@ def make_chat(store, cfg):
         return None
     imgs = new_photos(store, {r['id'] for r in pending})
     u = C(cfg, 'user_name')
+    if GROUP:
+        how = (f"# 쓰는 법\n{names(cfg, P(cfg, 'group', GROUP_RULE))}\n"
+               f"- 전부 합쳐 최대 {int(C(cfg, 'max_bubbles')) + 3}줄. 줄마다 맨 앞에 '이름: '.\n")
+    else:
+        how = (f"# 쓰는 법\n{names(cfg, P(cfg, 'chat', '짧은 말풍선 1~3개. 메신저처럼 자연스럽게.'))}\n"
+               f"- 말풍선마다 줄을 바꿔. 메시지 본문만, 최대 {C(cfg, 'max_bubbles')}줄.\n")
     prompt = (fix_josa(f"지금은 {date_label(day)} {t.strftime('%H:%M')}. {u}이(가) 메시지를 보냈어. 이어서 답장해.\n\n") +
               f"# 기억 (지금까지 알게 된 것)\n{memory(store)}\n\n"
               f"# 최근 편지\n{clip((store['letters'].get(max(store['letters'] or [''])) or {}).get('body'), 400) or '(없음)'}\n\n"
-              f"# 대화 (마지막이 방금 온 메시지)\n{history(store, cfg)}\n\n"
-              f"# 쓰는 법\n{names(cfg, P(cfg, 'chat', '짧은 말풍선 1~3개. 메신저처럼 자연스럽게.'))}\n"
-              f"- 말풍선마다 줄을 바꿔. 메시지 본문만, 최대 {C(cfg, 'max_bubbles')}줄.\n"
+              f"# 대화 (마지막이 방금 온 메시지)\n{history(store, cfg)}\n\n" +
+              how +
               f"{names(cfg, P(cfg, 'photo', PHOTO_RULE))}")
     if imgs:
         prompt += fix_josa(f'\n- {u}이(가) 사진을 보냈어 (첨부). 사진을 직접 보고 그 내용에 맞게 반응해.')
     text, model = gemini(models(cfg, 'light'), system_prompt(cfg), prompt, temperature=float(C(cfg, 'temperature')),
                          think_level=think(cfg, 'chat'), images=imgs)
     at = stamp()
-    patch = {'chat': [{'id': new_id('a'), 'from': 'ai', 'text': b, 'at': at, 'model': model} for b in bubbles(cfg, text)],
+    if GROUP:
+        items = [{'id': new_id('a'), 'from': 'ai', 'who': w, 'text': b, 'at': at, 'model': model} for w, b in group_bubbles(cfg, text)]
+    else:
+        items = [{'id': new_id('a'), 'from': 'ai', 'text': b, 'at': at, 'model': model} for b in bubbles(cfg, text)]
+    patch = {'chat': items,
              'answered_upto': max(r['at'] for r in pending)}
     mem = make_memory(store, cfg, extra_chat=patch['chat'])
     if mem:
@@ -492,8 +602,10 @@ def main():
     ap.add_argument('--date', default='')
     ap.add_argument('--force', action='store_true')
     ap.add_argument('--out')
+    ap.add_argument('--room', default='main')
     a = ap.parse_args()
     cfg = load(CONFIG, None) or {}
+    cfg = setup_room(cfg, a.room)
     try:
         TZ = ZoneInfo(C(cfg, 'timezone'))
     except Exception:
@@ -511,6 +623,8 @@ def main():
     if not cfg:
         sys.exit(f'{CONFIG} 를 읽지 못했어요. 사이트 설정에서 먼저 저장해 주세요.')
     store = load_store()
+    if a.mode in ('letter', 'reply') and STORE != 'data/chat.json':
+        sys.exit('편지는 메인 방에서만 써요.')
     if a.mode == 'chat':
         patch = make_chat(store, cfg)
     elif a.mode == 'letter':

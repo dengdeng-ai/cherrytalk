@@ -47,9 +47,16 @@
     </div>
   </section>
 
+  <!-- 방 목록 -->
+  <section class="view" id="vRooms" hidden>
+    <header class="top"><b class="ttl">채팅</b></header>
+    <div class="scroll" id="roomList"></div>
+  </section>
+
   <!-- 채팅 -->
   <section class="view" id="vChat" hidden>
     <header class="top">
+      <button class="ic back" id="bBack" aria-label="방 목록"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
       <div class="av" id="topAv"></div>
       <b class="ttl" id="topName"></b>
       <button class="ic" id="bSearch" aria-label="검색"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg></button>
@@ -83,7 +90,7 @@
   </section>
 
   <nav class="tabs" id="tabs" hidden>
-    <button data-tab="vChat"><svg viewBox="0 0 24 24"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 3.5V17H6.5A2.5 2.5 0 0 1 4 14.5z"/></svg><span>채팅</span></button>
+    <button data-tab="vRooms"><svg viewBox="0 0 24 24"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 3.5V17H6.5A2.5 2.5 0 0 1 4 14.5z"/></svg><span>채팅</span></button>
     <button data-tab="vLetter"><svg viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M4 7l8 6 8-6"/></svg><span>편지</span></button>
     <button data-tab="vSet"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/></svg><span>설정</span></button>
   </nav>

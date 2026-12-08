@@ -29,7 +29,7 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .av img{width:100%;height:100%;object-fit:cover}
 .ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:var(--sub);flex:none}
 .ic:active{background:var(--line)}
-.back{margin-left:-8px}
+.back{margin-left:-10px;margin-right:-6px}
 
 /* 대화 */
 .log{flex:1;overflow-y:auto;padding:12px 10px 8px;display:flex;flex-direction:column;gap:3px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
@@ -82,6 +82,23 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .tabs button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 6px;color:var(--sub);font-size:11px}
 .tabs button[aria-current=true]{color:var(--ink)}
 .tabs button[aria-current=true] svg{stroke:var(--acc)}
+
+/* 방 목록 */
+.room{display:flex;align-items:center;gap:12px;width:100%;padding:12px 16px;text-align:left;position:relative}
+.room:active{background:var(--chip)}
+.room>.av,.room>.gav{width:50px;height:50px;flex:none}
+.room>.av{border-radius:18px;font-size:18px}
+.gav{position:relative;width:36px;height:36px;flex:none;display:block}
+.gav .av{position:absolute;width:62%;height:62%;border-radius:38%;font-size:11px;box-shadow:0 0 0 2px var(--bar)}
+.gav .av:first-child{left:0;top:0}
+.gav .av:last-child{right:0;bottom:0}
+.room .rt{flex:1;min-width:0}
+.room .rt b{display:flex;align-items:center;gap:6px;font-size:16px}
+.room .rt b small{font-size:13px;color:var(--sub);font-weight:500}
+.room .rt span{display:block;color:var(--sub);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.room time{align-self:flex-start;font-size:12px;color:var(--sub);white-space:nowrap;padding-top:3px}
+.rdot{position:absolute;right:18px;bottom:16px;width:8px;height:8px;border-radius:50%;background:var(--acc)}
+.room>.gav .av{font-size:14px}
 
 /* 편지 */
 .lhead{padding:16px}
