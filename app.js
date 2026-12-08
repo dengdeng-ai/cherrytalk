@@ -1574,12 +1574,16 @@
       });
       // 아이폰은 blob 주소 그림을 캡처에 못 넣어서, 그림을 전부 data 주소로 바꿔 둠
       var toData = function (u) { return fetch(u).then(function (r) { return r.blob(); }).then(function (b) { return new Promise(function (ok) { var fr = new FileReader(); fr.onload = function () { ok(fr.result); }; fr.onerror = function () { ok(u); }; fr.readAsDataURL(b); }); }).catch(function () { return u; }); };
-      await Promise.all(Array.from(sheet.querySelectorAll('img')).map(function (im) { var u = im.getAttribute('src') || ''; if (!u || u.indexOf('data:') === 0) return null; return toData(im.src).then(function (d) { im.src = d; }); }));
+      await Promise.all(Array.from(sheet.querySelectorAll('img')).map(function (im) {
+        var u = im.getAttribute('src') || ''; if (!u) return null;
+        return (u.indexOf('data:') === 0 ? Promise.resolve(u) : toData(im.src)).then(function (d) { im.src = d; return im.decode ? im.decode().catch(function () {}) : null; });
+      }));
       var bgu = /url\("?(blob:[^")]+)"?\)/.exec(sheet.style.backgroundImage || ''); if (bgu) sheet.style.backgroundImage = 'url("' + (await toData(bgu[1])) + '")';
       sheet.style.position = 'fixed'; sheet.style.left = '-10000px'; sheet.style.top = '0';
       document.body.appendChild(sheet);
       var opt = { pixelRatio: Math.min(3, window.devicePixelRatio || 2), cacheBust: false, skipFonts: true, style: { position: 'static', left: '0', top: '0', transform: 'none' } };
-      await htmlToImage.toBlob(sheet, opt).catch(function () {});        // 아이폰은 첫 번은 그림이 빠질 때가 있어서 한 번 더
+      await htmlToImage.toBlob(sheet, opt).catch(function () {});        // 아이폰은 앞의 몇 번은 그림이 빠질 때가 있어서 여러 번
+      await htmlToImage.toBlob(sheet, opt).catch(function () {});
       var blob = await htmlToImage.toBlob(sheet, opt);
       sheet.remove(); endCap();
       if (!blob) throw new Error('캡처를 못 만들었어요');
