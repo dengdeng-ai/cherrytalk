@@ -1023,11 +1023,12 @@
     var el = document.getElementById('m-' + id); if (!el) return;
     el.scrollIntoView({ block: 'center' }); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
   }
-  // 왼쪽 가장자리에서 오른쪽으로 밀어서 뒤로
-  function swipeBack(el, onBack, when) {
-    var sx = 0, sy = 0, dx = 0, t0 = 0, on = false, locked = false;
+  // 왼쪽 가장자리에서 오른쪽으로 밀어서 뒤로 (손 따라 움직이고, 아래 화면이 살짝 따라옴)
+  function swipeBack(el, onBack, opt) {
+    opt = opt || {};
+    var sx = 0, sy = 0, dx = 0, t0 = 0, on = false, locked = false, under = null;
     el.addEventListener('touchstart', function (e) {
-      if (e.touches.length !== 1 || (when && !when())) return;
+      if (e.touches.length !== 1 || (opt.when && !opt.when())) return;
       var t = e.touches[0]; if (t.clientX > 36) return;
       sx = t.clientX; sy = t.clientY; dx = 0; t0 = Date.now(); on = true; locked = false;
     }, { passive: true });
@@ -1037,31 +1038,58 @@
       if (!locked) {
         if (Math.abs(my) > 10 && Math.abs(my) > Math.abs(mx)) { on = false; return; }
         if (mx < 8) return;
-        locked = true; el.style.transition = 'none';
+        locked = true; el.style.transition = 'none'; el.classList.add('sbdrag');
+        under = opt.under ? opt.under() : null;
+        if (under) { under.style.transition = 'none'; under.style.transform = 'translateX(-25%)'; }
       }
       dx = Math.max(0, mx); e.preventDefault();
+      var W = el.offsetWidth, k = Math.min(1, dx / W);
       el.style.transform = 'translateX(' + dx + 'px)';
+      if (under) under.style.transform = 'translateX(' + (-25 + k * 25) + '%)';
+      if (opt.layer) layer.style.background = 'rgba(0,0,0,' + (0.38 * (1 - k)).toFixed(3) + ')';
     }, { passive: false });
     function end() {
       if (!on) return; on = false; if (!locked) return;
       var W = el.offsetWidth, v = dx / Math.max(1, Date.now() - t0), done = dx > W * 0.35 || v > 0.6;
-      el.style.transition = 'transform .22s cubic-bezier(.2,.8,.2,1)';
-      el.style.transform = done ? 'translateX(' + W + 'px)' : '';
+      var tr = 'transform .24s cubic-bezier(.2,.8,.2,1)';
+      el.style.transition = tr + ',box-shadow .24s'; el.style.transform = done ? 'translateX(' + W + 'px)' : 'translateX(0)';
+      if (under) { under.style.transition = tr; under.style.transform = done ? 'translateX(0)' : 'translateX(-25%)'; }
+      if (opt.layer) { layer.style.transition = 'background .24s'; layer.style.background = done ? 'rgba(0,0,0,0)' : ''; }
+      if (done) haptic();
       setTimeout(function () {
-        el.style.transition = ''; el.style.transform = '';
-        if (done) { haptic(); onBack(); }
-      }, 230);
+        if (done) onBack();
+        el.style.transition = ''; el.style.transform = ''; el.classList.remove('sbdrag');
+        if (under) { under.remove(); under = null; }
+        if (opt.layer) { layer.style.transition = ''; layer.style.background = ''; }
+      }, 250);
     }
     el.addEventListener('touchend', end); el.addEventListener('touchcancel', end);
   }
-  swipeBack($('#vSet'), function () { showSec(''); }, function () { return !!curSec && layer.hidden; });
+  // 설정 안쪽 → 설정 첫 화면이 아래에서 따라 나옴
+  function setUnder() {
+    var V = $('#vSet'), u = V.cloneNode(true); u.removeAttribute('id'); u.classList.add('sbunder');
+    u.querySelectorAll('[id]').forEach(function (x) { x.removeAttribute('id'); });
+    var h = u.querySelector('.shome'); if (h) h.hidden = false;
+    u.querySelectorAll('details.sec').forEach(function (d) { d.hidden = true; });
+    var tt = u.querySelector('.top .ttl'); if (tt) tt.textContent = '설정';
+    u.querySelectorAll('.top .back').forEach(function (x) { x.hidden = true; });
+    var r = V.getBoundingClientRect(); u.style.cssText = 'position:fixed;left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px;z-index:1;pointer-events:none';
+    document.body.appendChild(u); return u;
+  }
+  swipeBack($('#vSet'), function () { showSec(''); }, { when: function () { return !!curSec && layer.hidden; }, under: setUnder });
+  function slideClose() {
+    var f = $('.full', layer); if (!f) { closeLayer(); return; }
+    f.style.transition = 'transform .24s cubic-bezier(.2,.8,.2,1)'; f.style.transform = 'translateX(100%)';
+    layer.style.transition = 'background .24s'; layer.style.background = 'rgba(0,0,0,0)';
+    setTimeout(function () { layer.style.transition = ''; layer.style.background = ''; closeLayer(); }, 240);
+  }
   function full(title, withQuery) {
     layer.className = 'layer'; layer.hidden = false;
     layer.innerHTML = '<div class="full"><header class="top"><button class="ic back" type="button" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>'
       + (withQuery ? '<input class="q" type="search" enterkeyhint="search">' : '<b class="ttl"></b>') + '</header><div class="scroll"></div></div>';
     if (!withQuery) $('.ttl', layer).textContent = title;
-    $('.back', layer).onclick = closeLayer;
-    swipeBack($('.full', layer), closeLayer);
+    $('.back', layer).onclick = slideClose;
+    swipeBack($('.full', layer), closeLayer, { layer: true });
     return $('.scroll', layer);
   }
   function hitHTML(m, q) {
