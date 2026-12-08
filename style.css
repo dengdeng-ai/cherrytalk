@@ -575,3 +575,8 @@ b,strong{font-weight:600}
 .fprof.hasbg .pacts{border-top-color:color-mix(in srgb,var(--ink) 12%,transparent)}
 .fedit .pfrow{flex-wrap:wrap}
 #fChat.suggesting .pill{animation:sgPulse 1.4s ease-in-out infinite}@keyframes sgPulse{50%{box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 25%,transparent)}}
+.mepick input[type=radio]{position:absolute;opacity:0;pointer-events:none}
+.mepick .pk{position:relative}
+.mepick .pk:has(input:checked){background:var(--chip)}
+.mepick .pk:has(input:checked) .av{box-shadow:0 0 0 2.5px var(--acc)}
+.mepick .pk:has(input:checked)::after{content:'';position:absolute;right:14px;top:50%;width:10px;height:5px;margin-top:-5px;border-left:2.2px solid var(--acc);border-bottom:2.2px solid var(--acc);transform:rotate(-45deg)}

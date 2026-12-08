@@ -716,7 +716,7 @@
     var F = box.parentNode, bgEl = document.createElement('div'); bgEl.className = 'pbg'; F.insertBefore(bgEl, F.firstChild);
     var cv = pcover(pid), src = cv || pphoto(pid);
     if (src) Core.imageURL(src).then(function (u) { if (u) { bgEl.style.backgroundImage = 'url("' + u + '")'; bgEl.classList.add(cv ? 'cover' : 'blur'); F.classList.add('hasbg'); } }).catch(function () {});
-    if (isMe(pid)) { box.querySelector('[data-act=chat]').remove(); box.querySelector('[data-act=now]').remove(); }
+    if (isMe(pid)) { box.querySelector('[data-act=now]').remove(); var cb = box.querySelector('[data-act=chat]'); if (pid === 'me') cb.remove(); else { cb.querySelector('span').textContent = '이 프로필로 채팅'; cb.dataset.act = 'mechat'; box.querySelector('[data-act=edit]').classList.remove('solo'); } }
     avatarHTML($('.av', box), pid);
     var pav = $('.av', box), pt = 0;
     pav.addEventListener('click', function () {      // 두 번 톡톡 → 프사 크게
@@ -728,6 +728,7 @@
       if (e.target.closest('.pcardx .av')) { bigPic(e.target.closest('.av')); return; }
       var a = e.target.closest('[data-act]'); if (!a) return;
       if (a.dataset.act === 'chat') { closeLayer(); openRoom(pid); }
+      if (a.dataset.act === 'mechat') { closeLayer(); setTimeout(function () { newChat({ me: pid }); }, 60); }
       else if (a.dataset.act === 'now') {
         var ex = groups().find(function (g) { return g.era === 'now' && (g.members || []).length === 1 && g.members[0] === pid; });
         closeLayer();
@@ -959,20 +960,19 @@
           return '<label class="pk"><input type="checkbox" value="' + esc(pid) + '"' + (mem.indexOf(pid) >= 0 ? ' checked' : '') + '><span class="av" data-pid="' + esc(pid) + '"></span><b></b></label>';
         }).join('') + '</div>';
     }
-    var mps = Object.keys(cfg.personas || {}).filter(function (k) { return !(cfg.personas[k] || {}).removed; }), curMe = roomMe(r);
-    if (mps.length) h += '<div class="fld"><label for="erMe">이 방에서 나</label><select id="erMe"><option value="">' + esc(C('user_name')) + ' (기본)</option>'
-      + mps.map(function (k) { return '<option value="' + esc(k) + '"' + (curMe === 'me:' + k ? ' selected' : '') + '>' + esc(cfg.personas[k].name || k) + '</option>'; }).join('') + '</select></div>';
+    h += mePickHTML('erMe', roomMe(r));
     box.innerHTML = h + '</div>';
+    box.querySelectorAll('.mepick .av').forEach(function (el) { avatarHTML(el, el.dataset.pid); });
     $('#erName').value = g ? (g.name || '') : ((cfg.room_names || {})[r] || '');
     $('#erName').placeholder = g ? mem.map(pname).join('·') : pname(r);
-    box.querySelectorAll('.pk').forEach(function (l) { var pid = l.querySelector('input').value; l.querySelector('b').textContent = pname(pid); avatarHTML(l.querySelector('.av'), pid); });
+    box.querySelectorAll('.picks:not(.mepick) .pk').forEach(function (l) { var pid = l.querySelector('input').value; l.querySelector('b').textContent = pname(pid); avatarHTML(l.querySelector('.av'), pid); });
     var paint = function () { box.querySelectorAll('#erEra button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.e === era); }); };
     if (g) { paint(); $('#erEra').onclick = function (e) { var b = e.target.closest('[data-e]'); if (b) { era = b.dataset.e; paint(); } }; }
     sv.onclick = async function () {
       var nm = $('#erName').value.trim();
       sv.disabled = true;
       if (g) {
-        var pick = Array.from(box.querySelectorAll('.pk input:checked')).map(function (i) { return i.value; });
+        var pick = Array.from(box.querySelectorAll('.picks:not(.mepick) .pk input:checked')).map(function (i) { return i.value; });
         if (!pick.length) { toast('누구랑 할지 골라 주세요'); sv.disabled = false; return; }
         await saveRooms(function (rs) { rs.forEach(function (y) { if (y.id === r) { y.name = nm || pick.map(pname).join('·'); y.members = pick; y.era = era === 'now' ? 'now' : ''; } }); });
       } else {
@@ -982,7 +982,7 @@
         } catch (e) { fail(e); }
       }
       if ($('#erMe')) {
-        var pv = $('#erMe').value;
+        var pv = mePickVal('erMe') || '';
         try { cfg = await Core.modifyJSON(CFG, {}, function (d) { d.room_persona = d.room_persona || {}; if (pv) d.room_persona[r] = pv; else delete d.room_persona[r]; return d; }, '방 프로필'); renderRooms(); } catch (e) { fail(e); }
       }
       sv.disabled = false; toast('저장했어요');
@@ -998,6 +998,17 @@
     } catch (e) { fail(e); }
   }
   $('#roomAdd').onclick = function () { newChat(); };
+  // '이 방에서 나' 고르기: 프사 붙은 칸으로
+  function mePickHTML(id, cur) {
+    var mps = Object.keys(cfg.personas || {}).filter(function (k) { return !(cfg.personas[k] || {}).removed; });
+    if (!mps.length) return '';
+    return '<div class="fld"><label>이 방에서 나</label></div><div class="picks mepick" id="' + id + '">'
+      + ['me'].concat(mps.map(function (k) { return 'me:' + k; })).map(function (pid) {
+        var v = pid === 'me' ? '' : pid.slice(3);
+        return '<label class="pk"><input type="radio" name="' + id + '" value="' + esc(v) + '"' + ((cur || 'me') === pid ? ' checked' : '') + '><span class="av" data-pid="' + esc(pid) + '"></span><b>' + esc(pname(pid)) + '</b></label>';
+      }).join('') + '</div>';
+  }
+  function mePickVal(id) { var c = document.querySelector('#' + id + ' input:checked'); return c ? c.value : null; }
   function newChat(preset) {
     var box = full('새 채팅');
     var hd = $('.full .top', layer), sv = document.createElement('button'); sv.type = 'button'; sv.className = 'btn pri small'; sv.textContent = '만들기'; hd.appendChild(sv);
@@ -1007,18 +1018,19 @@
       + '<div class="fld"><label>누구랑</label></div><div class="picks">' + friendIds().map(function (pid) {
         return '<label class="pk"><input type="checkbox" value="' + esc(pid) + '"><span class="av" data-pid="' + esc(pid) + '"></span><b></b></label>';
       }).join('') + '</div>'
-      + (function () { var mps = Object.keys(cfg.personas || {}).filter(function (k) { return !(cfg.personas[k] || {}).removed; }); return mps.length ? '<div class="fld"><label for="ncMe">이 방에서 나</label><select id="ncMe"><option value="">' + esc(C('user_name')) + ' (기본)</option>' + mps.map(function (k) { return '<option value="' + esc(k) + '">' + esc(cfg.personas[k].name || k) + '</option>'; }).join('') + '</select></div>' : ''; })()
+      + mePickHTML('ncMe', preset && preset.me)
       + '</div>';
-    box.querySelectorAll('.pk').forEach(function (l) { var pid = l.querySelector('input').value; l.querySelector('b').textContent = pname(pid); avatarHTML(l.querySelector('.av'), pid); });
+    box.querySelectorAll('.mepick .av').forEach(function (el) { avatarHTML(el, el.dataset.pid); });
+    box.querySelectorAll('.picks:not(.mepick) .pk').forEach(function (l) { var pid = l.querySelector('input').value; l.querySelector('b').textContent = pname(pid); avatarHTML(l.querySelector('.av'), pid); });
     var paint = function () { box.querySelectorAll('#ncEra button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.e === era); }); };
     paint(); $('#ncEra').onclick = function (e) { var b = e.target.closest('[data-e]'); if (b) { era = b.dataset.e; paint(); } };
     var nameIn = $('#ncName');
     sv.onclick = async function () {
-      var mem = Array.from(box.querySelectorAll('.pk input:checked')).map(function (i) { return i.value; });
+      var mem = Array.from(box.querySelectorAll('.picks:not(.mepick) .pk input:checked')).map(function (i) { return i.value; });
       if (!mem.length) { toast('누구랑 할지 골라 주세요'); return; }
       var id = 'r' + Date.now().toString(36), nm = nameIn.value.trim() || mem.map(pname).join('·');
       sv.disabled = true;
-      var pv = $('#ncMe') ? $('#ncMe').value : '';
+      var pv = mePickVal('ncMe') || '';
       await saveRooms(function (rs) { rs.push({ id: id, name: nm, members: mem, era: era === 'now' ? 'now' : '', persona: pv || undefined }); });
       closeLayer(); openRoom(id);
     };
