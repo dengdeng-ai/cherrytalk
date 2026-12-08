@@ -44,7 +44,9 @@
     Object.keys(out).forEach(function (k) { if (out[k].removed) delete out[k]; });
     return out;
   }
-  function pname(pid) { return pid === 'me' ? C('user_name') : pid === 'main' ? C('ai_name') : ((people()[pid] || {}).ai_name || pid); }
+  function realName(pid) { return pid === 'me' ? C('user_name') : pid === 'main' ? C('ai_name') : ((people()[pid] || {}).ai_name || pid); }
+  function pnick(pid) { return pid === 'me' ? '' : pid === 'main' ? (cfg.ai_nick || '') : ((people()[pid] || {}).nick || ''); }
+  function pname(pid) { return pnick(pid) || realName(pid); }
   function pphoto(pid) { return pid === 'me' ? cfg.user_photo : pid === 'main' ? cfg.ai_photo : (people()[pid] || {}).ai_photo; }
   function groups() { return (cfg.rooms && cfg.rooms.length) ? cfg.rooms : ROOMS_DEF; }
   function roomInfo(r) {
@@ -498,7 +500,7 @@
   $('#friendList').addEventListener('click', function (e) { var b = e.target.closest('[data-friend]'); if (b) openFriend(b.dataset.friend); });
   $('#fAdd').onclick = function () { editFriend(null); };
   var MEKEY = { name: 'user_name', photo: 'user_photo', status: 'user_status', character: 'prompt.user' };
-  function fkey(pid, k) { if (pid === 'me') return MEKEY[k]; return pid === 'main' ? ({ name: 'ai_name', photo: 'ai_photo', status: 'status' }[k] || 'prompt.' + k) : 'people.' + pid + '.' + ({ name: 'ai_name', photo: 'ai_photo', status: 'status' }[k] || 'prompt.' + k); }
+  function fkey(pid, k) { if (pid === 'me') return MEKEY[k]; return pid === 'main' ? ({ name: 'ai_name', photo: 'ai_photo', status: 'status', nick: 'ai_nick' }[k] || 'prompt.' + k) : 'people.' + pid + '.' + ({ name: 'ai_name', photo: 'ai_photo', status: 'status', nick: 'nick' }[k] || 'prompt.' + k); }
   function swipeDown(el, scroller, onClose) {
     var sy = 0, sx = 0, dy = 0, t0 = 0, on = false, dir = '';
     el.addEventListener('touchstart', function (e) {
@@ -554,13 +556,14 @@
     var hd = $('.full .top', layer), sv = document.createElement('button'); sv.type = 'button'; sv.className = 'btn pri small'; sv.textContent = '저장'; hd.appendChild(sv);
     box.innerHTML = '<div class="fedit"><div class="pfrow"><div class="av big" id="feAv"></div><button class="btn" type="button" id="fePick">프사 바꾸기</button><input type="file" id="feIn" accept="image/*" hidden></div>'
       + '<div class="fld"><label for="feName">이름</label><input id="feName" maxlength="20"></div>'
+      + (pid === 'me' ? '' : '<div class="fld"><label for="feNick">저장 이름</label><input id="feNick" maxlength="20"></div>')
       + '<div class="fld"><label for="feStat">상태메시지</label><input id="feStat" maxlength="60"></div>'
       + (pid === 'me' ? '<div class="fld"><label for="feChar">내 프로필</label><p>캐릭터들이 알고 있을 나에 대한 정보 · 모든 방에 들어가</p><textarea id="feChar" class="big"></textarea></div>'
         : '<div class="fld"><label for="feChar">캐릭터 프롬프트</label><p>{ai} {user}는 이름으로 바뀜</p><textarea id="feChar" class="big"></textarea></div>'
         + '<div class="fld"><label for="feEx">말투 예시</label><textarea id="feEx"></textarea></div>'
         + '<div class="fld"><label for="feRule">절대 규칙</label><textarea id="feRule"></textarea></div>')
       + (!isNew && pid !== 'main' ? '<div class="btns"><button class="btn del" type="button" id="feDel">친구 삭제</button></div>' : '') + '</div>';
-    $('#feName').value = src.name || ''; $('#feStat').value = src.status || '';
+    $('#feName').value = src.name || ''; if ($('#feNick')) $('#feNick').value = isNew ? '' : pnick(pid); $('#feStat').value = src.status || '';
     $('#feChar').value = src.prompt.character || ''; if ($('#feEx')) { $('#feEx').value = src.prompt.examples || ''; $('#feRule').value = src.prompt.rules || ''; }
     var photo = src.photo || '', av = $('#feAv');
     av.textContent = (src.name || '?').slice(0, 1);
@@ -579,6 +582,7 @@
     sv.onclick = async function () {
       var name = $('#feName').value.trim(); if (!name) { toast('이름을 넣어 주세요'); $('#feName').focus(); return; }
       var vals = { name: name, status: $('#feStat').value.trim(), photo: photo, character: $('#feChar').value };
+      if ($('#feNick')) vals.nick = $('#feNick').value.trim();
       if ($('#feEx')) { vals.examples = $('#feEx').value; vals.rules = $('#feRule').value; }
       sv.disabled = true;
       try {
@@ -678,14 +682,61 @@
     }
   }
   $('#bBack').onclick = function () { go('vRooms'); };
-  $('#bMenu').onclick = function () {
-    var x = roomInfo(room), items = [];
-    if (!x.group) items.push({ label: pname(x.pid) + ' 프로필', run: function () { openFriend(x.pid); } });
-    else x.members.forEach(function (m) { items.push({ label: pname(m) + ' 프로필', run: function () { openFriend(m); } }); });
-    items.push({ label: '반응 모아 보기', run: function () { $('#bFav').onclick(); } });
-    items.push({ label: '새로고침', run: function () { if (!busyR[room]) reloadChat(); } });
-    menu(items);
+  var RI = {
+    photo: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M6.5 16l3.5-4 3 3 2-2 2.5 3"/><circle cx="15" cy="9" r="1.3"/>',
+    search: '<circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/>',
+    heart: '<path d="M12 19.5s-7-4.3-7-9.3A4 4 0 0 1 12 8a4 4 0 0 1 7 2.2c0 5-7 9.3-7 9.3z"/>',
+    reload: '<path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4.5V8h-3.5"/>',
+    name: '<path d="M4.5 19.5l1-4L15 6a2 2 0 0 1 3 3l-9.5 9.5z"/>'
   };
+  function riRow(k, label, cls) { return '<button type="button" class="rirow' + (cls ? ' ' + cls : '') + '" data-ri="' + k + '">' + (RI[k] ? '<svg viewBox="0 0 24 24">' + RI[k] + '</svg>' : '') + '<span>' + esc(label) + '</span></button>'; }
+  function roomPanel() {
+    var r = room, x = roomInfo(r), mem = x.group ? x.members : [x.pid];
+    var box = full(''); box.parentNode.classList.add('rinfo');
+    var photos = store.chat.filter(function (m) { return m.img; }).slice(-15).reverse();
+    var h = '<div class="rihead"><div class="' + (x.group ? 'gav big' : 'av huge') + '" id="riAv"></div><b></b></div>';
+    h += '<div class="ricard">' + riRow('photo', '사진') + (photos.length ? '<div class="ristrip"></div>' : '') + '</div>';
+    h += '<div class="ricard">' + riRow('search', '대화 검색') + riRow('heart', '반응 모아 보기') + riRow('reload', '새로고침') + '</div>';
+    h += '<div class="ricard"><h4>대화상대</h4><div class="rimem"></div></div>';
+    if (x.custom) h += '<div class="ricard">' + riRow('name', '방 이름 바꾸기') + riRow('leave', '채팅방 나가기', 'del') + '</div>';
+    box.innerHTML = h;
+    $('.rihead b', box).textContent = x.name + (x.group ? ' ' + (mem.length + 1) : '');
+    var A = $('#riAv', box);
+    if (x.group) mem.slice(0, 2).forEach(function (pid) { var d = document.createElement('div'); d.className = 'av'; A.appendChild(d); avatarHTML(d, pid); });
+    else avatarHTML(A, x.pid);
+    var st = $('.ristrip', box);
+    photos.forEach(function (m) {
+      var t = document.createElement('button'); t.type = 'button'; t.className = 'rith';
+      Core.imageURL(m.img).then(function (u) { if (u) { t.style.backgroundImage = 'url("' + u + '")'; t.dataset.u = u; } }).catch(function () {});
+      t.onclick = function () { if (!t.dataset.u) return; var v = document.createElement('div'); v.className = 'viewer'; v.innerHTML = '<img alt="">'; v.firstChild.src = t.dataset.u; v.onclick = function () { v.remove(); }; document.body.appendChild(v); };
+      st.appendChild(t);
+    });
+    var ml = $('.rimem', box);
+    ['me'].concat(mem).forEach(function (pid) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'rimrow';
+      b.innerHTML = '<div class="av"></div>' + (pid === 'me' ? '<i class="me">나</i>' : '') + '<span></span>';
+      b.lastChild.textContent = pname(pid); avatarHTML(b.firstChild, pid);
+      b.onclick = function () { closeLayer(); setTimeout(function () { openFriend(pid); }, 0); };
+      ml.appendChild(b);
+    });
+    box.onclick = async function (e) {
+      var a = e.target.closest('[data-ri]'); if (!a) return; var k = a.dataset.ri;
+      if (k === 'photo') { var s2 = $('.ristrip', box); if (s2) s2.scrollTo({ left: 0, behavior: 'smooth' }); }
+      else if (k === 'search') { closeLayer(); $('#bSearch').onclick(); }
+      else if (k === 'heart') { closeLayer(); $('#bFav').onclick(); }
+      else if (k === 'reload') { closeLayer(); if (!busyR[r]) reloadChat(); }
+      else if (k === 'name') {
+        var v = await editBox('방 이름', x.name); if (v === null || !v.trim()) return;
+        saveRooms(function (rs) { rs.forEach(function (g) { if (g.id === r) g.name = v.trim(); }); });
+      }
+      else if (k === 'leave') {
+        if (!(await ask(x.name + ' 방에서 나갈까?', '목록에서만 빠지고 대화 기록은 저장소에 남아요.', '나가기', true))) return;
+        await saveRooms(function (rs) { return rs.filter(function (g) { return g.id !== r; }); });
+        go('vRooms');
+      }
+    };
+  }
+  $('#bMenu').onclick = roomPanel;
   $('#topAv').onclick = function () { var x = roomInfo(room); if (!x.group) openFriend(x.pid); };
   $('#topName').onclick = function () { var x = roomInfo(room); if (!x.group) openFriend(x.pid); };
 
@@ -779,7 +830,7 @@
       var pic = !me ? '<div class="pic">' + (first ? '<div class="av" data-pid="' + esc(spk) + '"></div>' : '') + '</div>' : '';
       h.push('<div class="row ' + (me ? 'me' : 'him') + (first ? ' first' : '') + '" id="m-' + esc(m.id) + '">' + pic + body + meta + retry + '</div>');
     });
-    if (busy) h.push('<div class="row him typing"><div class="pic">' + (info.group ? '' : '<div class="av" data-pid="' + esc(info.pid) + '"></div>') + '</div><div class="col"><div class="b"><i></i><i></i><i></i></div></div></div>');
+    if (busy) h.push('<div class="row him typing"><div class="pic">' + (info.group ? '' : '<div class="av" data-pid="' + esc(info.pid) + '"></div>') + '</div><div class="col">' + (info.group ? '' : '<div class="nm">' + esc(pname(info.pid)) + '</div>') + '<div class="b"><i></i><i></i><i></i></div></div></div>');
     if (!all.length && !busy) h.push('<div class="empty" style="margin:auto"></div>');
     log.innerHTML = h.join('');
     var seen = seenR[room];
@@ -877,23 +928,10 @@
     { k: 'letter', label: '오늘 편지 받기', bg: '#d65b5b', svg: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M4 7l8 6 8-6"/>' }
   ];
   $('#bPhoto').onclick = function () {
-    var items = PLUS.filter(function (it) { return it.k !== 'album' && (it.k !== 'letter' || (room === 'main' && !ms().letters[letterDay()])); });
-    layer.className = 'layer'; layer.innerHTML = '<div class="sheet plussheet"><i class="grab"></i><div class="rphead"><b>최근 사진</b><button type="button" class="rpsend" disabled>전송</button></div><div class="rpstrip"><button type="button" class="rpt rpalbum" aria-label="앨범"><svg viewBox="0 0 24 24"><path d="M4 8.5A2 2 0 0 1 6 6.5h1.8l1.2-2h6l1.2 2H18a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.5" r="3.2"/></svg></button></div></div>'; layer.hidden = false;
-    var sh = $('.sheet', layer), strip = $('.rpstrip', sh), sendB = $('.rpsend', sh), picked = [];
-    swipeDown(sh, strip, closeLayer);
-    $('.rpalbum', sh).onclick = function () { closeLayer(); plusAct('album'); };
-    recentPhotos().forEach(function (ph) {
-      var t = document.createElement('button'); t.type = 'button'; t.className = 'rpt'; t.innerHTML = '<i class="rpc"></i>';
-      Core.imageURL(ph.img).then(function (u) { if (u) t.style.backgroundImage = 'url("' + u + '")'; }).catch(function () {});
-      t.onclick = function () {
-        var i = picked.indexOf(ph); if (i >= 0) picked.splice(i, 1); else picked.push(ph);
-        strip.querySelectorAll('.rpt').forEach(function (x) { x.classList.remove('on'); x.firstChild && (x.firstChild.textContent = ''); });
-        picked.forEach(function (p2, n) { var el = p2._el; el.classList.add('on'); el.firstChild.textContent = n + 1; });
-        sendB.disabled = !picked.length; haptic();
-      };
-      ph._el = t; strip.appendChild(t);
-    });
-    sendB.onclick = function () { var list = picked.slice(); closeLayer(); list.forEach(function (ph, n) { setTimeout(function () { send({ img: ph.img, land: ph.land }); }, n * 120); }); };
+    var items = PLUS.filter(function (it) { return it.k !== 'letter' || (room === 'main' && !ms().letters[letterDay()]); });
+    layer.className = 'layer'; layer.innerHTML = '<div class="sheet plussheet"><i class="grab"></i></div>'; layer.hidden = false;
+    var sh = $('.sheet', layer);
+    swipeDown(sh, null, closeLayer);
     items.forEach(function (it) {
       var b = document.createElement('button'); b.type = 'button'; b.className = 'mi pl';
       b.innerHTML = '<span class="plic" style="background:' + it.bg + '"><svg viewBox="0 0 24 24">' + it.svg + '</svg></span><span></span>';
@@ -901,11 +939,6 @@
       b.onclick = function () { closeLayer(); plusAct(it.k); }; sh.appendChild(b);
     });
   };
-  function recentPhotos() {
-    var seen = {}, out = [];
-    Object.keys(stores).forEach(function (r) { (stores[r].chat || []).forEach(function (m) { if (m.img && !seen[m.img]) { seen[m.img] = 1; out.push({ img: m.img, land: m.land, at: m.at }); } }); });
-    return out.sort(function (a, b) { return a.at < b.at ? 1 : -1; }).slice(0, 24);
-  }
   function plusAct(k) {
     if (k === 'album') { $('#fileIn').removeAttribute('capture'); $('#fileIn').click(); }
     else if (k === 'camera') { $('#fileIn').setAttribute('capture', 'environment'); $('#fileIn').click(); }
