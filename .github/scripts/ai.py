@@ -441,7 +441,7 @@ def load_store():
     view = []                       # AI 에게 보여 줄 땐 OOC 를 뺀 대화 (지시만 있던 메시지는 없는 걸로)
     for r in s['chat']:
         t = re.sub(r'[ \t]{2,}', ' ', OOC_RE.sub(' ', str(r.get('text') or ''))).strip()
-        if r.get('from') == 'me' and not t and not r.get('img') and not any(r.get(k) for k in ('skip', 'cont', 'regen', 'money')):
+        if r.get('from') == 'me' and not t and not r.get('img') and not any(r.get(k) for k in ('skip', 'cont', 'regen', 'money', 'callStart', 'callEnd')):
             continue
         view.append(dict(r, text=t))
     s['view'] = view
@@ -467,11 +467,16 @@ def history(store, cfg, n=None, days=None):
     def line(r):
         if r.get('regen'):
             return None
+        if r.get('callStart'):
+            return fix_josa(f"--- ({who(cfg, r)}이(가) 전화를 걺) ---") if r.get('from') == 'me' else '--- (전화 옴) ---'
+        if r.get('callEnd'):
+            sec = int((r['callEnd'] or {}).get('sec') or 0)
+            return f"--- (통화 끝 · {sec // 60}분 {sec % 60}초) ---" if sec else '--- (통화 안 됨) ---'
         if r.get('cont'):
             return f"--- (이어서 진행: {r.get('contLabel') or r['cont']}) ---"
         if r.get('skip'):
             return f"--- (시간 건너뜀: {r['skip']}) ---"
-        t = f"[{r['at'][5:16].replace('T', ' ')}] {who(cfg, r)}: "
+        t = f"[{r['at'][5:16].replace('T', ' ')}] {who(cfg, r)}{' (통화)' if r.get('call') else ''}: "
         if r.get('reply'):
             rp = r['reply']
             t += f"(↪ {rp.get('who')}의 '{clip(rp.get('text') or '', 40)}'에 답장) "
@@ -854,6 +859,14 @@ def make_chat(store, cfg):
                        + ('\n- 띄어쓰기는 맞춤법대로 다 지키지 마. 카톡 치듯 짧은 말은 붙여 써(뭐하냐, 왜그래, 알았어, 안잤냐). 다만 읽기 힘들 만큼 다 붙이지는 마.' if cfg.get('loose_space', True) else '') +
                        '\n- 시각은 고유어로 읽어(한 시, 두 시, 일곱 시, 열한 시). 칠 시, 이 시 같은 말 안 씀. 분은 십 분, 십사 분처럼.'
                        '\n- 한국어 오타는 보통 받침이나 글자가 빠지거나(기다리는데→기디는데), 옆 자판을 잘못 누르거나, 자음만 치는 식이야. 바로 앞 대화 흐름에 넣어 보고 제일 말 되는 뜻으로 읽어.')
+    call_id = next((r.get('call') for r in reversed(pending) if r.get('call') and not r.get('callEnd')), None)
+    if call_id and any(r.get('callEnd') and r.get('call') == call_id for r in store['view']):
+        call_id = None
+    if call_id:
+        first_call = not any(r.get('from') == 'ai' and r.get('call') == call_id for r in store['view'])
+        prompt += fix_josa(f"\n- 지금은 {u}이(가) 건 음성통화 중이야. 문자가 아니라 입으로 하는 말로 써. 짧게, 말끝 흐리기나 '어', '음' 같은 소리도 자연스럽게. "
+                           "ㅋㅋ, 이모지, 사진, 송금, 반응, 상메는 쓰지 마. 행동 묘사도 쓰지 마. 한 번에 1~3마디."
+                           + (f" 방금 전화를 받았어. 첫마디는 전화 받는 말로." if first_call else ''))
     prompt += steer_note(store, pending, cfg, u)
     skips = [r['skip'] for r in pending if r.get('skip')]
     if skips:
@@ -906,7 +919,11 @@ def make_chat(store, cfg):
         items = [money_item({'id': new_id('a'), 'from': 'ai', 'who': w, 'text': b, 'at': at, 'model': model}) for w, b in group_bubbles(cfg, text)]
     else:
         items = [money_item({'id': new_id('a'), 'from': 'ai', 'text': b, 'at': at, 'model': model}) for b in bubbles(cfg, text)]
-    draw_photos(cfg, items)
+    if call_id:
+        for it in items:
+            it['call'] = call_id
+    else:
+        draw_photos(cfg, items)
     patch = {'chat': items,
              'answered_upto': max(r['at'] for r in pending)}
     if sent:
@@ -1136,6 +1153,8 @@ def push(cfg, patch):
         return
     room_name = ROOM_NAME or C(cfg, 'ai_name')
     msgs = []
+    if patch.get('chat') and any(r.get('call') for r in patch['chat']):
+        return                              # 통화 중 대사는 알림 안 보냄
     if patch.get('chat'):
         # 말풍선마다 알림 하나씩 (카톡처럼). 첫 알림에 답장 내용을 실어서 앱이 바로 띄우게
         keep = ('id', 'from', 'who', 'text', 'at', 'img', 'land', 'caption', 'money', 'first', 'model')

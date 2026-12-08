@@ -673,6 +673,66 @@
     } catch (e) { toast(e.message || '자동 답변을 못 받았어요'); }
     finally { suggesting[r] = false; bar.classList.remove('suggesting'); tIn.placeholder = ph; }
   }
+  // ------------------------------------------------------------ 전화 (목소리 없이 대사로)
+  function mmss(sec) { sec = Math.max(0, Math.round(sec)); return String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0'); }
+  var CALL = null;
+  function callLines(id) { return store.chat.filter(function (m) { return m.call === id && !m.callEnd && (vis(m.text) || m.callStart); }); }
+  function scriptHTML(id) {
+    var info = roomInfo(room);
+    return callLines(id).filter(function (m) { return vis(m.text); }).map(function (m) {
+      var nm = m.from === 'me' ? pname(roomMe(room)) : pname(info.group ? (m.who || 'main') : (info.pid || 'main'));
+      return '<div class="cl ' + (m.from === 'me' ? 'me' : 'him') + '"><b>' + esc(nm) + '</b><span>' + esc(vis(m.text)) + '</span></div>';
+    }).join('');
+  }
+  function startCall() {
+    if (CALL) return;
+    var r = room, info = roomInfo(r), id = uid('c'), who = info.group ? info.name : pname(info.pid || 'main');
+    var ov = document.createElement('div'); ov.className = 'callov';
+    ov.innerHTML = '<div class="chead"><div class="av huge" id="cAv"></div><b></b><small id="cTime">거는 중</small></div>'
+      + '<div class="cscript" id="cScript"></div>'
+      + '<form class="cbar" id="cForm"><button type="button" class="cmic" id="cMic" aria-label="말하기"><svg viewBox="0 0 24 24"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button>'
+      + '<input id="cIn" autocomplete="off" placeholder="말하기"><button type="submit" class="csend" aria-label="보내기"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></form>'
+      + '<button type="button" class="chang" id="cHang" aria-label="끊기"><svg viewBox="0 0 24 24"><path d="M3 13.5c5-4.5 13-4.5 18 0l-2.2 2.6-3.6-1.4v-2.4a11 11 0 0 0-6.4 0v2.4l-3.6 1.4z"/></svg></button>';
+    document.body.appendChild(ov);
+    ov.querySelector('.chead b').textContent = who;
+    if (info.group) ov.querySelector('#cAv').textContent = info.name.slice(0, 1); else avatarHTML(ov.querySelector('#cAv'), info.pid || 'main');
+    CALL = { id: id, room: r, ov: ov, t0: 0, tick: null };
+    haptic();
+    send({ call: id, callStart: true, text: '' });
+    var tick = function () { var t = $('#cTime'); if (!t) return; t.textContent = CALL.t0 ? mmss((Date.now() - CALL.t0) / 1000) : '거는 중'; };
+    CALL.tick = setInterval(tick, 1000);
+    var inp = ov.querySelector('#cIn');
+    ov.querySelector('#cForm').onsubmit = function (e) { e.preventDefault(); var v = inp.value.trim(); if (!v) return; inp.value = ''; send({ call: id, text: v }); renderCall(); };
+    ov.querySelector('#cHang').onclick = endCall;
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition, mic = ov.querySelector('#cMic');
+    if (!SR) mic.hidden = true;
+    else mic.onclick = function () {
+      if (CALL.rec) { try { CALL.rec.stop(); } catch (e) {} return; }
+      var rec = new SR(); rec.lang = 'ko-KR'; rec.interimResults = true; rec.continuous = false; CALL.rec = rec; mic.classList.add('on'); haptic();
+      rec.onresult = function (ev) { var t = ''; for (var i = 0; i < ev.results.length; i++) t += ev.results[i][0].transcript; inp.value = t; if (ev.results[ev.results.length - 1].isFinal) { var v = t.trim(); inp.value = ''; if (v) { send({ call: id, text: v }); renderCall(); } } };
+      rec.onend = rec.onerror = function () { mic.classList.remove('on'); CALL && (CALL.rec = null); };
+      try { rec.start(); } catch (e) { mic.classList.remove('on'); CALL.rec = null; }
+    };
+    renderCall();
+  }
+  function renderCall() {
+    if (!CALL || room !== CALL.room) return;
+    var sc = $('#cScript'); if (!sc) return;
+    if (!CALL.t0 && store.chat.some(function (m) { return m.call === CALL.id && m.from === 'ai'; })) { CALL.t0 = Date.now(); haptic(); }
+    var near = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 80;
+    sc.innerHTML = scriptHTML(CALL.id) + (busyR[CALL.room] ? '<div class="cl him wait"><span>…</span></div>' : '');
+    if (near) sc.scrollTop = sc.scrollHeight;
+  }
+  function endCall() {
+    if (!CALL) return;
+    var c = CALL; CALL = null; clearInterval(c.tick); try { c.rec && c.rec.stop(); } catch (e) {}
+    c.ov.classList.add('out'); setTimeout(function () { c.ov.remove(); }, 250); haptic();
+    var sec = c.t0 ? (Date.now() - c.t0) / 1000 : 0;
+    if (room === c.room) send({ callEnd: { id: c.id, sec: Math.round(sec) }, call: c.id, text: '' });
+  }
+  function callScript(id) {
+    var box = full('통화 내용'); box.innerHTML = '<div class="cscript static">' + (scriptHTML(id) || '<p class="note pad">대화 없이 끝난 통화</p>') + '</div>';
+  }
   function moneyBox() {
     layer.className = 'layer mid';
     layer.innerHTML = '<div class="box mbox"><h3>송금</h3><div class="mamt"><input class="mi1" inputmode="numeric" autocomplete="off" placeholder="0"><span>원</span></div>'
@@ -825,7 +885,7 @@
     }));
     if (curTab === 'vRooms') renderRooms();
   }
-  function lastOf(r) { var c = (stores[r] || {}).chat || []; for (var i = c.length - 1; i >= 0; i--) { var t = vis(c[i].text); if (t || c[i].img || c[i].money) return c[i]; } return null; }
+  function lastOf(r) { var c = (stores[r] || {}).chat || []; for (var i = c.length - 1; i >= 0; i--) { if (c[i].callEnd) return c[i]; if (c[i].call) continue; var t = vis(c[i].text); if (t || c[i].img || c[i].money) return c[i]; } return null; }
   // 안 읽은 메시지 수: 방마다 마지막으로 본 시각을 기기에 저장
   var readAt = {}; try { readAt = JSON.parse(localStorage.getItem('cherry_read') || '{}') || {}; } catch (e) {}
   function saveRead() { try { localStorage.setItem('cherry_read', JSON.stringify(readAt)); } catch (e) {} }
@@ -862,7 +922,7 @@
       return a.i - b.i;
     });
     L.innerHTML = list.map(function (o) { return o.x; }).map(function (x) {
-      var m = lastOf(x.id), t = m ? (vis(m.text) || (m.money ? '송금 ' + won(m.money.amt) : '사진')) : '';
+      var m = lastOf(x.id), t = m ? (m.callEnd ? '음성통화' + (m.callEnd.sec ? ' ' + mmss(m.callEnd.sec) : '') : vis(m.text) || (m.money ? '송금 ' + won(m.money.amt) : '사진')) : '';
       if (m && x.group && m.from === 'ai' && m.who) t = pname(m.who) + ': ' + t;
       var pics = x.group ? '<div class="gav">' + x.members.slice(0, 2).map(function (pid) { return '<div class="av" data-pid="' + esc(pid) + '"></div>'; }).join('') + '</div>' : '<div class="av" data-pid="' + esc(x.pid) + '"></div>';
       var pinOn = pins.indexOf(x.id) >= 0, favOn = !!favs[x.id], muteOn = !!mutes[x.id];
@@ -1216,6 +1276,8 @@
       var d = dayOf(m.at);
       if (d !== lastDay) { h.push('<div class="day">' + dayLabel(d) + '</div>'); lastDay = d; prev = null; }
       if (m.regen) return;
+      if (m.call && !m.callEnd) return;                // 통화 대사는 채팅에 안 띄움 (통화 기록 카드로)
+      if (m.callEnd) { h.push('<div class="row ' + (m.from === 'me' ? 'me' : 'him') + ' callrow" id="m-' + esc(m.id) + '"><div class="col"><button type="button" class="callcard" data-callv="' + esc(m.callEnd.id) + '"><svg viewBox="0 0 24 24"><path d="M5 4.5h3l1.5 4-2 1.3a11 11 0 0 0 6.7 6.7l1.3-2 4 1.5v3a1.5 1.5 0 0 1-1.6 1.5A16 16 0 0 1 3.5 6.1 1.5 1.5 0 0 1 5 4.5z"/></svg><span><b>음성통화</b><small>' + (m.callEnd.sec ? mmss(m.callEnd.sec) : '취소') + '</small></span></button></div><div class="meta"><span>' + timeLabel(m.at) + '</span></div></div>'); return; }
       if (m.skip || m.cont) { h.push('<div class="day skipline" data-id="' + esc(m.id) + '" id="m-' + esc(m.id) + '"><svg viewBox="0 0 24 24">' + (m.skip ? '<circle cx="12" cy="12.5" r="7.5"/><path d="M12 8.5v4l2.5 2M10 3h4"/>' : '<path d="M6 6l6 6-6 6M13 6l6 6-6 6"/>') + '</svg>' + esc(m.skip || ('이어서 · ' + (m.contLabel || ''))) + '</div>'); return; }
       var first = !prev || prev.from !== m.from || (prev.who || '') !== (m.who || '') || dayOf(prev.at) !== d;
       var showT = !next || next.from !== m.from || (next.who || '') !== (m.who || '') || next.at.slice(0, 16) !== m.at.slice(0, 16);
@@ -1240,6 +1302,7 @@
     if (!all.length && !busy) h.push('<div class="empty" style="margin:auto"></div>');
     log.innerHTML = h.join('');
     if (sHits.length) paintHits();
+    if (CALL) renderCall();
     if (capSel) paintCap();
     var seen = seenR[room];
     if (seen) log.querySelectorAll('.row[id]').forEach(function (rw) { if (!seen[rw.id]) rw.classList.add('new'); });
@@ -1285,7 +1348,9 @@
         fail(e); throw e;
       });
     (savesR[r] = savesR[r] || []).push(job);
-    if (!vis(m.text) && !m.img && !m.skip && !m.cont && !m.money) { job.then(function () { toast('다음 답부터 반영돼요'); }, function () {}); return; }
+    if (m.callEnd) return;
+    if (!vis(m.text) && !m.img && !m.skip && !m.cont && !m.money && !m.callStart) { job.then(function () { toast('다음 답부터 반영돼요'); }, function () {}); return; }
+    if (m.call) { clearTimeout(timers[r]); timers[r] = setTimeout(function () { timers[r] = null; fire(r, true); }, 1500); return; }   // 통화 중엔 바로
     clearTimeout(timers[r]); timers[r] = setTimeout(function () { timers[r] = null; fire(r); }, 4000);
   }
   function replyDelay() {
@@ -1297,7 +1362,7 @@
   function pendingIn(r) {
     var st = stores[r]; if (!st || !st.chat) return false;
     var up = st.answered_upto || '';
-    return st.chat.some(function (m) { return m.from === 'me' && m.at > up && (vis(m.text) || m.img || m.skip || m.cont || m.regen || m.money); });
+    return st.chat.some(function (m) { return m.from === 'me' && m.at > up && (vis(m.text) || m.img || m.skip || m.cont || m.regen || m.money || m.callStart); });
   }
   function catchUp(r) {   // 앱을 닫아둔 사이 답 못 받은 방
     if (busyR[r] || timers[r] || !pendingIn(r)) return;
@@ -1418,6 +1483,7 @@
       lastTap = { id: tid, t: now2 };
     }
     var qg = e.target.closest('[data-qgo]'); if (qg) { jumpTo(qg.dataset.qgo); return; }
+    var cv = e.target.closest('[data-callv]'); if (cv) { callScript(cv.dataset.callv); return; }
     var mg = e.target.closest('[data-get]');
     if (mg) { haptic(); change(mg.dataset.get, function (x) { x.money = Object.assign({}, x.money, { got: true }); }); toast('받았어요'); return; }
     if (e.target.closest('[data-retry]')) { failed = {}; fire(room); return; }
@@ -1434,6 +1500,7 @@
     { k: 'pcard', label: '사진 설명', bg: '#5b8fd6', svg: '<rect x="4" y="5" width="16" height="14" rx="3"/><path d="M8 10h8M8 14h5"/>' },
     { k: 'cont', label: '이어서 진행', bg: '#c98a3a', svg: '<path d="M6 6l6 6-6 6M13 6l6 6-6 6"/>' },
     { k: 'suggest', label: '자동 답변', bg: '#7a8a9e', svg: '<path d="M12 3.5l1.8 4.7 4.7 1.8-4.7 1.8L12 16.5l-1.8-4.7L5.5 10l4.7-1.8z"/><path d="M18.5 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>' },
+    { k: 'call', label: '전화', bg: '#3f8f6b', svg: '<path d="M5 4.5h3l1.5 4-2 1.3a11 11 0 0 0 6.7 6.7l1.3-2 4 1.5v3a1.5 1.5 0 0 1-1.6 1.5A16 16 0 0 1 3.5 6.1 1.5 1.5 0 0 1 5 4.5z"/>' },
     { k: 'cap', label: '캡처', bg: '#4f6b8a', svg: '<path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/>' },
     { k: 'money', label: '송금', bg: '#3d7a5a', svg: '<rect x="3.5" y="6" width="17" height="12" rx="2.5"/><path d="M8 10l1.6 4.5L12 10l2.4 4.5L16 10M7.5 12h9"/>' },
     { k: 'ooc', label: 'OOC 지시', bg: '#8d6bc7', svg: '<path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5H10l-4 3v-3H5A1.5 1.5 0 0 1 3.5 15V7A1.5 1.5 0 0 1 5 5.5z"/><path d="M8.5 11h7"/>' },
@@ -1466,6 +1533,7 @@
     else if (k === 'cont') setTimeout(contMenu, 180);
     else if (k === 'money') setTimeout(moneyBox, 180);
     else if (k === 'suggest') autoReply();
+    else if (k === 'call') setTimeout(startCall, 150);
     else if (k === 'cap') { var lm = store.chat[store.chat.length - 1]; startCap(lm && lm.id); }
   }
   $('#fileIn').onchange = async function () {

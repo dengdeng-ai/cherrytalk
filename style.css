@@ -581,3 +581,31 @@ b,strong{font-weight:600}
 .mepick .pk:has(input:checked) .av{box-shadow:0 0 0 2.5px var(--acc)}
 .mepick .pk:has(input:checked)::after{content:'';position:absolute;right:14px;top:50%;width:10px;height:5px;margin-top:-5px;border-left:2.2px solid var(--acc);border-bottom:2.2px solid var(--acc);transform:rotate(-45deg)}
 .capsheet *{font-family:inherit!important}
+
+/* 전화 */
+.callov{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;background:#1e2622;color:#f3f1ec;padding:calc(env(safe-area-inset-top) + 36px) 0 calc(env(safe-area-inset-bottom) + 18px);animation:upS .38s cubic-bezier(.2,1.05,.4,1)}
+.callov.out{transition:transform .25s ease-in,opacity .25s;transform:translateY(40%);opacity:0}
+.callov .chead{display:flex;flex-direction:column;align-items:center;gap:8px;padding-bottom:16px}
+.callov .chead .av.huge{width:92px;height:92px;border-radius:34px;font-size:34px}
+.callov .chead b{font-size:22px;font-weight:600}
+.callov .chead small{font-size:14px;opacity:.7;font-variant-numeric:tabular-nums}
+.cscript{flex:1;overflow-y:auto;padding:8px 22px;display:flex;flex-direction:column;gap:12px;-webkit-overflow-scrolling:touch}
+.cscript .cl{display:flex;flex-direction:column;gap:2px;max-width:88%}
+.cscript .cl b{font-size:12px;font-weight:600;opacity:.55}
+.cscript .cl span{font-size:16.5px;line-height:1.5}
+.cscript .cl.me{align-self:flex-end;text-align:right}
+.cscript .cl.wait span{opacity:.5;letter-spacing:.2em;animation:fade 1s ease-in-out infinite alternate}
+.cscript.static{color:var(--ink);padding:14px 20px}
+.cbar{display:flex;align-items:center;gap:8px;margin:10px 16px 0;padding:6px;border-radius:26px;background:rgba(255,255,255,.1)}
+.cbar input{flex:1;min-width:0;background:none;border:0;color:#fff;font-size:16px;padding:8px 4px;outline:none}
+.cbar input::placeholder{color:rgba(255,255,255,.45)}
+.cbar button{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;border:0;background:rgba(255,255,255,.14);color:#fff;flex:none}
+.cbar button svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.cbar .cmic.on{background:#e5483b;animation:sgPulse 1.2s infinite}
+.chang{align-self:center;margin-top:18px;width:66px;height:66px;border-radius:50%;border:0;background:#e5483b;color:#fff;display:grid;place-items:center}
+.chang svg{width:32px;height:32px;fill:currentColor}
+.callcard{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:16px;background:var(--card);border:1px solid var(--line);color:var(--ink);text-align:left}
+.callcard svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;flex:none}
+.callcard span{display:flex;flex-direction:column}
+.callcard b{font-size:14.5px;font-weight:600}
+.callcard small{font-size:12.5px;color:var(--sub);font-variant-numeric:tabular-nums}
