@@ -957,6 +957,7 @@
     };
   }
   async function openRoom(r) {
+    if (typeof setReply === 'function') setReply(null);
     if (typeof closeSearch === 'function') closeSearch();
     room = r; store = stores[r] || (stores[r] = EMPTY()); shown = 200;
     go('vChat'); renderHead(); renderChat(true);
@@ -1140,7 +1141,7 @@
       if (m.img) parts.push('<div class="photo' + (m.land ? ' land' : '') + '" data-img="' + esc(m.img) + '" data-id="' + esc(m.id) + '">' + heart + '</div>');
       var pm = PHOTO_RE.exec(t);
       if (pm) parts.push('<div class="pcard" data-id="' + esc(m.id) + '">' + heart + '<svg viewBox="0 0 24 24"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.8l1.2-2h5l1.2 2h1.8A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.3"/></svg><span>' + esc(pm[1]) + '</span></div>');
-      else if (t) parts.push('<div class="b" data-id="' + esc(m.id) + '">' + linky(t) + heart + '</div>');
+      else if (t) parts.push('<div class="b" data-id="' + esc(m.id) + '">' + (m.reply ? '<div class="quote" data-qgo="' + esc(m.reply.id) + '"><b>' + esc(m.reply.who) + '</b><span>' + esc(m.reply.text) + '</span></div>' : '') + linky(t) + heart + '</div>');
       else if (m.money) parts.push(moneyHTML(m, me));
       else if (!m.img) parts.push('<div class="ooc" data-id="' + esc(m.id) + '">OOC</div>');
       body = '<div class="col">' + (!me && first ? '<div class="nm">' + esc(pname(spk)) + '</div>' : '') + parts.join('') + '</div>';
@@ -1184,7 +1185,8 @@
   }, { passive: false });
   $('#fChat').addEventListener('submit', function (e) {
     e.preventDefault(); var v = tIn.value.trim(); if (!v || !ready) return;
-    tIn.value = ''; grow(tIn, 130); bSend.disabled = true; send({ text: v });
+    tIn.value = ''; grow(tIn, 130); bSend.disabled = true;
+    var ex = { text: v }; if (replyTo) { ex.reply = replyTo; setReply(null); } send(ex);
   });
   function send(extra) {
     var r = room, st = store;
@@ -1255,6 +1257,46 @@
       if (d && ((d.answered_upto || '') > (st.answered_upto || '') || newAI(d, st))) { setStore(r, d); waitR[r] = false; if (room === r) renderChat(true); if (curTab === 'vRooms') renderRooms(); }
     } catch (e) {} finally { peeking[r] = false; }
   }
+  // 답장: 말풍선을 왼쪽으로 밀면 그 말에 답장
+  var replyTo = null;
+  function setReply(m) {
+    var old = $('#fChat .rq'); if (old) old.remove();
+    if (!m) { replyTo = null; return; }
+    var who = m.from === 'me' ? C('user_name') : pname(roomInfo(room).group ? (m.who || 'main') : (roomInfo(room).pid || 'main'));
+    var txt = vis(m.text) || (m.img ? '사진' : m.money ? '송금 ' + won(m.money.amt) : '');
+    replyTo = { id: m.id, who: who, text: txt.slice(0, 80) };
+    var q = document.createElement('div'); q.className = 'rq';
+    q.innerHTML = '<div><b></b><span></span></div><button type="button" class="ic" aria-label="답장 취소"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
+    q.querySelector('b').textContent = who + '에게 답장'; q.querySelector('span').textContent = replyTo.text;
+    q.querySelector('button').onclick = function () { setReply(null); };
+    $('#fChat').insertBefore(q, $('#fChat').firstChild); tIn.focus();
+  }
+  (function () {
+    var sx = 0, sy = 0, dx = 0, on = false, lock = '', row = null;
+    log.addEventListener('touchstart', function (e) {
+      if (capSel || e.touches.length !== 1) return;
+      var r = e.target.closest('.row[id]'); if (!r || r.classList.contains('typing')) return;
+      var t = e.touches[0]; if (t.clientX < 36) return;      // 왼쪽 끝은 뒤로가기
+      row = r; sx = t.clientX; sy = t.clientY; dx = 0; on = true; lock = '';
+    }, { passive: true });
+    log.addEventListener('touchmove', function (e) {
+      if (!on) return;
+      var t = e.touches[0], mx = t.clientX - sx, my = t.clientY - sy;
+      if (!lock) { if (Math.abs(mx) < 8 && Math.abs(my) < 8) return; lock = (Math.abs(mx) > Math.abs(my) * 1.3 && mx < 0) ? 'x' : 'y'; if (lock === 'x') { clearTimeout(pressT); pressT = null; log.querySelectorAll('.pressing').forEach(function (x) { x.classList.remove('pressing'); }); } }
+      if (lock !== 'x') { on = false; return; }
+      e.preventDefault();
+      dx = Math.max(-90, Math.min(0, mx)); if (dx < -60) dx = -60 + (dx + 60) * 0.3;
+      row.style.transition = 'none'; row.style.transform = 'translateX(' + dx + 'px)';
+      row.classList.toggle('rready', dx < -48);
+    }, { passive: false });
+    function end() {
+      if (!on) return; on = false; if (lock !== 'x' || !row) return;
+      var go = dx < -48, r = row;
+      r.style.transition = 'transform .3s cubic-bezier(.2,1.3,.4,1)'; r.style.transform = ''; r.classList.remove('rready');
+      if (go) { haptic(); var m = find(r.id.slice(2)); if (m) setReply(m); }
+    }
+    log.addEventListener('touchend', end); log.addEventListener('touchcancel', end);
+  })();
   var lastTap = { id: '', t: 0 };
   log.addEventListener('click', function (e) {
     var tb = e.target.closest('.b[data-id],.pcard[data-id]');
@@ -1268,6 +1310,7 @@
       }
       lastTap = { id: tid, t: now2 };
     }
+    var qg = e.target.closest('[data-qgo]'); if (qg) { jumpTo(qg.dataset.qgo); return; }
     var mg = e.target.closest('[data-get]');
     if (mg) { haptic(); change(mg.dataset.get, function (x) { x.money = Object.assign({}, x.money, { got: true }); }); toast('받았어요'); return; }
     if (e.target.closest('[data-retry]')) { failed = {}; fire(room); return; }

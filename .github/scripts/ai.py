@@ -428,6 +428,9 @@ def history(store, cfg, n=None, days=None):
         if r.get('skip'):
             return f"--- (시간 건너뜀: {r['skip']}) ---"
         t = f"[{r['at'][5:16].replace('T', ' ')}] {who(cfg, r)}: "
+        if r.get('reply'):
+            rp = r['reply']
+            t += f"(↪ {rp.get('who')}의 '{clip(rp.get('text') or '', 40)}'에 답장) "
         if r.get('money'):
             mo = r['money']
             return t + f"(송금 {int(mo.get('amt') or 0):,}원{' · ' + mo['memo'] if mo.get('memo') else ''}{' · 받음' if mo.get('got') else ''})"
