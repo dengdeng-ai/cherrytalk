@@ -624,6 +624,29 @@
       img.src = url;
     });
   }
+  // 송금
+  function won(n) { return (+n || 0).toLocaleString('ko-KR') + '원'; }
+  function moneyBox() {
+    layer.className = 'layer mid';
+    layer.innerHTML = '<div class="box mbox"><h3>송금</h3><div class="mamt"><input class="mi1" inputmode="numeric" autocomplete="off" placeholder="0"><span>원</span></div>'
+      + '<div class="mq"><button type="button" data-q="10000">+1만</button><button type="button" data-q="50000">+5만</button><button type="button" data-q="100000">+10만</button></div>'
+      + '<input class="mi2" maxlength="40" placeholder="메모"><div class="acts"><button class="btn" type="button">취소</button><button class="btn pri" type="button">보내기</button></div></div>';
+    layer.hidden = false;
+    var a = $('.mi1', layer), m = $('.mi2', layer), bs = layer.querySelectorAll('.acts button');
+    var val = function () { return +String(a.value).replace(/[^0-9]/g, '') || 0; };
+    var show = function (n) { a.value = n ? n.toLocaleString('ko-KR') : ''; };
+    a.oninput = function () { show(Math.min(100000000, val())); };
+    layer.querySelectorAll('[data-q]').forEach(function (b) { b.onclick = function () { show(Math.min(100000000, val() + +b.dataset.q)); haptic(); }; });
+    a.focus();
+    bs[0].onclick = closeLayer;
+    bs[1].onclick = function () { var n = val(); if (!n) { a.focus(); return; } closeLayer(); send({ money: { amt: n, memo: m.value.trim() } }); };
+  }
+  function moneyHTML(m, mine) {
+    var mo = m.money || {}, got = !!mo.got;
+    return '<div class="money' + (got ? ' got' : '') + '" data-id="' + esc(m.id) + '"><div class="mtop"><svg viewBox="0 0 24 24"><rect x="3.5" y="6" width="17" height="12" rx="2.5"/><path d="M8 10l1.6 4.5L12 10l2.4 4.5L16 10M7.5 12h9"/></svg><div><b>' + won(mo.amt) + '</b>'
+      + (mo.memo ? '<span>' + esc(mo.memo) + '</span>' : '') + '</div></div><div class="mbot">'
+      + (mine ? (got ? '받음' : '송금') : (got ? '받기 완료' : '<button type="button" class="mget" data-get="' + esc(m.id) + '">받기</button>')) + '</div></div>';
+  }
   function bigPic(el) {                     // 프사 크게 보기
     var im = el && el.querySelector('img'); if (!im || !im.src) return;
     var v = document.createElement('div'); v.className = 'viewer'; v.innerHTML = '<img alt="">'; v.firstChild.src = im.src;
@@ -731,7 +754,7 @@
   function renderRooms() {
     var L = $('#roomList'); if (!L) return;
     L.innerHTML = roomList().map(function (x) {
-      var m = lastOf(x.id), t = m ? (vis(m.text) || '사진') : '';
+      var m = lastOf(x.id), t = m ? (vis(m.text) || (m.money ? '송금 ' + won(m.money.amt) : '사진')) : '';
       if (m && x.group && m.from === 'ai' && m.who) t = pname(m.who) + ': ' + t;
       var pics = x.group ? '<div class="gav">' + x.members.slice(0, 2).map(function (pid) { return '<div class="av" data-pid="' + esc(pid) + '"></div>'; }).join('') + '</div>' : '<div class="av" data-pid="' + esc(x.pid) + '"></div>';
       return '<button class="room" type="button" data-room="' + esc(x.id) + '">' + pics + '<div class="rt"><b>' + esc(x.name) + (x.group ? '<small>' + (x.members.length + 1) + '</small>' : '') + (x.era === 'now' ? '<em class="etag">현재</em>' : '') + '</b><span>' + esc(t) + '</span></div>'
@@ -975,9 +998,10 @@
       var pm = PHOTO_RE.exec(t);
       if (pm) parts.push('<div class="pcard" data-id="' + esc(m.id) + '">' + heart + '<svg viewBox="0 0 24 24"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.8l1.2-2h5l1.2 2h1.8A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.3"/></svg><span>' + esc(pm[1]) + '</span></div>');
       else if (t) parts.push('<div class="b" data-id="' + esc(m.id) + '">' + linky(t) + heart + '</div>');
+      else if (m.money) parts.push(moneyHTML(m, me));
       else if (!m.img) parts.push('<div class="ooc" data-id="' + esc(m.id) + '">OOC</div>');
       body = '<div class="col">' + (!me && first ? '<div class="nm">' + esc(pname(spk)) + '</div>' : '') + parts.join('') + '</div>';
-      var unr = me && !busy && (!store.answered_upto || m.at > store.answered_upto) && vis(m.text + (m.img ? 'x' : '')) ? '<span class="unr">1</span>' : '';
+      var unr = me && !busy && (!store.answered_upto || m.at > store.answered_upto) && vis(m.text + (m.img || m.money ? 'x' : '')) ? '<span class="unr">1</span>' : '';
       var meta = (showT || unr) ? '<div class="meta">' + unr + (showT ? '<span>' + timeLabel(m.at) + '</span>' : '') + '</div>' : '';
       var retry = me && failed[m.id] && m === lastMe ? '<button class="retry" type="button" data-retry="1" aria-label="다시 요청"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4v4h-4"/></svg></button>' : '';
       var pic = !me ? '<div class="pic">' + (first ? '<div class="av" data-pid="' + esc(spk) + '"></div>' : '') + '</div>' : '';
@@ -1029,7 +1053,7 @@
         fail(e); throw e;
       });
     (savesR[r] = savesR[r] || []).push(job);
-    if (!vis(m.text) && !m.img && !m.skip && !m.cont) { job.then(function () { toast('다음 답부터 반영돼요'); }, function () {}); return; }
+    if (!vis(m.text) && !m.img && !m.skip && !m.cont && !m.money) { job.then(function () { toast('다음 답부터 반영돼요'); }, function () {}); return; }
     clearTimeout(timers[r]); timers[r] = setTimeout(function () { timers[r] = null; fire(r); }, 4000);
   }
   function replyDelay() {
@@ -1041,7 +1065,7 @@
   function pendingIn(r) {
     var st = stores[r]; if (!st || !st.chat) return false;
     var up = st.answered_upto || '';
-    return st.chat.some(function (m) { return m.from === 'me' && m.at > up && (vis(m.text) || m.img || m.skip || m.cont || m.regen); });
+    return st.chat.some(function (m) { return m.from === 'me' && m.at > up && (vis(m.text) || m.img || m.skip || m.cont || m.regen || m.money); });
   }
   function catchUp(r) {   // 앱을 닫아둔 사이 답 못 받은 방
     if (busyR[r] || timers[r] || !pendingIn(r)) return;
@@ -1094,6 +1118,8 @@
       }
       lastTap = { id: tid, t: now2 };
     }
+    var mg = e.target.closest('[data-get]');
+    if (mg) { haptic(); change(mg.dataset.get, function (x) { x.money = Object.assign({}, x.money, { got: true }); }); toast('받았어요'); return; }
     if (e.target.closest('[data-retry]')) { failed = {}; fire(room); return; }
     var avp = e.target.closest('.pic .av[data-pid]'); if (avp) { openFriend(avp.dataset.pid); return; }
     var ph = e.target.closest('.photo img');
@@ -1107,6 +1133,7 @@
     { k: 'camera', label: '카메라', bg: '#7d8794', svg: '<path d="M4 8.5A2 2 0 0 1 6 6.5h1.8l1.2-2h6l1.2 2H18a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.5" r="3.2"/>' },
     { k: 'pcard', label: '사진 설명으로 보내기', bg: '#5b8fd6', svg: '<rect x="4" y="5" width="16" height="14" rx="3"/><path d="M8 10h8M8 14h5"/>' },
     { k: 'cont', label: '이어서 진행', bg: '#c98a3a', svg: '<path d="M6 6l6 6-6 6M13 6l6 6-6 6"/>' },
+    { k: 'money', label: '송금', bg: '#3d7a5a', svg: '<rect x="3.5" y="6" width="17" height="12" rx="2.5"/><path d="M8 10l1.6 4.5L12 10l2.4 4.5L16 10M7.5 12h9"/>' },
     { k: 'ooc', label: 'OOC 지시', bg: '#8d6bc7', svg: '<path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5H10l-4 3v-3H5A1.5 1.5 0 0 1 3.5 15V7A1.5 1.5 0 0 1 5 5.5z"/><path d="M8.5 11h7"/>' },
     { k: 'letter', label: '오늘 편지 받기', bg: '#d65b5b', svg: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M4 7l8 6 8-6"/>' }
   ];
@@ -1135,6 +1162,7 @@
     }
     else if (k === 'letter') { go('vLetter'); makeLetter(letterDay(), false); }
     else if (k === 'cont') setTimeout(contMenu, 180);
+    else if (k === 'money') setTimeout(moneyBox, 180);
   }
   $('#fileIn').onchange = async function () {
     var fs = Array.from(this.files || []).slice(0, 10); this.value = ''; if (!fs.length) return;
@@ -1147,7 +1175,7 @@
 
   // ------------------------------------------------------------ 꾹 누르기
   var pressT = null, pressX = 0, pressY = 0;
-  function target(e) { return e.target.closest('.b[data-id],.pcard[data-id],.photo[data-id],.ooc[data-id],.skipline[data-id]'); }
+  function target(e) { return e.target.closest('.b[data-id],.pcard[data-id],.photo[data-id],.ooc[data-id],.skipline[data-id],.money[data-id]'); }
   log.addEventListener('pointerdown', function (e) {
     var el = target(e); if (!el || el.closest('.typing')) return;
     pressX = e.clientX; pressY = e.clientY;
@@ -1161,7 +1189,7 @@
   function find(id) { return store.chat.find(function (x) { return x.id === id; }); }
   function msgMenu(id, el) {
     var m = find(id); if (!m) return;
-    if (m.skip || m.cont) return skipMenu(m, el);
+    if (m.skip || m.cont || m.money) return skipMenu(m, el);
     var items = [
       { icon: 'copy', label: '복사', run: function () { navigator.clipboard.writeText(vis(m.text)).then(function () { toast('복사했어요'); }, function () { toast('복사를 못 했어요'); }); } },
       { icon: 'edit', label: '수정', run: function () { openEdit(id); } },
@@ -1372,7 +1400,7 @@
     return $('.scroll', layer);
   }
   function hitHTML(m, q) {
-    var t = vis(m.text) || (m.img ? '사진' : 'OOC'), s = esc(t);
+    var t = vis(m.text) || (m.img ? '사진' : m.money ? '송금 ' + won(m.money.amt) : 'OOC'), s = esc(t);
     if (q) { var re = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'); s = s.replace(re, function (x) { return '<mark>' + x + '</mark>'; }); }
     var who = m.from === 'me' ? C('user_name') : pname(roomInfo(room).group ? (m.who || 'main') : (roomInfo(room).pid || 'main'));
     return '<button class="hit" type="button" data-go="' + esc(m.id) + '"><small>' + esc(who) + ' · ' + dayLabel(dayOf(m.at)) + ' ' + timeLabel(m.at) + '</small><span>' + s + '</span></button>';

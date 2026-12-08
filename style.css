@@ -457,3 +457,20 @@ b,strong{font-weight:600}
 .crstage img{position:absolute;left:50%;top:50%;max-width:none;user-select:none;-webkit-user-select:none;pointer-events:none}
 .crmask{position:absolute;left:50%;top:50%;width:var(--box);height:var(--box);transform:translate(-50%,-50%);border-radius:37%;box-shadow:0 0 0 9999px rgba(0,0,0,.55);outline:1px solid rgba(255,255,255,.7);pointer-events:none}
 .crzoom{margin:16px 28px 0;accent-color:#fff}
+
+/* 송금 */
+.money{width:214px;border-radius:16px;overflow:hidden;background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.08);position:relative}
+.money .mtop{display:flex;gap:10px;align-items:center;padding:14px 14px 13px;background:var(--acc);color:#fff}
+.money .mtop svg{width:30px;height:30px;flex:none;stroke:#fff;stroke-width:1.6}
+.money .mtop div{display:flex;flex-direction:column;min-width:0}
+.money .mtop b{font-size:17px;font-weight:600}
+.money .mtop span{font-size:12.5px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.money .mbot{padding:9px 14px;font-size:13px;color:var(--sub)}
+.money.got .mtop{opacity:.55}
+.mget{font-size:13px;font-weight:600;color:var(--acc);padding:0}
+.mbox .mamt{display:flex;align-items:baseline;gap:6px;border-bottom:2px solid var(--line);padding:4px 2px;margin:6px 0 10px}
+.mbox .mi1{flex:1;min-width:0;border:0;background:none;font-size:28px;font-weight:600;color:var(--ink);text-align:right;padding:0}
+.mbox .mamt span{font-size:18px;color:var(--ink)}
+.mbox .mq{display:flex;gap:6px;margin-bottom:12px}
+.mbox .mq button{flex:1;padding:7px 0;border-radius:10px;background:var(--chip);font-size:13px;color:var(--ink)}
+.mbox .mi2{width:100%;border:1px solid var(--line);background:var(--field);border-radius:12px;padding:10px 12px;font-size:15px;margin-bottom:4px}

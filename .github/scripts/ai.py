@@ -396,7 +396,7 @@ def load_store():
     view = []                       # AI 에게 보여 줄 땐 OOC 를 뺀 대화 (지시만 있던 메시지는 없는 걸로)
     for r in s['chat']:
         t = re.sub(r'[ \t]{2,}', ' ', OOC_RE.sub(' ', str(r.get('text') or ''))).strip()
-        if r.get('from') == 'me' and not t and not r.get('img') and not any(r.get(k) for k in ('skip', 'cont', 'regen')):
+        if r.get('from') == 'me' and not t and not r.get('img') and not any(r.get(k) for k in ('skip', 'cont', 'regen', 'money')):
             continue
         view.append(dict(r, text=t))
     s['view'] = view
@@ -427,6 +427,9 @@ def history(store, cfg, n=None, days=None):
         if r.get('skip'):
             return f"--- (시간 건너뜀: {r['skip']}) ---"
         t = f"[{r['at'][5:16].replace('T', ' ')}] {who(cfg, r)}: "
+        if r.get('money'):
+            mo = r['money']
+            return t + f"(송금 {int(mo.get('amt') or 0):,}원{' · ' + mo['memo'] if mo.get('memo') else ''}{' · 받음' if mo.get('got') else ''})"
         if r.get('img'):
             return t + f"(사진을 보냄{' — 아래 첨부' if r.get('_new') else ''}) {r.get('text') or ''}".rstrip()
         return t + r['text']
@@ -456,6 +459,10 @@ def clean(text):
     return '\n'.join(lines).strip()
 
 
+def solo(p):
+    return bool(PHOTO.fullmatch(p) or MONEY_RE.match(p))
+
+
 def bubbles(cfg, text):
     limit = int(C(cfg, 'max_bubbles'))
     name = re.escape(C(cfg, 'ai_name'))
@@ -468,11 +475,11 @@ def bubbles(cfg, text):
     if C(cfg, 'one_sentence'):      # 말풍선 하나에 한 문장
         out = []
         for p in parts:
-            out += [p] if PHOTO.fullmatch(p) else [x.strip() for x in SENT_END.split(p) if x.strip()]
+            out += [p] if solo(p) else [x.strip() for x in SENT_END.split(p) if x.strip()]
         parts = out
     while len(parts) > limit:       # 넘치면 뒤에서부터 옆 말풍선과 합침 (말이 잘리지 않게, 사진은 따로)
         i = next((i for i in range(len(parts) - 1, 0, -1)
-                  if not PHOTO.fullmatch(parts[i]) and not PHOTO.fullmatch(parts[i - 1])), None)
+                  if not solo(parts[i]) and not solo(parts[i - 1])), None)
         if i is None:
             parts = parts[:limit]
             break
@@ -558,6 +565,20 @@ def steer_note(store, pending, cfg, u):
     return out
 
 
+MONEY_RE = re.compile(r'^\(\s*송금\s*[:：]\s*([0-9,]+)\s*원?\s*(?:[,/·]\s*([^()]*?))?\s*\)$')
+
+
+def money_item(item):
+    """'(송금: 30000원, 메모)' 말풍선 → 송금 카드"""
+    m = MONEY_RE.match(item.get('text') or '')
+    if m:
+        amt = int(m.group(1).replace(',', '') or 0)
+        if 0 < amt <= 100000000:
+            item['money'] = {'amt': amt, 'memo': (m.group(2) or '').strip()[:40]}
+            item['text'] = ''
+    return item
+
+
 REACTS = ['❤️', '😂', '😮', '😢', '👍', '🔥']
 REACT_RE = re.compile(r'^\s*(?:[^\n:：]{1,12}[:：]\s*)?\(\s*반응\s*[:：]\s*([^)\n]{1,12}?)\s*\)\s*$', re.M)
 
@@ -608,6 +629,10 @@ def make_chat(store, cfg):
     if target and cfg.get('ai_react', True):
         prompt += fix_josa(f"\n- 가끔 {u}의 마지막 메시지에 카톡처럼 이모지 반응을 달 수 있어. 달고 싶으면 맨 첫 줄에 (반응: 😂) 처럼 이모지 하나만 써. "
                            f"{' '.join(REACTS)} 중에서. 말로는 이모지 안 쓰는 성격이어도 반응은 달 수 있어. 진짜 그럴 만할 때만, 자주 하지 마. 반응만 달고 답장은 안 해도 돼.")
+    sent = [r for r in pending if r.get('money')]
+    if sent:
+        prompt += fix_josa(f"\n- {u}이(가) 너한테 돈을 보냈어 ({', '.join(format(int(r['money'].get('amt') or 0), ',') + '원' for r in sent)}). 캐릭터답게 반응해.")
+    prompt += fix_josa(f"\n- 아주 드물게, 상황상 진짜 그럴 만하면 {u}에게 돈을 보낼 수 있어. 그때는 말풍선 하나를 통째로 (송금: 10000원, 메모) 형식으로. 메모는 짧게, 없어도 돼.")
     if cfg.get('allow_ignore'):
         prompt += ('\n- 상황상 답장을 안 하는 게 자연스러우면(자는 중, 바쁨, 귀찮음, 기분 상함 등) 다른 말 없이 (읽씹) 한 줄만 써. '
                    '정말 그럴 때만, 자주 하지 마.')
@@ -629,11 +654,13 @@ def make_chat(store, cfg):
             out['react'] = react
         return out
     if GROUP:
-        items = [{'id': new_id('a'), 'from': 'ai', 'who': w, 'text': b, 'at': at, 'model': model} for w, b in group_bubbles(cfg, text)]
+        items = [money_item({'id': new_id('a'), 'from': 'ai', 'who': w, 'text': b, 'at': at, 'model': model}) for w, b in group_bubbles(cfg, text)]
     else:
-        items = [{'id': new_id('a'), 'from': 'ai', 'text': b, 'at': at, 'model': model} for b in bubbles(cfg, text)]
+        items = [money_item({'id': new_id('a'), 'from': 'ai', 'text': b, 'at': at, 'model': model}) for b in bubbles(cfg, text)]
     patch = {'chat': items,
              'answered_upto': max(r['at'] for r in pending)}
+    if sent:
+        patch['got'] = [r['id'] for r in sent]          # 보낸 돈은 답장하면서 받은 걸로
     if react:
         patch['react'] = react
     mem = make_memory(store, cfg, extra_chat=patch['chat'])
@@ -806,6 +833,9 @@ def apply(store, patch):
             store['chat'].append(r)
     if patch.get('answered_upto') and patch['answered_upto'] > (store.get('answered_upto') or ''):
         store['answered_upto'] = patch['answered_upto']
+    for r in store['chat']:
+        if r.get('id') in (patch.get('got') or []) and r.get('money'):
+            r['money']['got'] = True
     rc = patch.get('react')
     if rc:
         for r in store['chat']:
