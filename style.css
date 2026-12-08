@@ -535,3 +535,7 @@ b,strong{font-weight:600}
 .racts.r .lv{background:#e5483b}
 .room .rt b .rmark{width:14px;height:14px;stroke:var(--sub);stroke-width:1.9;flex:none}
 .ucnt.mute{background:#b8b0a6}
+.pacts{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:0;padding:18px 12px 10px}
+.pacts button{width:100%}
+.pacts .solo{margin:0}
+.pacts:has(.solo){grid-auto-columns:minmax(0,160px);justify-content:center}
