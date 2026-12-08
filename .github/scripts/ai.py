@@ -169,7 +169,7 @@ OOC_RE = re.compile(r'\*\s*OOC\s*[:：]\s*([\s\S]*?)\s*\*', re.I)
 PROMPT_PARTS = [('character', ''), ('user', '{user}에 대해'), ('examples', '말투 예시'), ('rules', '절대 규칙')]
 
 
-JOSA = [('이(가)', '이', '가'), ('은(는)', '은', '는'), ('을(를)', '을', '를'), ('와(과)', '과', '와'), ('아(야)', '아', '야')]
+JOSA = [('이(가)', '이', '가'), ('은(는)', '은', '는'), ('을(를)', '을', '를'), ('와(과)', '과', '와'), ('아(야)', '아', '야'), ('이랑(랑)', '이랑', '랑')]
 
 
 def fix_josa(s):
@@ -436,6 +436,42 @@ def history(store, cfg, n=None, days=None):
     return '\n'.join(x for x in (line(r) for r in rows) if x)
 
 
+def room_pid(cfg):
+    """지금 1:1 방의 상대 id (단톡이면 None)"""
+    if GROUP:
+        return None
+    r = ROOM or 'main'
+    if r == 'main':
+        return 'main'
+    if r.endswith('-now'):
+        return r[:-4]
+    g = next((x for x in (cfg.get('rooms') or ROOMS_DEF) if x.get('id') == r), None)
+    return (g.get('members') or [r])[0] if g else r
+
+
+def other_memory(cfg):
+    """다른 방에서 쌓인 기억: 단톡에선 각자 갠톡 기억, 갠톡에선 같이 있는 단톡 기억"""
+    u = C(cfg, 'user_name')
+    out = []
+    def summ(path):
+        st = load(path, None) or {}
+        return ((st.get('memory') or {}).get('summary') or '').strip()
+    if GROUP:
+        for m, pc in GROUP:
+            t = summ('data/chat.json' if m == 'main' else f'data/rooms/{m}.json')
+            if t:
+                out.append(fix_josa(f"## {C(pc, 'ai_name')}이(가) {u}이랑(랑) 따로 나눈 것 ({C(pc, 'ai_name')}만 알아. 다른 사람은 모르니까 함부로 꺼내지 마)\n{clip(t, 700)}"))
+    else:
+        pid = room_pid(cfg)
+        for g in (cfg.get('rooms') or ROOMS_DEF):
+            mem = g.get('members') or []
+            if len(mem) > 1 and pid in mem and g.get('id') != ROOM:
+                t = summ(f"data/rooms/{g['id']}.json")
+                if t:
+                    out.append(f"## 단톡방 '{g.get('name') or g['id']}'에서 있었던 것\n{clip(t, 500)}")
+    return '\n\n'.join(out)
+
+
 def memory(store):
     return store['memory'].get('summary') or '(아직 없음)'
 
@@ -605,6 +641,7 @@ def make_chat(store, cfg):
                f"- 말풍선마다 줄을 바꿔. 메시지 본문만, 최대 {C(cfg, 'max_bubbles')}줄.\n")
     prompt = (fix_josa(f"지금은 {date_label(day)} {t.strftime('%H:%M')}. {u}이(가) 메시지를 보냈어. 이어서 답장해.\n\n") +
               f"# 기억 (지금까지 알게 된 것)\n{memory(store)}\n\n"
+              + (f"# 다른 방에서 있었던 일\n{other_memory(cfg)}\n\n" if other_memory(cfg) else '') +
               f"# 최근 편지\n{clip((store['letters'].get(max(store['letters'] or [''])) or {}).get('body'), 400) or '(없음)'}\n\n"
               f"# 대화 (마지막이 방금 온 메시지)\n{history(store, cfg)}\n\n" +
               how +
