@@ -713,7 +713,7 @@
         + '<div class="fld"><label for="feEx">말투 예시</label><textarea id="feEx"></textarea></div>'
         + '<div class="fld"><label for="feRule">절대 규칙</label><textarea id="feRule"></textarea></div>'
         + '<div class="fld"><label for="feLook">외모 태그</label><p>사진을 그림으로 그릴 때 본인이 나오면 들어가는 NovelAI 태그</p><textarea id="feLook"></textarea></div>')
-      + (!isNew && pid !== 'main' ? '<div class="btns"><button class="btn del" type="button" id="feDel">친구 삭제</button></div>' : '') + '</div>';
+      + (!isNew && pid !== 'main' && pid !== 'me' ? '<div class="btns"><button class="btn del" type="button" id="feDel">친구 삭제</button></div>' : '') + '</div>';
     $('#feName').value = src.name || ''; if ($('#feNick')) $('#feNick').value = isNew ? '' : pnick(pid); $('#feStat').value = src.status || '';
     $('#feChar').value = src.prompt.character || ''; if ($('#feEx')) { $('#feEx').value = src.prompt.examples || ''; $('#feRule').value = src.prompt.rules || ''; }
     if ($('#feLook')) $('#feLook').value = isNew ? '' : (pid === 'main' ? cfg.nai_look : (people()[pid] || {}).nai_look) || '';
