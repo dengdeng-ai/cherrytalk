@@ -753,6 +753,23 @@ def draw_photos(cfg, items):
     return items
 
 
+def make_suggest(store, cfg):
+    """자동 답변: 내가 보낼 다음 메시지를 대신 써 줌 (보내지는 않음)"""
+    t = now()
+    u, me_info = C(cfg, 'user_name'), P(cfg, 'user')
+    ai_name = '단톡방 사람들' if GROUP else C(cfg, 'ai_name')
+    prompt = (fix_josa(f"너는 {u}의 입장에서 {ai_name}에게 보낼 다음 카톡 메시지를 대신 써 주는 도우미야. 캐릭터 연기는 하지 마.\n\n") +
+              (f"# {u}에 대해\n{me_info}\n\n" if me_info else '') +
+              f"# 기억\n{memory(store)}\n\n"
+              f"# 대화 (최근)\n{history(store, cfg) or '(없음)'}\n\n"
+              f"# 쓰는 법\n- 지금은 {t.strftime('%H:%M')}. 바로 앞 흐름에 맞게 {u}이(가) 보낼 법한 말을 1~2줄로.\n"
+              f"- {u}의 말투(대화 기록 속 {u} 메시지)를 그대로 따라 해. 오타, 줄임말, ㅋㅋ 같은 습관까지.\n"
+              "- 메시지 본문만. 따옴표, 설명, 이름 붙이지 마. 줄이 여러 개면 줄바꿈으로.")
+    text, model = gemini(models(cfg, 'light'), '메시지 본문만 출력해.', prompt, max_tokens=300, temperature=0.9, think_level='off')
+    text = re.sub(r'^["“”\']|["“”\']$', '', text.strip()).strip()
+    return {'suggest': {'text': text[:400], 'at': stamp()}}
+
+
 def make_chat(store, cfg):
     upto = store.get('answered_upto') or ''
     pending = [r for r in store['view'] if r['from'] == 'me' and r['at'] > upto]
@@ -1011,6 +1028,8 @@ def archive(chat):
 
 def apply(store, patch):
     store.pop('view', None)
+    if patch.get('suggest'):
+        store['suggest'] = patch['suggest']
     ids = {r.get('id') for r in store['chat']}
     for r in patch.get('chat') or []:
         if r['id'] not in ids:
@@ -1070,7 +1089,12 @@ def push(cfg, patch):
         for r in patch['chat'][:4]:
             t = '사진' if (r.get('img') or PHOTO.fullmatch(r.get('text') or '')) else ('송금' if r.get('money') else (r.get('text') or ''))
             lines.append((who(cfg, r) + ': ' if GROUP else '') + t)
-        msgs.append({'title': room_name, 'body': '\n'.join(lines), 'room': ROOM or 'main'})
+        m0 = {'title': room_name, 'body': '\n'.join(lines), 'room': ROOM or 'main'}
+        # 답장 내용도 같이 실어 보냄 → 앱이 저장소를 다시 읽기 전에 바로 띄움 (4KB 안쪽일 때만)
+        keep = ('id', 'from', 'who', 'text', 'at', 'img', 'land', 'caption', 'money', 'first', 'model')
+        m1 = dict(m0, items=[{k: r[k] for k in keep if k in r} for r in patch['chat']], upto=patch.get('answered_upto') or '',
+                  react=patch.get('react'), got=patch.get('got'))
+        msgs.append(m1 if len(json.dumps(m1, ensure_ascii=False).encode()) < 3300 else m0)
     if patch.get('letter'):
         msgs.append({'title': C(cfg, 'ai_name'), 'body': '편지가 왔어', 'room': 'main', 'letter': True})
     if patch.get('reply'):
@@ -1111,7 +1135,7 @@ def add_usage(u):
 def main():
     global TZ, ERA, ROOM
     ap = argparse.ArgumentParser()
-    ap.add_argument('mode', choices=['chat', 'letter', 'reply', 'memory', 'apply', 'push', 'first'])
+    ap.add_argument('mode', choices=['chat', 'letter', 'reply', 'memory', 'apply', 'push', 'first', 'suggest'])
     ap.add_argument('patch', nargs='?')
     ap.add_argument('--date', default='')
     ap.add_argument('--force', action='store_true')
@@ -1176,6 +1200,8 @@ def main():
         patch = make_chat(store, cfg)
     elif a.mode == 'first':
         patch = make_first(store, cfg)
+    elif a.mode == 'suggest':
+        patch = make_suggest(store, cfg)
     elif a.mode == 'letter':
         patch = make_letter(store, cfg, a.date or letter_day(), a.force)
     elif a.mode == 'reply':

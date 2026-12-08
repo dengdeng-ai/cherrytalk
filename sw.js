@@ -5,7 +5,10 @@ self.addEventListener('activate', function (e) { e.waitUntil(self.clients.claim(
 self.addEventListener('push', function (e) {
   var d = {};
   try { d = e.data ? e.data.json() : {}; } catch (_) { d = { body: e.data ? e.data.text() : '' }; }
-  self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (cs) { cs.forEach(function (c) { c.postMessage({ push: d.room || 'main' }); }); });
+  // 답장 내용은 앱이 다음에 켜질 때 바로 넣을 수 있게 잠깐 보관
+  var keep = d.items ? caches.open('cherry-push').then(function (c) { return c.put('./__push/' + Date.now() + '-' + Math.random().toString(36).slice(2), new Response(JSON.stringify(d), { headers: { 'Content-Type': 'application/json' } })); }).catch(function () {}) : Promise.resolve();
+  var tell = self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (cs) { cs.forEach(function (c) { c.postMessage({ push: d.room || 'main', data: d.items ? d : null }); }); });
+  e.waitUntil(Promise.all([keep, tell]));
   e.waitUntil(self.registration.showNotification(d.title || '체리톡', {
     body: d.body || '',
     icon: 'icon-180.png',

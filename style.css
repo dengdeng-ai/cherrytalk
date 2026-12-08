@@ -574,3 +574,4 @@ b,strong{font-weight:600}
 .fprof>.top,.fprof>.scroll{position:relative;z-index:1}
 .fprof.hasbg .pacts{border-top-color:color-mix(in srgb,var(--ink) 12%,transparent)}
 .fedit .pfrow{flex-wrap:wrap}
+#fChat.suggesting .pill{animation:sgPulse 1.4s ease-in-out infinite}@keyframes sgPulse{50%{box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 25%,transparent)}}

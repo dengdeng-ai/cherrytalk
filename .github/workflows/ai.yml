@@ -14,7 +14,7 @@ on:
         required: true
         default: chat
         type: choice
-        options: [chat, letter, reply, memory, first]
+        options: [chat, letter, reply, memory, first, suggest]
       room:
         description: '방 (main · 사람 id · 단톡 id)'
         required: false
@@ -41,7 +41,7 @@ permissions:
 
 # 한 번에 하나씩 (메시지 여러 번 보내도 차례로)
 concurrency:
-  group: ai-${{ inputs.room || 'main' }}
+  group: ai-${{ inputs.room || 'main' }}${{ inputs.mode == 'suggest' && '-s' || '' }}
   cancel-in-progress: false
 
 jobs:
