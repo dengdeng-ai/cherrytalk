@@ -922,6 +922,12 @@
   tIn.addEventListener('keydown', function (e) {
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(pointer:fine)').matches) { e.preventDefault(); $('#fChat').requestSubmit(); }
   });
+  // 보내기 눌러도 키보드 안 내려가게 (입력칸에서 초점이 안 빠지게)
+  bSend.addEventListener('mousedown', function (e) { e.preventDefault(); });
+  bSend.addEventListener('touchend', function (e) {
+    if (bSend.disabled) return;
+    e.preventDefault(); $('#fChat').requestSubmit(); tIn.focus();
+  }, { passive: false });
   $('#fChat').addEventListener('submit', function (e) {
     e.preventDefault(); var v = tIn.value.trim(); if (!v || !ready) return;
     tIn.value = ''; grow(tIn, 130); bSend.disabled = true; send({ text: v });
