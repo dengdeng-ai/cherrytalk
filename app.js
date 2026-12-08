@@ -53,7 +53,7 @@
     var g = groups().find(function (x) { return x.id === r; });
     if (g && (g.members || []).length === 1) return { id: r, group: false, name: g.name || pname(g.members[0]), pid: g.members[0], era: g.era || '', custom: true };
     if (g) return { id: r, group: true, name: g.name || r, members: g.members || [], era: g.era || '', custom: true };
-    return { id: r, group: false, name: pname(r), pid: r };
+    return { id: r, group: false, name: (cfg.room_names || {})[r] || pname(r), pid: r };
   }
   function roomList() { return [roomInfo('main')].concat(groups().map(function (g) { return roomInfo(g.id); })).concat(Object.keys(people()).map(roomInfo)); }
 
@@ -631,17 +631,46 @@
   ['pointerup', 'pointercancel', 'pointerleave', 'pointermove'].forEach(function (ev) { $('#roomList').addEventListener(ev, function (e) { if (ev === 'pointermove' && Math.abs(e.movementY || 0) < 4) return; clearTimeout(roomPress); roomPress = null; }); });
   $('#roomList').addEventListener('contextmenu', function (e) { var b = e.target.closest('[data-room]'); if (b) { e.preventDefault(); clearTimeout(roomPress); roomLong = true; roomMenu(b.dataset.room); } });
   function roomMenu(r) {
-    var x = roomInfo(r); if (!x.custom) return;
-    menu([
-      { label: '방 이름 바꾸기', run: async function () {
-        var v = await editBox('방 이름', x.name); if (v === null || !v.trim()) return;
-        saveRooms(function (rs) { rs.forEach(function (g) { if (g.id === r) g.name = v.trim(); }); });
-      } },
-      { label: '방 삭제', del: true, run: async function () {
-        if (!(await ask(x.name + ' 방을 지울까?', '목록에서만 빠지고 대화 기록은 저장소에 남아요.', '삭제', true))) return;
-        saveRooms(function (rs) { return rs.filter(function (g) { return g.id !== r; }); });
-      } }
-    ]);
+    var x = roomInfo(r), items = [{ label: '채팅방 수정', run: function () { editRoom(r); } }];
+    if (x.custom) items.push({ label: '방 나가기', del: true, run: async function () {
+      if (!(await ask(x.name + ' 방에서 나갈까?', '목록에서만 빠지고 대화 기록은 저장소에 남아요.', '나가기', true))) return;
+      saveRooms(function (rs) { return rs.filter(function (g) { return g.id !== r; }); });
+    } });
+    menu(items);
+  }
+  function editRoom(r) {
+    var x = roomInfo(r), g = groups().find(function (y) { return y.id === r; });
+    var box = full('채팅방 수정');
+    var hd = $('.full .top', layer), sv = document.createElement('button'); sv.type = 'button'; sv.className = 'btn pri small'; sv.textContent = '저장'; hd.appendChild(sv);
+    var era = (g && g.era === 'now') ? 'now' : '2004', mem = g ? (g.members || []).slice() : [];
+    var h = '<div class="fedit"><div class="fld"><label for="erName">방 이름</label><input id="erName" maxlength="24"></div>';
+    if (g) {
+      h += '<div class="fld"><label>시대</label></div><div class="seg3 two2" id="erEra"><button type="button" data-e="2004">2004년</button><button type="button" data-e="now">현재 시점</button></div>'
+        + '<div class="fld"><label>누구랑</label></div><div class="picks">' + friendIds().map(function (pid) {
+          return '<label class="pk"><input type="checkbox" value="' + esc(pid) + '"' + (mem.indexOf(pid) >= 0 ? ' checked' : '') + '><span class="av" data-pid="' + esc(pid) + '"></span><b></b></label>';
+        }).join('') + '</div>';
+    }
+    box.innerHTML = h + '</div>';
+    $('#erName').value = g ? (g.name || '') : ((cfg.room_names || {})[r] || '');
+    $('#erName').placeholder = g ? mem.map(pname).join('·') : pname(r);
+    box.querySelectorAll('.pk').forEach(function (l) { var pid = l.querySelector('input').value; l.querySelector('b').textContent = pname(pid); avatarHTML(l.querySelector('.av'), pid); });
+    var paint = function () { box.querySelectorAll('#erEra button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.e === era); }); };
+    if (g) { paint(); $('#erEra').onclick = function (e) { var b = e.target.closest('[data-e]'); if (b) { era = b.dataset.e; paint(); } }; }
+    sv.onclick = async function () {
+      var nm = $('#erName').value.trim();
+      sv.disabled = true;
+      if (g) {
+        var pick = Array.from(box.querySelectorAll('.pk input:checked')).map(function (i) { return i.value; });
+        if (!pick.length) { toast('누구랑 할지 골라 주세요'); sv.disabled = false; return; }
+        await saveRooms(function (rs) { rs.forEach(function (y) { if (y.id === r) { y.name = nm || pick.map(pname).join('·'); y.members = pick; y.era = era === 'now' ? 'now' : ''; } }); });
+      } else {
+        try {
+          cfg = await Core.modifyJSON(CFG, {}, function (d) { d.room_names = d.room_names || {}; if (nm) d.room_names[r] = nm; else delete d.room_names[r]; return d; }, '방 이름');
+          renderRooms(); renderHead();
+        } catch (e) { fail(e); }
+      }
+      sv.disabled = false; toast('저장했어요');
+    };
   }
   async function saveRooms(fn) {
     try {
@@ -700,7 +729,7 @@
     h += '<div class="ricard">' + riRow('photo', '사진') + (photos.length ? '<div class="ristrip"></div>' : '') + '</div>';
     h += '<div class="ricard">' + riRow('search', '대화 검색') + riRow('heart', '반응 모아 보기') + riRow('reload', '새로고침') + '</div>';
     h += '<div class="ricard"><h4>대화상대</h4><div class="rimem"></div></div>';
-    if (x.custom) h += '<div class="ricard">' + riRow('name', '방 이름 바꾸기') + riRow('leave', '채팅방 나가기', 'del') + '</div>';
+    h += '<div class="ricard">' + riRow('name', '채팅방 수정') + (x.custom ? riRow('leave', '채팅방 나가기', 'del') : '') + '</div>';
     box.innerHTML = h;
     $('.rihead b', box).textContent = x.name + (x.group ? ' ' + (mem.length + 1) : '');
     var A = $('#riAv', box);
@@ -727,10 +756,7 @@
       else if (k === 'search') { closeLayer(); $('#bSearch').onclick(); }
       else if (k === 'heart') { closeLayer(); $('#bFav').onclick(); }
       else if (k === 'reload') { closeLayer(); if (!busyR[r]) reloadChat(); }
-      else if (k === 'name') {
-        var v = await editBox('방 이름', x.name); if (v === null || !v.trim()) return;
-        saveRooms(function (rs) { rs.forEach(function (g) { if (g.id === r) g.name = v.trim(); }); });
-      }
+      else if (k === 'name') editRoom(r);
       else if (k === 'leave') {
         if (!(await ask(x.name + ' 방에서 나갈까?', '목록에서만 빠지고 대화 기록은 저장소에 남아요.', '나가기', true))) return;
         await saveRooms(function (rs) { return rs.filter(function (g) { return g.id !== r; }); });
