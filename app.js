@@ -1475,6 +1475,7 @@
       + '<div class="fld"><label for="f-first_msg">선톡</label><select id="f-first_msg" data-k="first_msg">'
       + [['', '안 받기'], ['some', '가끔 (하루 두 번까지)'], ['often', '자주 (하루 네 번까지)']].map(function (o) { return '<option value="' + o[0] + '"' + ((draft.first_msg || '') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>'
       + '<div class="two">' + fld('quiet_from', '선톡 안 받는 시간 (시작)', { num: 1, min: 0, max: 23, ph: '1' }) + fld('quiet_to', '끝', { num: 1, min: 0, max: 23, ph: '9' }) + '</div>'
+      + '<label class="sw">캐릭터도 이모지 반응<input type="checkbox" data-k="ai_react"' + (draft.ai_react !== false ? ' checked' : '') + '></label>'
       + '<label class="sw">가끔 읽씹<input type="checkbox" data-k="allow_ignore"' + (draft.allow_ignore ? ' checked' : '') + '></label>'
       + '<div class="two">' + fld('max_chat_replies_per_day', '하루 답장 한도', { num: 1, min: 1, max: 999 }) + fld('max_letter_replies', '편지 답글 한도', { num: 1, min: 0, max: 50 }) + '</div>'
       + '<div class="two">' + fld('memory_every', '기억 정리 주기 (메시지)', { num: 1, min: 5, max: 500 }) + fld('memory_chars', '기억 길이 (자)', { num: 1, min: 100, max: 3000 }) + '</div>'
@@ -1602,7 +1603,7 @@
     try {
       cfg = await Core.modifyJSON(CFG, {}, function (d) {
         // 고친 칸만 반영
-        var keys = ['ai_name', 'user_name', 'timezone', 'ai_photo', 'temperature', 'max_bubbles', 'one_sentence', 'max_chat_replies_per_day', 'max_letter_replies', 'memory_every', 'memory_chars', 'history', 'history_days', 'models.main', 'models.light', 'reply_delay', 'allow_ignore', 'first_msg', 'quiet_from', 'quiet_to']
+        var keys = ['ai_name', 'user_name', 'timezone', 'ai_photo', 'temperature', 'max_bubbles', 'one_sentence', 'max_chat_replies_per_day', 'max_letter_replies', 'memory_every', 'memory_chars', 'history', 'history_days', 'models.main', 'models.light', 'reply_delay', 'allow_ignore', 'first_msg', 'quiet_from', 'quiet_to', 'ai_react']
           .concat(FIELDS.map(function (f) { return f.k; })).concat(['rooms', 'prompt.group']);
         keys.forEach(function (k) { if (JSON.stringify(get(mine, k)) !== JSON.stringify(get(base, k))) set(d, k, get(mine, k)); });
         return d;

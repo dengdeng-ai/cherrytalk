@@ -558,6 +558,10 @@ def steer_note(store, pending, cfg, u):
     return out
 
 
+REACTS = ['❤️', '😂', '😮', '😢', '👍', '🔥']
+REACT_RE = re.compile(r'^\s*(?:[^\n:：]{1,12}[:：]\s*)?\(\s*반응\s*[:：]\s*([^)\n]{1,12}?)\s*\)\s*$', re.M)
+
+
 def make_chat(store, cfg):
     upto = store.get('answered_upto') or ''
     pending = [r for r in store['view'] if r['from'] == 'me' and r['at'] > upto]
@@ -587,6 +591,7 @@ def make_chat(store, cfg):
     prompt += fix_josa(f'\n- {u}의 오타·줄임말·대충 친 말은 앞뒤 맥락으로 원래 하려던 말을 짐작해서 받아. 글자 그대로 받아서 엉뚱한 소리 하지 마. 정말 모르겠으면 뭐라는 거냐고 되물어.'
                        '\n- 방금 온 메시지에 먼저 제대로 반응해. 대화에 없던 상황이나 행동을 갑자기 지어내지 마.'
                        '\n- 시간 얘기는 대화 기록에 찍힌 시각대로만 해. 지어내지 마.'
+                       '\n- 말끝을 \'~다\'(간다, 마신다, 해놨다, 안 친다)로 맺는 건 한 답장에 많아야 하나. 나머지는 카톡 반말처럼 ~어, ~아, ~지, ~냐, ~네, ~거든, ~고, 명사나 동사 원형으로 툭 끊기를 섞어.'
                        '\n- 시각은 고유어로 읽어(한 시, 두 시, 일곱 시, 열한 시). 칠 시, 이 시 같은 말 안 씀. 분은 십 분, 십사 분처럼.'
                        '\n- 한국어 오타는 보통 받침이나 글자가 빠지거나(기다리는데→기디는데), 옆 자판을 잘못 누르거나, 자음만 치는 식이야. 바로 앞 대화 흐름에 넣어 보고 제일 말 되는 뜻으로 읽어.')
     prompt += steer_note(store, pending, cfg, u)
@@ -599,21 +604,38 @@ def make_chat(store, cfg):
         prompt += gap_note(store, pending, u, t)
     if imgs:
         prompt += fix_josa(f'\n- {u}이(가) 사진을 보냈어 (첨부). 사진을 직접 보고 그 내용에 맞게 반응해.')
+    target = next((r for r in reversed(pending) if r.get('text') or r.get('img')), None)
+    if target and cfg.get('ai_react', True):
+        prompt += fix_josa(f"\n- 가끔 {u}의 마지막 메시지에 카톡처럼 이모지 반응을 달 수 있어. 달고 싶으면 맨 첫 줄에 (반응: 😂) 처럼 이모지 하나만 써. "
+                           f"{' '.join(REACTS)} 중에서. 말로는 이모지 안 쓰는 성격이어도 반응은 달 수 있어. 진짜 그럴 만할 때만, 자주 하지 마. 반응만 달고 답장은 안 해도 돼.")
     if cfg.get('allow_ignore'):
         prompt += ('\n- 상황상 답장을 안 하는 게 자연스러우면(자는 중, 바쁨, 귀찮음, 기분 상함 등) 다른 말 없이 (읽씹) 한 줄만 써. '
                    '정말 그럴 때만, 자주 하지 마.')
     text, model = gemini(models(cfg, 'light'), system_prompt(cfg), prompt, temperature=float(C(cfg, 'temperature')),
                          think_level=think(cfg, 'chat'), images=imgs)
     at = stamp()
+    react = None
+    rm = REACT_RE.search(text)
+    if rm:
+        text = REACT_RE.sub('', text).strip()
+        em = rm.group(1).strip()
+        if target and em and not re.search(r'[A-Za-z0-9가-힣]', em):
+            react = {'id': target['id'], 'emoji': em[:8]}
+            print(f'[반응] {em}')
     if re.sub(r'[\s()（）.]', '', text) in ('읽씹', ''):
         print('[읽씹]')
-        return {'chat': [], 'answered_upto': max(r['at'] for r in pending)}
+        out = {'chat': [], 'answered_upto': max(r['at'] for r in pending)}
+        if react:
+            out['react'] = react
+        return out
     if GROUP:
         items = [{'id': new_id('a'), 'from': 'ai', 'who': w, 'text': b, 'at': at, 'model': model} for w, b in group_bubbles(cfg, text)]
     else:
         items = [{'id': new_id('a'), 'from': 'ai', 'text': b, 'at': at, 'model': model} for b in bubbles(cfg, text)]
     patch = {'chat': items,
              'answered_upto': max(r['at'] for r in pending)}
+    if react:
+        patch['react'] = react
     mem = make_memory(store, cfg, extra_chat=patch['chat'])
     if mem:
         patch['memory'] = mem
@@ -677,6 +699,7 @@ def make_first(store, cfg):
               f"- 말풍선마다 줄을 바꿔. 메시지 본문만, 최대 {C(cfg, 'max_bubbles')}줄.\n"
               "- 먼저 연락하는 이유는 캐릭터답게 사소하고 자연스럽게 (지금 하는 일, 문득 생각난 것, 용건 하나). 1~2개면 충분.\n"
               "- 앞에서 끝난 얘기를 굳이 다시 꺼내지 마. 연락 없었던 걸 따지거나 서운해하지 마.\n"
+              "- 말끝을 '~다'로 맺는 문어투 말고 카톡 반말로.\n"
               "- 시각은 고유어로 읽어(한 시, 일곱 시). 시간은 위에 적힌 숫자만 써.")
     text, model = gemini(models(cfg, 'light'), system_prompt(cfg), prompt, temperature=float(C(cfg, 'temperature')),
                          think_level=think(cfg, 'chat'))
@@ -783,6 +806,11 @@ def apply(store, patch):
             store['chat'].append(r)
     if patch.get('answered_upto') and patch['answered_upto'] > (store.get('answered_upto') or ''):
         store['answered_upto'] = patch['answered_upto']
+    rc = patch.get('react')
+    if rc:
+        for r in store['chat']:
+            if r.get('id') == rc.get('id'):
+                r['react'], r['fav'] = rc['emoji'], True
     lt = patch.get('letter')
     if lt and (lt['date'] not in store['letters'] or patch.get('force')):
         store['letters'][lt['date']] = lt
