@@ -505,7 +505,7 @@
     swipeDown(box.parentNode, null, closeLayer);
     box.innerHTML = '<div class="pcardx"><div class="av huge" data-pid="' + esc(pid) + '"></div><b></b><span></span></div>'
       + '<div class="pacts"><button type="button" data-act="chat"><svg viewBox="0 0 24 24"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 3.5V17H6.5A2.5 2.5 0 0 1 4 14.5z"/></svg><span>1:1 채팅</span></button>'
-      + '<button type="button" data-act="now"><svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.2"/><path d="M11 17.5h2"/></svg><span>지금 채팅</span></button>'
+      + '<button type="button" data-act="now"><svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.2"/><path d="M11 17.5h2"/></svg><span>현재 시점 채팅</span></button>'
       + '<button type="button" data-act="edit"' + (pid === 'me' ? ' class="solo"' : '') + '><svg viewBox="0 0 24 24"><path d="M4.5 19.5l1-4L15 6a2 2 0 0 1 3 3l-9.5 9.5z"/></svg><span>프로필 편집</span></button></div>';
     $('b', box).textContent = pname(pid); $('span', box).textContent = pstatus(pid);
     if (pid === 'me') { box.querySelector('[data-act=chat]').remove(); box.querySelector('[data-act=now]').remove(); }
@@ -587,7 +587,7 @@
       var m = lastOf(x.id), t = m ? (vis(m.text) || '사진') : '';
       if (m && x.group && m.from === 'ai' && m.who) t = pname(m.who) + ': ' + t;
       var pics = x.group ? '<div class="gav">' + x.members.slice(0, 2).map(function (pid) { return '<div class="av" data-pid="' + esc(pid) + '"></div>'; }).join('') + '</div>' : '<div class="av" data-pid="' + esc(x.pid) + '"></div>';
-      return '<button class="room" type="button" data-room="' + esc(x.id) + '">' + pics + '<div class="rt"><b>' + esc(x.name) + (x.group ? '<small>' + (x.members.length + 1) + '</small>' : '') + (x.era === 'now' ? '<em class="etag">지금</em>' : '') + '</b><span>' + esc(t) + '</span></div>'
+      return '<button class="room" type="button" data-room="' + esc(x.id) + '">' + pics + '<div class="rt"><b>' + esc(x.name) + (x.group ? '<small>' + (x.members.length + 1) + '</small>' : '') + (x.era === 'now' ? '<em class="etag">현재</em>' : '') + '</b><span>' + esc(t) + '</span></div>'
         + (m ? '<time>' + (dayOf(m.at) === stamp().slice(0, 10) ? timeLabel(m.at) : (+m.at.slice(5, 7)) + '월 ' + (+m.at.slice(8, 10)) + '일') + '</time>' : '') + (busyR[x.id] ? '<i class="rdot"></i>' : '') + '</button>';
     }).join('');
     L.querySelectorAll('.av[data-pid]').forEach(function (el) { avatarHTML(el, el.dataset.pid); });
@@ -628,7 +628,7 @@
     var hd = $('.full .top', layer), sv = document.createElement('button'); sv.type = 'button'; sv.className = 'btn pri small'; sv.textContent = '만들기'; hd.appendChild(sv);
     var era = (preset && preset.era) || '2004';
     box.innerHTML = '<div class="fedit"><div class="fld"><label for="ncName">방 이름</label><input id="ncName" maxlength="24"></div>'
-      + '<div class="fld"><label>시대</label></div><div class="seg3 two2" id="ncEra"><button type="button" data-e="2004">2004년</button><button type="button" data-e="now">지금</button></div>'
+      + '<div class="fld"><label>시대</label></div><div class="seg3 two2" id="ncEra"><button type="button" data-e="2004">2004년</button><button type="button" data-e="now">현재 시점</button></div>'
       + '<div class="fld"><label>누구랑</label></div><div class="picks">' + friendIds().map(function (pid) {
         return '<label class="pk"><input type="checkbox" value="' + esc(pid) + '"><span class="av" data-pid="' + esc(pid) + '"></span><b></b></label>';
       }).join('') + '</div></div>';
@@ -718,7 +718,7 @@
   }
   function renderHead() {
     var x = roomInfo(room), A = $('#topAv');
-    $('#topName').textContent = x.name + (x.group ? ' ' + (x.members.length + 1) : '') + (x.era === 'now' ? ' · 지금' : '');
+    $('#topName').textContent = x.name + (x.group ? ' ' + (x.members.length + 1) : '') + (x.era === 'now' ? ' · 현재' : '');
     A.innerHTML = ''; A.className = x.group ? 'gav' : 'av';
     if (x.group) x.members.slice(0, 2).forEach(function (pid) { var d = document.createElement('div'); d.className = 'av'; A.appendChild(d); avatarHTML(d, pid); });
     else avatarHTML(A, x.pid);
