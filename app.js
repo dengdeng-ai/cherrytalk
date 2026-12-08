@@ -559,8 +559,9 @@
     popMenu(el, items);
   }
   $('#fAdd').onclick = function () { editFriend(null); };
-  var MEKEY = { name: 'user_name', photo: 'user_photo', status: 'user_status', character: 'prompt.user' };
-  function fkey(pid, k) { if (pid === 'me') return MEKEY[k]; return pid === 'main' ? ({ name: 'ai_name', photo: 'ai_photo', status: 'status', nick: 'ai_nick', look: 'nai_look' }[k] || 'prompt.' + k) : 'people.' + pid + '.' + ({ name: 'ai_name', photo: 'ai_photo', status: 'status', nick: 'nick', look: 'nai_look' }[k] || 'prompt.' + k); }
+  var MEKEY = { name: 'user_name', photo: 'user_photo', status: 'user_status', character: 'prompt.user', cover: 'user_cover' };
+  function pcover(pid) { return pid === 'me' ? cfg.user_cover : pid === 'main' ? cfg.ai_cover : (people()[pid] || {}).cover; }
+  function fkey(pid, k) { if (pid === 'me') return MEKEY[k]; return pid === 'main' ? ({ name: 'ai_name', photo: 'ai_photo', status: 'status', nick: 'ai_nick', look: 'nai_look', cover: 'ai_cover' }[k] || 'prompt.' + k) : 'people.' + pid + '.' + ({ name: 'ai_name', photo: 'ai_photo', status: 'status', nick: 'nick', look: 'nai_look', cover: 'cover' }[k] || 'prompt.' + k); }
   function swipeDown(el, scroller, onClose) {
     var sy = 0, sx = 0, dy = 0, t0 = 0, on = false, dir = '';
     el.addEventListener('touchstart', function (e) {
@@ -677,6 +678,10 @@
       + '<button type="button" data-act="now"><svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.2"/><path d="M11 17.5h2"/></svg><span>현대 채팅</span></button>'
       + '<button type="button" data-act="edit"' + (pid === 'me' ? ' class="solo"' : '') + '><svg viewBox="0 0 24 24"><path d="M4.5 19.5l1-4L15 6a2 2 0 0 1 3 3l-9.5 9.5z"/></svg><span>프로필 편집</span></button></div>';
     $('b', box).textContent = pname(pid); $('span', box).textContent = pstatus(pid);
+    // 프로필 배경: 배경 사진이 있으면 그것, 없으면 프사를 흐리게 깔기
+    var F = box.parentNode, bgEl = document.createElement('div'); bgEl.className = 'pbg'; F.insertBefore(bgEl, F.firstChild);
+    var cv = pcover(pid), src = cv || pphoto(pid);
+    if (src) Core.imageURL(src).then(function (u) { if (u) { bgEl.style.backgroundImage = 'url("' + u + '")'; bgEl.classList.add(cv ? 'cover' : 'blur'); F.classList.add('hasbg'); } }).catch(function () {});
     if (pid === 'me') { box.querySelector('[data-act=chat]').remove(); box.querySelector('[data-act=now]').remove(); }
     avatarHTML($('.av', box), pid);
     var pav = $('.av', box), pt = 0;
@@ -704,7 +709,7 @@
       : (function (p) { return { name: p.ai_name, photo: p.ai_photo, status: p.status, prompt: p.prompt || {} }; })(people()[pid] || {}));
     var box = full(isNew ? '친구 추가' : '프로필 편집');
     var hd = $('.full .top', layer), sv = document.createElement('button'); sv.type = 'button'; sv.className = 'btn pri small'; sv.textContent = '저장'; hd.appendChild(sv);
-    box.innerHTML = '<div class="fedit"><div class="pfrow"><div class="av big" id="feAv"></div><button class="btn" type="button" id="fePick">프사 바꾸기</button><button class="btn" type="button" id="feClear" hidden>기본 프사</button><input type="file" id="feIn" accept="image/*" hidden></div>'
+    box.innerHTML = '<div class="fedit"><div class="pfrow"><div class="av big" id="feAv"></div><button class="btn" type="button" id="fePick">프사 바꾸기</button><button class="btn" type="button" id="feClear" hidden>기본 프사</button><button class="btn" type="button" id="feCover">배경 사진</button><input type="file" id="feCvIn" accept="image/*" hidden><input type="file" id="feIn" accept="image/*" hidden></div>'
       + '<div class="fld"><label for="feName">이름</label><input id="feName" maxlength="20"></div>'
       + (pid === 'me' ? '' : '<div class="fld"><label for="feNick">저장 이름</label><input id="feNick" maxlength="20"></div>')
       + '<div class="fld"><label for="feStat">상태메시지</label><input id="feStat" maxlength="60"></div>'
@@ -727,6 +732,16 @@
     defAv();
     if (photo) Core.imageURL(photo).then(function (u) { if (u) { av.textContent = ''; av.classList.remove('kdef', 'cdef'); var i = new Image(); i.src = u; av.appendChild(i); } }).catch(function () {});
     clr.onclick = function () { photo = ''; defAv(); };
+    var cover = isNew ? '' : (pcover(pid) || '');
+    $('#feCover').textContent = cover ? '배경 바꾸기' : '배경 사진';
+    $('#feCover').onclick = function () {
+      if (!cover) { $('#feCvIn').click(); return; }
+      menu([{ label: '배경 바꾸기', run: function () { $('#feCvIn').click(); } }, { label: '배경 없애기', del: true, run: function () { cover = ''; $('#feCover').textContent = '배경 사진'; toast('저장하면 없어져요'); } }]);
+    };
+    $('#feCvIn').onchange = async function () {
+      var f = this.files[0]; this.value = ''; if (!f) return; toast('사진 올리는 중');
+      try { var up = await Core.uploadImage(f, 'cover'); cover = up.path; $('#feCover').textContent = '배경 바꾸기'; toast('저장하면 바뀌어요'); } catch (err) { fail(err); }
+    };
     box.querySelectorAll('textarea').forEach(function (t) { grow(t); t.oninput = function () { grow(t); }; });
     $('#feName').oninput = function () { if (!photo) defAv(); };
     $('#fePick').onclick = function () { $('#feIn').click(); };
@@ -743,6 +758,7 @@
       var name = $('#feName').value.trim(); if (!name) { toast('이름을 넣어 주세요'); $('#feName').focus(); return; }
       var vals = { name: name, status: $('#feStat').value.trim(), photo: photo, character: $('#feChar').value };
       if ($('#feNick')) vals.nick = $('#feNick').value.trim();
+      vals.cover = cover;
       if ($('#feLook')) vals.look = $('#feLook').value.trim();
       if ($('#feEx')) { vals.examples = $('#feEx').value; vals.rules = $('#feRule').value; }
       sv.disabled = true;

@@ -565,3 +565,12 @@ b,strong{font-weight:600}
 #fChat .rq .ic svg{width:18px;height:18px}
 #log{overflow-x:hidden}
 #fChat{flex-wrap:wrap}#fChat .rq{flex:0 0 100%;box-sizing:border-box}
+
+/* 프로필 배경 */
+.fprof{position:relative;overflow:hidden}
+.fprof .pbg{position:absolute;inset:0;z-index:0;background:var(--bg) center/cover no-repeat}
+.fprof .pbg.blur{filter:blur(28px) saturate(1.1);transform:scale(1.25);opacity:.55}
+.fprof .pbg.cover::after,.fprof .pbg.blur::after{content:'';position:absolute;inset:0;background:linear-gradient(to bottom,transparent 45%,color-mix(in srgb,var(--bg) 85%,transparent) 100%)}
+.fprof>.top,.fprof>.scroll{position:relative;z-index:1}
+.fprof.hasbg .pacts{border-top-color:color-mix(in srgb,var(--ink) 12%,transparent)}
+.fedit .pfrow{flex-wrap:wrap}
