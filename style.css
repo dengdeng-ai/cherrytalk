@@ -765,3 +765,4 @@ html.desktop .tbar{right:0!important}
 .pgal .pgb.l{left:12px}.pgal .pgb.r{right:12px}
 .pgal .pgb[hidden]{display:none}
 html:not(.pc) .pgal .pgb{display:none}
+html.solo .tbar img,html.solo .tbar span{display:none!important}
