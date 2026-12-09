@@ -1062,3 +1062,6 @@ html.boot .scroll,html.boot #log,html.boot #vChat .top>*{visibility:hidden}
 .layer.kbup{padding-top:10px;padding-bottom:10px}
 .layer.kbup .box{max-height:100%;display:flex;flex-direction:column}
 .layer.kbup .box textarea{flex:1 1 0;height:auto!important;min-height:80px;max-height:none!important;overflow-y:auto}
+#vChat.novel.hasbg .row.nvrow .b.nvb p{color:#f4efe9!important}
+#vChat.novel.hasbg .row.nvrow.me .b.nvb p{color:#d9d2cb!important}
+#vChat.novel.hasbg #log{background:transparent!important}
