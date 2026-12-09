@@ -468,7 +468,8 @@
       c += '.tabs button[data-tab=' + tab + ']{background-image:url("' + pair[0] + '")}';
       if (pair[1]) c += '.tabs button[data-tab=' + tab + '][aria-current=true]{background-image:url("' + pair[1] + '")}';
     });
-    if (anyTab) c += '.tabs button{background-repeat:no-repeat;background-position:center 4px;background-size:38px 38px;min-height:50px}.tabs button svg,.tabs button span{visibility:hidden}';
+    if (anyTab) c += '.tabs button{background-repeat:no-repeat;background-position:center 4px;background-size:38px 38px;min-height:50px}.tabs button svg,.tabs button span{visibility:hidden}'
+      + '.tabs button[data-tab=vInsta]{background:none}.tabs button[data-tab=vInsta] svg{visibility:visible;width:30px;height:30px;margin-top:4px;stroke-width:1.7}';
     if (mm.addFriend) c += '#fAdd svg{display:none}#fAdd{background:url("' + mm.addFriend + '") center/contain no-repeat;width:42px}';
     c += '.av.kdef{background:transparent!important}';
 
@@ -699,7 +700,7 @@
     var show = full ? cs : cs.slice(-2);
     return '<article class="igp" data-igp="' + esc(x.id) + '"><div class="igh"><div class="av" data-pid="' + esc(igAvPid(x.by)) + '"></div><b>' + esc(igWho(x.by)) + '</b><span>' + igAgo(x.at) + '</span>' + (true ? '<button type="button" class="ic igdel" data-igdel="' + esc(x.id) + '" aria-label="삭제"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="18" cy="12" r="1.2" fill="currentColor" stroke="none"/></svg></button>' : '') + '</div>'
       + igPhoto(x)
-      + '<div class="igact"><button type="button" class="ic' + (me ? ' on' : '') + '" data-iglike="' + esc(x.id) + '" aria-label="좋아요"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button><button type="button" class="ic" data-igopen="' + esc(x.id) + '" aria-label="댓글"><svg viewBox="0 0 24 24"><path d="M4 7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-6l-3.5 3v-3H7a3 3 0 0 1-3-3z"/></svg></button></div>'
+      + '<div class="igact"><button type="button" class="ic' + (me ? ' on' : '') + '" data-iglike="' + esc(x.id) + '" aria-label="좋아요"><svg viewBox="0 0 24 24"><path d="M12 20.3l-7.4-7.2a4.7 4.7 0 0 1 0-6.7 4.7 4.7 0 0 1 6.6 0l.8.8.8-.8a4.7 4.7 0 0 1 6.6 0 4.7 4.7 0 0 1 0 6.7z"/></svg></button><button type="button" class="ic" data-igopen="' + esc(x.id) + '" aria-label="댓글"><svg viewBox="0 0 24 24"><path d="M20.5 11.6a8.4 8.4 0 0 1-12.2 7.5L3.6 20.4l1.3-4.5a8.4 8.4 0 1 1 15.6-4.3z"/></svg></button></div>'
       + igLikes(x)
       + (x.caption ? '<div class="igcap"><b>' + esc(igWho(x.by)) + '</b> ' + esc(x.caption) + '</div>' : '')
       + (!full && cs.length > 2 ? '<button type="button" class="igmore" data-igopen="' + esc(x.id) + '">댓글 ' + cs.length + '개 모두 보기</button>' : '')
