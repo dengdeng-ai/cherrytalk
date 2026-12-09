@@ -860,14 +860,6 @@ html.pc #vChat.capmode .b{-webkit-user-select:none!important;user-select:none!im
 .rirow span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #vChat.novel .row.nvrow .b.nvb p{text-justify:auto;word-break:normal}
 .bar .pill .ast{width:30px!important}
-/* 답 쓰는 동안 전송 버튼 로딩 */
-#fChat.busy .send svg{opacity:0}
-#fChat.busy .send{position:relative}
-#fChat.busy .send::before{content:'';position:absolute;left:50%;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:sspin .8s linear infinite;opacity:.9}
-@keyframes sspin{to{transform:rotate(360deg)}}
-html.pc #fChat.busy .send::after{content:''}
-html.pc #fChat.busy .send{color:transparent}
-html.pc #fChat.busy .send::before{border-color:var(--sub);border-right-color:transparent}
 #vChat.novel .nvact{display:flex;gap:8px;margin-top:10px}
 #vChat.novel .nvact button{display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 12px;border-radius:16px;background:var(--chip);color:var(--sub);font-size:13px;font-family:var(--appfont,Pretendard),Pretendard,sans-serif}
 #vChat.novel .nvact button svg{width:15px;height:15px}
@@ -888,3 +880,11 @@ html.pc #fChat.busy .send::before{border-color:var(--sub);border-right-color:tra
 .pfb svg{width:20px;height:20px;color:var(--sub)}
 .pfb:active{transform:scale(.94)}
 html.pc .layer.psheet .fprof .top{padding:12px 14px 4px!important;min-height:0}html.pc .layer.psheet .fprof .pacts{padding-bottom:14px}html.pc .layer.psheet .full.fprof{overflow:hidden}
+/* 현실방: 쓰는 중 표시는 글 아래에 */
+#vChat.novel .row.typing{display:flex;justify-content:flex-start;padding:4px 0 10px}
+#vChat.novel .row.typing .pic,#vChat.novel .row.typing .nm{display:none}
+#vChat.novel .row.typing .b{all:unset;display:flex;gap:6px;align-items:center;padding:10px 0}
+#vChat.novel .row.typing .b i{width:6px;height:6px;border-radius:50%;background:var(--sub);opacity:.35;animation:nvDot 1.2s ease-in-out infinite}
+#vChat.novel .row.typing .b i:nth-child(2){animation-delay:.18s}
+#vChat.novel .row.typing .b i:nth-child(3){animation-delay:.36s}
+@keyframes nvDot{0%,100%{opacity:.25;transform:translateY(0)}40%{opacity:.9;transform:translateY(-3px)}}
