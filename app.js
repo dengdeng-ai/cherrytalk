@@ -1537,8 +1537,8 @@
     var cur = (cfg.room_model || {})[room], def = ((cfg.models || {}).light || [])[0] || 'claude-sonnet-5-5', id = cur || def;
     b.firstChild.textContent = ((AI_MODELS.filter(function (o) { return o[0] === id; })[0] || [0, id])[1]) + (cur ? '' : ' · 기본');
   }
-  $('#bModel').addEventListener('mousedown', function (e) { e.preventDefault(); });
-  $('#bModel').addEventListener('click', function () {
+  if ($('#bModel')) $('#bModel').addEventListener('mousedown', function (e) { e.preventDefault(); });
+  if ($('#bModel')) $('#bModel').addEventListener('click', function () {
     var r = room, cur = (cfg.room_model || {})[r];
     menu([{ label: '기본 (설정 따라)' + (cur ? '' : '  ✓'), run: function () { setRoomModel(r, ''); } }].concat(AI_MODELS.map(function (o) { return { label: o[1] + (o[0] === cur ? '  ✓' : ''), run: function () { setRoomModel(r, o[0]); } }; })));
   });
@@ -2114,7 +2114,7 @@
       haptic(); var k = nva.dataset.nva, mid = nva.dataset.mid;
       if (k === 'regen') regen('basic', '');
       else if (k === 'cont') { if (!busyR[room]) send({ cont: 'basic', contLabel: '계속' }); }
-      else if (k === 'bm') { var bmm = find(mid), was = bmm && !!bmm.bm; change(mid, function (x) { if (was) delete x.bm; else x.bm = true; }); toast(was ? '북마크 뺐어요' : '북마크했어요'); }
+      else if (k === 'bm') toggleBm(mid);
       else if (k === 'del') delMsg(mid);
       else if (k === 'rc') receipt(find(mid));
       return;
@@ -2230,7 +2230,7 @@
     if (m.skip || m.cont || m.money) return skipMenu(m, el);
     var items = [
       { icon: 'reply', label: '답장', run: function () { setReply(m); setTimeout(function () { tIn.focus(); }, 80); } },
-      { icon: 'bm', label: m.bm ? '북마크 빼기' : '북마크', run: function () { var was = !!m.bm; change(id, function (x) { if (was) delete x.bm; else x.bm = true; }); toast(was ? '북마크 뺐어요' : '북마크했어요'); } },
+      { icon: 'bm', label: m.bm ? '북마크 빼기' : '북마크', run: function () { toggleBm(id); } },
       { icon: 'copy', label: '복사', run: function () { navigator.clipboard.writeText(vis(m.text)).then(function () { toast('복사했어요'); }, function () { toast('복사를 못 했어요'); }); } },
       { icon: 'edit', label: '수정', run: function () { openEdit(id); } },
       { icon: 'cap', label: '캡처', run: function () { startCap(id); } },
@@ -2753,11 +2753,21 @@
     var who = m.from === 'me' ? pname(roomMe(room)) : pname(roomInfo(room).group ? (m.who || 'main') : (roomInfo(room).pid || 'main'));
     return '<button class="hit" type="button" data-go="' + esc(m.id) + '"><small>' + esc(who) + ' · ' + dayLabel(dayOf(m.at)) + ' ' + timeLabel(m.at) + '</small><span>' + s + '</span></button>';
   }
+  // 북마크: 넣을 때 제목 (비우면 제목 없이)
+  function toggleBm(id) {
+    var m = find(id); if (!m) return;
+    if (m.bm) { change(id, function (x) { delete x.bm; }); toast('북마크 뺐어요'); return; }
+    editBox('북마크 제목', '').then(function (v) { if (v == null) return; v = String(v).trim().slice(0, 40); change(id, function (x) { x.bm = v || true; }); toast('북마크했어요'); });
+  }
   function bookmarks() {
     var box = full('북마크');
     var list = store.chat.filter(function (m) { return m.bm; }).reverse();
-    box.innerHTML = list.length ? list.map(function (m) { return hitHTML(m); }).join('') : '<div class="empty">아직 없어요</div>';
-    box.onclick = function (e) { var b = e.target.closest('[data-go]'); if (b) jumpTo(b.dataset.go); };
+    box.innerHTML = list.length ? list.map(function (m) { return '<div class="bmrow">' + (typeof m.bm === 'string' ? '<b class="bmt">' + esc(m.bm) + '</b>' : '') + hitHTML(m) + '<button type="button" class="bmed" data-bmed="' + esc(m.id) + '" aria-label="제목 바꾸기"><svg viewBox="0 0 24 24"><path d="M4.5 19.5l1-4L15 6a2 2 0 0 1 3 3l-9.5 9.5z"/></svg></button></div>'; }).join('') : '<div class="empty">아직 없어요</div>';
+    box.onclick = function (e) {
+      var ed = e.target.closest('[data-bmed]');
+      if (ed) { var mm = find(ed.dataset.bmed); editBox('북마크 제목', typeof mm.bm === 'string' ? mm.bm : '').then(function (v) { if (v == null) return; v = String(v).trim().slice(0, 40); change(mm.id, function (x) { x.bm = v || true; }); setTimeout(bookmarks, 50); }); return; }
+      var b = e.target.closest('[data-go]'); if (b) jumpTo(b.dataset.go);
+    };
   }
   $('#bFav').onclick = function () {
     var box = full('반응');

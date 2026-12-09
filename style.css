@@ -1042,3 +1042,9 @@ html.pc #vChat.novel .mp3{max-width:560px}
 .nvtx .nvbg b{color:var(--acc)!important}
 #vChat.novel .row.nvrow .b.nvb{letter-spacing:var(--nvls,normal);line-height:var(--nvlh,1.85)!important}
 .nvtx{max-height:86vh;overflow-y:auto}
+.bmrow{position:relative;border-bottom:1px solid var(--line)}
+.bmrow .hit{border-bottom:0!important;padding-right:48px!important}
+.bmrow .bmt{display:block;padding:12px 48px 0 18px;font-size:15px;font-weight:700;color:var(--ink)}
+.bmrow .bmt+.hit{padding-top:4px!important}
+.bmrow .bmed{position:absolute;right:10px;top:12px;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:var(--sub)}
+.bmrow .bmed svg{width:16px;height:16px}
