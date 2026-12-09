@@ -666,3 +666,12 @@ html.kb .callov{padding-top:calc(env(safe-area-inset-top) + 8px)}html.kb .callov
   html.wide .cpsheet{max-width:380px;border-radius:20px}
   html.wide .stkpanel{grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}
 }
+.pconly{display:none!important}
+@media (min-width:900px){
+  html.wide .pconly{display:grid!important}
+  html.wide .app{transition:grid-template-columns .28s cubic-bezier(.2,1,.4,1)}
+  html.wide.fold .app{grid-template-columns:76px 0 1fr}
+  html.wide.fold .view:not(#vChat){overflow:hidden;border-right:0}
+  html.wide.fold #bFold{color:var(--acc)}
+}
+html.solo #tabs{display:none!important}

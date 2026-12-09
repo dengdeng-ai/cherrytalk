@@ -233,8 +233,9 @@
 
   async function start(tab) {
     $('#setup').hidden = true; $('#tabs').hidden = false; ready = true;
-    go(tab || 'vRooms');
+    go(SOLO ? 'vChat' : (tab || 'vRooms'));
     await load();
+    if (SOLO) { openRoom(SOLO); return; }
     if (!cfg.prompt || !cfg.prompt.character) go('vSet');
   }
   async function load() {
@@ -507,7 +508,14 @@
   var curTab = 'vChat', prevTab = '', swiped = false;
   // PC: 넓은 화면이면 왼쪽 목록 + 오른쪽 채팅 두 칸
   var WIDE = matchMedia('(min-width: 900px)'), leftTab = 'vRooms';
-  function wide() { return WIDE.matches; }
+  var SOLO = (location.search.match(/[?&]room=([^&]+)/) || [])[1]; SOLO = SOLO ? decodeURIComponent(SOLO) : '';
+  if (SOLO) document.documentElement.classList.add('solo');
+  function wide() { return WIDE.matches && !SOLO; }
+  try { if (localStorage.getItem('cherry_fold') === '1') document.documentElement.classList.add('fold'); } catch (e) {}
+  function popRoom(r) {      // 채팅방을 따로 창으로
+    var w = window.open(location.pathname + '?room=' + encodeURIComponent(r), 'cherry-' + r, 'popup,width=420,height=760');
+    if (w) w.focus(); else toast('팝업이 막혔어요');
+  }
   function applyWide() { document.documentElement.classList.toggle('wide', wide()); if (ready) go(wide() ? (curTab === 'vChat' ? leftTab : curTab) : curTab); }
   WIDE.addEventListener ? WIDE.addEventListener('change', applyWide) : WIDE.addListener(applyWide);
   document.documentElement.classList.toggle('wide', wide());
@@ -1255,7 +1263,10 @@
       if (room === r) renderChat(true);
     }
   }
-  $('#bBack').onclick = function () { keepDraft(); closeSearch(); if (capSel) endCap(); go('vRooms'); };
+  $('#bBack').onclick = function () { keepDraft(); if (SOLO) { window.close(); return; } closeSearch(); if (capSel) endCap(); go('vRooms'); };
+  $('#bFold') && ($('#bFold').onclick = function () { var on = document.documentElement.classList.toggle('fold'); try { localStorage.setItem('cherry_fold', on ? '1' : '0'); } catch (e) {} });
+  document.addEventListener('dblclick', function (e) { var b = wide() && e.target.closest('.room[data-room]'); if (b) { e.preventDefault(); popRoom(b.dataset.room); } });
+  $('#bPop') && ($('#bPop').onclick = function () { keepDraft(); popRoom(room); });
   var RI = {
     photo: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M6.5 16l3.5-4 3 3 2-2 2.5 3"/><circle cx="15" cy="9" r="1.3"/>',
     search: '<circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/>',
