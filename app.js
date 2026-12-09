@@ -1538,7 +1538,7 @@
     heart: '<path d="M12 19.5s-7-4.3-7-9.3A4 4 0 0 1 12 8a4 4 0 0 1 7 2.2c0 5-7 9.3-7 9.3z"/>',
     reload: '<path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4.5V8h-3.5"/>',
     name: '<path d="M4.5 19.5l1-4L15 6a2 2 0 0 1 3 3l-9.5 9.5z"/>',
-    bg: '<rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M3.5 15.5l4.5-4.5 4 4 2.5-2.5 6 6"/><circle cx="15.5" cy="9" r="1.5"/>',
+    bg: '<rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M3.5 15.5l4.5-4.5 4 4 2.5-2.5 6 3.5"/><circle cx="15.5" cy="9" r="1.5"/>',
     cap: '<path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/>'
   };
   function riRow(k, label, cls) { return '<button type="button" class="rirow' + (cls ? ' ' + cls : '') + '" data-ri="' + k + '">' + (RI[k] ? '<svg viewBox="0 0 24 24">' + RI[k] + '</svg>' : '') + '<span>' + esc(label) + '</span></button>'; }
@@ -2864,7 +2864,7 @@
   function secOpen(key, title) { secTitles[key] = title; return '<details class="sec" data-s="' + key + '" open' + (curSec === key ? '' : ' hidden') + '><summary>' + esc(title) + '</summary>'; }
   var ICON = {
     usage: '<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>',
-    nai: '<rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M3.5 15.5l4.5-4.5 4 4 2.5-2.5 6 6"/><circle cx="15.5" cy="9" r="1.5"/>',
+    nai: '<rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M3.5 15.5l4.5-4.5 4 4 2.5-2.5 6 3.5"/><circle cx="15.5" cy="9" r="1.5"/>',
     profile: '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/>',
     look: '<path d="M5 19c2.5 0 3.5-1.2 3.5-3a2.5 2.5 0 0 1 5 0c0 1.8-1.5 3-4 3z"/><path d="M11 13.5 18.5 5a1.6 1.6 0 0 1 2.3 2.3L12.8 15"/>',
     group: '<path d="M3.5 6.5A2 2 0 0 1 5.5 4.5h8a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H9l-3.5 3v-3H5.5a2 2 0 0 1-2-2z"/><path d="M18.5 9.5h.5a2 2 0 0 1 2 2v4.5a2 2 0 0 1-2 2v2.5l-3-2.5h-4a2 2 0 0 1-2-2"/>',
