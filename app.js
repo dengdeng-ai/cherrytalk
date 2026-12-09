@@ -2760,7 +2760,7 @@
     if (k === 'album') { $('#fileIn').removeAttribute('capture'); $('#fileIn').click(); }
     else if (k === 'camera') { $('#fileIn').setAttribute('capture', 'environment'); $('#fileIn').click(); }
     else if (k === 'pcard') {
-      editBox('무슨 사진인가요?', '', true).then(function (v) { v = (v || '').replace(/[()]/g, ' ').trim(); if (v) send({ text: '(사진: ' + v + ')' }); });
+      editBox('사진 설명', '', true).then(function (v) { v = (v || '').replace(/[()]/g, ' ').trim(); if (v) send({ text: '(사진: ' + v + ')' }); });
     }
     else if (k === 'ooc') {
       var pre = tIn.value ? tIn.value.replace(/\s*$/, ' ') : '';
@@ -3167,7 +3167,7 @@
   var SKIPS = ['30분 뒤', '몇 시간 뒤', '그날 저녁', '그날 밤', '다음 날 아침', '며칠 뒤', '일주일 뒤', '한 달 뒤', '일 년 뒤'];
   function skipTime() {
     var items = SKIPS.map(function (t) { return { label: t, run: function () { send({ skip: t }); } }; });
-    items.push({ label: '직접 쓰기', run: async function () { var v = await editLine('언제로 건너뛸까요?', ''); if (v && v.trim()) send({ skip: v.trim().slice(0, 40) }); } });
+    items.push({ label: '직접 쓰기', run: async function () { var v = await editLine('건너뛸 시간', ''); if (v && v.trim()) send({ skip: v.trim().slice(0, 40) }); } });
     menu(items);
   }
   var CONT = [
@@ -3212,7 +3212,7 @@
     richMenu('다시 답하기', REGEN.map(function (g) {
       return { ic: g.ic, label: g.label, desc: g.desc, more: g.more, run: async function () {
         var note = '';
-        if (g.k === 'custom') { note = await editBox('어떻게 다시 답할까요?', '', true); if (!note || !note.trim()) return; note = note.trim(); }
+        if (g.k === 'custom') { note = await editBox('다시 답할 방향', '', true); if (!note || !note.trim()) return; note = note.trim(); }
         regen(g.k, note);
       } };
     }));
