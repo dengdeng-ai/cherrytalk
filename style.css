@@ -614,3 +614,4 @@ b,strong{font-weight:600}
 .frow .ft b.missed{color:#d8402c}
 .callb{padding:4px 6px}.callb .callcard{background:none;border:0;padding:4px 6px;color:inherit;border-radius:0}.callb .callcard small{color:inherit;opacity:.6}
 #vChat.capmode .log{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html.kb .bar{padding-bottom:8px!important}

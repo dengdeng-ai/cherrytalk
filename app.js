@@ -2387,5 +2387,20 @@
 
   // ------------------------------------------------------------ 시작
   if (Core.token() && Core.keyText()) start('vRooms'); else showSetup();
+
+  // 키보드 올라오면 입력창을 키보드 바로 위에 붙이기 (아래 안전영역 여백 빼고, 앱 높이를 보이는 만큼만)
+  (function () {
+    var vv = window.visualViewport, app = document.querySelector('.app'); if (!vv || !app) return;
+    function fit() {
+      var kb = innerHeight - vv.height > 120;
+      document.documentElement.classList.toggle('kb', kb);
+      if (kb) {
+        var atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
+        app.style.height = vv.height + 'px'; app.style.transform = 'translateY(' + vv.offsetTop + 'px)';
+        if (atEnd) log.scrollTop = log.scrollHeight;
+      } else { app.style.height = ''; app.style.transform = ''; }
+    }
+    vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit);
+  })();
 })();
 
