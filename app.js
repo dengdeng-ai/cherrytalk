@@ -2307,7 +2307,7 @@
     var el = (id && document.getElementById('m-' + id)) || null, lr = log.getBoundingClientRect();
     if (!el) { var rows = log.querySelectorAll('.row[id]'); for (var i = 0; i < rows.length; i++) { if (rows[i].getBoundingClientRect().bottom > lr.top) { el = rows[i]; break; } } }
     var y0 = el ? el.getBoundingClientRect().top : 0;
-    return function () { if (!el || !el.isConnected) return; log.scrollTop += el.getBoundingClientRect().top - y0; requestAnimationFrame(function () { if (el.isConnected) log.scrollTop += el.getBoundingClientRect().top - y0; }); };
+    return function () { if (!el || !el.isConnected) return; var fix = function () { if (el.isConnected) log.scrollTop += el.getBoundingClientRect().top - y0; }; fix(); requestAnimationFrame(fix); setTimeout(fix, 60); setTimeout(fix, 260); };
   }
   function endCap() { var keep = holdPos(); capSel = null; $('#vChat').classList.remove('capmode'); keep(); var b = $('.capbar'); if (b) b.remove(); log.querySelectorAll('.capon').forEach(function (x) { x.classList.remove('capon'); }); }
   function paintCap() {
