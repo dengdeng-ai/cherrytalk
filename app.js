@@ -696,13 +696,13 @@
   }
   function igPostHTML(x, full) {
     var cs = x.comments || [], me = (x.likes || []).indexOf('me') >= 0;
-    var show = full ? cs : cs.slice(-2);
+    var show = cs.slice(-2);
     return '<article class="igp" data-igp="' + esc(x.id) + '"><div class="igh"><div class="av" data-pid="' + esc(igAvPid(x.by)) + '"></div><b>' + esc(igWho(x.by)) + '</b><span>' + igAgo(x.at) + '</span>' + (true ? '<button type="button" class="ic igdel" data-igdel="' + esc(x.id) + '" aria-label="삭제"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="18" cy="12" r="1.2" fill="currentColor" stroke="none"/></svg></button>' : '') + '</div>'
       + igPhoto(x)
-      + '<div class="igact"><button type="button" class="ic' + (me ? ' on' : '') + '" data-iglike="' + esc(x.id) + '" aria-label="좋아요"><svg viewBox="0 0 24 24"><path d="M12 20.3l-7.4-7.2a4.7 4.7 0 0 1 0-6.7 4.7 4.7 0 0 1 6.6 0l.8.8.8-.8a4.7 4.7 0 0 1 6.6 0 4.7 4.7 0 0 1 0 6.7z"/></svg></button><button type="button" class="ic" data-igopen="' + esc(x.id) + '" aria-label="댓글"><svg viewBox="0 0 24 24"><path d="M20.5 11.6a8.4 8.4 0 0 1-12.2 7.5L3.6 20.4l1.3-4.5a8.4 8.4 0 1 1 15.6-4.3z"/></svg></button></div>'
+      + '<div class="igact"><button type="button" class="ic' + (me ? ' on' : '') + '" data-iglike="' + esc(x.id) + '" aria-label="좋아요"><svg viewBox="0 0 24 24"><path d="M12 20.3l-7.4-7.2a4.7 4.7 0 0 1 0-6.7 4.7 4.7 0 0 1 6.6 0l.8.8.8-.8a4.7 4.7 0 0 1 6.6 0 4.7 4.7 0 0 1 0 6.7z"/></svg></button><button type="button" class="ic" data-igcmt="' + esc(x.id) + '" aria-label="댓글"><svg viewBox="0 0 24 24"><path d="M20.5 11.6a8.4 8.4 0 0 1-12.2 7.5L3.6 20.4l1.3-4.5a8.4 8.4 0 1 1 15.6-4.3z"/></svg></button></div>'
       + igLikes(x)
       + (x.caption ? '<div class="igcap"><b>' + esc(igWho(x.by)) + '</b> ' + esc(x.caption) + '</div>' : '')
-      + (!full && cs.length > 2 ? '<button type="button" class="igmore" data-igopen="' + esc(x.id) + '">댓글 ' + cs.length + '개 모두 보기</button>' : '')
+      + (cs.length > 2 ? '<button type="button" class="igmore" data-igcmt="' + esc(x.id) + '">댓글 ' + cs.length + '개 모두 보기</button>' : '')
       + '<div class="igcs">' + show.map(function (c) { return '<div class="igc' + (c.to ? ' rep' : '') + '"><b>' + esc(igWho(c.by)) + '</b> ' + esc(c.text) + (full ? '<div class="igcm"><span>' + igAgo(c.at) + '</span><button type="button" data-igrep="' + esc(c.id) + '">답글</button>' + '<button type="button" data-igcdel="' + esc(c.id) + '">삭제</button>' + '</div>' : '') + '</div>'; }).join('') + '</div></article>';
   }
   function renderInsta() {
@@ -729,26 +729,45 @@
   function igDetail(id, refresh) {
     var x = igFind(id); if (!x) return;
     var box = refresh ? $('.igdet') : null;
-    if (!box) { var sc = full('게시물'); sc.innerHTML = '<div class="igdet" data-id="' + esc(id) + '"></div><form class="igcin"><div class="igto" hidden><span></span><button type="button" aria-label="답글 취소">×</button></div><input placeholder="" enterkeyhint="send"><button type="submit">게시</button></form>'; box = $('.igdet'); igWire(sc.parentNode, id); }
+    if (!box) { var sc = full('게시물'); sc.innerHTML = '<div class="igdet" data-id="' + esc(id) + '"></div>'; box = $('.igdet', sc); box.addEventListener('click', function (e) { igFeedClick(e); }); }
     box.innerHTML = igPostHTML(x, true); igFill(box);
   }
-  function igWire(root, id) {
-    var form = root.querySelector('.igcin'), inp = form.querySelector('input'), to = form.querySelector('.igto'), toId = '';
-    root.addEventListener('click', function (e) {
+  var IGEMO = ['❤️', '🙌', '🔥', '👏', '😢', '😍', '😮', '😂'];
+  function igSheet(id) {
+    var old = $('.igsl'); if (old) old.remove();
+    var w = document.createElement('div'); w.className = 'igsl';
+    w.innerHTML = '<div class="igsh"><button type="button" class="igshg" aria-label="닫기"></button><h3>댓글</h3><div class="igshl"></div>'
+      + '<div class="igemo">' + IGEMO.map(function (m) { return '<button type="button">' + m + '</button>'; }).join('') + '</div>'
+      + '<form class="igcin"><div class="igto" hidden><span></span><button type="button" aria-label="답글 취소">×</button></div><div class="av" data-pid="me"></div><input placeholder="댓글 달기" enterkeyhint="send"><button type="submit">게시</button></form></div>';
+    document.body.appendChild(w);
+    var list = $('.igshl', w), form = $('.igcin', w), inp = $('input', form), to = $('.igto', form), toId = '';
+    function draw() {
+      var x = igFind(id); if (!x) { close(); return; }
+      var cs = x.comments || [];
+      list.innerHTML = cs.length ? cs.map(function (c) {
+        return '<div class="igsc' + (c.to ? ' rep' : '') + '"><div class="av" data-pid="' + esc(igAvPid(c.by)) + '"></div><div><div class="igsct"><b>' + esc(igWho(c.by)) + '</b><span>' + igAgo(c.at) + '</span></div><p>' + esc(c.text) + '</p><div class="igcm"><button type="button" data-igrep="' + esc(c.id) + '">답글</button><button type="button" data-igcdel="' + esc(c.id) + '">삭제</button></div></div></div>';
+      }).join('') : '<div class="igshe">아직 댓글이 없어요</div>';
+      igFill(w);
+    }
+    function close() { w.classList.remove('in'); setTimeout(function () { w.remove(); }, 220); }
+    w.addEventListener('click', function (e) {
+      if (e.target === w || e.target.closest('.igshg')) { close(); return; }
+      var em = e.target.closest('.igemo button'); if (em) { inp.value += em.textContent; inp.focus(); return; }
       var r = e.target.closest('[data-igrep]'); if (r) { var c = (igFind(id).comments || []).filter(function (y) { return y.id === r.dataset.igrep; })[0]; toId = r.dataset.igrep; to.hidden = false; to.firstChild.textContent = igWho(c.by) + '에게 답글'; inp.focus(); return; }
       if (e.target.closest('.igto button')) { toId = ''; to.hidden = true; return; }
-      var cd = e.target.closest('[data-igcdel]'); if (cd) { igSave(function (d) { var p = d.posts.filter(function (y) { return y.id === id; })[0]; if (p) p.comments = (p.comments || []).filter(function (y) { return y.id !== cd.dataset.igcdel; }); }, function () { igDetail(id, true); }); return; }
-      igFeedClick(e);
+      var cd = e.target.closest('[data-igcdel]'); if (cd) { igSave(function (d) { var p = d.posts.filter(function (y) { return y.id === id; })[0]; if (p) p.comments = (p.comments || []).filter(function (y) { return y.id !== cd.dataset.igcdel; }); }, draw); draw(); }
     });
     form.onsubmit = function (e) {
       e.preventDefault(); var t = inp.value.trim(); if (!t) return; inp.value = '';
       var c = { id: uid('c'), by: 'me', text: t.slice(0, 500), at: stamp() }; if (toId) c.to = toId; toId = ''; to.hidden = true;
-      igSave(function (d) { var p = d.posts.filter(function (y) { return y.id === id; })[0]; if (p) (p.comments = p.comments || []).push(c); }, function () { igDetail(id, true); igPing(); });
-      igDetail(id, true);
+      igSave(function (d) { var p = d.posts.filter(function (y) { return y.id === id; })[0]; if (p) (p.comments = p.comments || []).push(c); }, function () { draw(); if ($('.igdet')) igDetail(id, true); igPing(); });
+      draw(); list.scrollTop = list.scrollHeight;
     };
+    draw(); requestAnimationFrame(function () { w.classList.add('in'); });
   }
   function igFeedClick(e) {
     var lk = e.target.closest('[data-iglike]'); if (lk) { haptic(); var id = lk.dataset.iglike; igSave(function (d) { var p = d.posts.filter(function (y) { return y.id === id; })[0]; if (!p) return; p.likes = p.likes || []; var i = p.likes.indexOf('me'); if (i >= 0) p.likes.splice(i, 1); else p.likes.push('me'); }, function () { if ($('.igdet')) igDetail(id, true); }); return true; }
+    var cm = e.target.closest('[data-igcmt]'); if (cm) { igSheet(cm.dataset.igcmt); return true; }
     var op = e.target.closest('[data-igopen]'); if (op) { igDetail(op.dataset.igopen); return true; }
     var dl = e.target.closest('[data-igdel]'); if (dl) { ask('이 게시물을 지울까요?', '', '삭제', true).then(function (ok) { if (!ok) return; closeLayer(); igSave(function (d) { d.posts = d.posts.filter(function (y) { return y.id !== dl.dataset.igdel; }); }); }); return true; }
     var ph = e.target.closest('.igph[data-igimg] img'); if (ph) { var v = document.createElement('div'); v.className = 'viewer'; v.innerHTML = '<img alt="">'; v.firstChild.src = ph.src; v.onclick = function () { v.remove(); }; document.body.appendChild(v); return true; }
