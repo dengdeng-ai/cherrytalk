@@ -1272,8 +1272,8 @@
     try { var sv = +localStorage.getItem('cherry_lw'); if (sv) set(sv); } catch (e) {}
     h.addEventListener('pointerdown', function (e) {
       if (!wide()) return; e.preventDefault(); h.setPointerCapture(e.pointerId); document.documentElement.classList.add('resizing');
-      var x0 = app.getBoundingClientRect().left + 76, w = 0;
-      var mv = function (ev) { w = set(ev.clientX - x0); };
+      var rc = app.getBoundingClientRect(), z = rc.width / app.offsetWidth || 1, w = 0;
+      var mv = function (ev) { w = set((ev.clientX - rc.left) / z - 76); };
       var up = function () { h.removeEventListener('pointermove', mv); h.removeEventListener('pointerup', up); h.removeEventListener('pointercancel', up); document.documentElement.classList.remove('resizing'); if (w) try { localStorage.setItem('cherry_lw', w); } catch (e) {} };
       h.addEventListener('pointermove', mv); h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up);
     });

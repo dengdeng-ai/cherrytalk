@@ -684,3 +684,7 @@ html.solo #tabs{display:none!important}
   html.resizing,html.resizing *{cursor:col-resize!important;user-select:none!important}
   html.resizing .app{transition:none}
 }
+@media (min-width:900px){
+  html.wide .app{zoom:.86;height:calc(100dvh / .86)}
+  html.wide .layer,html.wide .callov,html.wide .cpick,html.wide .toast{zoom:.86}
+}
