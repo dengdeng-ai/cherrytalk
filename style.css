@@ -1288,3 +1288,18 @@ html:not(.nvme) #vChat.novel .row.nvrow.me .b.nvb,html:not(.nvme) #vChat.novel .
 html.veil-dark:not(.nvme) #vChat.novel.hasbg .row.nvrow.me .b.nvb,html.veil-dark:not(.nvme) #vChat.novel.hasbg .row.nvrow.me .b.nvb p{color:color-mix(in srgb,var(--acc) 45%,#fff)!important}
 #vChat.novel .row.nvrow.me .b.nvb{position:relative;padding-bottom:16px!important}
 #vChat.novel .row.nvrow.me .b.nvb::after{content:"";position:absolute;left:50%;bottom:0;width:28px;margin-left:-14px;border-top:1.5px solid color-mix(in srgb,var(--acc) 40%,transparent)}
+[data-igprof]{cursor:pointer}
+.igpf{padding:14px 0}
+.igpfh{display:flex;align-items:center;gap:20px;padding:0 18px}
+.igpfh .av{width:82px;height:82px;border-radius:50%;flex:none}
+.igpfn{flex:1;display:flex;justify-content:space-around;text-align:center}
+.igpfn div{display:flex;flex-direction:column;gap:2px}
+.igpfn b{font-size:17px}
+.igpfn span{font-size:12.5px;color:var(--sub)}
+.igpfb{padding:12px 18px 14px}
+.igpfb b{font-size:14px}
+.igpfb p{margin:3px 0 0;font-size:14px;line-height:1.45;white-space:pre-wrap}
+.igpfg{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;border-top:1px solid var(--line);padding-top:2px}
+.igpfg button{display:block;padding:0}
+.igpfg .igdesc{display:grid;place-items:center;padding:8px;box-sizing:border-box}
+.igpfg .igdesc span{font-size:11px;line-height:1.35;color:var(--sub);display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;text-align:center}
