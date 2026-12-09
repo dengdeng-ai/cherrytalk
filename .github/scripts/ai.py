@@ -574,6 +574,7 @@ CARE_RE = re.compile(r'데리러|데리고 갈|마중|기다릴게|기다려줄|
 
 # 통화 배경 소리
 AMBS = ['실내', '방 안 조용', '길거리', '차 안', '옥상 바람', '비 오는 밖', '카페', '시끄러운 술자리', '편의점']
+RING_RE = re.compile(r'^\s*\(\s*전화\s*(?:걸기|걺|검|건다)?\s*\)\s*$', re.M)
 HANG_RE = re.compile(r'\(\s*(?:전화\s*)?끊(?:음|는다|김|어버림)\s*\)\s*')
 AMB_RE = re.compile(r'\(\s*배경\s*[:：]\s*([^()]+?)\s*\)\s*')
 
@@ -967,6 +968,9 @@ def make_chat(store, cfg):
         prompt += fix_josa(f"\n- {u}이(가) 너한테 돈을 보냈어 ({', '.join(format(int(r['money'].get('amt') or 0), ',') + '원' for r in sent)}). 캐릭터답게 반응해.")
     prompt += fix_josa(f"\n- 아주 드물게, 상황상 진짜 그럴 만하면 {u}에게 돈을 보낼 수 있어. 그때는 말풍선 하나를 통째로 (송금: 10000원, 메모) 형식으로. 메모는 짧게, 없어도 돼.")
     prompt += sticker_rule()
+    if not call_id and not GROUP and cfg.get('ai_call', True):
+        prompt += fix_josa(f"\n- 너도 {u}에게 전화를 걸 수 있어. 건다고 했으면 말로만 하지 말고 진짜 걸어: 마지막 줄에 (전화) 한 줄. "
+                           "(전화)를 안 썼으면 걸었다, 전화했다고 하지 마. 전화 거는 건 가끔만.")
     stk = [r for r in pending if r.get('sticker')]
     if stk:
         prompt += fix_josa(f"\n- {u}이(가) 이모티콘을 보냈어 ({', '.join(sticker_name(r['sticker']) + (' - ' + sticker_use(r['sticker']) if sticker_use(r['sticker']) else '') for r in stk)}). 그 뜻을 읽고 자연스럽게 받아.")
@@ -1001,6 +1005,10 @@ def make_chat(store, cfg):
             out['status'] = stat
         return out
     amb, hang = None, False
+    ring = False
+    if not call_id and not GROUP and cfg.get('ai_call', True) and RING_RE.search(text):
+        ring = True
+        text = RING_RE.sub('', text).strip()
     if call_id:
         mm = AMB_RE.search(text)
         if mm:
@@ -1012,6 +1020,8 @@ def make_chat(store, cfg):
         items = [sticker_item(money_item({'id': new_id('a'), 'from': 'ai', 'who': w, 'text': b, 'at': at, 'model': model})) for w, b in group_bubbles(cfg, text)]
     else:
         items = [sticker_item(money_item({'id': new_id('a'), 'from': 'ai', 'text': b, 'at': at, 'model': model})) for b in bubbles(cfg, text)]
+    if ring:
+        items.append({'id': new_id('a'), 'from': 'ai', 'text': '', 'at': stamp(), 'model': model, 'ring': new_id('c')})
     if call_id:
         for it in items:
             it['call'] = call_id
