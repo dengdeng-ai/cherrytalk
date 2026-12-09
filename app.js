@@ -811,13 +811,16 @@
       var x = igFind(id); if (!x) { close(); return; }
       var cs = x.comments || [];
       list.innerHTML = cs.length ? cs.map(function (c) {
-        return '<div class="igsc' + (c.to ? ' rep' : '') + '"><div class="av" data-pid="' + esc(igAvPid(c.by)) + '"></div><div><div class="igsct"><b>' + esc(igWho(c.by)) + '</b><span>' + igAgo(c.at) + '</span></div><p>' + esc(c.text) + '</p><div class="igcm"><button type="button" data-igrep="' + esc(c.id) + '">답글</button><button type="button" data-igcdel="' + esc(c.id) + '">삭제</button></div></div></div>';
+        var hl = (c.likes || []).indexOf('me') >= 0, hn = (c.likes || []).length;
+        return '<div class="igsc' + (c.to ? ' rep' : '') + '"><div class="av" data-pid="' + esc(igAvPid(c.by)) + '"></div><div><div class="igsct"><b>' + esc(igWho(c.by)) + '</b><span>' + igAgo(c.at) + '</span></div><p>' + esc(c.text) + '</p><div class="igcm">' + (hn ? '<span>좋아요 ' + hn + '개</span>' : '') + '<button type="button" data-igrep="' + esc(c.id) + '">답글</button><button type="button" data-igcdel="' + esc(c.id) + '">삭제</button></div></div>'
+          + '<button type="button" class="igch' + (hl ? ' on' : '') + '" data-igclk="' + esc(c.id) + '" aria-label="좋아요"><svg viewBox="0 0 24 24"><path d="M12 20.3l-7.4-7.2a4.7 4.7 0 0 1 0-6.7 4.7 4.7 0 0 1 6.6 0l.8.8.8-.8a4.7 4.7 0 0 1 6.6 0 4.7 4.7 0 0 1 0 6.7z"/></svg></button></div>';
       }).join('') : '<div class="igshe">아직 댓글이 없어요</div>';
       igFill(w);
     }
     function close() { w.classList.remove('in'); setTimeout(function () { w.remove(); }, 220); }
     w.addEventListener('click', function (e) {
       if (e.target === w || e.target.closest('.igshg')) { close(); return; }
+      var ck = e.target.closest('[data-igclk]'); if (ck) { haptic(); var cid = ck.dataset.igclk, tg = function (d) { var p = d.posts.filter(function (y) { return y.id === id; })[0]; if (!p) return; var c = (p.comments || []).filter(function (y) { return y.id === cid; })[0]; if (!c) return; c.likes = c.likes || []; var i = c.likes.indexOf('me'); if (i >= 0) c.likes.splice(i, 1); else c.likes.push('me'); }; igSave(tg, draw); draw(); return; }
       var em = e.target.closest('.igemo button'); if (em) { inp.value += em.textContent; inp.focus(); return; }
       var r = e.target.closest('[data-igrep]'); if (r) { var c = (igFind(id).comments || []).filter(function (y) { return y.id === r.dataset.igrep; })[0]; toId = r.dataset.igrep; to.hidden = false; to.firstChild.textContent = igWho(c.by) + '에게 답글'; inp.focus(); return; }
       if (e.target.closest('.igto button')) { toId = ''; to.hidden = true; return; }
@@ -844,6 +847,15 @@
       items.push({ label: '삭제', del: true, run: function () { setTimeout(del, 60); } });
       menu(items); return true;
     }
+    var dt = e.target.closest('.igp > .igph'); if (dt) {
+      var now = Date.now(), pidL = dt.closest('.igp').dataset.igp;
+      if (dt._t && now - dt._t < 320) { dt._t = 0; clearTimeout(dt._v); haptic(); var hb = document.createElement('i'); hb.className = 'igburst'; dt.appendChild(hb); setTimeout(function () { hb.remove(); }, 900);
+        var px0 = igFind(pidL); if (px0 && (px0.likes || []).indexOf('me') < 0) igSave(function (d) { var p = d.posts.filter(function (y) { return y.id === pidL; })[0]; if (p) { p.likes = p.likes || []; if (p.likes.indexOf('me') < 0) p.likes.push('me'); } }, function () { if ($('.igdet')) igDetail(pidL, true); });
+        return true; }
+      dt._t = now;
+      var im0 = e.target.closest('.igph[data-igimg] img'); if (im0) { dt._v = setTimeout(function () { var v = document.createElement('div'); v.className = 'viewer'; v.innerHTML = '<img alt="">'; v.firstChild.src = im0.src; v.onclick = function () { v.remove(); }; document.body.appendChild(v); }, 330); }
+      return true;
+    }
     var ph = e.target.closest('.igph[data-igimg] img'); if (ph) { var v = document.createElement('div'); v.className = 'viewer'; v.innerHTML = '<img alt="">'; v.firstChild.src = ph.src; v.onclick = function () { v.remove(); }; document.body.appendChild(v); return true; }
     return false;
   }
@@ -852,6 +864,19 @@
     var sb = e.target.closest('[data-igstory]'); if (sb) { var who = sb.dataset.igstory, has = insta.posts.some(function (x) { return x.story && x.by === who && igLive(x); }); if (who === 'me' && !has) igCompose(true); else igStory(who); }
   });
   $('#igNew').onclick = function () { igCompose(false); };
+  (function () {          // 피드 당겨서 새로고침
+    var F = $('#igFeed'), sy = 0, dy = 0, on = false, busy = false, ind = document.createElement('div'); ind.className = 'igptr'; ind.innerHTML = '<i></i>';
+    F.parentNode.insertBefore(ind, F);
+    F.addEventListener('touchstart', function (e) { if (busy || F.scrollTop > 0 || e.touches.length !== 1) return; sy = e.touches[0].clientY; dy = 0; on = true; }, { passive: true });
+    F.addEventListener('touchmove', function (e) { if (!on) return; dy = e.touches[0].clientY - sy; if (dy <= 0 || F.scrollTop > 0) { on = false; ind.style.height = ''; return; } ind.style.transition = 'none'; ind.style.height = Math.min(70, dy * 0.45) + 'px'; ind.classList.toggle('ready', dy * 0.45 > 52); }, { passive: true });
+    var end = async function () {
+      if (!on) return; on = false; ind.style.transition = '';
+      if (dy * 0.45 > 52) { busy = true; ind.style.height = '48px'; ind.classList.add('spin'); haptic(); await loadInsta(); setTimeout(function () { ind.classList.remove('spin', 'ready'); ind.style.height = ''; busy = false; }, 350); }
+      else { ind.style.height = ''; ind.classList.remove('ready'); }
+    };
+    F.addEventListener('touchend', end); F.addEventListener('touchcancel', end);
+    var tt = $('#vInsta .igttl'); if (tt) tt.onclick = function () { F.scrollTo({ top: 0, behavior: 'smooth' }); loadInsta(); };
+  })();
   function igCompose(story) {
     if (story) { igStoryNew(); return; }
     igPostNew(); return;

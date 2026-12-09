@@ -1497,12 +1497,15 @@ def ig_react(cfg, pid, post):
                      f"- 사진: {post.get('desc') or '(첨부)'}\n- 글: {post.get('caption') or '(없음)'}\n- 달린 댓글:\n{cm}\n\n"
                      "- 실제 인스타처럼 해. 대부분은 그냥 보고 넘기거나 좋아요만 눌러. 댓글은 네 성격상 진짜 한마디 하고 싶을 때만, 열 번에 한두 번 정도.\n"
                      "- 이미 다른 사람이 비슷한 말을 했으면 댓글 달지 마.\n\n"
-                     "# 형식\n좋아요: 예 또는 아니오\n댓글: (달 거면 한 줄, 안 달면 비워)"), images=ig_img(post))
+                     "- 인스타 보고 카톡으로 따로 말 걸고 싶으면(직접 묻고 싶은 게 있거나, 댓글로 하기엔 사적인 말일 때) 카톡에 쓸 말풍선 1~2줄. 거의 안 해, 진짜 그럴 때만.\n\n"
+                     "# 형식\n좋아요: 예 또는 아니오\n댓글: (달 거면 한 줄, 안 달면 비워)\n카톡: (보낼 거면 말풍선마다 / 로 나눠서, 안 보내면 비워)"), images=ig_img(post))
     like = ig_field(text, '좋아요').startswith('예')
     c = ig_field(text, '댓글')
     if c and random.random() < 0.5:      # 그래도 많으면 반은 거름
         c = ''
-    return like, (c if c and c not in ('비워', '없음', '(없음)') else '')
+    dm = ig_field(text, '카톡')
+    dm = [x.strip() for x in dm.split('/') if x.strip()][:3] if dm and dm not in ('비워', '없음', '(없음)') else []
+    return like, (c if c and c not in ('비워', '없음', '(없음)') else ''), dm
 
 
 def ig_reply(cfg, pid, post, cmt):
@@ -1551,7 +1554,11 @@ def make_insta(cfg, act='sync'):
             for pid in pp:
                 if pid in (post.get('handled') or []):
                     continue
-                like, c = ig_react(cfg, pid, post)
+                like, c, dm = ig_react(cfg, pid, post)
+                rid = f'{pid}-now'
+                if dm and random.random() < 0.6 and any(g.get('id') == rid for g in cfg.get('rooms') or []) and not any(o.get('op') == 'dm' and o.get('room') == rid for o in ops):
+                    at = stamp()
+                    ops.append({'op': 'dm', 'room': rid, 'by': pid, 'items': [{'id': new_id('a'), 'from': 'ai', 'text': t1[:300], 'at': at, 'first': True, 'ig': post['id']} for t1 in dm]})
                 if c and (any(x.get('by') not in ('me', None) and not x.get('to') for x in post.get('comments') or []) or any(o.get('op') == 'comment' and o.get('id') == post['id'] for o in ops)):
                     c = ''      # 친구 댓글은 한 게시물에 한 명만
                 ops.append({'op': 'handled', 'id': post['id'], 'by': pid})
@@ -1579,6 +1586,14 @@ def apply_insta(ops):
     posts = data.setdefault('posts', [])
     by = {x.get('id'): x for x in posts}
     for o in ops:
+        if o['op'] == 'dm':             # 인스타 보고 카톡으로
+            pth = f"data/rooms/{o['room']}.json"
+            st = load(pth, None) or {'chat': [], 'letters': {}, 'memory': {}}
+            have = {m.get('id') for m in st.get('chat') or []}
+            st.setdefault('chat', []).extend(m for m in o['items'] if m['id'] not in have)
+            st['updated_at'] = stamp()
+            write(pth, st)
+            continue
         if o['op'] == 'post':
             if o['post']['id'] not in by:
                 posts.append(o['post']); by[o['post']['id']] = o['post']
@@ -1758,6 +1773,8 @@ def push(cfg, patch):
     for o in (patch.get('insta') or [])[:6]:       # 인스타: 게시물·댓글
         if o['op'] == 'post' and not o['post'].get('story'):
             msgs.append({'title': ig_name(cfg, o['post']['by']), 'body': '새 게시물: ' + clip(o['post'].get('caption') or o['post'].get('desc') or '', 80), 'room': 'insta', 'tag': o['post']['id']})
+        elif o['op'] == 'dm':
+            msgs.append({'title': ig_name(cfg, o['by']), 'body': clip(' '.join(m['text'] for m in o['items']), 120), 'room': o['room'], 'tag': o['items'][0]['id']})
         elif o['op'] == 'comment':
             msgs.append({'title': ig_name(cfg, o['comment']['by']), 'body': '댓글: ' + clip(o['comment'].get('text') or '', 100), 'room': 'insta', 'tag': o['comment']['id']})
     if patch.get('letter'):
