@@ -244,6 +244,7 @@ def wear_persona(c, pid, base):
     c = json.loads(json.dumps(c))
     c['user_name'] = p.get('real') or p.get('name') or c.get('user_name')
     c.setdefault('prompt', {})['user'] = p.get('info') or ''
+    c['user_look'] = p.get('look') or ''
     c['_persona'] = pid
     return c
 
@@ -886,8 +887,9 @@ def nai_prompt(cfg, desc, mine=False):
     if mine:
         ask = (f"인스타에 올린 사진 설명을 NovelAI(danbooru 태그) 프롬프트로 바꿔. 영어 태그만 쉼표로, 한 줄로.\n"
                f"사진 설명: {desc}\n"
-               f"- 사람이 안 나오는 사진이면 'no humans'를 넣고 장면 태그만.\n"
-               f"- 사람이 나와야 하면 얼굴은 안 보이게(손, 뒷모습, 실루엣 정도). 성별·외모 태그는 넣지 마.\n"
+               f"- 사람이 안 나오는 사진이면 'no humans'를 넣고 장면 태그만.\n" +
+               (f"- 올린 사람 본인이 나오는 사진이면 아래 외모 태그를 글자 그대로 넣어. 외모 태그: {(cfg.get('user_look') or '').strip()}\n- 다른 사람은 얼굴 안 보이게.\n" if (cfg.get('user_look') or '').strip() else
+                f"- 사람이 나와야 하면 얼굴은 안 보이게(손, 뒷모습, 실루엣 정도). 성별·외모 태그는 넣지 마.\n") +
                f"- 노출이나 성적인 태그는 절대 넣지 마. 요즘 폰 사진 느낌.")
         try:
             tags, _ = gemini(models(cfg, 'light'), '너는 이미지 프롬프트를 만드는 도구야. 태그 한 줄만 출력해.', ask, max_tokens=400, temperature=0.4, think_level='off')
@@ -901,8 +903,9 @@ def nai_prompt(cfg, desc, mine=False):
            f"사진 설명: {desc}\n"
            f"보낸 사람: {C(cfg, 'ai_name')}\n"
            f"- 사람이 안 나오는 사진(물건, 풍경, 음식 등)이면 'no humans'를 넣고 장면 태그만.\n"
-           f"- 보낸 사람 본인이 나오는 사진(셀카, 거울샷, 손이나 몸 일부)이면 '1boy'와 아래 외모 태그를 글자 그대로 넣어. 외모 태그: {look or '(없음)'}\n"
-           f"- 다른 사람은 넣지 마. 노출이나 성적인 태그는 절대 넣지 마.\n"
+           f"- 보낸 사람 본인이 나오는 사진(셀카, 거울샷, 손이나 몸 일부)이면 '1boy'와 아래 외모 태그를 글자 그대로 넣어. 외모 태그: {look or '(없음)'}\n" +
+           (f"- {C(cfg, 'user_name')}이(가) 같이 나오거나 {C(cfg, 'user_name')}을(를) 찍은 사진이면 그 사람 외모 태그도 글자 그대로 넣어(둘 다 나오면 인원 태그도 맞게). {C(cfg, 'user_name')} 외모 태그: {(cfg.get('user_look') or '').strip()}\n- 그 밖의 다른 사람은 넣지 마. 노출이나 성적인 태그는 절대 넣지 마.\n" if (cfg.get('user_look') or '').strip() else
+            f"- 다른 사람은 넣지 마. 노출이나 성적인 태그는 절대 넣지 마.\n") +
            f"- 시대: {'2004년 한국' if ERA == '2004' else '현재'}. 폰 사진 느낌.")
     try:
         tags, _ = gemini(models(cfg, 'light'), '너는 이미지 프롬프트를 만드는 도구야. 태그 한 줄만 출력해.', ask, max_tokens=400, temperature=0.4, think_level='off')
