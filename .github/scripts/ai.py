@@ -1571,8 +1571,9 @@ def ig_ask(cfg, pid, task, images=None):
 
 
 def ig_field(text, key):
-    m = re.search(rf'^{key}\s*[:：]\s*(.*)$', text, re.M)
-    return (m.group(1).strip() if m else '').strip('"\' ')
+    m = re.search(rf'^[ \t]*{key}[ \t]*[:：][ \t]*(.*)$', text, re.M)        # 빈 칸이면 다음 줄을 끌어오지 않게
+    v = (m.group(1).strip() if m else '').strip('"\' ')
+    return '' if re.match(r'^(사진|글|좋아요|댓글|카톡)[ \t]*[:：]', v) else v
 
 
 def ig_post(cfg, pid, data, story=False):
