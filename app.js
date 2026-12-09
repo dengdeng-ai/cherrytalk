@@ -2139,6 +2139,7 @@
     ].concat(m.rc ? [{ icon: 'info', label: '영수증', run: function () { receipt(m); } }] : []).concat([
       { icon: 'del', label: '삭제', del: true, run: function () { delMsg(id); } }
     ]));
+    if (roomInfo(room).face) items = items.filter(function (it) { return it.icon !== 'reply'; });      // 현실방엔 답장 없음
     reactFor = m; if (el && !el.classList.contains('nvb')) popMenu(el, items); else menu(items); reactFor = null;   // 현실방 글은 말풍선처럼 띄우지 않고 메뉴만
   }
   // 답마다 영수증
