@@ -2580,6 +2580,13 @@
   ];
   function get(o, k) { return k.split('.').reduce(function (a, p) { return a == null ? undefined : a[p]; }, o); }
   function set(o, k, v) { var ps = k.split('.'), last = ps.pop(); ps.forEach(function (p) { if (!o[p] || typeof o[p] !== 'object') o[p] = {}; o = o[p]; }); o[last] = v; }
+  var AI_MODELS = [['claude-fable-5-2', 'Fable 5.2'], ['claude-opus-5-5', 'Opus 5.5'], ['claude-sonnet-5-5', 'Sonnet 5.5'], ['claude-haiku-5-5', 'Haiku 5.5']];
+  function mSel(k, label, def) {          // 모델은 이름 쓰는 대신 골라서
+    var cur = (get(draft, k) || [])[0] || def, list = AI_MODELS.slice();
+    if (!list.some(function (o) { return o[0] === cur; })) list.unshift([cur, cur]);
+    return '<div class="fld"><label for="f-' + k + '">' + label + '</label><select id="f-' + k + '" data-k="' + k + '" data-lines="1">'
+      + list.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === cur ? ' selected' : '') + '>' + esc(o[1]) + (o[0] === def ? ' (기본)' : '') + '</option>'; }).join('') + '</select></div>';
+  }
   function fld(k, label, opt) {
     opt = opt || {};
     var v = get(draft, k);
@@ -2673,8 +2680,8 @@
       return fld('rooms.' + i + '.name', g.members.map(function (m) { return m === 'main' ? (draft.ai_name || '메인') : ((draft.people[m] || {}).ai_name || m); }).join('·') + ' 방 이름');
     }).join('') + fld('prompt.group', '단톡 쓰는 법', { area: 1, ph: GROUP_PH }) + '</details>';
     h += secOpen('ai', 'AI')
-      + fld('models.main', '편지용 모델', { area: 1, lines: 1, d: '한 줄에 하나, 위에서부터 시도', ph: PH.models_main })
-      + fld('models.light', '메시지용 모델', { area: 1, lines: 1, d: '메시지·답글·기억 정리', ph: PH.models_light })
+      + mSel('models.main', '편지용 모델', 'claude-opus-5-5')
+      + mSel('models.light', '메시지용 모델', 'claude-sonnet-5-5')
       + '<div class="two">' + fld('temperature', '창의성 (0~1)', { num: 1, step: 0.05, min: 0, max: 1 }) + fld('max_bubbles', '말풍선 최대', { num: 1, min: 1, max: 8 }) + '</div>'
       + '<label class="sw">말풍선 하나에 한 문장씩<input type="checkbox" data-k="one_sentence"' + (draft.one_sentence ? ' checked' : '') + '></label>'
       + '<div class="fld"><label for="f-reply_delay">답장 속도</label><select id="f-reply_delay" data-k="reply_delay">'
