@@ -816,7 +816,13 @@
     var cp = e.target.closest('.igcap.cut'); if (cp) { cp.classList.remove('cut'); return true; }
     var cm = e.target.closest('[data-igcmt]'); if (cm) { igSheet(cm.dataset.igcmt); return true; }
     var op = e.target.closest('[data-igopen]'); if (op) { igDetail(op.dataset.igopen); return true; }
-    var dl = e.target.closest('[data-igdel]'); if (dl) { ask('이 게시물을 지울까요?', '', '삭제', true).then(function (ok) { if (!ok) return; closeLayer(); igSave(function (d) { d.posts = d.posts.filter(function (y) { return y.id !== dl.dataset.igdel; }); }); }); return true; }
+    var dl = e.target.closest('[data-igdel]'); if (dl) {
+      var pid0 = dl.dataset.igdel, px = igFind(pid0), del = function () { ask('이 게시물을 지울까요?', '', '삭제', true).then(function (ok) { if (!ok) return; closeLayer(); igSave(function (d) { d.posts = d.posts.filter(function (y) { return y.id !== pid0; }); }); }); };
+      var items = [];
+      if (px && px.by === 'me') items.push({ label: '수정', run: function () { setTimeout(function () { editBox('문구 수정', px.caption || '').then(function (v) { if (v == null) return; v = v.trim().slice(0, 1000); igSave(function (d) { var y = d.posts.filter(function (z) { return z.id === pid0; })[0]; if (y) y.caption = v; }, function () { if ($('.igdet')) igDetail(pid0, true); }); if ($('.igdet')) igDetail(pid0, true); }); }, 60); } });
+      items.push({ label: '삭제', del: true, run: function () { setTimeout(del, 60); } });
+      menu(items); return true;
+    }
     var ph = e.target.closest('.igph[data-igimg] img'); if (ph) { var v = document.createElement('div'); v.className = 'viewer'; v.innerHTML = '<img alt="">'; v.firstChild.src = ph.src; v.onclick = function () { v.remove(); }; document.body.appendChild(v); return true; }
     return false;
   }
