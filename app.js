@@ -523,6 +523,24 @@
   if (SOLO) document.documentElement.classList.add('solo');
   var PC = matchMedia('(pointer:fine)').matches && !matchMedia('(pointer:coarse)').matches;
   if (PC) document.documentElement.classList.add('pc');
+  // 글씨체 (이 기기에만): 앱 전체 / 현실방
+  var FONTS = [['', '기본 (프리텐다드)'], ['Nanum Gothic', '나눔고딕'], ['Gowun Dodum', '고운돋움'], ['IBM Plex Sans KR', 'IBM Plex Sans'], ['Noto Serif KR', '본명조'], ['Nanum Myeongjo', '나눔명조'], ['Gowun Batang', '고운바탕'], ['Hahmlet', '함렛']];
+  function fontName(f) { return (FONTS.filter(function (x) { return x[0] === f; })[0] || FONTS[0])[1]; }
+  function curFont(k) { try { return localStorage.getItem('cherry_font_' + k) || (k === 'novel' ? 'Noto Serif KR' : ''); } catch (e) { return ''; } }
+  function loadFont(f) {
+    if (!f || document.querySelector('link[data-font="' + f + '"]')) return;
+    var l = document.createElement('link'); l.rel = 'stylesheet'; l.dataset.font = f;
+    l.href = 'https://fonts.googleapis.com/css2?family=' + encodeURIComponent(f).replace(/%20/g, '+') + ':wght@400;600;700&display=swap'; document.head.appendChild(l);
+  }
+  function applyFonts() {
+    var R = document.documentElement, a = curFont('app'), n = curFont('novel');
+    loadFont(a); loadFont(n);
+    if (a) R.style.setProperty('--appfont', '"' + a + '"'); else R.style.removeProperty('--appfont');
+    R.style.setProperty('--novelfont', n ? '"' + n + '"' : 'Pretendard');
+  }
+  function setFont(k, f) { try { localStorage.setItem('cherry_font_' + k, f); } catch (e) {} applyFonts(); }
+  try { applyFonts(); } catch (e) {}
+  window.addEventListener('storage', function (e) { if (/^cherry_font_/.test(e.key || '')) applyFonts(); });
   // 화면 크기·글씨 크기 (이 기기에만)
   function applySize() {
     var R = document.documentElement, z = +localStorage.getItem('cherry_uiz') || 0, f = +localStorage.getItem('cherry_bfs') || 0;
@@ -1450,7 +1468,16 @@
   })();
   document.addEventListener('dblclick', function (e) { var b = wide() && e.target.closest('.room[data-room]'); if (b) { e.preventDefault(); popRoom(b.dataset.room); } });
   $('#bPop') && ($('#bPop').onclick = function () { keepDraft(); popRoom(room); });
+  async function setRoomModel(r, id) {
+    try {
+      cfg = await Core.modifyJSON(CFG, {}, function (d) { d.room_model = d.room_model || {}; if (id) d.room_model[r] = id; else delete d.room_model[r]; return d; }, '방 모델');
+      closeLayer(); toast(id ? '이 방은 ' + ((AI_MODELS.filter(function (o) { return o[0] === id; })[0] || [0, id])[1]) + '로 답해요' : '이 방은 기본 모델로');
+    } catch (e) { fail(e); }
+  }
   var RI = {
+    model: '<rect x="5" y="5" width="14" height="14" rx="3"/><path d="M9 2.5v2.5M15 2.5v2.5M9 19v2.5M15 19v2.5M2.5 9h2.5M2.5 15h2.5M19 9h2.5M19 15h2.5"/><rect x="9" y="9" width="6" height="6" rx="1"/>',
+    font: '<path d="M5 19l5.5-14h3L19 19M7.5 13.5h9"/>',
+    style: '<path d="M4.5 19.5l1-4L15 6a2 2 0 0 1 3 3l-9.5 9.5z"/>',
     photo: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M6.5 16l3.5-4 3 3 2-2 2.5 3"/><circle cx="15" cy="9" r="1.3"/>',
     search: '<circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/>',
     letter: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M4 7l8 6 8-6"/>',
@@ -1492,8 +1519,13 @@
     var box = full(''); box.parentNode.classList.add('rinfo'); layer.classList.add('rside'); layer.onclick = function (e) { if (e.target === layer) slideClose(); };
     var photos = store.chat.filter(function (m) { return m.img; }).slice(-15).reverse();
     var h = '<div class="rihead"><div class="' + (x.group ? 'gav big' : 'av huge') + '" id="riAv"></div><b></b></div>';
-    h += '<div class="ricard">' + riRow('photo', '사진') + (photos.length ? '<div class="ristrip"></div>' : '') + '</div>';
-    h += '<div class="ricard">' + riRow('search', '대화 검색') + riRow('cap', '대화 캡처') + riRow('heart', '반응 모아 보기') + riRow('reload', '새로고침') + riRow('bg', '배경 사진') + riRow('letter', '편지') + '</div>';
+    var curM = (cfg.room_model || {})[r], mName = curM ? ((AI_MODELS.filter(function (o) { return o[0] === curM; })[0] || [0, curM])[1]) : '기본';
+    if (x.face) {          // 현실방: 소설에 맞는 메뉴
+      h += '<div class="ricard">' + riRow('search', '대화 검색') + riRow('cap', '대화 캡처') + riRow('model', '모델 · ' + mName) + riRow('font', '글씨체 · ' + fontName(curFont('novel'))) + (x.group ? '' : riRow('style', '문체 지침')) + riRow('bg', '배경 사진') + riRow('reload', '새로고침') + '</div>';
+    } else {
+      h += '<div class="ricard">' + riRow('photo', '사진') + (photos.length ? '<div class="ristrip"></div>' : '') + '</div>';
+      h += '<div class="ricard">' + riRow('search', '대화 검색') + riRow('cap', '대화 캡처') + riRow('model', '모델 · ' + mName) + riRow('heart', '반응 모아 보기') + riRow('reload', '새로고침') + riRow('bg', '배경 사진') + (r === 'main' ? riRow('letter', '편지') : '') + '</div>';
+    }
     h += '<div class="ricard"><h4>대화상대</h4><div class="rimem"></div></div>';
     h += '<div class="ricard">' + riRow('name', '채팅방 수정') + riRow('clear', '대화 내용 모두 지우기', 'del') + (x.custom ? riRow('leave', '채팅방 나가기', 'del') : '') + '</div>';
     box.innerHTML = h;
@@ -1525,6 +1557,11 @@
       else if (k === 'reload') { closeLayer(); if (!busyR[r]) reloadChat(); }
       else if (k === 'name') editRoom(r);
       else if (k === 'bg') bgMenu(r);
+      else if (k === 'model') {
+        menu([{ label: '기본 (설정 따라)', run: function () { setRoomModel(r, ''); } }].concat(AI_MODELS.map(function (o) { return { label: o[1] + (o[0] === curM ? '  ✓' : ''), run: function () { setRoomModel(r, o[0]); } }; })));
+      }
+      else if (k === 'font') { menu(FONTS.map(function (f) { return { label: f[1] + (f[0] === curFont('novel') ? '  ✓' : ''), run: function () { setFont('novel', f[0]); closeLayer(); } }; })); }
+      else if (k === 'style') { closeLayer(); editFriend(x.pid); }
       else if (k === 'letter') { closeLayer(); if (pcNarrow() || wide()) go('vLetter'); else { letterFrom = 'vChat'; go('vLetter'); } }
       else if (k === 'cap') { closeLayer(); var last = store.chat[store.chat.length - 1]; startCap(last && last.id); }
       else if (k === 'clear') { closeLayer(); clearChat(r); }
@@ -1595,7 +1632,13 @@
     }
   }
   function novelHTML(t) {
-    return String(t).trim().split(/\n{2,}/).map(function (p) { return '<p>' + esc(p).replace(/\*([^*\n]+)\*/g, '<em>$1</em>').replace(/\n/g, '<br>') + '</p>'; }).join('');
+    var ps = String(t).trim().split(/\n{2,}/), starred = ps.some(function (p) { return /^\*[\s\S]*\*$/.test(p.trim()); });
+    return ps.map(function (p) {
+      p = p.trim();
+      var isNarr = /^\*[\s\S]*\*$/.test(p);
+      if (starred && !isNarr && !/^["“'‘「]/.test(p)) p = '“' + p + '”';      // 대사는 큰따옴표로
+      return '<p class="' + (isNarr ? 'nn' : starred ? 'nd' : '') + '">' + esc(p).replace(/\*([^*\n]+)\*/g, '<em>$1</em>').replace(/\*/g, '').replace(/\n/g, '<br>') + '</p>';
+    }).join('');
   }
   function renderHead() {
     applyRoomBg();
@@ -1732,7 +1775,7 @@
   $('#bAst').addEventListener('mousedown', function (e) { e.preventDefault(); });
   $('#bAst').addEventListener('click', function () {
     var a = tIn.selectionStart, b = tIn.selectionEnd, v = tIn.value, mid = v.slice(a, b);
-    tIn.value = v.slice(0, a) + '*' + mid + '*' + v.slice(b);
+    tIn.value = mid ? v.slice(0, a) + '*' + mid + '*' + v.slice(b) : v.slice(0, a) + '*' + v.slice(b);
     var c = mid ? b + 2 : a + 1; tIn.focus(); tIn.setSelectionRange(c, c);
     grow(tIn, 130); updSend(); haptic();
   });
@@ -2647,7 +2690,7 @@
     var rec = (d.recent || []).slice(-20).reverse();
     if (rec.length) h += '<div class="fld"><label>최근</label></div><div class="ucard">' + rec.map(function (r) {
       var nm = r.room === 'main' || !r.room ? pname('main') : roomInfo(r.room).name;
-      var md = { chat: '답장', letter: '편지', reply: '답글', memory: '기억', first: '선톡' }[r.mode] || r.mode;
+      var md = { chat: '답장', letter: '편지', reply: '답글', memory: '기억', first: '선톡', suggest: '자동 답변', face: '현실', face_suggest: '현실 자동 답변', apply: '정리' }[r.mode] || r.mode;
       return '<div class="urow"><b>' + esc(nm) + ' · ' + esc(md) + '</b><span>' + esc((+r.at.slice(5, 7)) + '/' + (+r.at.slice(8, 10)) + ' ' + timeLabel(r.at)) + ' · ' + nTok(r.in) + ' / ' + nTok(r.out) + '</span><em>$' + costOf(r.model, { in: r.in, out: r.out }).toFixed(3) + '</em></div>';
     }).join('') + '</div>';
     if (!rec.length && !rows) h = '<p class="note pad">아직 기록 없음</p>';
@@ -2675,6 +2718,8 @@
     var uz = +localStorage.getItem('cherry_uiz') || (PC ? .8 : 1), bf = +localStorage.getItem('cherry_bfs') || (PC ? 17.5 : 15.5);
     h += secOpen('look', '화면')
       + (PC ? '<div class="fld"><label>전체 크기</label></div><div class="szrow"><input type="range" id="szUi" min="60" max="120" step="2" value="' + Math.round(uz * 100) + '"><output id="szUiV">' + Math.round(uz * 100) + '%</output></div>' : '')
+      + '<div class="fld"><label for="fontApp">글씨체</label><select id="fontApp">' + FONTS.map(function (f) { return '<option value="' + esc(f[0]) + '"' + (f[0] === curFont('app') ? ' selected' : '') + '>' + esc(f[1]) + '</option>'; }).join('') + '</select></div>'
+      + '<div class="fld"><label for="fontNovel">현실방 글씨체</label><select id="fontNovel">' + FONTS.map(function (f) { return '<option value="' + esc(f[0]) + '"' + (f[0] === curFont('novel') ? ' selected' : '') + '>' + esc(f[1]) + '</option>'; }).join('') + '</select></div>'
       + '<div class="fld"><label>글씨 크기</label></div><div class="szrow"><input type="range" id="szFs" min="12" max="24" step="0.5" value="' + bf + '"><output id="szFsV">' + bf + '</output></div>'
       + '<div class="fld"><label>모드</label></div><div class="seg3" id="modeSeg">'
       + [['auto', '자동'], ['light', '라이트'], ['dark', '다크']].map(function (o) { return '<button type="button" data-mode="' + o[0] + '" aria-pressed="' + (md === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>'
@@ -2820,6 +2865,8 @@
     if (e.target.id === 'szFs') { localStorage.setItem('cherry_bfs', e.target.value); $('#szFsV').textContent = e.target.value; applySize(); }
   });
   $('#setBody').addEventListener('change', async function (e) {
+    if (e.target.id === 'fontApp') { setFont('app', e.target.value); return; }
+    if (e.target.id === 'fontNovel') { setFont('novel', e.target.value); return; }
     if (e.target.id === 'ktHere') { try { localStorage.setItem('cherry_kt_off', e.target.checked ? '1' : '0'); } catch (er) {} ktheme = e.target.checked ? null : ktData; applyKT(); ktInfo(); return; }
     if (e.target.id === 'ktIn') {
       var kf = e.target.files[0]; e.target.value = ''; if (!kf) return;

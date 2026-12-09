@@ -171,6 +171,9 @@ def models(cfg, kind):
     m = (cfg.get('models') or {})
     out = [x.strip() for x in (m.get(kind) or []) + (m.get('light') if kind == 'main' else m.get('main') or []) if x and x.strip()]
     out = list(dict.fromkeys(out)) or DEFAULTS['models'][kind] + DEFAULTS['models']['light' if kind == 'main' else 'main']
+    rm = (cfg.get('room_model') or {}).get(ROOM or 'main')      # 방마다 고른 모델이 있으면 그걸 먼저
+    if rm:
+        out = [rm] + [x for x in out if x != rm]
     return out
 
 
@@ -1035,7 +1038,8 @@ def make_chat(store, cfg):
         prompt += fix_josa(f"\n\n# 이 방은 문자방이 아니라 소설이야\n"
                            f"- 지금 {u}이랑(랑) 직접 만나서 같이 있는 장면을 소설처럼 이어 써. 위에 있는 문자 규칙(말풍선, 짧게, 지문 금지, 띄어쓰기 대충, ~다 줄이기, 말줄임표 금지)은 이 방엔 안 맞으니 무시해.\n"
                            f"- {u}이(가) 방금 쓴 장면에서 바로 이어서. {u}의 대사, 속마음, 큰 결정은 대신 쓰지 말고 {u}이(가) 반응할 여지를 남기고 끝내. (짧은 몸짓이나 반응을 그려도 되는지는 아래 문체 지침을 따라)\n"
-                           f"- 캐릭터 말투는 대사 안에서 그대로 살려. 사진, 이모티콘, 송금, 전화, 반응, 상메는 없어.\n")
+                           f"- 캐릭터 말투는 대사 안에서 그대로 살려. 사진, 이모티콘, 송금, 전화, 반응, 상메는 없어.\n"
+                           f"- 형식은 이것만은 꼭(아래 지침과 달라도 이쪽 우선): 서술은 단락째 *별표*로 감싸고, 대사는 큰따옴표(\"...\")로 감싸서 따로 단락. 단락 사이는 빈 줄.\n")
         base, own = P(cfg, 'face_base'), P(cfg, 'face')
         if not base and not own:
             base = '서술은 3인칭 과거형(~했다)으로 담백하게, 대사는 큰따옴표. 문단 2~5개, 400~900자.'
@@ -1518,7 +1522,10 @@ def main():
         patch = {'memory': mem} if mem else None
     if USAGE:
         patch = patch or {}
-        patch['usage'] = {'mode': a.mode, 'room': a.room, 'at': stamp(), 'calls': USAGE}
+        md = a.mode
+        if FACE and md in ('chat', 'suggest'):
+            md = 'face' if md == 'chat' else 'face_suggest'      # 현실방은 따로 보이게
+        patch['usage'] = {'mode': md, 'room': a.room, 'at': stamp(), 'calls': USAGE}
     if patch and a.out:
         write_plain(a.out, patch)
         print('만들었어요.')

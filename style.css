@@ -845,3 +845,17 @@ html.pc .scroll,html.pc .log{scrollbar-gutter:stable}
 #vChat.novel .nvst b{font-weight:600;color:var(--sub);white-space:nowrap}
 #vChat.novel .nvst span{color:var(--ink)}
 #vChat.novel .nvst{grid-template-columns:auto 1fr;column-gap:12px;row-gap:3px}#vChat.novel .nvst div{display:contents}
+/* 글씨체 선택 */
+body,input,textarea,select,button{font-family:var(--appfont,Pretendard),Pretendard,-apple-system,"Apple SD Gothic Neo",system-ui,sans-serif}
+#vChat.novel .row.nvrow .b.nvb{font-family:var(--novelfont,'Noto Serif KR'),serif!important}
+/* 현실방: 양쪽 정렬, 대사 */
+#vChat.novel .row.nvrow .b.nvb p{text-align:justify;text-justify:inter-character}
+#vChat.novel .row.nvrow .b.nvb p.nd{text-indent:0}
+/* PC: 글 끌어서 고르기(복사) 되게 */
+html.pc .b,html.pc #vChat.novel .row.nvrow .b.nvb,html.pc .nvst{-webkit-user-select:text!important;user-select:text!important;cursor:text}
+html.pc #vChat.capmode .b{-webkit-user-select:none!important;user-select:none!important}
+/* 채팅방 위 인원수 아이콘 줄 맞춤 */
+.chat-top .ttl .ts{line-height:1;align-items:center}
+.chat-top .ttl .ts svg{display:block;flex:none;margin:0 1px 0 0;position:relative;top:-.5px}
+.rirow span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#vChat.novel .row.nvrow .b.nvb p{text-justify:auto;word-break:normal}
