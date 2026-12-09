@@ -2603,7 +2603,8 @@
       + '<div class="two">' + fld('max_chat_replies_per_day', '하루 답장 한도', { num: 1, min: 1, max: 999 }) + fld('max_letter_replies', '편지 답글 한도', { num: 1, min: 0, max: 50 }) + '</div>'
       + '<div class="two">' + fld('memory_every', '기억 정리 주기 (메시지)', { num: 1, min: 5, max: 500 }) + fld('memory_chars', '기억 길이 (자)', { num: 1, min: 100, max: 3000 }) + '</div>'
       + '<div class="two">' + fld('history', '읽을 대화 (개)', { num: 1, min: 4, max: 200 }) + fld('history_days', '읽을 대화 (일)', { num: 1, step: 0.5, min: 0.5, max: 60 }) + '</div></details>';
-    h += secOpen('memory', '기억') + '<div class="fld"><label for="memTa">지금 기억<small id="memLeft"></small></label><textarea id="memTa"></textarea></div>'
+    h += secOpen('memory', '기억') + '<div class="seg3 memroom" id="memRoom">' + roomList().filter(function (x) { return x.id === 'main' || (stores[x.id] && stores[x.id].chat.length) || readAt[x.id] !== undefined; }).map(function (x) { return '<button type="button" data-mr="' + esc(x.id) + '" aria-pressed="' + (x.id === memRoom) + '">' + esc(x.name + (x.era === 'now' ? ' · 현대' : '')) + '</button>'; }).join('') + '</div>'
+      + '<div class="fld"><label for="memTa">지금 기억<small id="memLeft"></small></label><textarea id="memTa"></textarea></div>'
       + '<div class="btns"><button class="btn" type="button" id="memSave" disabled>기억 저장</button><button class="btn" type="button" id="memRun">지금 다시 정리</button></div><div id="memLog"></div></details>';
     var NAI_NEG_DEF = 'nsfw, nude, lowres, bad anatomy, bad hands, missing fingers, extra digits, fewer digits, text, logo, signature, watermark, username, error, cropped, worst quality, low quality, jpeg artifacts, blurry';
     h += secOpen('nai', '그림 (NovelAI)')
@@ -2637,13 +2638,15 @@
     fillMemory();
   }
   function count(t) { var c = $('[data-cnt="' + t.dataset.k + '"]'); if (c) c.textContent = t.value.length ? t.value.length.toLocaleString() + '자' : ''; }
+  var memRoom = 'main';
+  function mst() { return stores[memRoom] || EMPTY(); }
   function fillMemory() {
     var ta = $('#memTa'); if (!ta) return;
-    var mm = ms().memory || {};
+    var mm = mst().memory || {};
     if (!ta.dataset.touched) { ta.value = mm.summary || ''; grow(ta); }
-    var upto = mm.upto || '', n = ms().chat.filter(function (r) { return r.at > upto; }).length;
+    var upto = mm.upto || '', n = mst().chat.filter(function (r) { return r.at > upto; }).length;
     $('#memLeft').textContent = '다음 정리까지 ' + Math.max(0, +C('memory_every') - n) + '개';
-    var lg = (ms().memory_log || []).slice().reverse();
+    var lg = (mst().memory_log || []).slice().reverse();
     $('#memLog').innerHTML = lg.length ? '<details><summary>지난 기억 ' + lg.length + '개</summary>' + lg.map(function (x) { return '<div class="mlog"><b>' + esc(String(x.at || '').slice(0, 10)) + '</b>\n' + esc(x.summary) + '</div>'; }).join('') + '</details>' : '';
   }
   var setBody = $('#setBody');
@@ -2681,15 +2684,15 @@
     else if (id === 'memSave') {
       var v = $('#memTa').value.trim();
       try {
-        await Core.modifyJSON(CHAT, EMPTY(), function (d) { norm(d); d.memory = Object.assign({}, d.memory, { summary: v, edited: true }); }, '기억 수정');
-        ms().memory = Object.assign({}, ms().memory, { summary: v, edited: true }); delete $('#memTa').dataset.touched; $('#memSave').disabled = true; toast('기억 저장했어요');
+        await Core.modifyJSON(RP(memRoom), EMPTY(), function (d) { norm(d); d.memory = Object.assign({}, d.memory, { summary: v, edited: true }); }, '기억 수정');
+        if (stores[memRoom]) stores[memRoom].memory = Object.assign({}, stores[memRoom].memory, { summary: v, edited: true }); delete $('#memTa').dataset.touched; $('#memSave').disabled = true; toast('기억 저장했어요');
       } catch (err) { fail(err); }
     }
     else if (id === 'memRun') {
       var b = $('#memRun'); b.disabled = true; b.textContent = '정리하는 중';
-      var old = ms().updated_at, r;
-      try { r = await Core.runAI('memory'); } catch (err) { r = 'failure'; fail(err); }
-      if (r === 'success') { try { setStore('main', await Core.reloadUntilChanged(CHAT, EMPTY(), old)); var t = $('#memTa'); if (t) delete t.dataset.touched; } catch (err) { fail(err); } }
+      var old = mst().updated_at, r, mr = memRoom;
+      try { r = await Core.runAI('memory', { room: mr }); } catch (err) { r = 'failure'; fail(err); }
+      if (r === 'success') { try { setStore(mr, await Core.reloadUntilChanged(RP(mr), EMPTY(), old)); var t = $('#memTa'); if (t) delete t.dataset.touched; } catch (err) { fail(err); } }
       else toast('정리를 못 했어요. GitHub → Actions → ai 기록을 확인해 주세요');
       if ($('#memRun')) { $('#memRun').disabled = false; $('#memRun').textContent = '지금 다시 정리'; }
       fillMemory();
@@ -2705,6 +2708,13 @@
       var oldK = Core.keyText(); Core.keyText(nk.trim());
       try { await Core.readJSON(CFG, {}); toast('바꿨어요'); } catch (err) { Core.keyText(oldK); toast('열쇠가 맞지 않아요'); }
     }
+  });
+  $('#setBody').addEventListener('click', async function (e) {
+    var b = e.target.closest('[data-mr]'); if (!b) return;
+    memRoom = b.dataset.mr; document.querySelectorAll('#memRoom [data-mr]').forEach(function (x) { x.setAttribute('aria-pressed', x === b); });
+    var t = $('#memTa'); if (t) delete t.dataset.touched; $('#memSave').disabled = true;
+    if (!stores[memRoom]) { try { setStore(memRoom, (await Core.readJSON(RP(memRoom), EMPTY())).data); } catch (err) { fail(err); } }
+    fillMemory();
   });
   $('#setBody').addEventListener('change', async function (e) {
     if (e.target.id === 'ktHere') { try { localStorage.setItem('cherry_kt_off', e.target.checked ? '1' : '0'); } catch (er) {} ktheme = e.target.checked ? null : ktData; applyKT(); ktInfo(); return; }
