@@ -130,7 +130,17 @@
     layer.className = 'layer pop'; layer.innerHTML = ''; layer.hidden = false;
     var ghost = src.cloneNode(true); ghost.classList.add('ghost'); ghost.classList.remove('pressing');
     var cs = getComputedStyle(src), keep = ['background-color', 'background-image', 'background-size', 'color', 'border-radius', 'border-top-left-radius', 'border-top-right-radius', 'border-bottom-left-radius', 'border-bottom-right-radius', 'padding', 'font-size', 'line-height', 'font-family', 'white-space', 'border-style', 'border-width', 'border-color', 'border-image-source', 'border-image-slice', 'border-image-width', 'border-image-repeat', 'box-sizing', 'aspect-ratio', 'display', 'flex-direction', 'align-items', 'justify-content', 'gap', 'text-align', 'overflow'];
-    ghost.style.cssText = keep.map(function (k) { return k + ':' + cs.getPropertyValue(k); }).join(';') + ';left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px;max-width:none';
+    var gt = ''; for (var gi = 0; gi < cs.length; gi++) { var gk = cs[gi]; if (/^(position|left|top|right|bottom|inset|width|height|min-|max-|margin|transform|transition|animation|z-index)/.test(gk)) continue; gt += gk + ':' + cs.getPropertyValue(gk) + ';'; }
+    ghost.style.cssText = gt + 'left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px;max-width:none';
+    ghost.style.boxSizing = 'border-box'; ghost.style.border = cs.border; ghost.style.overflow = 'visible';
+    (function () {        // 안쪽(인용, 글자 등)도 원래 모양 그대로: 계산된 스타일을 하나하나 옮김
+      var a = src.querySelectorAll('*'), b = ghost.querySelectorAll('*');
+      for (var i = 0; i < a.length && i < b.length; i++) {
+        var c = getComputedStyle(a[i]), t = '';
+        for (var j = 0; j < c.length; j++) { var k = c[j]; if (k === 'transform' || k.indexOf('transition') === 0 || k.indexOf('animation') === 0) continue; t += k + ':' + c.getPropertyValue(k) + ';'; }
+        b[i].style.cssText = t;
+      }
+    })();
     var mine = !!src.closest('.row.me');
     if (!src.closest('.row')) ghost.classList.add('rowghost');
     var card = document.createElement('div'); card.className = 'popcard';
