@@ -1031,6 +1031,7 @@ def make_chat(store, cfg):
     if not FACE:
         prompt += fix_josa(f"\n- 아주 드물게, 상황상 진짜 그럴 만하면 {u}에게 돈을 보낼 수 있어. 그때는 말풍선 하나를 통째로 (송금: 10000원, 메모) 형식으로. 메모는 짧게, 없어도 돼.")
     if FACE:
+        last_state = next((r.get('state') for r in reversed(store['view']) if r.get('from') == 'ai' and r.get('state')), None)
         prompt += fix_josa(f"\n\n# 이 방은 문자방이 아니라 소설이야\n"
                            f"- 지금 {u}이랑(랑) 직접 만나서 같이 있는 장면을 소설처럼 이어 써. 위에 있는 문자 규칙(말풍선, 짧게, 지문 금지, 띄어쓰기 대충, ~다 줄이기, 말줄임표 금지)은 이 방엔 안 맞으니 무시해.\n"
                            f"- {u}이(가) 방금 쓴 장면에서 바로 이어서. {u}의 대사, 속마음, 큰 결정은 대신 쓰지 말고 {u}이(가) 반응할 여지를 남기고 끝내. (짧은 몸짓이나 반응을 그려도 되는지는 아래 문체 지침을 따라)\n"
@@ -1042,6 +1043,10 @@ def make_chat(store, cfg):
             prompt += names(cfg, "\n# 문체 지침 (공통)\n" + base)
         if own:
             prompt += names(cfg, f"\n# {C(cfg, 'ai_name')} 문체 지침 (공통과 겹치면 이쪽이 우선)\n" + own)
+        an = C(cfg, 'ai_name')
+        prompt += (("\n\n# 직전 상태 (이어지게 맞춰. 바뀐 것만 바꿔)\n" + '\n'.join(f'{k}: {v}' for k, v in last_state)) if last_state else '') + fix_josa(
+            f"\n\n# 상태 기록\n본문을 다 쓴 다음 맨 끝에 지금 상태를 아래 형식 그대로 붙여. 본문에는 이 내용을 따로 쓰지 마.\n"
+            f"<상태>\n시각: (이야기 속 지금 시각, 예: 3월 24일 밤 11시 10분)\n장소: \n{an} 옷차림: \n{an} 자세·위치: \n{u} 옷차림: (모르면 비워)\n{u} 자세·위치: \n분위기: (짧게)\n</상태>")
     else:
         prompt += sticker_rule()
     prompt += persona_note(cfg)
@@ -1094,8 +1099,16 @@ def make_chat(store, cfg):
         hang = bool(HANG_RE.search(text))
         text = HANG_RE.sub('', text).strip()
     if FACE:
+        st_m = re.search(r'<\s*상태\s*>(.*?)(?:<\s*/\s*상태\s*>|$)', text or '', re.S)
+        state = []
+        if st_m:
+            for ln in st_m.group(1).splitlines():
+                k, _, v = ln.partition(':')
+                if _ and k.strip() and v.strip():
+                    state.append([k.strip()[:20], v.strip()[:80]])
+            text = (text or '')[:st_m.start()]
         body = re.sub(r'\n{3,}', '\n\n', (text or '').strip())
-        items = [{'id': new_id('a'), 'from': 'ai', 'text': body, 'at': at, 'model': model, **({'who': GROUP[0][0]} if GROUP else {})}] if body else []
+        items = [{'id': new_id('a'), 'from': 'ai', 'text': body, 'at': at, 'model': model, **({'state': state[:8]} if state else {}), **({'who': GROUP[0][0]} if GROUP else {})}] if body else []
     elif GROUP:
         items = [sticker_item(money_item({'id': new_id('a'), 'from': 'ai', 'who': w, 'text': b, 'at': at, 'model': model})) for w, b in group_bubbles(cfg, text)]
     else:
@@ -1350,7 +1363,7 @@ def push(cfg, patch):
         return                              # 통화 중 대사는 알림 안 보냄
     if patch.get('chat'):
         # 말풍선마다 알림 하나씩 (카톡처럼). 첫 알림에 답장 내용을 실어서 앱이 바로 띄우게
-        keep = ('id', 'from', 'who', 'text', 'at', 'img', 'land', 'caption', 'money', 'sticker', 'amb', 'call', 'ring', 'first', 'model')
+        keep = ('id', 'from', 'who', 'text', 'at', 'img', 'land', 'caption', 'money', 'sticker', 'amb', 'call', 'ring', 'state', 'first', 'model')
         extra = {'items': [{k: r[k] for k in keep if k in r} for r in patch['chat']], 'upto': patch.get('answered_upto') or '',
                  'react': patch.get('react'), 'got': patch.get('got')}
         for i, r in enumerate(patch['chat'][:8]):

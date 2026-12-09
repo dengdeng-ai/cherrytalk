@@ -1633,7 +1633,8 @@
       if (m.skip || m.cont) { h.push('<div class="day skipline" data-id="' + esc(m.id) + '" id="m-' + esc(m.id) + '"><svg viewBox="0 0 24 24">' + (m.skip ? '<circle cx="12" cy="12.5" r="7.5"/><path d="M12 8.5v4l2.5 2M10 3h4"/>' : '<path d="M6 6l6 6-6 6M13 6l6 6-6 6"/>') + '</svg>' + esc(m.skip || ('이어서 · ' + (m.contLabel || ''))) + '</div>'); return; }
       if (info.face && !m.img) {          // 대면 방: 소설처럼
         var nt = vis(m.text); if (!nt) return;
-        h.push('<div class="row nvrow ' + (m.from === 'me' ? 'me' : 'him') + '" id="m-' + esc(m.id) + '"><div class="b nvb" data-id="' + esc(m.id) + '">' + novelHTML(nt) + ((m.react || m.fav) ? '<i class="fav">' + esc(m.react || '❤️') + '</i>' : '') + '</div></div>');
+        var stH = (m.state && m.state.length) ? '<div class="nvst">' + m.state.map(function (kv) { return '<div><b>' + esc(kv[0]) + '</b><span>' + esc(kv[1]) + '</span></div>'; }).join('') + '</div>' : '';
+        h.push('<div class="row nvrow ' + (m.from === 'me' ? 'me' : 'him') + '" id="m-' + esc(m.id) + '"><div class="b nvb" data-id="' + esc(m.id) + '">' + novelHTML(nt) + ((m.react || m.fav) ? '<i class="fav">' + esc(m.react || '❤️') + '</i>' : '') + '</div>' + stH + '</div>');
         return;
       }
       var first = !prev || prev.from !== m.from || (prev.who || '') !== (m.who || '') || dayOf(prev.at) !== d;

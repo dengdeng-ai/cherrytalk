@@ -839,3 +839,9 @@ html.pc .view.enter-f,html.pc .view.enter-l,html.pc .view.enter-r{animation:none
 html.pc .tabs button:active,html.pc .tabs button:active svg,html.pc .ic:active{transform:none!important}
 html.pc .scroll,html.pc .log{scrollbar-gutter:stable}
 #vChat.novel .row.nvrow .b.nvb em{color:inherit!important}
+/* 현실방 상태 기록 */
+#vChat.novel .nvst{margin:10px 0 4px;padding:10px 12px;border-radius:12px;background:var(--chip);font-family:Pretendard,system-ui,sans-serif;font-size:12.5px;line-height:1.5;display:grid;gap:3px}
+#vChat.novel .nvst div{display:grid;grid-template-columns:auto 1fr;gap:10px}
+#vChat.novel .nvst b{font-weight:600;color:var(--sub);white-space:nowrap}
+#vChat.novel .nvst span{color:var(--ink)}
+#vChat.novel .nvst{grid-template-columns:auto 1fr;column-gap:12px;row-gap:3px}#vChat.novel .nvst div{display:contents}
