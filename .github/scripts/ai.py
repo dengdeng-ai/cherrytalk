@@ -555,7 +555,7 @@ def load_store():
         if r.get('hid'):
             continue                # 다시 답하기로 넘겨 둔 이전 답
         t = re.sub(r'[ \t]{2,}', ' ', OOC_RE.sub(' ', str(r.get('text') or ''))).strip()
-        if r.get('from') == 'me' and not t and not r.get('img') and not any(r.get(k) for k in ('skip', 'cont', 'regen', 'money', 'sticker', 'callStart', 'callEnd')):
+        if r.get('from') == 'me' and not t and not r.get('img') and not any(r.get(k) for k in ('skip', 'cont', 'regen', 'money', 'sticker', 'callStart', 'callEnd', 'sceneEnd')):
             continue
         view.append(dict(r, text=t))
     s['view'] = view
@@ -575,6 +575,13 @@ def history(store, cfg, n=None, days=None):
     days = days if days is not None else float(C(cfg, 'history_days'))
     cut = (now() - timedelta(days=days)).isoformat()
     rows = [r for r in store['view'] if r['at'] >= cut][-n:]
+    if FACE:                        # 현실방: 끝낸 장면 뒤부터만 (앞 장면은 기억으로)
+        ends = [i for i, r in enumerate(store['view']) if r.get('sceneEnd')]
+        if ends:
+            after = store['view'][ends[-1] + 1:]
+            rows = [r for r in rows if r['at'] > store['view'][ends[-1]]['at']] if after else []
+            if not rows and after:
+                rows = after[-n:]
     if not rows:                    # 며칠 쉬었다 와도 마지막 몇 마디는 보이게
         rows = store['view'][-6:]
 
@@ -636,6 +643,7 @@ def one_rooms(cfg, pid):
 
 
 PAIR_LAST = ['']
+PAIR_END = [False]
 
 
 def paired_recent(cfg, n=14):
@@ -650,9 +658,12 @@ def paired_recent(cfg, n=14):
             st = load('data/chat.json' if rid == 'main' else f'data/rooms/{rid}.json', None) or {}
         except Exception:
             continue
-        rows = [r for r in (st.get('chat') or []) if r.get('from') in ('me', 'ai') and (r.get('text') or '').strip() and not r.get('call') and not r.get('regen')]
+        allr = st.get('chat') or []
+        rows = [r for r in allr if r.get('from') in ('me', 'ai') and (r.get('text') or '').strip() and not r.get('call') and not r.get('regen')]
+        ended = bool(allr) and bool(allr[-1].get('sceneEnd'))
         if rows and (not best or rows[-1]['at'] > best[-1]['at']):
             best = rows
+            PAIR_END[0] = ended
     if not best:
         PAIR_LAST[0] = ''
         return ''
@@ -950,8 +961,24 @@ NAI_STYLE = 'photo (medium), realistic lighting, smartphone photo, candid, no hu
 
 
 def nai_prompt(cfg, desc, mine=False):
-    """사진 설명 → NovelAI 태그. 본인이 찍힌 사진이면 외모 태그를 그대로 넣음 (mine: 사용자가 올린 사진)"""
+    """사진 설명 → NovelAI 태그. 본인이 찍힌 사진이면 외모 태그를 그대로 넣음 (mine: 사용자가 올린 사진, 'scene': 현실방 삽화)"""
     look = (cfg.get('nai_look') or '').strip()
+    if mine == 'scene':
+        ul = (cfg.get('user_look') or '').strip()
+        ask = (f"소설 장면 설명을 NovelAI(danbooru 태그) 프롬프트로 바꿔. 영어 태그만 쉼표로, 한 줄로.\n"
+               f"장면: {desc}\n"
+               f"- {C(cfg, 'ai_name')}이(가) 나오면 '1boy'와 이 외모 태그를 글자 그대로: {look or '(없음)'}\n"
+               + (f"- {C(cfg, 'user_name')}이(가) 나오면 이 외모 태그를 글자 그대로: {ul}\n" if ul else f"- {C(cfg, 'user_name')}은(는) 얼굴 안 보이게(뒷모습, 손, 일부만). 외모 태그 넣지 마.\n") +
+               f"- 둘 다 나오면 인원 태그 맞게. 장소·시간대·조명·구도·표정 태그를 넣어. 노출이나 성적인 태그는 절대 넣지 마.\n"
+               f"- 시대: {'2004년 한국' if ERA == '2004' else '현재'}.")
+        try:
+            tags, _ = gemini(models(cfg, 'light'), '너는 이미지 프롬프트를 만드는 도구야. 태그 한 줄만 출력해.', ask, max_tokens=400, temperature=0.4, think_level='off')
+        except SystemExit:
+            return ''
+        tags = re.sub(r'[\r\n]+', ' ', tags).strip().strip('`').strip()
+        style = re.sub(r'[\r\n]+', ' ', str(cfg.get('nai_style') or '')).strip().strip(',')
+        era = '2000s (style), y2k' if ERA == '2004' else ''
+        return ', '.join(x for x in [style, tags, era, '' if style else 'masterpiece, best quality'] if x)
     if mine:
         ask = (f"인스타에 올린 사진 설명을 NovelAI(danbooru 태그) 프롬프트로 바꿔. 영어 태그만 쉼표로, 한 줄로.\n"
                f"사진 설명: {desc}\n"
@@ -1184,6 +1211,7 @@ def make_chat(store, cfg):
                            f"- 지금 {u}이랑(랑) 직접 만나서 같이 있는 장면을 소설처럼 이어 써. 위에 있는 문자 규칙(말풍선, 짧게, 지문 금지, 띄어쓰기 대충, ~다 줄이기, 말줄임표 금지)은 이 방엔 안 맞으니 무시해.\n"
                            f"- {u}이(가) 방금 쓴 장면에서 바로 이어서. {u}의 대사, 속마음, 큰 결정은 대신 쓰지 말고 {u}이(가) 반응할 여지를 남기고 끝내. (짧은 몸짓이나 반응을 그려도 되는지는 아래 문체 지침을 따라)\n"
                            f"- 캐릭터 말투는 대사 안에서 그대로 살려. 사진, 이모티콘, 송금, 전화, 반응, 상메는 없어.\n"
+                           + (f"- 대신 장면이 그림이 될 만한 순간이면(대화 서너 번에 한 번쯤) 맨 끝에 한 줄로 (삽화: 지금 장면 한 컷 — 누가 어디서 무엇을 하는지, 표정, 구도) 를 붙여. 본문엔 안 보이고 그림으로만 나가.\n" if cfg.get('nai_on') and not GROUP else '') +
                            f"- {u}의 말이 (사진: ...) 한 줄이면 {u}이(가) 그 자리에서 폰이나 실물로 그 사진을 보여준 거야.\n"
                            f"- 형식은 이것만은 꼭(아래 지침과 달라도 이쪽 우선): 서술은 단락째 *별표*로 감싸고, 대사는 큰따옴표(\"...\")로 감싸서 따로 단락. 단락 사이는 빈 줄.\n")
         base, own = P(cfg, 'face_base'), P(cfg, 'face')
@@ -1260,8 +1288,17 @@ def make_chat(store, cfg):
                 if _ and k.strip() and v.strip():
                     state.append([k.strip()[:20], v.strip()[:80]])
             text = (text or '')[:st_m.start()]
+        illu = None
+        im_ = re.search(r'\(\s*삽화\s*[:：]\s*([^()]+?)\s*\)', text or '')
+        if im_:
+            illu = im_.group(1).strip()
+            text = (text or '')[:im_.start()] + (text or '')[im_.end():]
         body = re.sub(r'\n{3,}', '\n\n', (text or '').strip())
         items = [{'id': new_id('a'), 'from': 'ai', 'text': body, 'at': at, 'model': model, **({'state': state[:8]} if state else {}), **({'who': GROUP[0][0]} if GROUP else {})}] if body else []
+        if illu and items and cfg.get('nai_on') and not call_id:        # 장면 삽화: 글 위에 그림
+            got = nai_draw(cfg, illu, mine='scene')
+            if got and got.get('img'):
+                items.insert(0, dict({'id': new_id('a'), 'from': 'ai', 'text': '', 'at': at, 'model': model, 'illu': True, 'caption': illu}, **got))
     elif GROUP:
         items = [sticker_item(money_item({'id': new_id('a'), 'from': 'ai', 'who': w, 'text': b, 'at': at, 'model': model})) for w, b in group_bubbles(cfg, text)]
     else:
@@ -1342,13 +1379,20 @@ def first_room(cfg):
 
 def shift_note(store, cfg):
     """짝 방에서 넘어온 직후: 이 방 예전 장면보다 짝 방의 최근 흐름을 따름"""
-    pl = PAIR_LAST[0]
+    pl, u = PAIR_LAST[0], C(cfg, 'user_name')
+    if FACE and store['view'] and store['view'][-1].get('sceneEnd') is None and any(r.get('sceneEnd') for r in store['view']):
+        last_end = max(r['at'] for r in store['view'] if r.get('sceneEnd'))
+        if not [r for r in store['view'] if r.get('from') == 'ai' and r['at'] > last_end]:
+            return fix_josa(f"# 새 장면\n앞 장면은 끝났어(기억에 있음). 위의 '바로 전까지 주고받은 문자' 다음 순간에서 새로 시작해. 앞 장면의 장소·자세·분위기를 이어붙이지 마. {u}이(가) 방금 쓴 상황이 먼저.\n\n")
+    if not FACE and PAIR_END[0]:
+        mine = [r['at'] for r in store['view'] if r.get('from') == 'ai']
+        if not mine or max(mine) < pl:
+            return fix_josa(f"# 상황 전환\n{u}이랑(랑) 직접 만났던 장면(위)은 끝났어. 지금은 헤어진 뒤 문자야. 그 다음 흐름으로 이어서.\n\n")
     if not pl:
         return ''
     mine = [r['at'] for r in store['view'] if r.get('from') == 'ai']
     if mine and max(mine) >= pl:
-        return ''
-    u = C(cfg, 'user_name')
+        return 
     if FACE:
         return fix_josa(f"# 장면 전환\n이 방의 예전 장면은 이미 지난 일이야. 위의 '바로 전까지 주고받은 문자'가 가장 최근이니까, 그 문자 흐름 다음 순간에서 시작해(어디서 만나기로 했는지, 몇 시인지). 예전 장면의 장소나 자세를 그대로 이어붙이지 마. {u}이(가) 방금 쓴 상황이 있으면 그게 먼저.\n\n")
     return fix_josa(f"# 상황 전환\n바로 전까지는 {u}이랑(랑) 직접 만나 있었어(위 장면). 지금은 헤어진 뒤 문자야. 그 장면 다음 흐름으로 이어서 문자해.\n\n")

@@ -1381,3 +1381,8 @@ html.nvdark #vChat.novel #fChat .pill{background:color-mix(in srgb,var(--nvbg) 8
 @keyframes cdt{0%,60%,100%{opacity:.25;transform:translateY(0)}30%{opacity:.9;transform:translateY(-4px)}}
 .pcg button.an{color:var(--acc);font-weight:700}.pcg button.an::after{content:"";position:absolute;inset:3px;border-radius:10px;border:1.5px solid color-mix(in srgb,var(--acc) 45%,transparent)}.pcg button.sel.an{color:var(--bg)}
 .pled .plts[hidden]{display:none}
+#vChat .skipline.scend{letter-spacing:.3em;font-size:12px;opacity:.75}
+#vChat.novel .illurow{display:block;margin:18px 0 6px!important}
+#vChat.novel .nvill{width:100%!important;max-width:none!important;height:auto!important;aspect-ratio:3/4;border-radius:14px;overflow:hidden;background:var(--chip)}
+#vChat.novel .nvill.land{aspect-ratio:4/3}
+#vChat.novel .nvill img{width:100%;height:100%;object-fit:cover;display:block}
