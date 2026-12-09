@@ -2491,7 +2491,7 @@
     savesR[r] = [];
     if (ok) {
       var old = (stores[r] || {}).updated_at, res;
-      var wait = (noWait || roomInfo(r).face) ? 0 : Math.round(replyDelay() / 1000); waitR[r] = wait > 0;      // 현실방은 바로 쓰기 시작
+      var wait = (noWait || roomInfo(r).face || (CALL && CALL.room === r)) ? 0 : Math.round(replyDelay() / 1000); waitR[r] = wait > 0;      // 현실방은 바로 쓰기 시작
       if (wait > 0 && room === r) renderChat();
       var wt = wait > 0 ? setTimeout(function () { if (busyR[r] && waitR[r]) { waitR[r] = false; if (room === r) renderChat(); } }, wait * 1000 + 15000) : 0;   // 기다리는 시간 지나면 쓰는 중 보이기
       var pk = setInterval(function () { if (!waitR[r] || Date.now() - t0 > wait * 1000) peek(r, true); }, 7000), t0 = Date.now();
