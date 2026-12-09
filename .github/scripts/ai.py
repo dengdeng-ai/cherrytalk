@@ -1166,6 +1166,7 @@ def make_chat(store, cfg):
               f"{names(cfg, P(cfg, 'photo', PHOTO_RULE))}")
     prompt += fix_josa(f'\n- {u}의 오타·줄임말·대충 친 말은 앞뒤 맥락으로 원래 하려던 말을 짐작해서 받아. 글자 그대로 받아서 엉뚱한 소리 하지 마. 정말 모르겠으면 뭐라는 거냐고 되물어.'
                        '\n- 방금 온 메시지에 먼저 제대로 반응해. 대화에 없던 상황이나 행동을 갑자기 지어내지 마.'
+                       '\n- 같은 단어, 소재, 농담, 말버릇, 요구(뭘 달라, 뭘 해라)를 계속 되풀이하지 마. 한 번 한 얘기를 답마다 다시 밀어붙이지 말고, 상대가 방금 한 말 쪽으로 넘어가. 앞에서 써먹은 얘기는 상대가 다시 꺼낼 때만.'
                        '\n- 착하게 굴려고 하지 마. 캐릭터가 무심하면 무심하게, 귀찮으면 귀찮게, 받아치는 성격이면 받아쳐. 맞장구, 위로, 칭찬, 걱정하는 말, 다정한 마무리는 캐릭터가 진짜 그럴 때만. 상대 기분 맞춰 주려고 말 늘리거나 좋게 포장하지 마.'
                        '\n- 시간 얘기는 대화 기록에 찍힌 시각대로만 해. 지어내지 마.'
                        '\n- 말끝을 \'~다\'(간다, 마신다, 해놨다, 안 친다)로 맺는 건 한 답장에 많아야 하나. 나머지는 카톡 반말처럼 ~어, ~아, ~지, ~냐, ~네, ~거든, ~고, 명사나 동사 원형으로 툭 끊기를 섞어.'
@@ -1250,7 +1251,7 @@ def make_chat(store, cfg):
             f"{u} 의상: (현재 복장 전부. 예: 후드티, 청바지. 모르면 비워)\n{u} 자세: (현재 자세·행동 한 줄. 예: 책상에 엎드려 있음)\n</상태>")
     else:
         prompt += sticker_rule()
-    prompt += persona_note(cfg) + plan_note(cfg) + special_note(cfg)
+    prompt += persona_note(cfg) + plan_note(cfg) + special_note(cfg) + overused_note(store)
     if not call_id and not GROUP and not FACE and cfg.get('ai_call', True):
         prompt += fix_josa(f"\n- 너도 {u}에게 전화를 걸 수 있어. 건다고 했으면 말로만 하지 말고 진짜 걸어: 마지막 줄에 (전화) 한 줄. "
                            "(전화)를 안 썼으면 걸었다, 전화했다고 하지 마. 전화 거는 건 가끔만.")
@@ -1397,6 +1398,24 @@ def first_room(cfg):
         print('보낼 방 없음' if cands == [] else '오늘 선톡 다 씀')
         return None
     return random.choice(cands)
+
+
+def overused_note(store, n=12):
+    """요즘 답에 자꾸 나오는 말: 그만 쓰게"""
+    rows = [r.get('text') or '' for r in store['view'] if r.get('from') == 'ai' and not r.get('call')][-n:]
+    if len(rows) < 4:
+        return ''
+    seen = {}
+    for t in rows:
+        for w in set(re.findall(r'[가-힣]{2,}', t)):
+            w = re.sub(r'(은|는|이|가|을|를|에|도|만|이랑|랑|한테|에서|으로|로|하고|까지|부터|이야|야|이고|고|다|지|냐|네)$', '', w)
+            if len(w) >= 2:
+                seen[w] = seen.get(w, 0) + 1
+    stop = {'그냥', '근데', '그럼', '이거', '그거', '지금', '진짜', '아니', '오늘', '내가', '너도', '누나', '그래', '뭐야', '없어', '있어', '해라', '하지'}
+    hot = [w for w, c in sorted(seen.items(), key=lambda x: -x[1]) if c >= max(3, len(rows) // 3) and w not in stop][:6]
+    if not hot:
+        return ''
+    return "\n- 요즘 네 답에 너무 자주 나온 말: " + ', '.join(hot) + ". 상대가 먼저 꺼내지 않으면 이번엔 쓰지 마."
 
 
 def shift_note(store, cfg):
