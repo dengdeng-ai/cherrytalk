@@ -1067,3 +1067,10 @@ html.veil-dark #vChat.novel.hasbg .row.nvrow.me .b.nvb p{color:#d9d2cb!important
 .nvtx .seg{display:inline-flex;gap:3px;background:var(--card);border-radius:9px;padding:3px}
 .nvtx .seg button{padding:5px 10px;border-radius:7px;font-size:12.5px;color:var(--sub)}
 .nvtx .seg button[aria-pressed=true]{background:var(--acc);color:var(--mineInk)}
+.ined{margin:6px 0;width:100%}
+.ined textarea{display:block;width:100%;box-sizing:border-box;min-height:80px;padding:12px;border-radius:12px;border:1.5px solid var(--acc);background:var(--card);color:var(--ink);font:inherit;font-size:15px;line-height:1.6;resize:none}
+.ined .inb{display:flex;justify-content:flex-end;gap:6px;margin-top:6px}
+.ined .inb button{padding:7px 14px;border-radius:9px;background:var(--chip);color:var(--sub);font-size:13.5px}
+.ined .inb .io{background:var(--acc);color:var(--mineInk)}
+.row.me .ined{max-width:85%}
+.ined textarea:focus,.ined textarea:focus-visible{outline:none}

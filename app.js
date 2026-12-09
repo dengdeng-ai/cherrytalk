@@ -2121,11 +2121,13 @@
     var ste = e.target.closest('[data-stedit]');
     if (ste && !(window.getSelection && String(window.getSelection()).length)) {      // 상태 칸 눌러서 고치기
       var sm = find(ste.dataset.stedit); if (!sm) return;
-      editBox('상태 고치기', (sm.state || []).map(function (kv) { return String(kv[0]).replace('옷차림', '의상').replace('자세·위치', '자세') + ': ' + kv[1]; }).join('\n')).then(function (v) {
+      var stTxt = (sm.state || []).map(function (kv) { return String(kv[0]).replace('옷차림', '의상').replace('자세·위치', '자세') + ': ' + kv[1]; }).join('\n');
+      var stSave = function (v) {
         if (v == null) return;
         var ns = v.split('\n').map(function (ln) { var i = ln.indexOf(':'); return i > 0 ? [ln.slice(0, i).trim(), ln.slice(i + 1).trim()] : null; }).filter(function (kv) { return kv && kv[0] && kv[1]; });
         change(sm.id, function (x) { if (ns.length) x.state = ns; else delete x.state; });
-      });
+      };
+      if (!inlineEdit(ste.closest('.mp3w') || ste.closest('.nvst') || ste, stTxt, stSave)) editBox('상태 고치기', stTxt).then(stSave);
       return;
     }
     var nva = e.target.closest('[data-nva]'); if (nva) {
@@ -2651,10 +2653,25 @@
     bs[0].onclick = closeLayer; bs[1].onclick = done;
     inp.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); done(); } };
   }
+  // 그 자리에서 고치기 (뜨는 창 없이)
+  function inlineEdit(el, value, done) {
+    if (!el) return false;
+    var box = document.createElement('div'); box.className = 'ined';
+    box.innerHTML = '<textarea spellcheck="false"></textarea><div class="inb"><button type="button" class="ix">취소</button><button type="button" class="io">저장</button></div>';
+    var ta = box.firstChild; ta.value = value;
+    el.style.display = 'none'; el.parentNode.insertBefore(box, el.nextSibling);
+    var fit = function () { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 2 + 'px'; };
+    ta.oninput = fit; setTimeout(function () { fit(); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); box.scrollIntoView({ block: 'nearest' }); }, 30);
+    var end = function () { box.remove(); el.style.display = ''; };
+    box.querySelector('.ix').onclick = end;
+    box.querySelector('.io').onclick = function () { var v = ta.value; end(); done(v); };
+    return true;
+  }
   async function openEdit(id) {
     var m = find(id); if (!m) return;
-    var v = await editBox('수정', m.text || ''); if (v === null || v === m.text) return;
-    change(id, function (x) { x.text = v; x.edited = true; });
+    var el = log.querySelector('.b[data-id="' + id + '"]');
+    var save = function (v) { if (v === null || v === m.text) return; change(id, function (x) { x.text = v; x.edited = true; }); };
+    if (!inlineEdit(el, m.text || '', save)) save(await editBox('수정', m.text || ''));
   }
   function change(id, fn) {
     var m = find(id); if (m) fn(m); renderChat();
