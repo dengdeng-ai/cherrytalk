@@ -1819,6 +1819,8 @@
     pv.querySelector('.spimg').onclick = function () { $('#fChat').requestSubmit(); };
     bSend.disabled = false;
   }
+  // 이모티콘 창 열린 채로 대화 부분 누르면 내리기
+  log.addEventListener('pointerdown', function () { if (!capSel && ($('#stkPanel') || stkPick)) { stkPanel(false); if (stkPick) stkPrev(null); } });
   function stkPanel(open) {
     var pn = $('#stkPanel'), on = open === undefined ? !pn : open;
     $('#bStk').classList.toggle('on', on);
