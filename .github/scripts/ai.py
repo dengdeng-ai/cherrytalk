@@ -1569,6 +1569,7 @@ def apply_insta(ops):
             x.setdefault('handled', []).append(o['by'])
         elif o['op'] == 'like' and o['by'] not in x.setdefault('likes', []):
             x['likes'].append(o['by'])
+            x.setdefault('likeAt', {})[o['by']] = stamp()
         elif o['op'] == 'comment':
             x.setdefault('comments', []).append(o['comment'])
         elif o['op'] == 'answered':

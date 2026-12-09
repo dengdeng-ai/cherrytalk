@@ -1303,3 +1303,12 @@ html.veil-dark:not(.nvme) #vChat.novel.hasbg .row.nvrow.me .b.nvb,html.veil-dark
 .igpfg button{display:block;padding:0}
 .igpfg .igdesc{display:grid;place-items:center;padding:8px;box-sizing:border-box}
 .igpfg .igdesc span{font-size:11px;line-height:1.35;color:var(--sub);display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;text-align:center}
+.igact-b{position:relative}
+.igact-b.new::after{content:"";position:absolute;top:8px;right:7px;width:7px;height:7px;border-radius:50%;background:#e0453f}
+.igal{padding:6px 0}
+.igar{display:flex;align-items:center;gap:11px;width:100%;padding:9px 14px;text-align:left}
+.igar.new{background:color-mix(in srgb,var(--acc) 6%,transparent)}
+.igar>.av{width:42px;height:42px;border-radius:50%;flex:none}
+.igar p{flex:1;min-width:0;margin:0;font-size:14px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.igar p span{color:var(--sub);font-size:12.5px}
+.igar .igph{width:44px;height:44px;aspect-ratio:auto;flex:none;border-radius:4px}

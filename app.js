@@ -723,6 +723,33 @@
       + (cs.length > 2 ? '<button type="button" class="igmore" data-igcmt="' + esc(x.id) + '">댓글 ' + cs.length + '개 모두 보기</button>' : '')
       + '<div class="igcs">' + show.map(function (c) { return '<div class="igc' + (c.to ? ' rep' : '') + '"><b>' + esc(igWho(c.by)) + '</b> ' + esc(c.text) + (full ? '<div class="igcm"><span>' + igAgo(c.at) + '</span><button type="button" data-igrep="' + esc(c.id) + '">답글</button>' + '<button type="button" data-igcdel="' + esc(c.id) + '">삭제</button>' + '</div>' : '') + '</div>'; }).join('') + '</div><div class="igdt">' + igDate(x.at) + '</div></article>';
   }
+  // 인스타 알림: 내 게시물 하트·댓글, 내 댓글에 단 답글
+  function igActs() {
+    var out = [], mineC = {};
+    insta.posts.forEach(function (x) { (x.comments || []).forEach(function (c) { if (c.by === 'me') mineC[c.id] = 1; }); });
+    insta.posts.forEach(function (x) {
+      if (x.by === 'me') {
+        (x.likes || []).forEach(function (b) { if (b !== 'me') out.push({ id: 'l:' + x.id + ':' + b, by: b, at: (x.likeAt || {})[b] || x.at, post: x, kind: 'like' }); });
+        (x.comments || []).forEach(function (c) { if (c.by !== 'me' && !(c.to && mineC[c.to])) out.push({ id: 'c:' + c.id, by: c.by, at: c.at, post: x, kind: 'cmt', text: c.text }); });
+      }
+      (x.comments || []).forEach(function (c) { if (c.by !== 'me' && c.to && mineC[c.to]) out.push({ id: 'c:' + c.id, by: c.by, at: c.at, post: x, kind: 'rep', text: c.text }); });
+    });
+    return out.sort(function (a, b) { return a.at < b.at ? 1 : -1; }).slice(0, 80);
+  }
+  var igSeen = {}; try { igSeen = JSON.parse(localStorage.getItem('cherry_igseen') || '{}') || {}; } catch (e) {}
+  function igActDot() { var b = $('#igAct'); if (!b) return; var n = igActs().some(function (a) { return !igSeen[a.id]; }); b.classList.toggle('new', n); }
+  $('#igAct') && ($('#igAct').onclick = function () {
+    var list = igActs(), box = full('알림');
+    box.innerHTML = '<div class="igal">' + (list.length ? list.map(function (a) {
+      var what = a.kind === 'like' ? '님이 회원님의 게시물을 좋아해요' : a.kind === 'rep' ? '님이 답글을 남겼어요: ' : '님이 댓글을 남겼어요: ';
+      return '<button type="button" class="igar' + (igSeen[a.id] ? '' : ' new') + '" data-igaid="' + esc(a.post.id) + '" data-igak="' + a.kind + '"><div class="av" data-pid="' + esc(igAvPid(a.by)) + '"></div><p><b>' + esc(igWho(a.by)) + '</b>' + what + (a.text ? esc(a.text) : '') + ' <span>' + igAgo(a.at) + '</span></p>'
+        + (a.post.img ? '<div class="igph" data-igimg="' + esc(a.post.img) + '"></div>' : '<div class="igph igdesc"></div>') + '</button>';
+    }).join('') : '<div class="igshe">아직 알림이 없어요</div>') + '</div>';
+    igFill(box);
+    list.forEach(function (a) { igSeen[a.id] = 1; }); var ks = Object.keys(igSeen); if (ks.length > 600) ks.slice(0, ks.length - 600).forEach(function (k) { delete igSeen[k]; });
+    try { localStorage.setItem('cherry_igseen', JSON.stringify(igSeen)); } catch (e) {} igActDot();
+    box.onclick = function (e) { var r = e.target.closest('[data-igaid]'); if (!r) return; if (r.dataset.igak === 'like') igDetail(r.dataset.igaid); else igSheet(r.dataset.igaid); };
+  });
   function renderInsta() {
     var L = $('#igFeed'); if (!L) return;
     var posts = insta.posts.filter(igLive), feed = posts.filter(function (x) { return !x.story; }).slice().reverse();
@@ -731,7 +758,7 @@
     var st = '<div class="igst"><button type="button" class="igsti me" data-igstory="me"><div class="av' + (mine ? ' ring' : '') + '" data-pid="me"></div>' + (mine ? '' : '<i>+</i>') + '<span>내 스토리</span></button>'
       + who.filter(function (p) { return p !== 'me'; }).map(function (p) { return '<button type="button" class="igsti" data-igstory="' + esc(p) + '"><div class="av ring" data-pid="' + esc(p) + '"></div><span>' + esc(igWho(p)) + '</span></button>'; }).join('') + '</div>';
     L.innerHTML = st + (feed.length ? feed.map(function (x) { return igPostHTML(x, false); }).join('') : '');
-    igFill(L);
+    igFill(L); igActDot();
   }
   async function igSave(fn, then) {
     fn(insta); renderInsta();
@@ -1028,7 +1055,6 @@
     var ids = friendIds(), un = C('user_name');
     var h = '<button class="frow me-row" type="button" data-friend="me"><div class="av big" data-pid="me"></div><div class="ft"><b>' + esc(un) + '</b>' + (cfg.user_status ? '<span>' + esc(cfg.user_status) + '</span>' : '') + '</div></button>'
       + '';
-    h += planCard();
     var mps = Object.keys(cfg.personas || {}).filter(function (k) { return !(cfg.personas[k] || {}).removed; });
     h += '<div class="fsub mph">멀티프로필 ' + mps.length + '<button type="button" class="ic" id="mpAdd" aria-label="멀티프로필 추가"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></button></div>'
       + mps.map(function (k) { var pid = 'me:' + k; return '<button class="frow" type="button" data-friend="' + esc(pid) + '"><div class="av" data-pid="' + esc(pid) + '"></div><div class="ft"><b>' + esc(pname(pid)) + '</b>' + (pstatus(pid) ? '<span>' + esc(pstatus(pid)) + '</span>' : '') + '</div></button>'; }).join('');
@@ -3384,11 +3410,12 @@
     prompt: '<path d="M6 3.5h9l3.5 3.5v13.5H6z"/><path d="M9 11h7M9 14.5h7M9 18h4"/>',
     archive: '<rect x="3.5" y="4.5" width="17" height="4.5" rx="1"/><path d="M5 9v9.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9"/><path d="M10 13h4"/>',
     letter: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M4 7l8 6 8-6"/>',
-    device: '<rect x="6.5" y="3" width="11" height="18" rx="2.8"/><path d="M10.8 6h2.4"/>'
+    device: '<rect x="6.5" y="3" width="11" height="18" rx="2.8"/><path d="M10.8 6h2.4"/>',
+    cal: '<rect x="4" y="5.5" width="16" height="14.5" rx="3"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>'
   };
   function homeHTML() {
     var items = [['look', '화면', 'icon'], ['prompt', '대화 규칙', 'icon']];
-    items = items.concat([['group', '단톡방', 'icon'], ['ai', 'AI', 'icon'], ['memory', '기억', 'icon'], ['nai', '그림', 'icon'], ['usage', '사용량', 'icon'], ['archive', '보관함', 'icon'], ['letter', '편지', 'icon'], ['device', '이 기기', 'icon']]);
+    items = items.concat([['group', '단톡방', 'icon'], ['ai', 'AI', 'icon'], ['memory', '기억', 'icon'], ['nai', '그림', 'icon'], ['usage', '사용량', 'icon'], ['archive', '보관함', 'icon'], ['letter', '편지', 'icon'], ['cal', '캘린더', 'icon'], ['device', '이 기기', 'icon']]);
     return '<div class="shome"' + (curSec ? ' hidden' : '') + '><div class="me"><div class="av big" id="meAv"></div><div><b></b><span>' + esc(Core.repo()) + '</span></div></div><div class="sgrid">'
       + items.map(function (it) {
         var ic = it[2] === 'icon' ? '<svg viewBox="0 0 24 24">' + ICON[it[0]] + '</svg>' : '<div class="av" data-pf="' + esc(it[2]) + '"></div>';
@@ -3503,7 +3530,7 @@
     var B = $('#setBody'); B.innerHTML = hh + h;
     var me = B.querySelector('.shome .me b'); me.textContent = draft.user_name || '나'; avatarHTML($('#meAv'), 'me');
     var labels = B.querySelectorAll('.gi');
-    labels.forEach(function (b) { var k = b.dataset.sec; b.querySelector('.gl').textContent = ({ prompt: '대화 규칙', profile: '기본', look: '화면', group: '단톡방', ai: 'AI', memory: '기억', nai: '그림', usage: '사용량', archive: '보관함', letter: '편지', device: '이 기기' })[k]; });
+    labels.forEach(function (b) { var k = b.dataset.sec; b.querySelector('.gl').textContent = ({ prompt: '대화 규칙', profile: '기본', look: '화면', group: '단톡방', ai: 'AI', memory: '기억', nai: '그림', usage: '사용량', archive: '보관함', letter: '편지', cal: '캘린더', device: '이 기기' })[k]; });
     $('#setTitle').textContent = curSec ? (secTitles[curSec] || '설정') : '설정'; $('#setBack').hidden = !curSec;
     B.querySelectorAll('[data-pf]').forEach(function (el) { avatarHTML(el, el.dataset.pf); });
     ktInfo(); pushInfo();
@@ -3558,7 +3585,7 @@
   });
   var pickFor = 'main';
   setBody.addEventListener('click', async function (e) {
-    var gi = e.target.closest('[data-sec]'); if (gi) { if (gi.dataset.sec === 'letter') { letterFrom = 'vSet'; go('vLetter'); return; } showSec(gi.dataset.sec); return; }
+    var gi = e.target.closest('[data-sec]'); if (gi) { if (gi.dataset.sec === 'letter') { letterFrom = 'vSet'; go('vLetter'); return; } if (gi.dataset.sec === 'cal') { planAll(); return; } showSec(gi.dataset.sec); return; }
     var pk = e.target.closest('[data-pick]'); if (pk) { pickFor = pk.dataset.pick; $('#pfIn').click(); return; }
     var pb = e.target.closest('#palRow [data-pal]'); if (pb) { setPal(pb.dataset.pal); document.querySelectorAll('#palRow button').forEach(function (b) { b.setAttribute('aria-pressed', b === pb); }); return; }
     var mb = e.target.closest('#modeSeg [data-mode]'); if (mb) { setMode(mb.dataset.mode); document.querySelectorAll('#modeSeg button').forEach(function (b) { b.setAttribute('aria-pressed', b === mb); }); return; }
