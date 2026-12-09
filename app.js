@@ -268,6 +268,9 @@
       cfg = r[0].data || {}; setStore('main', r[1].data);
       Core.readJSON(THEME, null).then(function (x) { var d = x.data; ktData = d && !d.off && d.send ? d : null; ktheme = ktLocalOff() ? null : ktData; applyKT(); if (curTab === 'vSet') ktInfo(); }).catch(function () {});
       if (room !== 'main') setStore(room, (await Core.readJSON(RP(room), EMPTY())).data);
+      if (!SOLO) await Promise.all(roomList().map(function (x) { return x.id; }).filter(function (id) { return id !== 'main' && !stores[id]; }).map(function (id) {      // 목록 순서가 처음부터 맞게 다 읽고 그림
+        return Core.readJSON(RP(id), EMPTY()).then(function (x) { setStore(id, x.data); }).catch(function () {});
+      }));
     } catch (e) { fail(e); return; }
     renderAll(); if (curTab === 'vChat' || wide()) renderChat(true);
     catchUp('main'); if (room !== 'main') catchUp(room);
