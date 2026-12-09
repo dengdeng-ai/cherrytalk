@@ -819,7 +819,7 @@
     var dl = e.target.closest('[data-igdel]'); if (dl) {
       var pid0 = dl.dataset.igdel, px = igFind(pid0), del = function () { ask('이 게시물을 지울까요?', '', '삭제', true).then(function (ok) { if (!ok) return; closeLayer(); igSave(function (d) { d.posts = d.posts.filter(function (y) { return y.id !== pid0; }); }); }); };
       var items = [];
-      if (px && px.by === 'me') items.push({ label: '수정', run: function () { setTimeout(function () { editBox('문구 수정', px.caption || '').then(function (v) { if (v == null) return; v = v.trim().slice(0, 1000); igSave(function (d) { var y = d.posts.filter(function (z) { return z.id === pid0; })[0]; if (y) y.caption = v; }, function () { if ($('.igdet')) igDetail(pid0, true); }); if ($('.igdet')) igDetail(pid0, true); }); }, 60); } });
+      if (px && px.by === 'me') items.push({ label: '수정', run: function () { setTimeout(function () { igPostNew(px); }, 60); } });
       items.push({ label: '삭제', del: true, run: function () { setTimeout(del, 60); } });
       menu(items); return true;
     }
@@ -868,8 +868,8 @@
     igFill(box);
     box.onclick = function (e) { var o = e.target.closest('[data-igopen]'); if (o) igDetail(o.dataset.igopen); };
   }
-  function igPostNew() {
-    var file = null, w = document.createElement('div'); w.className = 'igsn igpn';
+  function igPostNew(ed) {
+    var file = null, keepImg = ed && ed.img ? ed.img : '', w = document.createElement('div'); w.className = 'igsn igpn';
     var X = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>', B = '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>';
     w.innerHTML = '<div class="igpn1"><div class="igsnt"><button type="button" class="igsnx" data-close aria-label="닫기">' + X + '</button><b>새 게시물</b><button type="button" class="igpnn" data-next>다음</button></div>'
       + '<div class="igsnb"><button type="button" class="igsnp"><svg viewBox="0 0 24 24"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.8l1.4-2h4.6l1.4 2h1.8A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.4" r="3.4"/></svg></button><textarea class="igsnd" rows="3" placeholder="사진 설명"></textarea></div></div>'
@@ -878,17 +878,22 @@
       + '<input type="file" accept="image/*" hidden>';
     document.body.appendChild(w);
     var fi = $('input[type=file]', w), pk = $('.igsnp', w), body = $('.igsnb', w), s1 = $('.igpn1', w), s2 = $('.igpn2', w);
+    if (ed) {
+      w.querySelectorAll('.igsnt b').forEach(function (b) { b.textContent = '게시물 수정'; });
+      $('.igpngo', w).textContent = '완료'; $('.igpnc', w).value = ed.caption || ''; $('.igsnd', w).value = ed.desc || '';
+      if (keepImg) { body.classList.add('has'); pk.innerHTML = '<img alt="">'; var u0 = igImg[keepImg]; if (u0) pk.firstChild.src = u0; else Core.imageURL(keepImg).then(function (u) { if (u && pk.firstChild) pk.firstChild.src = u; }); }
+    }
     var close = function () { w.remove(); };
     pk.onclick = function () { fi.click(); };
-    fi.onchange = function () { file = fi.files[0] || null; if (!file) return; body.classList.add('has'); var im = document.createElement('img'); im.alt = ''; im.src = URL.createObjectURL(file); pk.innerHTML = ''; pk.appendChild(im); };
+    fi.onchange = function () { file = fi.files[0] || null; if (!file) return; keepImg = ''; body.classList.add('has'); var im = document.createElement('img'); im.alt = ''; im.src = URL.createObjectURL(file); pk.innerHTML = ''; pk.appendChild(im); };
     w.addEventListener('click', function (e) {
       if (e.target.closest('[data-close]')) { close(); return; }
       if (e.target.closest('[data-back]')) { s2.hidden = true; s1.hidden = false; return; }
       if (e.target.closest('[data-next]')) {
         var dsc = $('.igsnd', w).value.trim();
-        if (!file && !dsc) { pk.click(); return; }
+        if (!file && !dsc && !keepImg) { pk.click(); return; }
         var v = $('.igpnv', w); v.innerHTML = '';
-        if (file) { var im = document.createElement('img'); im.alt = ''; im.src = URL.createObjectURL(file); v.appendChild(im); }
+        if (file || keepImg) { var im = document.createElement('img'); im.alt = ''; im.src = file ? URL.createObjectURL(file) : (pk.querySelector('img') || {}).src || ''; v.appendChild(im); }
         else { var d = document.createElement('div'); d.className = 'igpnt'; d.textContent = dsc; v.appendChild(d); }
         s1.hidden = true; s2.hidden = false; return;
       }
@@ -897,9 +902,15 @@
       if (w.classList.contains('busy')) return; w.classList.add('busy');
       var dsc = $('.igsnd', w).value.trim(), tx = $('.igpnc', w).value.trim();
       var post = { id: uid('g'), by: 'me', at: stamp(), caption: tx.slice(0, 1000), likes: [], comments: [] };
-      try { if (file) { var up = await Core.uploadImage(file, 'insta'); post.img = up.path; igImg[up.path] = up.url; } else post.desc = dsc.slice(0, 300); }
+      try { if (file) { var up = await Core.uploadImage(file, 'insta'); post.img = up.path; igImg[up.path] = up.url; } else if (keepImg) post.img = keepImg; else post.desc = dsc.slice(0, 300); }
       catch (e) { fail(e); w.classList.remove('busy'); return; }
-      close(); igSave(function (d) { d.posts.push(post); }, igPing);
+      close();
+      if (ed) {
+        var redraw = !post.img && post.desc !== ed.desc;
+        igSave(function (d) { var y = d.posts.filter(function (z) { return z.id === ed.id; })[0]; if (!y) return; y.caption = post.caption; if (post.img) { y.img = post.img; delete y.desc; } else { delete y.img; y.desc = post.desc; if (redraw || ed.img) delete y.drawn; } }, function () { if ($('.igdet')) igDetail(ed.id, true); if (!post.img) igPing(); });
+        return;
+      }
+      igSave(function (d) { d.posts.push(post); }, igPing);
     };
   }
   function igStoryNew() {
