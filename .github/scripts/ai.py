@@ -487,6 +487,8 @@ def system_prompt(cfg):
         if v and cfg.get('_persona'):
             v = strip_main_rel(v)
         if v:
+            if k == 'examples' and FACE:      # 현실방: 말투는 대사에만. 길이·형식은 현실방 문체 지침
+                title = '말투 (현실방에선 큰따옴표 대사 안에서만 이 말투. 문단 길이, 서술, 형식은 현실방 문체 지침을 따름)'
             parts.append((names(cfg, title) + '\n' if title else '') + names(cfg, v))
     parts.append(ERA_NOTE.get(ERA, ERA_NOTE['2004']))
     parts.append(names(cfg, '형식 규칙\n- 지금은 {ai}이(가) {user}와(과) 휴대폰 메신저로 대화하는 상황이야.\n'
