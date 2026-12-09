@@ -719,3 +719,5 @@ html.pc ::-webkit-scrollbar{width:6px;height:6px}
 html.pc ::-webkit-scrollbar-track{background:transparent}
 html.pc ::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--ink) 22%,transparent);border-radius:6px}
 html.pc ::-webkit-scrollbar-button{display:none;height:0;width:0}
+#vChat.capmode .row.capon{background:color-mix(in srgb,var(--acc) 9%,transparent);border-radius:12px}
+#vChat.capmode .row{margin-top:0}

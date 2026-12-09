@@ -1892,7 +1892,8 @@
     e.stopPropagation(); e.preventDefault();
     if (log.dataset.capdrag) return;
     var id = r.id.slice(2);
-    if (e.shiftKey && capLast) {            // Shift+클릭: 마지막으로 누른 것부터 여기까지
+    var one = Object.keys(capSel); if (one.length === 1 && !capSel[id]) capLast = one[0];
+    if ((e.shiftKey || (one.length === 1 && !capSel[id])) && capLast) {            // Shift+클릭: 마지막으로 누른 것부터 여기까지
       var rows = [].slice.call(log.querySelectorAll('.row[id]:not(.typing)')), a = rows.findIndex(function (x) { return x.id === 'm-' + capLast; }), b = rows.indexOf(r);
       if (a >= 0) { for (var i = Math.min(a, b); i <= Math.max(a, b); i++) capSel[rows[i].id.slice(2)] = 1; capLast = id; paintCap(); return; }
     }
