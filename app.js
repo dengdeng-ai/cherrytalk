@@ -1887,9 +1887,10 @@
       var old = (stores[r] || {}).updated_at, res;
       var wait = noWait ? 0 : Math.round(replyDelay() / 1000); waitR[r] = wait > 0;
       if (wait > 0 && room === r) renderChat();
+      var wt = wait > 0 ? setTimeout(function () { if (busyR[r] && waitR[r]) { waitR[r] = false; if (room === r) renderChat(); } }, wait * 1000 + 15000) : 0;   // 기다리는 시간 지나면 쓰는 중 보이기
       var pk = setInterval(function () { if (!waitR[r] || Date.now() - t0 > wait * 1000) peek(r, true); }, 7000), t0 = Date.now();
       try { res = await Core.runAI('chat', { room: r, wait: String(wait) }); } catch (e) { res = 'failure'; fail(e); }
-      clearInterval(pk);
+      clearInterval(pk); clearTimeout(wt);
       waitR[r] = false;
       if (res === 'success') {
         try { setStore(r, await Core.reloadUntilChanged(RP(r), EMPTY(), old)); failed = {}; } catch (e) { fail(e); }
