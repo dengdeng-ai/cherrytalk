@@ -823,3 +823,12 @@ html.pc #topName{cursor:default}
 .sbar .ic svg{width:20px;height:20px}
 .sbar .sx{width:34px;height:34px;display:grid;place-items:center;padding:0;color:var(--sub)}
 .sbar .sx svg{width:19px;height:19px}
+/* 채팅방 ≡ 메뉴: 오른쪽에서 반만, 위아래 꽉 */
+.layer.rside{justify-content:flex-end!important;align-items:stretch!important;padding:0!important}
+.layer.rside .full.rinfo{width:min(360px,84%)!important;max-width:none!important;height:100%!important;border-radius:0!important;box-shadow:-10px 0 30px rgba(0,0,0,.12)!important;animation:rsIn .28s cubic-bezier(.2,.9,.3,1)!important}
+@keyframes rsIn{from{transform:translateX(100%)}}
+/* PC 프로필: 아래에서 반만, 양옆 꽉 */
+html.pc .layer.psheet{align-items:flex-end!important;justify-content:stretch!important;padding:0!important}
+html.pc .layer.psheet .full.fprof{width:100%!important;max-width:none!important;height:min(66%,560px)!important;border-radius:18px 18px 0 0!important;box-shadow:0 -10px 30px rgba(0,0,0,.14)!important;animation:psIn .3s cubic-bezier(.2,.9,.3,1)!important}
+@keyframes psIn{from{transform:translateY(100%)}}
+html.pc .layer.psheet .fprof .top .back svg path{d:path("M6.5 6.5l11 11M17.5 6.5l-11 11")}

@@ -88,7 +88,7 @@
 
   // ------------------------------------------------------------ 겹창
   var layer = $('#layer');
-  function closeLayer() { layer.hidden = true; layer.className = 'layer'; layer.innerHTML = ''; }
+  function closeLayer() { layer.hidden = true; layer.className = 'layer'; layer.innerHTML = ''; layer.onclick = null; }
   layer.addEventListener('click', function (e) { if (e.target === layer || e.target.classList.contains('ghost')) closePop(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !layer.hidden) closeLayer(); });
   var hapEl = null;
@@ -1027,7 +1027,7 @@
     document.body.appendChild(v); show();
   }
   function openFriend(pid) {
-    var box = full(''); box.parentNode.classList.add('fprof');
+    var box = full(''); box.parentNode.classList.add('fprof'); layer.classList.add('psheet'); layer.onclick = function (e) { if (e.target === layer) slideClose(); };
     if (!isMe(pid)) {
       var stb = document.createElement('button'); stb.type = 'button'; stb.className = 'ic pstar' + ((cfg.friend_fav || {})[pid] ? ' on' : ''); stb.setAttribute('aria-label', '즐겨찾기');
       stb.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 4.5l2.3 4.7 5.2.8-3.8 3.6.9 5.1L12 16.3l-4.6 2.4.9-5.1-3.8-3.6 5.2-.8z"/></svg>';
@@ -1488,7 +1488,7 @@
   }
   function roomPanel() {
     var r = room, x = roomInfo(r), mem = x.group ? x.members : [x.pid];
-    var box = full(''); box.parentNode.classList.add('rinfo');
+    var box = full(''); box.parentNode.classList.add('rinfo'); layer.classList.add('rside'); layer.onclick = function (e) { if (e.target === layer) slideClose(); };
     var photos = store.chat.filter(function (m) { return m.img; }).slice(-15).reverse();
     var h = '<div class="rihead"><div class="' + (x.group ? 'gav big' : 'av huge') + '" id="riAv"></div><b></b></div>';
     h += '<div class="ricard">' + riRow('photo', '사진') + (photos.length ? '<div class="ristrip"></div>' : '') + '</div>';
