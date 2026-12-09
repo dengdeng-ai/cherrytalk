@@ -251,7 +251,7 @@
       Core.readJSON(THEME, null).then(function (x) { var d = x.data; ktData = d && !d.off && d.send ? d : null; ktheme = ktLocalOff() ? null : ktData; applyKT(); if (curTab === 'vSet') ktInfo(); }).catch(function () {});
       if (room !== 'main') setStore(room, (await Core.readJSON(RP(room), EMPTY())).data);
     } catch (e) { fail(e); return; }
-    renderAll();
+    renderAll(); if (curTab === 'vChat' || wide()) renderChat(true);
     catchUp('main'); if (room !== 'main') catchUp(room);
     routeHash();
     if (canPush() && Notification.permission === 'granted') navigator.serviceWorker.register('sw.js').catch(function () {});
@@ -1550,8 +1550,14 @@
     log.querySelectorAll('.photo[data-img]').forEach(function (el) {
       Core.imageURL(el.dataset.img).then(function (u) { if (u) { var i = new Image(); i.src = u; i.alt = ''; el.appendChild(i); } }).catch(function () {});
     });
-    if (jump || near) log.scrollTop = log.scrollHeight;
+    if (jump || near) { log.scrollTop = log.scrollHeight; stickT = Date.now(); }
   }
+  // 처음 열 때 사진, 프사, 테마가 늦게 떠서 높이가 바뀌어도 맨 아래에 붙어 있게
+  var stickT = 0;
+  log.addEventListener('load', function () { if (Date.now() - stickT < 4000) log.scrollTop = log.scrollHeight; }, true);
+  log.addEventListener('wheel', function () { stickT = 0; }, { passive: true });
+  log.addEventListener('touchstart', function () { stickT = 0; }, { passive: true });
+  if (window.ResizeObserver) new ResizeObserver(function () { if (Date.now() - stickT < 4000) log.scrollTop = log.scrollHeight; }).observe(log);
   log.addEventListener('scroll', function () {
     if (log.scrollTop < 40 && shown < store.chat.length) {
       var h = log.scrollHeight; shown += 200; renderChat(); log.scrollTop = log.scrollHeight - h;

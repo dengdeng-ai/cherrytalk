@@ -696,3 +696,5 @@ html.solo #tabs{display:none!important}
 .ringov .chead .av.huge{animation:ringP 1.4s ease-in-out infinite}
 @keyframes ringP{50%{box-shadow:0 0 0 14px rgba(255,255,255,.08)}}
 .callcard small.miss{color:#d0524a;opacity:1}
+.chat-top .ic{position:relative;z-index:2}
+@media (min-width:900px){html.wide .chat-top .ttl{left:150px;right:150px}}
