@@ -1949,7 +1949,7 @@
     { k: 'letter', label: '오늘 편지', bg: '#d65b5b', svg: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M4 7l8 6 8-6"/>' }
   ];
   $('#bPhoto').onclick = function () {
-    var FACEK = ['album', 'cont', 'suggest', 'skip', 'ooc'];
+    var FACEK = ['album', 'cont', 'suggest', 'ooc'];
     var items = PLUS.filter(function (it) {
       if (roomInfo(room).face) return FACEK.indexOf(it.k) >= 0 && !(PC && it.k === 'camera');
       if (it.k === 'skip') return false;      // 대면 방: 이어서 진행, 자동 답변, OOC 지시만
