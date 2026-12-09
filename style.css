@@ -981,20 +981,27 @@ html:not(.pc) #vChat:not(.novel) #log{padding-right:13px}
 #vChat.capmode.novel .row.nvrow .b.nvb{-webkit-user-select:none!important;user-select:none!important}
 
 /* 현실방 상태 카드: 기본 접힘 */
-#vChat.novel .nvst{position:relative;margin:12px 0 2px;border:1px solid var(--line);border-radius:12px;background:color-mix(in srgb,var(--card) 70%,transparent);font-family:Pretendard,system-ui,sans-serif;font-size:12.5px;line-height:1.55;color:var(--sub);-webkit-user-select:none;user-select:none}
-#vChat.novel .nvst summary{list-style:none;display:flex;align-items:center;gap:7px;padding:8px 11px;cursor:pointer}
+#vChat.novel .nvst{display:block;margin:14px 0 2px!important;padding:0!important;border:0!important;background:none!important;font-family:Pretendard,system-ui,sans-serif;font-size:12.5px;line-height:1.55;color:var(--sub);-webkit-user-select:none;user-select:none}
+#vChat.novel .nvst summary{list-style:none;display:inline-flex;align-items:center;gap:10px;max-width:100%;padding:6px 10px 6px 12px!important;margin:0!important;border-radius:99px;background:var(--chip)!important;font-size:12px!important;font-weight:500!important;color:var(--sub)!important;min-height:0!important;cursor:pointer}
 #vChat.novel .nvst summary::-webkit-details-marker{display:none}
-#vChat.novel .nvst summary svg{width:14px;height:14px;flex:none;stroke-width:1.8;opacity:.8}
-#vChat.novel .nvst .sm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#vChat.novel .nvst .chev{transition:transform .2s}
+#vChat.novel .nvst .sc{display:inline-flex;align-items:center;gap:4px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#vChat.novel .nvst .sc:last-of-type{flex:1 1 auto}
+#vChat.novel .nvst summary svg{width:13px;height:13px;flex:none;stroke-width:1.9}
+#vChat.novel .nvst .chev{opacity:.7;transition:transform .2s}
 #vChat.novel .nvst[open] .chev{transform:rotate(180deg)}
-#vChat.novel .nvst .nvg{display:grid;grid-template-columns:auto 1fr;column-gap:12px;row-gap:4px;padding:2px 40px 11px 32px}
-#vChat.novel .nvst .nvg b{font-weight:600;color:var(--sub);white-space:nowrap}
-#vChat.novel .nvst .nvg span{color:var(--ink)}
-#vChat.novel .nvst .nved{position:absolute;right:6px;bottom:6px;width:28px;height:28px;border-radius:8px;display:none;place-items:center;color:var(--sub)}
-#vChat.novel .nvst[open] .nved{display:grid}
-#vChat.novel .nvst .nved svg{width:15px;height:15px}
-#vChat.novel .nvst summary{padding:8px 11px!important;margin:0!important;font-size:12.5px!important;font-weight:500!important;color:var(--sub)!important;min-height:0!important;background:none!important}
-#vChat.novel .nvst[open] .sm{white-space:normal}
-#vChat.novel .nvst .nvg{padding-left:32px!important}
-#vChat.novel .nvst{padding:0!important}#vChat.novel .nvst .nvg{padding:2px 40px 11px 32px!important}
+#vChat.novel .nvst .nvbody{position:relative;margin-top:8px;padding:14px;border-radius:20px;background:var(--card);border:1px solid var(--line);box-shadow:0 6px 18px rgba(40,25,20,.06);display:grid;gap:12px;animation:nvin .18s ease-out}
+@keyframes nvin{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+#vChat.novel .nvst .nvtop{padding:2px 30px 0 2px}
+#vChat.novel .nvst .nvclock{font-size:22px;font-weight:700;letter-spacing:-.02em;color:var(--ink);line-height:1.2}
+#vChat.novel .nvst .nvdate{font-size:12px;color:var(--sub);margin-top:2px}
+#vChat.novel .nvst .nvplace{display:inline-flex;align-items:center;gap:4px;margin-top:8px;padding:4px 10px 4px 8px;border-radius:99px;background:var(--chip);font-size:12px;color:var(--ink)}
+#vChat.novel .nvst .nvplace svg{width:13px;height:13px;stroke-width:1.9;color:var(--acc)}
+#vChat.novel .nvst .nvtiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+#vChat.novel .nvst .nvwho{display:flex;flex-direction:column;gap:6px;padding:11px 12px;border-radius:14px;background:var(--chip)}
+#vChat.novel .nvst .nvwho i{font-style:normal;font-weight:700;font-size:12.5px;color:var(--acc)}
+#vChat.novel .nvst .nvwho div{display:flex;flex-direction:column;gap:0}
+#vChat.novel .nvst .nvwho b{font-weight:500;font-size:11px;color:var(--sub)}
+#vChat.novel .nvst .nvwho span{font-size:12.5px;color:var(--ink);line-height:1.45}
+#vChat.novel .nvst .nved{position:absolute;right:8px;top:8px;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;color:var(--sub)}
+#vChat.novel .nvst .nved svg{width:14px;height:14px}
+#vChat.novel .nvst .nvbody{word-break:keep-all;overflow-wrap:anywhere}

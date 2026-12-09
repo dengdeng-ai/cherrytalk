@@ -1747,9 +1747,23 @@
       if (info.face && !m.img && !PHOTO_RE.test(vis(m.text))) {          // 대면 방: 소설처럼 (사진·사진 설명은 카드로)
         var nt = vis(m.text); if (!nt) return;
         var stKV = (m.state || []).filter(function (kv) { return kv[0] !== '분위기'; }), stV = function (k) { var f = stKV.filter(function (kv) { return kv[0] === k; })[0]; return f ? f[1] : ''; };
-        var stH = stKV.length ? '<details class="nvst"' + (stOpen[m.id] ? ' open' : '') + ' data-stid="' + esc(m.id) + '"><summary><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/><path d="M12 8v4l2.5 1.8"/></svg><span class="sm">' + esc([stV('시각'), stV('장소')].filter(Boolean).join(' · ') || '상태') + '</span><svg class="chev" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg></summary><div class="nvg">'
-          + stKV.filter(function (kv) { return kv[0] !== '시각' && kv[0] !== '장소'; }).map(function (kv) { return '<b>' + esc(String(kv[0]).replace('옷차림', '의상').replace('자세·위치', '자세')) + '</b><span>' + esc(kv[1]) + '</span>'; }).join('')
-          + '</div><button type="button" class="nved" data-stedit="' + esc(m.id) + '" aria-label="상태 고치기"><svg viewBox="0 0 24 24"><path d="M4.5 19.5l1-4L15 6a2 2 0 0 1 3 3l-9.5 9.5z"/></svg></button></details>' : '';
+        var stH = '';
+        if (stKV.length) {
+          var who = [], grp = {};
+          stKV.forEach(function (kv) {
+            if (kv[0] === '시각' || kv[0] === '장소') return;
+            var k = String(kv[0]).replace('옷차림', '의상').replace('자세·위치', '자세'), mm = /^(.*\S)\s+(\S+)$/.exec(k), nm = mm ? mm[1] : '', fd = mm ? mm[2] : k;
+            if (!grp[nm]) { grp[nm] = []; who.push(nm); } grp[nm].push([fd, kv[1]]);
+          });
+          var tShort = stV('시각').replace(/^\d{4}년\s*/, '');
+          stH = '<details class="nvst"' + (stOpen[m.id] ? ' open' : '') + ' data-stid="' + esc(m.id) + '"><summary>'
+            + (tShort ? '<span class="sc"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/><path d="M12 8v4l2.5 1.8"/></svg>' + esc(tShort) + '</span>' : '')
+            + (stV('장소') ? '<span class="sc"><svg viewBox="0 0 24 24"><path d="M12 20.5s-6-5.6-6-10.2a6 6 0 0 1 12 0c0 4.6-6 10.2-6 10.2z"/><circle cx="12" cy="10.3" r="2.1"/></svg>' + esc(stV('장소')) + '</span>' : '')
+            + '<svg class="chev" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg></summary><div class="nvbody">'
+            + (function () { var tm = /^(.*?일)\s*(.*)$/.exec(stV('시각')) || [0, '', stV('시각')]; return '<div class="nvtop"><div class="nvclock">' + esc(tm[2] || tm[1]) + '</div><div class="nvdate">' + esc(tm[2] ? tm[1] : '') + '</div>' + (stV('장소') ? '<div class="nvplace"><svg viewBox="0 0 24 24"><path d="M12 20.5s-6-5.6-6-10.2a6 6 0 0 1 12 0c0 4.6-6 10.2-6 10.2z"/><circle cx="12" cy="10.3" r="2.1"/></svg>' + esc(stV('장소')) + '</div>' : '') + '</div>'; })()
+            + '<div class="nvtiles">' + who.map(function (nm) { return '<div class="nvwho">' + (nm ? '<i>' + esc(nm) + '</i>' : '') + grp[nm].map(function (fv) { return '<div><b>' + esc(fv[0]) + '</b><span>' + esc(fv[1]) + '</span></div>'; }).join('') + '</div>'; }).join('') + '</div>'
+            + '<button type="button" class="nved" data-stedit="' + esc(m.id) + '" aria-label="상태 고치기"><svg viewBox="0 0 24 24"><path d="M4.5 19.5l1-4L15 6a2 2 0 0 1 3 3l-9.5 9.5z"/></svg></button></div></details>';
+        }
         var actH = (m === lastAiN && !busyR[room]) ? '<div class="nvact"><button type="button" data-nva="regen" aria-label="리롤"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4v4h-4"/></svg></button><button type="button" data-nva="cont" aria-label="이어서 진행"><svg viewBox="0 0 24 24"><path d="M6 6l6 6-6 6M13 6l6 6-6 6"/></svg></button>' + (m.rc ? '<button type="button" data-nva="rc" data-mid="' + esc(m.id) + '" aria-label="영수증"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8v.2"/></svg></button>' : '') + '<button type="button" data-nva="bm" data-mid="' + esc(m.id) + '" class="' + (m.bm ? 'on' : '') + '" aria-label="북마크"><svg viewBox="0 0 24 24"><path d="M7 4.5h10a1 1 0 0 1 1 1V20l-6-4-6 4V5.5a1 1 0 0 1 1-1z"/></svg></button><button type="button" data-nva="del" data-mid="' + esc(m.id) + '" aria-label="삭제"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg></button></div>' : '';
         h.push('<div class="row nvrow ' + (m.from === 'me' ? 'me' : 'him') + '" id="m-' + esc(m.id) + '"><div class="b nvb" data-id="' + esc(m.id) + '">' + novelHTML(nt) + ((m.react || m.fav) ? '<i class="fav">' + esc(m.react || '❤️') + '</i>' : '') + (m.bm ? '<i class="bmk"></i>' : '') + '</div>' + stH + actH + '</div>');
         return;
