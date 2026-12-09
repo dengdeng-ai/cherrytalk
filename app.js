@@ -208,13 +208,13 @@
       ip.onkeydown = function (e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); bs[1].onclick(); } };
     });
   }
-  function editBox(title, value) {
+  function editBox(title, value, small) {
     return new Promise(function (res) {
       layer.className = 'layer mid';
-      layer.innerHTML = '<div class="box"><h3></h3><textarea></textarea><div class="acts"><button class="btn" type="button">취소</button><button class="btn pri" type="button">저장</button></div></div>';
+      layer.innerHTML = '<div class="box' + (small ? ' ebs' : '') + '"><h3></h3><textarea></textarea><div class="acts"><button class="btn" type="button">취소</button><button class="btn pri" type="button">저장</button></div></div>';
       $('h3', layer).textContent = title;
-      var ta = $('textarea', layer); ta.value = value; layer.hidden = false; grow(ta, innerHeight * 0.5); ta.focus();
-      ta.oninput = function () { grow(ta, innerHeight * 0.5); };
+      var ta = $('textarea', layer); ta.value = value; layer.hidden = false; var gmax = small ? 140 : innerHeight * 0.5; grow(ta, gmax); ta.focus();
+      ta.oninput = function () { grow(ta, gmax); };
       var bs = layer.querySelectorAll('.acts button');
       bs[0].onclick = function () { closeLayer(); res(null); };
       bs[1].onclick = function () { var v = ta.value; closeLayer(); res(v); };
@@ -2758,7 +2758,7 @@
     if (k === 'album') { $('#fileIn').removeAttribute('capture'); $('#fileIn').click(); }
     else if (k === 'camera') { $('#fileIn').setAttribute('capture', 'environment'); $('#fileIn').click(); }
     else if (k === 'pcard') {
-      editBox('무슨 사진인가요?', '').then(function (v) { v = (v || '').replace(/[()]/g, ' ').trim(); if (v) send({ text: '(사진: ' + v + ')' }); });
+      editBox('무슨 사진인가요?', '', true).then(function (v) { v = (v || '').replace(/[()]/g, ' ').trim(); if (v) send({ text: '(사진: ' + v + ')' }); });
     }
     else if (k === 'ooc') {
       var pre = tIn.value ? tIn.value.replace(/\s*$/, ' ') : '';
