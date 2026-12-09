@@ -2586,6 +2586,8 @@
     { k: 'time', ic: 'clock', label: '시간 건너뛰기', desc: '몇 시간 뒤, 저녁, 밤, 직접 쓰기', more: true },
     { k: 'nextday', ic: 'sun', label: '다음 날', desc: '다음 날로 넘어가서' },
     { k: 'week', ic: 'cal', label: '일주일 뒤', desc: '일주일 뒤로 넘어가서' },
+    { k: 'month', ic: 'cal', label: '한 달 뒤', desc: '한 달 뒤로 넘어가서' },
+    { k: 'year', ic: 'cal', label: '일 년 뒤', desc: '일 년 뒤로 넘어가서' },
     { k: 'pass', ic: 'ff', label: '건너뛰기', desc: '지금 벌어지는 일은 끝난 걸로 치고' },
     { k: 'third', ic: 'plus', label: '제3자 개입', desc: '다른 인물이 자연스럽게 끼어듦' },
     { k: 'happen', ic: 'bang', label: '해프닝', desc: '가벼운 해프닝이 생김' },
@@ -2597,6 +2599,8 @@
         if (c.k === 'time') skipTime();
         else if (c.k === 'nextday') send({ skip: '다음 날' });
         else if (c.k === 'week') send({ skip: '일주일 뒤' });
+        else if (c.k === 'month') send({ skip: '한 달 뒤' });
+        else if (c.k === 'year') send({ skip: '일 년 뒤' });
         else send({ cont: c.k, contLabel: c.label });
       } };
     }));
