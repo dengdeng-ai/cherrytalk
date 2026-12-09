@@ -1082,3 +1082,4 @@ html.veil-dark #vChat.novel.hasbg .row.nvrow.me .b.nvb p{color:#d9d2cb!important
 /* 현실방 내 글: 인용 모양 없이, 색만 */
 #vChat.novel .row.nvrow.me .b.nvb{border-left:0!important;padding:2px 0!important}
 html.nvme #vChat.novel .row.nvrow.me .b.nvb,html.nvme #vChat.novel .row.nvrow.me .b.nvb p{color:var(--nvme)!important}
+#vChat.novel .row.nvrow.me{margin-top:26px!important;margin-bottom:14px!important}
