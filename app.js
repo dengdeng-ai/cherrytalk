@@ -2925,7 +2925,7 @@
       b.onclick = function () { closeLayer(); if (it.more) setTimeout(it.run, 180); else it.run(); }; sh.appendChild(b);
     });
   }
-  var SKIPS = ['30분 뒤', '몇 시간 뒤', '그날 저녁', '그날 밤', '다음 날 아침', '며칠 뒤', '한 달 뒤'];
+  var SKIPS = ['30분 뒤', '몇 시간 뒤', '그날 저녁', '그날 밤', '다음 날 아침', '며칠 뒤', '일주일 뒤', '한 달 뒤', '일 년 뒤'];
   function skipTime() {
     var items = SKIPS.map(function (t) { return { label: t, run: function () { send({ skip: t }); } }; });
     items.push({ label: '직접 쓰기', run: async function () { var v = await editBox('언제로 건너뛸까', ''); if (v && v.trim()) send({ skip: v.trim().slice(0, 40) }); } });
@@ -2934,11 +2934,7 @@
   var CONT = [
     { k: 'basic', ic: 'go', label: '기본', desc: '앞 대화에 이어서 먼저 연락' },
     { k: 'meet', ic: 'meet', label: '만남', desc: '직접 만나게 되는 쪽으로' },
-    { k: 'time', ic: 'clock', label: '시간 건너뛰기', desc: '몇 시간 뒤, 저녁, 밤, 직접 쓰기', more: true },
-    { k: 'nextday', ic: 'sun', label: '다음 날', desc: '다음 날로 넘어가서' },
-    { k: 'week', ic: 'cal', label: '일주일 뒤', desc: '일주일 뒤로 넘어가서' },
-    { k: 'month', ic: 'cal', label: '한 달 뒤', desc: '한 달 뒤로 넘어가서' },
-    { k: 'year', ic: 'cal', label: '일 년 뒤', desc: '일 년 뒤로 넘어가서' },
+    { k: 'time', ic: 'clock', label: '시간 건너뛰기', desc: '', more: true },
     { k: 'pass', ic: 'ff', label: '건너뛰기', desc: '지금 벌어지는 일은 끝난 걸로 치고' },
     { k: 'third', ic: 'plus', label: '제3자 개입', desc: '다른 인물이 자연스럽게 끼어듦' },
     { k: 'happen', ic: 'bang', label: '해프닝', desc: '가벼운 해프닝이 생김' },
