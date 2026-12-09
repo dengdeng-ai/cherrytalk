@@ -832,3 +832,5 @@ html.pc .layer.psheet{align-items:flex-end!important;justify-content:stretch!imp
 html.pc .layer.psheet .full.fprof{width:100%!important;max-width:none!important;height:min(66%,560px)!important;border-radius:18px 18px 0 0!important;box-shadow:0 -10px 30px rgba(0,0,0,.14)!important;animation:psIn .3s cubic-bezier(.2,.9,.3,1)!important}
 @keyframes psIn{from{transform:translateY(100%)}}
 html.pc .layer.psheet .fprof .top .back svg path{d:path("M6.5 6.5l11 11M17.5 6.5l-11 11")}
+#vFriends>.top,#vRooms>.top,#vCall>.top,#vFace>.top,#vLetter>.top,#vSet>.top{min-height:58px;padding-left:16px}
+#vFriends>.top .ttl,#vRooms>.top .ttl,#vCall>.top .ttl,#vFace>.top .ttl,#vLetter>.top .ttl,#vSet>.top .ttl{flex:1;font-size:21px;font-weight:600;letter-spacing:-.01em}
