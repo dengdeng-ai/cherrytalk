@@ -698,3 +698,5 @@ html.solo #tabs{display:none!important}
 .callcard small.miss{color:#d0524a;opacity:1}
 .chat-top .ic{position:relative;z-index:2}
 @media (min-width:900px){html.wide .chat-top .ttl{left:150px;right:150px}}
+html.solo .app{zoom:.86;height:calc(100dvh / .86);max-width:none}
+html.solo .layer,html.solo .callov,html.solo .cpick,html.solo .toast{zoom:.86}
