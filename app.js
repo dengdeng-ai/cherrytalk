@@ -2425,17 +2425,23 @@
       var h = vv ? vv.height : innerHeight, kb = typing() || innerHeight - h > 120;
       document.documentElement.classList.toggle('kb', kb);
       var atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
-      if (kb && vv) {
+      var act = document.activeElement, inApp = act && app.contains(act), ov = document.querySelector('.callov');
+      if (kb && vv && (inApp || (ov && ov.contains(act)))) {
         if (window.scrollY) window.scrollTo(0, 0);
-        app.style.height = Math.round(vv.height) + 'px';
-        app.style.transform = vv.offsetTop ? 'translateY(' + Math.round(vv.offsetTop) + 'px)' : '';
-      } else { app.style.height = ''; app.style.transform = ''; }
+        var el = inApp ? app : ov;
+        el.style.height = Math.round(vv.height) + 'px';
+        el.style.transform = vv.offsetTop ? 'translateY(' + Math.round(vv.offsetTop) + 'px)' : '';
+        if (!inApp) { el.style.bottom = 'auto'; el.style.paddingBottom = '10px'; var cs = el.querySelector('.cscript'); if (cs) cs.scrollTop = cs.scrollHeight; }
+      } else {
+        app.style.height = ''; app.style.transform = '';
+        if (ov) { ov.style.height = ''; ov.style.transform = ''; ov.style.bottom = ''; ov.style.paddingBottom = ''; }
+      }
       if (atEnd) log.scrollTop = log.scrollHeight;
     }
     var q = 0; function later() { fit(); clearTimeout(q); q = setTimeout(fit, 120); setTimeout(fit, 400); }
     if (vv) { vv.addEventListener('resize', later); vv.addEventListener('scroll', fit); }
     document.addEventListener('focusin', later); document.addEventListener('focusout', function () { setTimeout(fit, 60); });
-    window.addEventListener('scroll', function () { if (document.documentElement.classList.contains('kb') && window.scrollY) fit(); });
+    window.addEventListener('scroll', function () { var a = document.activeElement; if (document.documentElement.classList.contains('kb') && window.scrollY && a && (app.contains(a) || a.closest('.callov'))) fit(); });
   })();
 })();
 

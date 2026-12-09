@@ -632,3 +632,4 @@ html.kb .bar{padding-bottom:8px!important}
 .stk .quote{margin-bottom:4px}
 .stk .fav{top:-4px;right:-4px}
 .row.me .stk .fav{left:-4px;right:auto}
+html.kb .callov{padding-top:calc(env(safe-area-inset-top) + 8px)}html.kb .callov .chead{flex-direction:row;justify-content:center;gap:10px;padding-bottom:8px}html.kb .callov .chead .av.huge{width:36px;height:36px;border-radius:14px;font-size:15px}html.kb .callov .chead b{font-size:16px}
