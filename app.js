@@ -274,6 +274,15 @@
   // ------------------------------------------------------------ 모드 · 카톡 테마
   var THEME = 'data/theme.json', ktheme = null, ktData = null;
   function ktLocalOff() { try { return localStorage.getItem('cherry_kt_off') === '1'; } catch (e) { return false; } }
+  var PALS = [['cherry', '체리', '#fbf7f1', '#dfe8f3', '#8c1c20'], ['ink', '먹', '#f6f6f4', '#ebebe8', '#2a2a2a'], ['navy', '밤바다', '#f3f5f8', '#e2e8f1', '#24395e'], ['forest', '숲', '#f4f6f1', '#e2ebde', '#2f5a3a'],
+    ['teal', '청록', '#f2f6f5', '#dfeae8', '#1f5f5b'], ['mocha', '모카', '#f7f3ee', '#ece3d8', '#6b4a36'], ['violet', '라벤더', '#f5f4f8', '#e7e4f0', '#4b3f72'], ['olive', '올리브', '#f5f4ec', '#e8e6d6', '#5c5a2e']];
+  function pal() { try { return localStorage.getItem('cherry_pal') || 'cherry'; } catch (e) { return 'cherry'; } }
+  function setPal(k) {
+    try { if (k === 'cherry') localStorage.removeItem('cherry_pal'); else localStorage.setItem('cherry_pal', k); } catch (e) {}
+    if (k === 'cherry') delete document.documentElement.dataset.pal; else document.documentElement.dataset.pal = k;
+    syncBar();
+  }
+  try { if (pal() !== 'cherry') document.documentElement.dataset.pal = pal(); } catch (e) {}
   function mode() { try { return localStorage.getItem('cherry_mode') || 'auto'; } catch (e) { return 'auto'; } }
   // 맨 위 상태바 색 = 지금 화면 윗부분 색
   function syncBar() {
@@ -2875,6 +2884,7 @@
       + '<div class="fld"><label for="fontNovel">현실방 글씨체</label><select id="fontNovel">' + FONTS.map(function (f) { return '<option value="' + esc(f[0]) + '"' + (f[0] === curFont('novel') ? ' selected' : '') + '>' + esc(f[1]) + '</option>'; }).join('') + '</select></div>'
       + '<div class="fld"><label for="selC">드래그 색</label><div class="selrow"><input type="color" id="selC" value="' + (nvGet('sel') || selDef()) + '"><button type="button" id="selR">기본</button></div></div>'
       + '<div class="fld"><label>글씨 크기</label></div><div class="szrow"><input type="range" id="szFs" min="12" max="24" step="0.5" value="' + bf + '"><output id="szFsV">' + bf + '</output></div>'
+      + '<div class="fld"><label>테마</label></div><div class="palrow" id="palRow">' + PALS.map(function (p) { return '<button type="button" data-pal="' + p[0] + '" aria-pressed="' + (pal() === p[0]) + '"><i><b style="background:' + p[2] + '"></b><b style="background:' + p[3] + '"></b><b style="background:' + p[4] + '"></b></i>' + p[1] + '</button>'; }).join('') + '</div>'
       + '<div class="fld"><label>모드</label></div><div class="seg3" id="modeSeg">'
       + [['auto', '자동'], ['light', '라이트'], ['dark', '다크']].map(function (o) { return '<button type="button" data-mode="' + o[0] + '" aria-pressed="' + (md === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>'
       + '<div class="fld"><label>카톡 테마</label></div><div class="ktrow" id="ktInfo"></div>'
@@ -2969,6 +2979,7 @@
   setBody.addEventListener('click', async function (e) {
     var gi = e.target.closest('[data-sec]'); if (gi) { if (gi.dataset.sec === 'letter') { letterFrom = 'vSet'; go('vLetter'); return; } showSec(gi.dataset.sec); return; }
     var pk = e.target.closest('[data-pick]'); if (pk) { pickFor = pk.dataset.pick; $('#pfIn').click(); return; }
+    var pb = e.target.closest('#palRow [data-pal]'); if (pb) { setPal(pb.dataset.pal); document.querySelectorAll('#palRow button').forEach(function (b) { b.setAttribute('aria-pressed', b === pb); }); return; }
     var mb = e.target.closest('#modeSeg [data-mode]'); if (mb) { setMode(mb.dataset.mode); document.querySelectorAll('#modeSeg button').forEach(function (b) { b.setAttribute('aria-pressed', b === mb); }); return; }
     if (e.target.closest('#ktPick')) { $('#ktIn').click(); return; }
     if (e.target.closest('#ktDel')) {
