@@ -239,7 +239,16 @@ def wear_persona(c, pid, base):
     c = json.loads(json.dumps(c))
     c['user_name'] = p.get('name') or c.get('user_name')
     c.setdefault('prompt', {})['user'] = p.get('info') or ''
+    c['_persona'] = pid
     return c
+
+
+def persona_note(cfg):
+    u = C(cfg, 'user_name')
+    out = fix_josa(f"\n- {u}이(가) 너보다 나이가 많으면 '너', '네'로 부르지 마. 누나(남자면 형)라고 부르거나 이름으로. 반말은 캐릭터대로 해도 돼.")
+    if cfg.get('_persona'):
+        out = fix_josa(f"\n- 이 방의 {u}은(는) 따로 만든 프로필이야. 캐릭터 설정에 적힌 다른 사람(원래 상대)과의 관계, 같이 겪은 일, 나이 차이, 호칭은 이 방엔 없는 걸로 치고 '{u}' 프로필에 적힌 것만 따라.") + out
+    return out
 
 
 def setup_room(cfg, room):
@@ -971,6 +980,7 @@ def make_chat(store, cfg):
         prompt += fix_josa(f"\n- {u}이(가) 너한테 돈을 보냈어 ({', '.join(format(int(r['money'].get('amt') or 0), ',') + '원' for r in sent)}). 캐릭터답게 반응해.")
     prompt += fix_josa(f"\n- 아주 드물게, 상황상 진짜 그럴 만하면 {u}에게 돈을 보낼 수 있어. 그때는 말풍선 하나를 통째로 (송금: 10000원, 메모) 형식으로. 메모는 짧게, 없어도 돼.")
     prompt += sticker_rule()
+    prompt += persona_note(cfg)
     if not call_id and not GROUP and cfg.get('ai_call', True):
         prompt += fix_josa(f"\n- 너도 {u}에게 전화를 걸 수 있어. 건다고 했으면 말로만 하지 말고 진짜 걸어: 마지막 줄에 (전화) 한 줄. "
                            "(전화)를 안 썼으면 걸었다, 전화했다고 하지 마. 전화 거는 건 가끔만.")
@@ -1110,6 +1120,7 @@ def make_first(store, cfg):
               "- 말끝을 '~다'로 맺는 문어투 말고 카톡 반말로.\n"
               + ("- 띄어쓰기는 카톡 치듯 대충. 짧은 말은 붙여 써.\n" if cfg.get('loose_space', True) else '') +
               "- 시각은 고유어로 읽어(한 시, 일곱 시). 시간은 위에 적힌 숫자만 써."
+              + persona_note(cfg)
               + ("\n- 문자 대신 전화를 거는 게 더 캐릭터다우면(급한 용건, 할 말이 길 때, 문자 치기 귀찮을 때) 다른 말 없이 (전화) 한 줄만 써. 가끔만." if cfg.get('ai_call', True) and not GROUP else ''))
     text, model = gemini(models(cfg, 'light'), system_prompt(cfg), prompt, temperature=float(C(cfg, 'temperature')),
                          think_level=think(cfg, 'chat'))
