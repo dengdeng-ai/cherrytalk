@@ -1074,3 +1074,8 @@ html.veil-dark #vChat.novel.hasbg .row.nvrow.me .b.nvb p{color:#d9d2cb!important
 .ined .inb .io{background:var(--acc);color:var(--mineInk)}
 .row.me .ined{max-width:85%}
 .ined textarea:focus,.ined textarea:focus-visible{outline:none}
+.verpg{display:flex;align-items:center;gap:4px;margin:4px 0 2px 50px;color:var(--sub);font-size:12.5px;font-variant-numeric:tabular-nums}
+#vChat.novel .verpg{margin-left:0}
+.verpg button{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;color:var(--sub)}
+.verpg button:disabled{opacity:.3}
+.verpg button svg{width:15px;height:15px}

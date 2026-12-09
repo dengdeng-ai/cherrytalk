@@ -457,6 +457,8 @@ def load_store():
               for m in OOC_RE.findall(str(r.get('text') or '')) if m.strip()]
     view = []                       # AI 에게 보여 줄 땐 OOC 를 뺀 대화 (지시만 있던 메시지는 없는 걸로)
     for r in s['chat']:
+        if r.get('hid'):
+            continue                # 다시 답하기로 넘겨 둔 이전 답
         t = re.sub(r'[ \t]{2,}', ' ', OOC_RE.sub(' ', str(r.get('text') or ''))).strip()
         if r.get('from') == 'me' and not t and not r.get('img') and not any(r.get(k) for k in ('skip', 'cont', 'regen', 'money', 'sticker', 'callStart', 'callEnd')):
             continue

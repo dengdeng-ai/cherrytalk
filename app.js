@@ -1236,7 +1236,7 @@
     }));
     if (curTab === 'vRooms' || curTab === 'vFace') renderRooms(); else badges();
   }
-  function lastOf(r) { var c = (stores[r] || {}).chat || []; for (var i = c.length - 1; i >= 0; i--) { if (c[i].callEnd) return c[i]; if (c[i].call) continue; var t = vis(c[i].text); if (t || c[i].img || c[i].money || c[i].sticker) return c[i]; } return null; }
+  function lastOf(r) { var c = (stores[r] || {}).chat || []; for (var i = c.length - 1; i >= 0; i--) { if (c[i].hid) continue; if (c[i].callEnd) return c[i]; if (c[i].call) continue; var t = vis(c[i].text); if (t || c[i].img || c[i].money || c[i].sticker) return c[i]; } return null; }
   // 안 읽은 메시지 수: 방마다 마지막으로 본 시각을 기기에 저장
   var readAt = {}; try { readAt = JSON.parse(localStorage.getItem('cherry_read') || '{}') || {}; } catch (e) {}
   window.addEventListener('storage', function (e) {      // 다른 창(따로 연 채팅방)에서 읽으면 여기도 반영
@@ -1754,7 +1754,7 @@
   function renderChat(jump) {
     if (curTab === 'vChat' && document.visibilityState === 'visible') markRead(room);
     var near = log.scrollHeight - log.scrollTop - log.clientHeight < 140;
-    var all = store.chat, from = Math.max(0, all.length - shown), rows = all.slice(from), info = roomInfo(room), busy = busyR[room] && !waitR[room] && pendingIn(room);
+    var all = store.chat.filter(function (x) { return !x.hid; }), from = Math.max(0, all.length - shown), rows = all.slice(from), info = roomInfo(room), busy = busyR[room] && !waitR[room] && pendingIn(room);
     $('#fChat').classList.toggle('busy', !!busyR[room]);      // 답 쓰는 동안 전송 버튼에 로딩
     var lastAiN = null; if (info.face) { for (var li = all.length - 1; li >= 0; li--) { if (all[li].regen || all[li].cont) continue; if (all[li].from === 'ai' && vis(all[li].text)) { lastAiN = all[li]; } break; } }
     var h = [];
@@ -1829,6 +1829,8 @@
       var pic = !me ? '<div class="pic">' + (first ? '<div class="av" data-pid="' + esc(spk) + '"></div>' : '') + '</div>' : '';
       h.push('<div class="row ' + (me ? 'me' : 'him') + (first ? ' first' : '') + '" id="m-' + esc(m.id) + '">' + pic + body + meta + retry + '</div>');
     });
+    var vi = !busy && verInfo();
+    if (vi) { var vk = vi.vs.indexOf(vi.cur); h.push('<div class="verpg"><button type="button" data-ver="-1"' + (vk ? '' : ' disabled') + ' aria-label="이전 답"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><span>' + (vk + 1) + ' / ' + vi.vs.length + '</span><button type="button" data-ver="1"' + (vk < vi.vs.length - 1 ? '' : ' disabled') + ' aria-label="다음 답"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>'); }
     if (busy) h.push('<div class="row him typing"><div class="pic">' + (info.group ? '' : '<div class="av" data-pid="' + esc(info.pid) + '"></div>') + '</div><div class="col">' + (info.group ? '' : '<div class="nm">' + esc(pname(info.pid)) + '</div>') + '<div class="b"><i></i><i></i><i></i></div></div></div>');
     if (!all.length && !busy) h.push('<div class="empty" style="margin:auto"></div>');
     h = h.filter(function (x, i) { return x.indexOf('<div class="day">') !== 0 || (i + 1 < h.length && h[i + 1].indexOf('<div class="day">') !== 0 && h[i + 1].indexOf('<div class="empty"') !== 0); });   // 보이는 게 없는 날짜 줄은 빼기
@@ -2119,6 +2121,7 @@
     var qg = e.target.closest('[data-qgo]'); if (qg) { jumpTo(qg.dataset.qgo); return; }
     var cv = e.target.closest('[data-callv]'); if (cv) { callScript(cv.dataset.callv); return; }
     var cb = e.target.closest('[data-callback]'); if (cb) { SND.start(); callFrom(room); return; }
+    var vb = e.target.closest('[data-ver]'); if (vb) { switchVer(+vb.dataset.ver); return; }
     var bk = e.target.closest('.mpback'); if (bk) { var dd = bk.closest('details'); if (dd) { dd.open = false; var w0 = dd.closest('.mp3w'); if (w0) delete stOpen[w0.dataset.stid]; } return; }
     var ste = e.target.closest('[data-stedit]');
     if (ste && !(window.getSelection && String(window.getSelection()).length)) {      // 상태 칸 눌러서 고치기
@@ -2611,11 +2614,11 @@
   // 다시 답하기: 마지막 답장 묶음을 지우고 지시와 함께 다시 부름
   function lastReply() {
     var ch = store.chat, i = ch.length - 1, ai = [];
-    var marker = function (m) { return m.from === 'me' && !vis(m.text) && !m.img && !m.sticker && !m.money; };   // 이어서 진행·다시 답하기 같은 보이지 않는 표시
+    var marker = function (m) { return m.hid || (m.from === 'me' && !vis(m.text) && !m.img && !m.sticker && !m.money); };   // 이어서 진행·다시 답하기 같은 보이지 않는 표시, 숨긴 이전 답
     while (i >= 0 && marker(ch[i])) i--;
-    while (i >= 0 && (ch[i].from === 'ai' || (marker(ch[i]) && ai.length === 0))) { if (ch[i].from === 'ai') ai.unshift(ch[i]); i--; }
+    while (i >= 0 && ((ch[i].from === 'ai' && !ch[i].hid) || (marker(ch[i]) && ai.length === 0))) { if (ch[i].from === 'ai' && !ch[i].hid) ai.unshift(ch[i]); i--; }
     if (!ai.length) return null;
-    var j = i; while (j >= 0 && ch[j].from === 'me') j--;
+    var j = i; while (j >= 0 && (ch[j].from === 'me' || ch[j].hid)) j--;
     return { ai: ai, upto: j >= 0 ? ch[j].at : '' };
   }
   var REGEN = [
@@ -2638,11 +2641,29 @@
     var r = room, lr = lastReply(); if (!lr) { toast('다시 할 답장이 없어요'); return; }
     if (busyR[r]) { toast('답장 쓰는 중이에요'); return; }
     var ids = lr.ai.map(function (m) { return m.id; }), mk = { id: uid('m'), from: 'me', text: '', at: stamp(), dev: DEV, regen: k, regenNote: note || '' };
-    store.chat = store.chat.filter(function (m) { return ids.indexOf(m.id) < 0; }).concat([mk]); store.answered_upto = lr.upto; renderChat(true);
+    var alt = 'v' + lr.upto, vs = store.chat.filter(function (x) { return x.hid && x.alt === alt; }).map(function (x) { return x.ver || 1; });
+    var cur = lr.ai[0].ver || (vs.length ? Math.max.apply(null, vs) + 1 : 1);
+    var hide = function (m) { if (ids.indexOf(m.id) >= 0) { m.hid = true; m.alt = alt; m.ver = cur; } };      // 이전 답은 지우지 않고 숨겨 둠 (넘겨 보기)
+    store.chat.forEach(hide); store.chat.push(mk); store.answered_upto = lr.upto; renderChat(true);
     try {
-      await Core.modifyJSON(RP(r), EMPTY(), function (d) { norm(d); d.chat = d.chat.filter(function (m) { return ids.indexOf(m.id) < 0; }); d.chat.push(mk); d.answered_upto = lr.upto; }, '다시 답하기');
+      await Core.modifyJSON(RP(r), EMPTY(), function (d) { norm(d); d.chat.forEach(hide); d.chat.push(mk); d.answered_upto = lr.upto; }, '다시 답하기');
       fire(r);
     } catch (e) { fail(e); reloadChat(); }
+  }
+  function verInfo() {
+    var lr = lastReply(); if (!lr) return null;
+    var alt = 'v' + lr.upto, hid = store.chat.filter(function (x) { return x.hid && x.alt === alt; }); if (!hid.length) return null;
+    var vs = []; hid.forEach(function (x) { var v = x.ver || 1; if (vs.indexOf(v) < 0) vs.push(v); });
+    var cur = lr.ai[0].ver || (Math.max.apply(null, vs) + 1); if (vs.indexOf(cur) < 0) vs.push(cur); vs.sort(function (a, b) { return a - b; });
+    return { alt: alt, vs: vs, cur: cur, lr: lr };
+  }
+  async function switchVer(dir) {
+    var vi = verInfo(); if (!vi || busyR[room]) return;
+    var k = vi.vs.indexOf(vi.cur) + dir; if (k < 0 || k >= vi.vs.length) return;
+    var to = vi.vs[k], ids = vi.lr.ai.map(function (m) { return m.id; });
+    var sw = function (x) { if (ids.indexOf(x.id) >= 0) { x.hid = true; x.alt = vi.alt; x.ver = vi.cur; } else if (x.hid && x.alt === vi.alt && (x.ver || 1) === to) { delete x.hid; } };
+    store.chat.forEach(sw); renderChat();
+    try { await Core.modifyJSON(RP(), EMPTY(), function (d) { norm(d); d.chat.forEach(sw); }, '답 넘기기'); } catch (e) { fail(e); reloadChat(); }
   }
   function setReact(id, em) {
     change(id, function (x) { if (em) { x.react = em; x.fav = true; } else { delete x.react; delete x.fav; } });
