@@ -2153,6 +2153,7 @@
     { k: 'album', label: '사진', bg: '#2fb36a', svg: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M6.5 16l3.5-4 3 3 2-2 2.5 3"/><circle cx="15" cy="9" r="1.3"/>' },
     { k: 'camera', label: '카메라', bg: '#7d8794', svg: '<path d="M4 8.5A2 2 0 0 1 6 6.5h1.8l1.2-2h6l1.2 2H18a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.5" r="3.2"/>' },
     { k: 'pcard', label: '사진 설명', bg: '#5b8fd6', svg: '<rect x="4" y="5" width="16" height="14" rx="3"/><path d="M8 10h8M8 14h5"/>' },
+    { k: 'regen', label: '다시 답하기', bg: '#6c7fa6', svg: '<path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4v4h-4"/>' },
     { k: 'cont', label: '이어서 진행', bg: '#c98a3a', svg: '<path d="M6 6l6 6-6 6M13 6l6 6-6 6"/>' },
     { k: 'suggest', label: '자동 답변', bg: '#7a8a9e', svg: '<path d="M12 3.5l1.8 4.7 4.7 1.8-4.7 1.8L12 16.5l-1.8-4.7L5.5 10l4.7-1.8z"/><path d="M18.5 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>' },
     { k: 'call', label: '전화', bg: '#3f8f6b', svg: '<path d="M5 4.5h3l1.5 4-2 1.3a11 11 0 0 0 6.7 6.7l1.3-2 4 1.5v3a1.5 1.5 0 0 1-1.6 1.5A16 16 0 0 1 3.5 6.1 1.5 1.5 0 0 1 5 4.5z"/>' },
@@ -2192,6 +2193,7 @@
     }
     else if (k === 'letter') { go('vLetter'); makeLetter(letterDay(), false); }
     else if (k === 'cont') setTimeout(contMenu, 180);
+    else if (k === 'regen') { if (!lastReply()) toast('다시 할 답장이 없어요'); else setTimeout(regenMenu, 180); }
     else if (k === 'skip') setTimeout(skipTime, 180);
     else if (k === 'money') setTimeout(moneyBox, 180);
     else if (k === 'suggest') autoReply();
