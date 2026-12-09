@@ -2594,7 +2594,7 @@
     { k: 'urgent', ic: 'alarm', label: '긴급상황', desc: '급하고 심각한 일이 생김' }
   ];
   function contMenu() {
-    richMenu('이어서 진행', CONT.map(function (c) {
+    richMenu('이어서 진행', CONT.filter(function (c) { return c.k !== 'pass' || roomInfo(room).face; }).map(function (c) {
       return { ic: c.ic, label: c.label, desc: c.desc, more: c.more, run: function () {
         if (c.k === 'time') skipTime();
         else if (c.k === 'nextday') send({ skip: '다음 날' });
