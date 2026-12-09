@@ -859,3 +859,4 @@ html.pc #vChat.capmode .b{-webkit-user-select:none!important;user-select:none!im
 .chat-top .ttl .ts svg{display:block;flex:none;margin:0 1px 0 0;position:relative;top:-.5px}
 .rirow span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #vChat.novel .row.nvrow .b.nvb p{text-justify:auto;word-break:normal}
+.bar .pill .ast{width:30px!important}

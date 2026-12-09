@@ -1050,7 +1050,7 @@ def make_chat(store, cfg):
         an = C(cfg, 'ai_name')
         prompt += (("\n\n# 직전 상태 (이어지게 맞춰. 바뀐 것만 바꿔)\n" + '\n'.join(f'{k}: {v}' for k, v in last_state)) if last_state else '') + fix_josa(
             f"\n\n# 상태 기록\n본문을 다 쓴 다음 맨 끝에 지금 상태를 아래 형식 그대로 붙여. 본문에는 이 내용을 따로 쓰지 마.\n"
-            f"<상태>\n시각: (이야기 속 지금 시각, 예: 3월 24일 밤 11시 10분)\n장소: \n{an} 옷차림: \n{an} 자세·위치: \n{u} 옷차림: (모르면 비워)\n{u} 자세·위치: \n분위기: (짧게)\n</상태>")
+            f"<상태>\n시각: (이야기 속 지금 시각, 예: 3월 24일 밤 11시 10분)\n장소: \n{an} 옷차림: \n{an} 자세·위치: \n{u} 옷차림: (모르면 비워)\n{u} 자세·위치: \n</상태>")
     else:
         prompt += sticker_rule()
     prompt += persona_note(cfg)

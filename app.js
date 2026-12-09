@@ -1676,7 +1676,7 @@
       if (m.skip || m.cont) { h.push('<div class="day skipline" data-id="' + esc(m.id) + '" id="m-' + esc(m.id) + '"><svg viewBox="0 0 24 24">' + (m.skip ? '<circle cx="12" cy="12.5" r="7.5"/><path d="M12 8.5v4l2.5 2M10 3h4"/>' : '<path d="M6 6l6 6-6 6M13 6l6 6-6 6"/>') + '</svg>' + esc(m.skip || ('이어서 · ' + (m.contLabel || ''))) + '</div>'); return; }
       if (info.face && !m.img) {          // 대면 방: 소설처럼
         var nt = vis(m.text); if (!nt) return;
-        var stH = (m.state && m.state.length) ? '<div class="nvst">' + m.state.map(function (kv) { return '<div><b>' + esc(kv[0]) + '</b><span>' + esc(kv[1]) + '</span></div>'; }).join('') + '</div>' : '';
+        var stH = (m.state && m.state.length) ? '<div class="nvst">' + m.state.filter(function (kv) { return kv[0] !== '분위기'; }).map(function (kv) { return '<div><b>' + esc(kv[0]) + '</b><span>' + esc(kv[1]) + '</span></div>'; }).join('') + '</div>' : '';
         h.push('<div class="row nvrow ' + (m.from === 'me' ? 'me' : 'him') + '" id="m-' + esc(m.id) + '"><div class="b nvb" data-id="' + esc(m.id) + '">' + novelHTML(nt) + ((m.react || m.fav) ? '<i class="fav">' + esc(m.react || '❤️') + '</i>' : '') + '</div>' + stH + '</div>');
         return;
       }
@@ -1771,11 +1771,19 @@
     if (log.scrollHeight - log.scrollTop - log.clientHeight < 80) setTimeout(function () { log.scrollTop = log.scrollHeight; }, 30);
   }
   $('#bStk').addEventListener('click', function () { stkPanel(); });
+  // 현실방: 따옴표 쌍 넣기 (고른 글자가 있으면 감싸기)
+  $('#bQt').addEventListener('mousedown', function (e) { e.preventDefault(); });
+  $('#bQt').addEventListener('click', function () {
+    var a = tIn.selectionStart, b = tIn.selectionEnd, v = tIn.value, mid = v.slice(a, b);
+    tIn.value = v.slice(0, a) + '"' + mid + '"' + v.slice(b);
+    var c = mid ? b + 2 : a + 1; tIn.focus(); tIn.setSelectionRange(c, c);
+    grow(tIn, 130); updSend(); haptic();
+  });
   // 현실방: * * 넣기 (고른 글자가 있으면 감싸기)
   $('#bAst').addEventListener('mousedown', function (e) { e.preventDefault(); });
   $('#bAst').addEventListener('click', function () {
     var a = tIn.selectionStart, b = tIn.selectionEnd, v = tIn.value, mid = v.slice(a, b);
-    tIn.value = mid ? v.slice(0, a) + '*' + mid + '*' + v.slice(b) : v.slice(0, a) + '*' + v.slice(b);
+    tIn.value = v.slice(0, a) + '*' + mid + '*' + v.slice(b);          // 버튼은 * 하나지만 실제로는 ** 쌍으로
     var c = mid ? b + 2 : a + 1; tIn.focus(); tIn.setSelectionRange(c, c);
     grow(tIn, 130); updSend(); haptic();
   });
@@ -2091,7 +2099,7 @@
         Core.modifyJSON(RP(), EMPTY(), function (d) { norm(d); d.chat = d.chat.filter(function (x) { return x.id !== id; }); }, '삭제').catch(function (e) { fail(e); reloadChat(); });
       } }
     ]);
-    reactFor = m; if (el) popMenu(el, items); else menu(items); reactFor = null;
+    reactFor = m; if (el && !el.classList.contains('nvb')) popMenu(el, items); else menu(items); reactFor = null;   // 현실방 글은 말풍선처럼 띄우지 않고 메뉴만
   }
   // 대화 캡처: 말풍선을 골라서 한 장 그림으로
   var capSel = null, capMode = 'cap';
