@@ -3209,7 +3209,7 @@
     richMenu('다시 답하기', REGEN.map(function (g) {
       return { ic: g.ic, label: g.label, desc: g.desc, more: g.more, run: async function () {
         var note = '';
-        if (g.k === 'custom') { note = await editBox('어떻게 다시 답할까', ''); if (!note || !note.trim()) return; note = note.trim(); }
+        if (g.k === 'custom') { note = await editBox('어떻게 다시 답할까', '', true); if (!note || !note.trim()) return; note = note.trim(); }
         regen(g.k, note);
       } };
     }));
@@ -3797,12 +3797,12 @@
     }
     else if (id === 'arcBtn') openArchive();
     else if (id === 'pushOn') enablePush();
-    else if (id === 'tokChange') { var v2 = await editBox('새 GitHub 토큰', ''); if (v2 && v2.trim()) { Core.token(v2.trim()); try { await Core.api(''); toast('바꿨어요'); } catch (err) { fail(err); } } }
+    else if (id === 'tokChange') { var v2 = await editLine('새 GitHub 토큰', ''); if (v2 && v2.trim()) { Core.token(v2.trim()); try { await Core.api(''); toast('바꿨어요'); } catch (err) { fail(err); } } }
     else if (id === 'tokDel') { if (await ask('이 기기에서 토큰을 지울까요?', '다시 쓰려면 토큰을 새로 넣어야 해요.', '지우기', true)) { Core.token(''); showSetup(); } }
     else if (id === 'keyReveal') { var kv = $('#keyView'); kv.textContent = kv.textContent.indexOf('•') === 0 ? Core.keyText() : '••••••••••••'; }
     else if (id === 'keyCopy2') navigator.clipboard.writeText(Core.keyText()).then(function () { toast('복사했어요'); }, function () { toast('복사를 못 했어요'); });
     else if (id === 'keyChange') {
-      var nk = await editBox('열쇠 바꾸기', ''); if (!nk || !nk.trim()) return;
+      var nk = await editLine('열쇠 바꾸기', ''); if (!nk || !nk.trim()) return;
       var oldK = Core.keyText(); Core.keyText(nk.trim());
       try { await Core.readJSON(CFG, {}); toast('바꿨어요'); } catch (err) { Core.keyText(oldK); toast('열쇠가 맞지 않아요'); }
     }
