@@ -1035,7 +1035,13 @@ def make_chat(store, cfg):
                            f"- 지금 {u}이랑(랑) 직접 만나서 같이 있는 장면을 소설처럼 이어 써. 위에 있는 문자 규칙(말풍선, 짧게, 지문 금지, 띄어쓰기 대충, ~다 줄이기, 말줄임표 금지)은 이 방엔 안 맞으니 무시해.\n"
                            f"- {u}이(가) 방금 쓴 장면에서 바로 이어서. {u}의 대사, 속마음, 큰 결정은 대신 쓰지 말고 {u}이(가) 반응할 여지를 남기고 끝내. (짧은 몸짓이나 반응을 그려도 되는지는 아래 문체 지침을 따라)\n"
                            f"- 캐릭터 말투는 대사 안에서 그대로 살려. 사진, 이모티콘, 송금, 전화, 반응, 상메는 없어.\n")
-        prompt += names(cfg, "# 쓰는 법 (지문, 서술)\n" + P(cfg, 'face', '서술은 3인칭 과거형(~했다)으로 담백하게, 대사는 큰따옴표. 문단 2~5개, 400~900자.'))
+        base, own = P(cfg, 'face_base'), P(cfg, 'face')
+        if not base and not own:
+            base = '서술은 3인칭 과거형(~했다)으로 담백하게, 대사는 큰따옴표. 문단 2~5개, 400~900자.'
+        if base:
+            prompt += names(cfg, "\n# 문체 지침 (공통)\n" + base)
+        if own:
+            prompt += names(cfg, f"\n# {C(cfg, 'ai_name')} 문체 지침 (공통과 겹치면 이쪽이 우선)\n" + own)
     else:
         prompt += sticker_rule()
     prompt += persona_note(cfg)

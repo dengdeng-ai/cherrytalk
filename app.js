@@ -2577,6 +2577,7 @@
     { k: 'prompt.chat', t: '메시지 쓰는 법', ph: PH.chat },
     { k: 'prompt.letter', t: '편지 쓰는 법', ph: PH.letter },
     { k: 'prompt.reply', t: '답글 쓰는 법', ph: PH.reply },
+    { k: 'prompt.face_base', t: '현실방 기본 문체 지침', d: '모든 캐릭터 현실방에 공통으로. 캐릭터별 지침은 프로필 편집에서 따로' },
     { k: 'prompt.photo', t: '사진 규칙', d: "사진을 아예 안 보내게 하려면 '사진은 보내지 마.'", ph: PH.photo }
   ];
   function get(o, k) { return k.split('.').reduce(function (a, p) { return a == null ? undefined : a[p]; }, o); }
