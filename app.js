@@ -861,7 +861,7 @@
       + '<div class="rbtns"><button type="button" class="chang" data-r="no" aria-label="거절"><svg viewBox="0 0 24 24"><path d="M3 13.5c5-4.5 13-4.5 18 0l-2.2 2.6-3.6-1.4v-2.4a11 11 0 0 0-6.4 0v2.4l-3.6 1.4z"/></svg></button>'
       + '<button type="button" class="chang ok" data-r="ok" aria-label="받기"><svg viewBox="0 0 24 24"><path d="M5 4.5h3l1.5 4-2 1.3a11 11 0 0 0 6.7 6.7l1.3-2 4 1.5v3a1.5 1.5 0 0 1-1.6 1.5A16 16 0 0 1 3.5 6.1 1.5 1.5 0 0 1 5 4.5z"/></svg></button></div>';
     document.body.appendChild(ov);
-    ov.querySelector('.chead b').textContent = pname(info.pid || 'main'); avatarHTML(ov.querySelector('#rAv'), info.pid || 'main');
+    ov.querySelector('.chead b').textContent = pname(info.pid || 'main'); avatarHTML(ov.querySelector('#rAv'), info.pid || 'main'); callBg(ov, info.pid || 'main');
     SND.start(); SND.bell(); haptic();
     var to = setTimeout(function () { done('miss'); }, 40000);
     function done(how) {
@@ -901,6 +901,10 @@
       await openRoom(to); setTimeout(startCall, 250);
     });
   }
+  function callBg(ov, pid) {        // 통화 화면 배경: 상대 프사를 흐리게
+    var src = pphoto(pid); if (!src) return;
+    Core.imageURL(src).then(function (u) { if (!u) return; var d = document.createElement('div'); d.className = 'cbg'; d.style.backgroundImage = 'url("' + u + '")'; ov.insertBefore(d, ov.firstChild); }).catch(function () {});
+  }
   function startCall(inc) {
     if (CALL) return;
     if (wide() && !SOLO) { popCall(room, inc); return; }       // PC: 통화는 따로 창으로
@@ -913,7 +917,7 @@
       + '<button type="button" class="chang" id="cHang" aria-label="끊기"><svg viewBox="0 0 24 24"><path d="M3 13.5c5-4.5 13-4.5 18 0l-2.2 2.6-3.6-1.4v-2.4a11 11 0 0 0-6.4 0v2.4l-3.6 1.4z"/></svg></button>';
     document.body.appendChild(ov);
     ov.querySelector('.chead b').textContent = who;
-    if (info.group) ov.querySelector('#cAv').textContent = info.name.slice(0, 1); else avatarHTML(ov.querySelector('#cAv'), info.pid || 'main');
+    if (info.group) ov.querySelector('#cAv').textContent = info.name.slice(0, 1); else { avatarHTML(ov.querySelector('#cAv'), info.pid || 'main'); callBg(ov, info.pid || 'main'); }
     CALL = { id: id, room: r, ov: ov, t0: inc ? Date.now() : 0, tick: null, inc: !!inc };
     haptic();
     send(inc ? { call: id, callStart: true, incoming: true, text: '' } : { call: id, callStart: true, text: '' });

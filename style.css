@@ -790,3 +790,7 @@ html.pc .row .pic{width:46px}html.pc .row .pic .av{width:46px!important;height:4
 #vChat.novel .row.typing{margin-top:6px}
 #vChat.novel #bStk{display:none}
 html.pc .log{padding-left:22px!important;padding-right:16px!important}html.pc .bar .pill textarea{font-size:16px!important;padding:6px 6px!important}html.pc .bar .pill{padding:10px 14px 8px!important}
+.callov{background:#16171a!important}
+.callov>*{position:relative;z-index:1}
+.callov .cbg{position:absolute!important;inset:-40px;z-index:0!important;background-size:cover;background-position:center;filter:blur(36px) brightness(.45) saturate(.8);pointer-events:none}
+.cbar{background:rgba(255,255,255,.12)}
