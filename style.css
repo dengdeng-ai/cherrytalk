@@ -877,3 +877,14 @@ html.pc #fChat.busy .send::before{border-color:var(--sub);border-right-color:tra
 .row.me .bmk{right:auto;left:10px}
 #vChat.novel .bmk{position:absolute;top:-2px;right:-6px;left:auto}
 .nvst[data-stedit]{cursor:pointer}
+#vChat.novel .nvact button{width:34px;padding:0;justify-content:center}
+#vChat.novel .nvact button svg{width:17px;height:17px}
+/* 프로필 편집 위 버튼 */
+.fedit .pfrow{flex-wrap:nowrap;gap:16px;margin-bottom:18px}
+.fedit .pfrow .av.big{width:72px;height:72px;border-radius:26px;flex:none}
+.pfbtns{display:flex;gap:6px;flex-wrap:wrap}
+.pfb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:64px;height:58px;border-radius:14px;background:var(--chip);color:var(--ink);font-size:12px;border:0}
+.pfb[hidden]{display:none}
+.pfb svg{width:20px;height:20px;color:var(--sub)}
+.pfb:active{transform:scale(.94)}
+html.pc .layer.psheet .fprof .top{padding:12px 14px 4px!important;min-height:0}html.pc .layer.psheet .fprof .pacts{padding-bottom:14px}html.pc .layer.psheet .full.fprof{overflow:hidden}

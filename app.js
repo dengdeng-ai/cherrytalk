@@ -1093,7 +1093,7 @@
     src.prompt = src.prompt || {};
     var box = full(newMe ? '멀티프로필 추가' : isNew ? '친구 추가' : '프로필 편집');
     var hd = $('.full .top', layer), sv = document.createElement('button'); sv.type = 'button'; sv.className = 'btn pri small'; sv.textContent = '저장'; hd.appendChild(sv);
-    box.innerHTML = '<div class="fedit"><div class="pfrow"><div class="av big" id="feAv"></div><button class="btn" type="button" id="fePick">프사 바꾸기</button><button class="btn" type="button" id="feClear" hidden>기본 프사</button><button class="btn" type="button" id="feCover">배경 사진</button><input type="file" id="feCvIn" accept="image/*" hidden><input type="file" id="feIn" accept="image/*" hidden></div>'
+    box.innerHTML = '<div class="fedit"><div class="pfrow"><div class="av big" id="feAv"></div><div class="pfbtns"><button class="pfb" type="button" id="fePick"><svg viewBox="0 0 24 24"><path d="M4 8.5A2 2 0 0 1 6 6.5h1.8l1.2-2h6l1.2 2H18a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.5" r="3.2"/></svg><span>프사</span></button><button class="pfb" type="button" id="feClear" hidden><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4v4h-4"/></svg><span>기본 프사</span></button><button class="pfb" type="button" id="feCover"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M6.5 16l3.5-4 3 3 2-2 2.5 3"/><circle cx="15.5" cy="9.5" r="1.3"/></svg><span>배경</span></button></div><input type="file" id="feCvIn" accept="image/*" hidden><input type="file" id="feIn" accept="image/*" hidden></div>'
       + '<div class="fld"><label for="feName">이름</label><input id="feName" maxlength="20"></div>'
       + (isMe(pid) ? '<div class="fld"><label for="feReal">실제 이름</label><input id="feReal" maxlength="20"></div>' : '')
       + (isMe(pid) ? '' : '<div class="fld"><label for="feNick">저장 이름</label><input id="feNick" maxlength="20"></div>')
@@ -1119,14 +1119,14 @@
     if (photo) Core.imageURL(photo).then(function (u) { if (u) { av.textContent = ''; av.classList.remove('kdef', 'cdef'); var i = new Image(); i.src = u; av.appendChild(i); } }).catch(function () {});
     clr.onclick = function () { photo = ''; defAv(); };
     var cover = isNew ? '' : (pcover(pid) || '');
-    $('#feCover').textContent = cover ? '배경 바꾸기' : '배경 사진';
+    $('#feCover span').textContent = '배경';
     $('#feCover').onclick = function () {
       if (!cover) { $('#feCvIn').click(); return; }
-      menu([{ label: '배경 바꾸기', run: function () { $('#feCvIn').click(); } }, { label: '배경 없애기', del: true, run: function () { cover = ''; $('#feCover').textContent = '배경 사진'; toast('저장하면 없어져요'); } }]);
+      menu([{ label: '배경 바꾸기', run: function () { $('#feCvIn').click(); } }, { label: '배경 없애기', del: true, run: function () { cover = '';  toast('저장하면 없어져요'); } }]);
     };
     $('#feCvIn').onchange = async function () {
       var f = this.files[0]; this.value = ''; if (!f) return; toast('사진 올리는 중');
-      try { var up = await Core.uploadImage(f, 'cover'); cover = up.path; $('#feCover').textContent = '배경 바꾸기'; toast('저장하면 바뀌어요'); } catch (err) { fail(err); }
+      try { var up = await Core.uploadImage(f, 'cover'); cover = up.path;  toast('저장하면 바뀌어요'); } catch (err) { fail(err); }
     };
     box.querySelectorAll('textarea').forEach(function (t) { grow(t); t.oninput = function () { grow(t); }; });
     $('#feName').oninput = function () { if (!photo) defAv(); };
@@ -1688,7 +1688,7 @@
       if (info.face && !m.img) {          // 대면 방: 소설처럼
         var nt = vis(m.text); if (!nt) return;
         var stH = (m.state && m.state.length) ? '<div class="nvst" data-stedit="' + esc(m.id) + '">' + m.state.filter(function (kv) { return kv[0] !== '분위기'; }).map(function (kv) { return '<div><b>' + esc(kv[0]) + '</b><span>' + esc(kv[1]) + '</span></div>'; }).join('') + '</div>' : '';
-        var actH = (m === lastAiN && !busyR[room]) ? '<div class="nvact"><button type="button" data-nva="regen"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4v4h-4"/></svg>리롤</button><button type="button" data-nva="cont"><svg viewBox="0 0 24 24"><path d="M6 6l6 6-6 6M13 6l6 6-6 6"/></svg>이어서 진행</button></div>' : '';
+        var actH = (m === lastAiN && !busyR[room]) ? '<div class="nvact"><button type="button" data-nva="regen" aria-label="리롤"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4v4h-4"/></svg></button><button type="button" data-nva="cont" aria-label="이어서 진행"><svg viewBox="0 0 24 24"><path d="M6 6l6 6-6 6M13 6l6 6-6 6"/></svg></button></div>' : '';
         h.push('<div class="row nvrow ' + (m.from === 'me' ? 'me' : 'him') + '" id="m-' + esc(m.id) + '"><div class="b nvb" data-id="' + esc(m.id) + '">' + novelHTML(nt) + ((m.react || m.fav) ? '<i class="fav">' + esc(m.react || '❤️') + '</i>' : '') + (m.bm ? '<i class="bmk"></i>' : '') + '</div>' + stH + actH + '</div>');
         return;
       }
@@ -2344,7 +2344,9 @@
   // 다시 답하기: 마지막 답장 묶음을 지우고 지시와 함께 다시 부름
   function lastReply() {
     var ch = store.chat, i = ch.length - 1, ai = [];
-    while (i >= 0 && ch[i].from === 'ai') { ai.unshift(ch[i]); i--; }
+    var marker = function (m) { return m.from === 'me' && !vis(m.text) && !m.img && !m.sticker && !m.money; };   // 이어서 진행·다시 답하기 같은 보이지 않는 표시
+    while (i >= 0 && marker(ch[i])) i--;
+    while (i >= 0 && (ch[i].from === 'ai' || (marker(ch[i]) && ai.length === 0))) { if (ch[i].from === 'ai') ai.unshift(ch[i]); i--; }
     if (!ai.length) return null;
     var j = i; while (j >= 0 && ch[j].from === 'me') j--;
     return { ai: ai, upto: j >= 0 ? ch[j].at : '' };
