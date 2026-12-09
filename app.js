@@ -704,6 +704,27 @@
     },
     out: function (vol) { var g = this.ctx.createGain(); g.gain.value = 0; g.gain.setTargetAtTime(vol, this.ctx.currentTime, 1.2); g.connect(this.bus || this.ctx.destination); return this.keep(g); },
     filt: function (type, f, q) { var b = this.ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; if (q) b.Q.value = q; return b; },
+    babble: function (n, vol) {      // 멀리서 웅성거리는 사람 말소리
+      var c = this.ctx, S = this, V = [[730, 1090], [270, 2290], [530, 1840], [570, 840], [440, 1020], [300, 870], [660, 1700]];
+      for (var i = 0; i < n; i++) (function () {
+        var f0 = 100 + Math.random() * 130, o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f0; o.start(); S.keep(o);
+        var f1 = S.filt('bandpass', 600, 6), f2 = S.filt('bandpass', 1500, 8), env = c.createGain(); env.gain.value = 0;
+        o.connect(f1); o.connect(f2); f1.connect(env); f2.connect(env); env.connect(S.out(vol)); S.keep(env);
+        var talking = Math.random() < .6;
+        var step = function () {
+          var t = c.currentTime;
+          if (Math.random() < (talking ? .08 : .25)) talking = !talking;
+          if (talking) {
+            var v = V[Math.floor(Math.random() * V.length)], d = .09 + Math.random() * .16;
+            f1.frequency.setTargetAtTime(v[0], t, .03); f2.frequency.setTargetAtTime(v[1], t, .03);
+            o.frequency.setTargetAtTime(f0 * (.85 + Math.random() * .35), t, .05);
+            env.gain.setTargetAtTime(.5 + Math.random() * .5, t, .02); env.gain.setTargetAtTime(.05, t + d, .04);
+            S.timers.push(setTimeout(step, (d + .04 + Math.random() * .08) * 1000));
+          } else { env.gain.setTargetAtTime(0, t, .08); S.timers.push(setTimeout(step, 300 + Math.random() * 1400)); }
+        };
+        S.timers.push(setTimeout(step, Math.random() * 1500));
+      })();
+    },
     ring: function () {             // 뚜르르: 440+480Hz, 1초 울리고 2초 쉼
       if (!this.start()) return; this.stop();
       var c = this.ctx, g = c.createGain(); g.gain.value = 0; g.connect(c.destination); this.keep(g);
@@ -720,14 +741,14 @@
       var ping = function (f, v, d) { var o = c.createOscillator(), g = c.createGain(), t = c.currentTime; o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(S.bus); o.start(t); o.stop(t + d + .05); };
       var swell = function (src, f, base, depth, sec) { var g = S.out(base); src.connect(S.filt('lowpass', f)).connect(g); var up = true; S.timers.push(setInterval(function () { g.gain.setTargetAtTime(up ? base + depth * Math.random() : base, c.currentTime, sec / 3); up = !up; }, sec * 1000)); };
       if (k === '방 안 조용') room(.03);
-      else if (k === '실내') { room(.05); S.noise('white').connect(S.filt('bandpass', 120, 8)).connect(S.out(.01)); }
-      else if (k === '길거리') { swell(S.noise('brown'), 500, .08, .1, 4); S.noise('white').connect(S.filt('bandpass', 900, .5)).connect(S.out(.008)); blips(5000, function () { ping(1600 + Math.random() * 1200, .012, .5); }); }
+      else if (k === '실내') { room(.05); S.babble(1, .025); S.noise('white').connect(S.filt('bandpass', 120, 8)).connect(S.out(.01)); }
+      else if (k === '길거리') { S.babble(3, .03); swell(S.noise('brown'), 500, .08, .1, 4); S.noise('white').connect(S.filt('bandpass', 900, .5)).connect(S.out(.008)); blips(5000, function () { ping(1600 + Math.random() * 1200, .012, .5); }); }
       else if (k === '차 안') { S.noise('brown').connect(S.filt('lowpass', 140)).connect(S.out(.14)); swell(S.noise('white'), 700, .006, .01, 3); }
-      else if (k === '옥상 바람') { swell(S.noise('white'), 400, .01, .05, 2.5); room(.03); }
+      else if (k === '옥상 바람') { S.babble(2, .012); swell(S.noise('white'), 400, .01, .05, 2.5); room(.03); }
       else if (k === '비 오는 밖') { S.noise('white').connect(S.filt('highpass', 1800)).connect(S.out(.03)); S.noise('brown').connect(S.filt('lowpass', 300)).connect(S.out(.05)); blips(300, function () { ping(3000 + Math.random() * 3000, .006, .04); }); }
-      else if (k === '카페') { swell(S.noise('brown'), 900, .05, .04, 2); S.noise('white').connect(S.filt('bandpass', 600, 1.2)).connect(S.out(.012)); blips(2600, function () { ping(2400 + Math.random() * 1800, .02, .25); }); }
-      else if (k === '시끄러운 술자리') { swell(S.noise('brown'), 1200, .1, .08, 1.2); S.noise('white').connect(S.filt('bandpass', 700, 1)).connect(S.out(.03)); blips(1500, function () { ping(2000 + Math.random() * 2500, .03, .3); }); }
-      else if (k === '편의점') { room(.04); S.noise('white').connect(S.filt('bandpass', 180, 10)).connect(S.out(.012)); blips(7000, function () { ping(1318, .02, .25); setTimeout(function () { ping(1046, .02, .4); }, 260); }); }
+      else if (k === '카페') { S.babble(5, .035); swell(S.noise('brown'), 900, .05, .04, 2); S.noise('white').connect(S.filt('bandpass', 600, 1.2)).connect(S.out(.012)); blips(2600, function () { ping(2400 + Math.random() * 1800, .02, .25); }); }
+      else if (k === '시끄러운 술자리') { S.babble(8, .05); swell(S.noise('brown'), 1200, .1, .08, 1.2); S.noise('white').connect(S.filt('bandpass', 700, 1)).connect(S.out(.03)); blips(1500, function () { ping(2000 + Math.random() * 2500, .03, .3); }); }
+      else if (k === '편의점') { room(.04); S.babble(1, .03); S.noise('white').connect(S.filt('bandpass', 180, 10)).connect(S.out(.012)); blips(7000, function () { ping(1318, .02, .25); setTimeout(function () { ping(1046, .02, .4); }, 260); }); }
       else room(.04);
     }
   };
