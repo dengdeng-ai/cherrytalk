@@ -2465,10 +2465,10 @@
   $('#bSearch').onclick = function () {
     if ($('.sbar')) { $('.sbar input').focus(); return; }
     var sb = document.createElement('div'); sb.className = 'sbar';
-    sb.innerHTML = '<input type="search" enterkeyhint="search" placeholder="대화 검색"><span class="scnt"></span>'
+    sb.innerHTML = '<label class="sfield"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></svg><input type="search" enterkeyhint="search" placeholder="대화 검색"><span class="scnt"></span></label>'
       + '<button type="button" class="ic sup" aria-label="이전" disabled><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>'
       + '<button type="button" class="ic sdn" aria-label="다음" disabled><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>'
-      + '<button type="button" class="sx">닫기</button>';
+      + '<button type="button" class="sx" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>';
     $('#vChat .chat-top').appendChild(sb);
     var q = $('input', sb), tm = null;
     q.focus();
