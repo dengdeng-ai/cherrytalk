@@ -1697,6 +1697,7 @@
       + (isMe(pid) ? '<div class="fld"><label for="feReal">실제 이름</label><input id="feReal" maxlength="20"></div>' : '')
       + (isMe(pid) ? '' : '<div class="fld"><label for="feNick">저장 이름</label><input id="feNick" maxlength="20"></div>')
       + '<div class="fld"><label for="feStat">상태메시지</label><input id="feStat" maxlength="60"></div>'
+      + (persona(pid) ? '<div class="fld"><label for="feRel">캐릭터와의 관계</label><p>이 프로필로 대화할 때 캐릭터 설정의 관계·시대 칸 대신 들어가요</p><textarea id="feRel"></textarea></div>' : '')
       + (isMe(pid) ? '<div class="fld"><label for="feLook">외모 태그</label><p>캐릭터가 나를 찍은 사진이나 내 사진을 그림으로 그릴 때 들어가는 NovelAI 태그</p><textarea id="feLook"></textarea></div><div class="fld"><label for="feLookX">웃을 때 태그</label><textarea id="feLookX" class="sm"></textarea></div>' : '')
       + (isMe(pid) ? '<div class="fld"><label for="feChar">내 프로필</label><p>' + (pid === 'me' ? '캐릭터들이 알고 있을 나에 대한 정보 · 다른 프로필을 안 고른 방에 들어가' : '이 프로필로 대화하는 방에만 들어가') + '</p><textarea id="feChar" class="big"></textarea></div>'
         : '<div class="fld"><label for="feChar">캐릭터 프롬프트</label><p>{ai} {user}는 이름으로 바뀜</p><textarea id="feChar" class="big"></textarea></div>'
@@ -1708,6 +1709,7 @@
     $('#feName').value = src.name || ''; if ($('#feReal')) $('#feReal').value = src.real || ''; if ($('#feNick')) $('#feNick').value = isNew ? '' : pnick(pid); $('#feStat').value = src.status || '';
     $('#feChar').value = src.prompt.character || ''; if ($('#feEx')) { $('#feEx').value = src.prompt.examples || ''; $('#feRule').value = src.prompt.rules || ''; $('#feFace').value = src.prompt.face || ''; }
     if ($('#feLook')) $('#feLook').value = isNew ? '' : (pid === 'me' ? cfg.user_look : persona(pid) ? persona(pid).look : pid === 'main' ? cfg.nai_look : (people()[pid] || {}).nai_look) || '';
+    if ($('#feRel')) $('#feRel').value = isNew ? '' : ((persona(pid) || {}).rel || '');
     if ($('#feLookX')) $('#feLookX').value = isNew ? '' : (pid === 'me' ? cfg.user_lookx : persona(pid) ? persona(pid).lookx : pid === 'main' ? cfg.nai_lookx : (people()[pid] || {}).nai_lookx) || '';
     var photo = src.photo || '', av = $('#feAv'), clr = $('#feClear');
     var defAv = function () {     // 프사 없을 때: 카톡 테마 기본 프사, 없으면 이름 첫 글자
@@ -1749,6 +1751,7 @@
       vals.cover = cover;
       if ($('#feLook')) vals.look = $('#feLook').value.trim();
       if ($('#feLookX')) vals.lookx = $('#feLookX').value.trim();
+      if ($('#feRel')) vals.rel = $('#feRel').value.trim();
       if ($('#feEx')) { vals.examples = $('#feEx').value; vals.rules = $('#feRule').value; vals.face = $('#feFace').value; }
       sv.disabled = true;
       try {

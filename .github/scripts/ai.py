@@ -248,6 +248,7 @@ def wear_persona(c, pid, base):
     c['user_look'] = p.get('look') or ''
     c['user_lookx'] = p.get('lookx') or ''
     c['_persona'] = pid
+    c['_rel'] = p.get('rel') or ''
     return c
 
 
@@ -407,6 +408,8 @@ def group_prompt(cfg):
         parts.append('\n'.join(block))
     if P(cfg, 'user'):
         parts.append(names(cfg, '{user}에 대해\n' + P(cfg, 'user')))
+    if cfg.get('_persona'):
+        parts.append(names(cfg, '{user}와(과)의 관계 (이 프로필 전용)\n' + (cfg.get('_rel') or '대화하면서 쌓인 것만. 설정에 없는 과거 인연이나 감정은 만들지 마.')))
     parts.append(ERA_NOTE.get(ERA, ERA_NOTE['2004']))
     who_list = ', '.join(C(pc, 'ai_name') for _, pc in GROUP)
     parts.append(names(cfg, f"형식 규칙\n- 지금은 단톡방 '{ROOM_NAME}'. {{user}}와(과) {who_list}이(가) 같이 있어. "
@@ -462,12 +465,27 @@ def group_bubbles(cfg, text):
     return out[:limit] or [(last, '…')]
 
 
+def strip_main_rel(text):
+    """다른 프로필로 대화할 땐 기본 프로필(메인 {user}) 전용 칸을 뺌: [{user}와의 관계], [관계 진행], [시대]"""
+    out, skip = [], False
+    for ln in str(text).split('\n'):
+        h = re.match(r'^\s*\[(.+?)\]\s*$', ln)
+        if h:
+            name = h.group(1)
+            skip = ('{user}' in name or '관계 진행' in name or name.strip() == '시대')
+        if not skip:
+            out.append(ln)
+    return '\n'.join(out).strip()
+
+
 def system_prompt(cfg):
     if GROUP:
         return group_prompt(cfg)
     parts = []
     for k, title in PROMPT_PARTS:
         v = P(cfg, k)
+        if v and cfg.get('_persona'):
+            v = strip_main_rel(v)
         if v:
             parts.append((names(cfg, title) + '\n' if title else '') + names(cfg, v))
     parts.append(ERA_NOTE.get(ERA, ERA_NOTE['2004']))
@@ -962,7 +980,8 @@ NAI_NEG = ('nsfw, nude, lowres, bad anatomy, bad hands, missing fingers, extra d
 NAI_STYLE = 'photo (medium), realistic lighting, smartphone photo, candid, no humans'
 
 
-EXPR = ('외모 태그엔 표정이 없을 수 있어. 사람이 나오면 그 순간 상황과 그 사람 성격에 맞는 표정·눈 태그를 1~3개 직접 골라 넣어'
+EXPR = ('외모 태그는 가중치 문법(1.5::태그::, -1::태그들::)까지 글자 그대로 옮겨. 음수 가중치(-1:: ... ::) 안에 든 태그는 빼라는 뜻이니 표정이나 외모로 쓰지 마. '
+        '외모 태그엔 표정이 없을 수 있어. 사람이 나오면 그 순간 상황과 그 사람 성격에 맞는 표정·눈 태그를 1~3개 직접 골라 넣어'
         '(예: expressionless, light smile, smirk, annoyed, frown, sleepy, half-closed eyes, embarrassed, blush, laughing, surprised). '
         '옷: 외모 태그에 옷이 없으면 그 순간 시간·장소·상황(집, 잠옷, 외출, 날씨)과 그 사람 스타일에 맞게 직접 넣어. 옷 태그가 있으면 그건 평소 옷이고, 상황이 확실히 다르면(자기 전, 씻은 뒤, 차려입는 자리) 바꿔. '
         '외모 태그 안에 있는 표정 태그(smile, mischievous, blush 같은)는 그 사람이 웃을 때 짓는 표정이야. 웃거나 기분 좋은 장면이면 그대로 쓰고, 아닌 장면이면 빼고 상황에 맞는 걸로 바꿔. 늘 웃는 얼굴로 그리지 마. ')
