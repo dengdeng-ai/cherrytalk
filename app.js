@@ -1094,7 +1094,7 @@
     swipeDown(box.parentNode, null, closeLayer);
     box.innerHTML = '<div class="pcardx"><div class="av huge" data-pid="' + esc(pid) + '"></div><b></b><span></span></div>'
       + '<div class="pacts"><button type="button" data-act="chat"><svg viewBox="0 0 24 24"><path d="M4 7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-6l-3.5 3v-3H7a3 3 0 0 1-3-3z"/></svg><span>1:1 채팅</span></button>'
-      + '<button type="button" data-act="now"><svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.2"/><path d="M11 17.5h2"/></svg><span>현대 채팅</span></button>'
+      + '<button type="button" data-act="now"><svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="3"/><path d="M10.5 5.6h3"/><path d="M9.6 10h4.8a1.1 1.1 0 0 1 1.1 1.1v2.3a1.1 1.1 0 0 1-1.1 1.1h-2.6l-1.6 1.3v-1.3h-.6a1.1 1.1 0 0 1-1.1-1.1v-2.3A1.1 1.1 0 0 1 9.6 10z" stroke-width="1.5"/></svg><span>현대 채팅</span></button>'
       + '<button type="button" data-act="edit"' + (isMe(pid) ? ' class="solo"' : '') + '><svg viewBox="0 0 24 24"><path d="M4.5 19.5l1-4L15 6a2 2 0 0 1 3 3l-9.5 9.5z"/></svg><span>프로필 편집</span></button></div>';
     $('b', box).textContent = pname(pid); $('span', box).textContent = pstatus(pid);
     // 프로필 배경: 배경 사진이 있으면 그것, 없으면 프사를 흐리게 깔기
@@ -2873,7 +2873,7 @@
     prompt: '<path d="M6 3.5h9l3.5 3.5v13.5H6z"/><path d="M9 11h7M9 14.5h7M9 18h4"/>',
     archive: '<rect x="3.5" y="4.5" width="17" height="4.5" rx="1"/><path d="M5 9v9.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9"/><path d="M10 13h4"/>',
     letter: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M4 7l8 6 8-6"/>',
-    device: '<rect x="6" y="4" width="12" height="16" rx="2.6"/><path d="M11 16.8h2"/>'
+    device: '<rect x="6.5" y="3" width="11" height="18" rx="2.8"/><path d="M11 17.6h2"/>'
   };
   function homeHTML() {
     var items = [['look', '화면', 'icon'], ['prompt', '대화 규칙', 'icon']];
