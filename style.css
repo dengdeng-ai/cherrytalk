@@ -1005,3 +1005,4 @@ html:not(.pc) #vChat:not(.novel) #log{padding-right:13px}
 #vChat.novel .nvst .nved{position:absolute;right:8px;top:8px;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;color:var(--sub)}
 #vChat.novel .nvst .nved svg{width:14px;height:14px}
 #vChat.novel .nvst .nvbody{word-break:keep-all;overflow-wrap:anywhere}
+#vChat.novel .nvst .nvnow{margin-top:10px;padding-left:10px;border-left:2px solid var(--acc);font-size:13px;line-height:1.5;color:var(--ink)}

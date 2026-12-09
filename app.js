@@ -1751,7 +1751,7 @@
         if (stKV.length) {
           var who = [], grp = {};
           stKV.forEach(function (kv) {
-            if (kv[0] === '시각' || kv[0] === '장소') return;
+            if (kv[0] === '시각' || kv[0] === '장소' || kv[0] === '상황') return;
             var k = String(kv[0]).replace('옷차림', '의상').replace('자세·위치', '자세'), mm = /^(.*\S)\s+(\S+)$/.exec(k), nm = mm ? mm[1] : '', fd = mm ? mm[2] : k;
             if (!grp[nm]) { grp[nm] = []; who.push(nm); } grp[nm].push([fd, kv[1]]);
           });
@@ -1760,7 +1760,7 @@
             + (tShort ? '<span class="sc"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/><path d="M12 8v4l2.5 1.8"/></svg>' + esc(tShort) + '</span>' : '')
             + (stV('장소') ? '<span class="sc"><svg viewBox="0 0 24 24"><path d="M12 20.5s-6-5.6-6-10.2a6 6 0 0 1 12 0c0 4.6-6 10.2-6 10.2z"/><circle cx="12" cy="10.3" r="2.1"/></svg>' + esc(stV('장소')) + '</span>' : '')
             + '<svg class="chev" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg></summary><div class="nvbody">'
-            + (function () { var tm = /^(.*?일)\s*(.*)$/.exec(stV('시각')) || [0, '', stV('시각')]; return '<div class="nvtop"><div class="nvclock">' + esc(tm[2] || tm[1]) + '</div><div class="nvdate">' + esc(tm[2] ? tm[1] : '') + '</div>' + (stV('장소') ? '<div class="nvplace"><svg viewBox="0 0 24 24"><path d="M12 20.5s-6-5.6-6-10.2a6 6 0 0 1 12 0c0 4.6-6 10.2-6 10.2z"/><circle cx="12" cy="10.3" r="2.1"/></svg>' + esc(stV('장소')) + '</div>' : '') + '</div>'; })()
+            + (function () { var tm = /^(.*?일)\s*(.*)$/.exec(stV('시각')) || [0, '', stV('시각')]; return '<div class="nvtop"><div class="nvclock">' + esc(tm[2] || tm[1]) + '</div><div class="nvdate">' + esc(tm[2] ? tm[1] : '') + '</div>' + (stV('장소') ? '<div class="nvplace"><svg viewBox="0 0 24 24"><path d="M12 20.5s-6-5.6-6-10.2a6 6 0 0 1 12 0c0 4.6-6 10.2-6 10.2z"/><circle cx="12" cy="10.3" r="2.1"/></svg>' + esc(stV('장소')) + '</div>' : '') + (stV('상황') ? '<div class="nvnow">' + esc(stV('상황')) + '</div>' : '') + '</div>'; })()
             + '<div class="nvtiles">' + who.map(function (nm) { return '<div class="nvwho">' + (nm ? '<i>' + esc(nm) + '</i>' : '') + grp[nm].map(function (fv) { return '<div><b>' + esc(fv[0]) + '</b><span>' + esc(fv[1]) + '</span></div>'; }).join('') + '</div>'; }).join('') + '</div>'
             + '<button type="button" class="nved" data-stedit="' + esc(m.id) + '" aria-label="상태 고치기"><svg viewBox="0 0 24 24"><path d="M4.5 19.5l1-4L15 6a2 2 0 0 1 3 3l-9.5 9.5z"/></svg></button></div></details>';
         }
