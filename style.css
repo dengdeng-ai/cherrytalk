@@ -766,3 +766,8 @@ html.desktop .tbar{right:0!important}
 .pgal .pgb[hidden]{display:none}
 html:not(.pc) .pgal .pgb{display:none}
 html.solo .tbar img,html.solo .tbar span{display:none!important}
+html.pc .chat-top{min-height:68px;gap:12px}
+html.pc .chat-top #topAv{width:48px;height:48px;border-radius:18px}
+html.pc .chat-top .ttl{font-size:16.5px;gap:4px}
+html.pc .chat-top .ttl .ts{font-size:12.5px}
+html.pc .chat-top .ttl .ts svg{width:13px;height:13px}
