@@ -1037,3 +1037,8 @@ html.pc #vChat.novel .mp3{max-width:560px}
 #vChat.novel .bar .pill .mdl span{overflow:hidden;text-overflow:ellipsis}
 #vChat.novel .bar .pill .mdl svg{width:14px;height:14px;flex:none}
 #vChat.novel .bar .pill #bPhoto{margin-right:6px!important}
+.nvtx select{max-width:60%;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--card);font-size:13.5px}
+.nvtx .nvbg{border:0;width:100%;font:inherit;cursor:pointer;text-align:left}
+.nvtx .nvbg b{color:var(--acc)!important}
+#vChat.novel .row.nvrow .b.nvb{letter-spacing:var(--nvls,normal);line-height:var(--nvlh,1.85)!important}
+.nvtx{max-height:86vh;overflow-y:auto}

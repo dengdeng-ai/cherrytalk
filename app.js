@@ -580,6 +580,9 @@
     if (n) R.setProperty('--nvn', n); else R.removeProperty('--nvn');
     if (d) R.setProperty('--nvd', d); else R.removeProperty('--nvd');
     var sl = nvGet('sel'); if (sl) R.setProperty('--selc', sl + '66'); else R.removeProperty('--selc');
+    var ls = nvGet('ls'), lh = nvGet('lh');
+    if (ls) R.setProperty('--nvls', ls + 'em'); else R.removeProperty('--nvls');
+    if (lh) R.setProperty('--nvlh', lh); else R.removeProperty('--nvlh');
   }
   try { applyNv(); } catch (e) {}
   // 맞춤법 검사 밑줄 끄기 (윈도우 프로그램에서 '걍' 같은 말에 줄 그음)
@@ -1595,7 +1598,7 @@
     var h = '<div class="rihead"><div class="' + (x.group ? 'gav big' : 'av huge') + '" id="riAv"></div><b></b></div>';
     var curM = (cfg.room_model || {})[r], mName = curM ? ((AI_MODELS.filter(function (o) { return o[0] === curM; })[0] || [0, curM])[1]) : '기본';
     if (x.face) {          // 현실방: 소설에 맞는 메뉴
-      h += '<div class="ricard">' + riRow('search', '대화 검색') + riRow('cap', '대화 캡처') + riRow('bm', '북마크') + riRow('mem', '기억') + riRow('model', '모델 · ' + mName) + riRow('font', '글씨체 · ' + fontName(curFont('novel'))) + riRow('text', '글자 크기 · 색') + (x.group ? '' : riRow('style', '문체 지침')) + riRow('bg', '배경 사진') + riRow('reload', '새로고침') + '</div>';
+      h += '<div class="ricard">' + riRow('search', '대화 검색') + riRow('cap', '대화 캡처') + riRow('bm', '북마크') + riRow('mem', '기억') + riRow('model', '모델 · ' + mName) + riRow('text', '화면') + (x.group ? '' : riRow('style', '문체 지침')) + riRow('reload', '새로고침') + '</div>';
     } else {
       h += '<div class="ricard">' + riRow('photo', '사진') + (photos.length ? '<div class="ristrip"></div>' : '') + '</div>';
       h += '<div class="ricard">' + riRow('search', '대화 검색') + riRow('cap', '대화 캡처') + riRow('model', '모델 · ' + mName) + riRow('bm', '북마크') + riRow('mem', '기억') + riRow('heart', '반응 모아 보기') + riRow('reload', '새로고침') + riRow('bg', '배경 사진') + (r === 'main' ? riRow('letter', '편지') : '') + '</div>';
@@ -1636,7 +1639,7 @@
         menu([{ label: '기본 (설정 따라)', run: function () { setRoomModel(r, ''); } }].concat(AI_MODELS.map(function (o) { return { label: o[1] + (o[0] === curM ? '  ✓' : ''), run: function () { setRoomModel(r, o[0]); } }; })));
       }
       else if (k === 'font') { menu(FONTS.map(function (f) { return { label: f[1] + (f[0] === curFont('novel') ? '  ✓' : ''), run: function () { setFont('novel', f[0]); closeLayer(); } }; })); }
-      else if (k === 'text') nvText();
+      else if (k === 'text') nvText(r);
       else if (k === 'mem') memSheet(r);
       else if (k === 'style') { closeLayer(); editFriend(x.pid); }
       else if (k === 'letter') { closeLayer(); if (pcNarrow() || wide()) go('vLetter'); else { letterFrom = 'vChat'; go('vLetter'); } }
@@ -2280,22 +2283,30 @@
   }
   // 현실방 글자 크기, 지문/대사 색 (기기마다)
   function selDef() { var a = getComputedStyle(document.documentElement).getPropertyValue('--acc').trim(); return /^#[0-9a-f]{6}$/i.test(a) ? a : '#8a6f5c'; }
-  function nvText() {
+  function nvText(r) {
     var base = PC ? 17.5 : 15.5, cur = parseFloat(nvGet('size')) || base;
     var ink = getComputedStyle(document.documentElement).getPropertyValue('--ink').trim() || '#222';
     var hex = function (c) { return /^#[0-9a-f]{6}$/i.test(c) ? c : '#333333'; };
     layer.className = 'layer mid'; layer.hidden = false;
-    layer.innerHTML = '<div class="box rcpt nvtx"><h3>글자</h3>'
-      + '<div class="rcr"><span>크기</span><b id="nvzV">' + cur + '</b></div><input type="range" id="nvz" min="13" max="24" step="0.5" value="' + cur + '">'
+    layer.innerHTML = '<div class="box rcpt nvtx"><h3>화면</h3>'
+      + '<label class="rcr"><span>글씨체</span><select id="nvf">' + FONTS.map(function (f) { return '<option value="' + esc(f[0]) + '"' + (f[0] === curFont('novel') ? ' selected' : '') + '>' + esc(f[1]) + '</option>'; }).join('') + '</select></label>'
+      + '<div class="rcr"><span>글자 크기</span><b id="nvzV">' + cur + '</b></div><input type="range" id="nvz" min="13" max="24" step="0.5" value="' + cur + '">'
+      + '<div class="rcr"><span>자간</span><b id="nvlsV">' + (nvGet('ls') || '0') + '</b></div><input type="range" id="nvls" min="-0.05" max="0.1" step="0.01" value="' + (nvGet('ls') || 0) + '">'
+      + '<div class="rcr"><span>행간</span><b id="nvlhV">' + (nvGet('lh') || '1.85') + '</b></div><input type="range" id="nvlh" min="1.3" max="2.4" step="0.05" value="' + (nvGet('lh') || 1.85) + '">'
       + '<label class="rcr"><span>지문 색</span><input type="color" id="nvcN" value="' + hex(nvGet('narr') || ink) + '"></label>'
       + '<label class="rcr"><span>대사 색</span><input type="color" id="nvcD" value="' + hex(nvGet('dial') || ink) + '"></label>'
       + '<label class="rcr"><span>드래그 색</span><input type="color" id="nvcS" value="' + hex(nvGet('sel') || selDef()) + '"></label>'
+      + '<button type="button" class="rcr nvbg"><span>배경 사진</span><b>' + (bgOf(r || room) ? '바꾸기' : '고르기') + '</b></button>'
       + '<button type="button" class="nvrst">기본으로</button></div>';
+    $('#nvf').onchange = function () { setFont('novel', this.value); };
+    $('#nvls').oninput = function () { $('#nvlsV').textContent = this.value; nvSet('ls', +this.value ? this.value : ''); };
+    $('#nvlh').oninput = function () { $('#nvlhV').textContent = this.value; nvSet('lh', this.value == 1.85 ? '' : this.value); };
+    layer.querySelector('.nvbg').onclick = function () { bgMenu(r || room); };
     $('#nvz').oninput = function () { $('#nvzV').textContent = this.value; nvSet('size', this.value == base ? '' : this.value); };
     $('#nvcN').oninput = function () { nvSet('narr', this.value); };
     $('#nvcD').oninput = function () { nvSet('dial', this.value); };
     $('#nvcS').oninput = function () { nvSet('sel', this.value); };
-    layer.querySelector('.nvrst').onclick = function () { ['size', 'narr', 'dial', 'sel'].forEach(function (k) { nvSet(k, ''); }); closeLayer(); };
+    layer.querySelector('.nvrst').onclick = function () { ['size', 'narr', 'dial', 'sel', 'ls', 'lh'].forEach(function (k) { nvSet(k, ''); }); closeLayer(); };
     layer.onclick = function (e) { if (e.target === layer) closeLayer(); };
   }
   // 여기서 분기: 이 메시지까지 복사한 새 방
