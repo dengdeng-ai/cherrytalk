@@ -2581,12 +2581,15 @@
   ];
   function get(o, k) { return k.split('.').reduce(function (a, p) { return a == null ? undefined : a[p]; }, o); }
   function set(o, k, v) { var ps = k.split('.'), last = ps.pop(); ps.forEach(function (p) { if (!o[p] || typeof o[p] !== 'object') o[p] = {}; o = o[p]; }); o[last] = v; }
-  var AI_MODELS = [['claude-fable-5-2', 'Fable 5.2'], ['claude-opus-5-5', 'Opus 5.5'], ['claude-sonnet-5-5', 'Sonnet 5.5'], ['claude-haiku-5-5', 'Haiku 5.5']];
+  var AI_MODELS = [['claude-fable-5-2', 'Fable 5.2'], ['claude-opus-5-5', 'Opus 5.5'], ['claude-sonnet-5-5', 'Sonnet 5.5'], ['claude-haiku-5-5', 'Haiku 5.5'],
+    ['claude-fable-5-1', 'Fable 5.1'], ['claude-fable-5', 'Fable 5'], ['claude-opus-5', 'Opus 5'], ['claude-sonnet-5', 'Sonnet 5'],
+    ['claude-opus-4-8', 'Opus 4.8'], ['claude-opus-4-7', 'Opus 4.7'], ['claude-opus-4-6', 'Opus 4.6'], ['claude-sonnet-4-6', 'Sonnet 4.6'],
+    ['claude-opus-4-5', 'Opus 4.5'], ['claude-sonnet-4-5', 'Sonnet 4.5'], ['claude-haiku-4-5', 'Haiku 4.5'], ['claude-opus-4-1', 'Opus 4.1']];
   function mSel(k, label, def) {          // 모델은 이름 쓰는 대신 골라서
     var cur = (get(draft, k) || [])[0] || def, list = AI_MODELS.slice();
     if (!list.some(function (o) { return o[0] === cur; })) list.unshift([cur, cur]);
     return '<div class="fld"><label for="f-' + k + '">' + label + '</label><select id="f-' + k + '" data-k="' + k + '" data-lines="1">'
-      + list.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === cur ? ' selected' : '') + '>' + esc(o[1]) + (o[0] === def ? ' (기본)' : '') + '</option>'; }).join('') + '</select></div>';
+      + list.map(function (o, i) { return (i === 0 ? '<optgroup label="최신">' : i === 4 ? '</optgroup><optgroup label="이전">' : '') + '<option value="' + esc(o[0]) + '"' + (o[0] === cur ? ' selected' : '') + '>' + esc(o[1]) + (o[0] === def ? ' (기본)' : '') + '</option>'; }).join('') + '</optgroup></select></div>';
   }
   function fld(k, label, opt) {
     opt = opt || {};
