@@ -1360,7 +1360,7 @@
     var box = full('새 채팅');
     var hd = $('.full .top', layer), sv = document.createElement('button'); sv.type = 'button'; sv.className = 'btn pri small'; sv.textContent = '만들기'; hd.appendChild(sv);
     var era = (preset && preset.era) || '2004';
-    box.innerHTML = '<div class="fedit"><div class="fld"><label for="ncName">방 이름</label><input id="ncName" maxlength="24"></div>'
+    box.innerHTML = '<div class="fedit"><div class="fld" id="ncNameF"><label for="ncName">방 이름</label><input id="ncName" maxlength="24"></div>'
       + '<div class="fld"><label>시대</label></div><div class="seg3 two2" id="ncEra"><button type="button" data-e="2004">2004년</button><button type="button" data-e="now">현대</button></div>'
       + '<div class="fld"><label>방식</label></div><div class="seg3 two2" id="ncFace"><button type="button" data-f="">문자</button><button type="button" data-f="1">현실</button></div>'
       + '<div class="fld"><label>누구랑</label></div><div class="picks">' + friendIds().map(function (pid) {
@@ -1372,13 +1372,13 @@
     box.querySelectorAll('.picks:not(.mepick) .pk').forEach(function (l) { var pid = l.querySelector('input').value; l.querySelector('b').textContent = pname(pid); avatarHTML(l.querySelector('.av'), pid); });
     var paint = function () { box.querySelectorAll('#ncEra button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.e === era); }); };
     paint(); $('#ncEra').onclick = function (e) { var b = e.target.closest('[data-e]'); if (b) { era = b.dataset.e; paint(); } };
-    var face = !!(preset && preset.face), pf = function () { box.querySelectorAll('#ncFace button').forEach(function (b) { b.setAttribute('aria-pressed', !!b.dataset.f === face); }); };
+    var face = !!(preset && preset.face), pf = function () { box.querySelectorAll('#ncFace button').forEach(function (b) { b.setAttribute('aria-pressed', !!b.dataset.f === face); }); $('#ncNameF').hidden = face; };
     pf(); $('#ncFace').onclick = function (e) { var b = e.target.closest('[data-f]'); if (b) { face = !!b.dataset.f; pf(); } };
     var nameIn = $('#ncName');
     sv.onclick = async function () {
       var mem = Array.from(box.querySelectorAll('.picks:not(.mepick) .pk input:checked')).map(function (i) { return i.value; });
       if (!mem.length) { toast('누구랑 할지 골라 주세요'); return; }
-      var id = 'r' + Date.now().toString(36), nm = nameIn.value.trim() || mem.map(pname).join('·');
+      var id = 'r' + Date.now().toString(36), nm = (!face && nameIn.value.trim()) || mem.map(pname).join('·');
       sv.disabled = true;
       var pv = mePickVal('ncMe') || '';
       await saveRooms(function (rs) { rs.push({ id: id, name: nm, members: mem, era: era === 'now' ? 'now' : '', persona: pv || undefined, face: face || undefined }); });
