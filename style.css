@@ -1006,3 +1006,18 @@ html:not(.pc) #vChat:not(.novel) #log{padding-right:13px}
 #vChat.novel .mpusb{font-size:7.5px;font-weight:900;letter-spacing:.12em;color:#4a6f94}
 html.pc #vChat.novel .mp3{max-width:560px}
 .bmk{display:none!important}
+/* 현실방: 입력칸 두 줄 (위 글쓰기, 아래 버튼 줄) */
+#vChat.novel .bar .pill{flex-wrap:wrap!important;align-items:center!important;row-gap:6px!important;padding:10px 10px 8px!important;border-radius:22px!important}
+#vChat.novel .bar .pill textarea{order:-1;flex:1 1 100%!important;width:100%!important;padding:4px 6px!important;min-height:26px}
+#vChat.novel .bar .pill #bPhoto{margin-right:auto}
+#vChat.novel .bar .pill .ast{width:36px;height:36px}
+/* 현실방 아래 버튼: 테두리 없이 아이콘만, 왼쪽 정렬 */
+#vChat.novel .nvact{gap:4px!important;margin-top:12px!important}
+#vChat.novel .nvact button{background:none!important;width:36px!important;height:36px!important;color:var(--sub)!important;margin-left:0!important}
+#vChat.novel .nvact button svg{width:20px!important;height:20px!important}
+/* 현실방 배경 사진: 어둡게 깔고 글씨 밝게 */
+#vChat.novel.hasbg #log{background:rgba(12,10,10,.52)!important}
+#vChat.novel.hasbg .row.nvrow .b.nvb{color:#f4efe9!important;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+#vChat.novel.hasbg .row.nvrow .b.nvb em{color:inherit}
+#vChat.novel.hasbg .row.nvrow.me .b.nvb{color:#d9d2cb!important;border-left-color:rgba(255,255,255,.5)!important}
+#vChat.novel.hasbg .nvact button{color:rgba(255,255,255,.8)!important}
