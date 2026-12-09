@@ -585,6 +585,7 @@
     if (n) R.setProperty('--nvn', n); else R.removeProperty('--nvn');
     if (d) R.setProperty('--nvd', d); else R.removeProperty('--nvd');
     var sl = nvGet('sel'); if (sl) R.setProperty('--selc', sl + '66'); else R.removeProperty('--selc');
+    var me = nvGet('me'); if (me) R.setProperty('--nvme', me); else R.removeProperty('--nvme'); document.documentElement.classList.toggle('nvme', !!me);
     var ls = nvGet('ls'), lh = nvGet('lh');
     if (ls) R.setProperty('--nvls', ls + 'em'); else R.removeProperty('--nvls');
     if (lh) R.setProperty('--nvlh', lh); else R.removeProperty('--nvlh');
@@ -2321,6 +2322,7 @@
       + '<div class="rcr"><span>행간</span><b id="nvlhV">' + (nvGet('lh') || '1.85') + '</b></div><input type="range" id="nvlh" min="1.3" max="2.4" step="0.05" value="' + (nvGet('lh') || 1.85) + '">'
       + '<label class="rcr"><span>지문 색</span><input type="color" id="nvcN" value="' + hex(nvGet('narr') || ink) + '"></label>'
       + '<label class="rcr"><span>대사 색</span><input type="color" id="nvcD" value="' + hex(nvGet('dial') || ink) + '"></label>'
+      + '<label class="rcr"><span>내 글 색</span><input type="color" id="nvcM" value="' + hex(nvGet('me') || ink) + '"></label>'
       + '<label class="rcr"><span>드래그 색</span><input type="color" id="nvcS" value="' + hex(nvGet('sel') || selDef()) + '"></label>'
       + '<div class="rcr"><span>배경 덮개</span><span class="seg" id="nvveil">' + [['light', '밝게'], ['dark', '어둡게'], ['none', '없음']].map(function (o) { return '<button type="button" data-v="' + o[0] + '" aria-pressed="' + ((nvGet('veil') || 'light') === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</span></div>'
       + '<button type="button" class="rcr nvbg"><span>배경 사진</span><b>' + (bgOf(r || room) ? '바꾸기' : '고르기') + '</b></button>'
@@ -2334,7 +2336,8 @@
     $('#nvcN').oninput = function () { nvSet('narr', this.value); };
     $('#nvcD').oninput = function () { nvSet('dial', this.value); };
     $('#nvcS').oninput = function () { nvSet('sel', this.value); };
-    layer.querySelector('.nvrst').onclick = function () { ['size', 'narr', 'dial', 'sel', 'ls', 'lh'].forEach(function (k) { nvSet(k, ''); }); closeLayer(); };
+    $('#nvcM').oninput = function () { nvSet('me', this.value); };
+    layer.querySelector('.nvrst').onclick = function () { ['size', 'narr', 'dial', 'sel', 'ls', 'lh', 'me'].forEach(function (k) { nvSet(k, ''); }); closeLayer(); };
     layer.onclick = function (e) { if (e.target === layer) closeLayer(); };
   }
   // 여기서 분기: 이 메시지까지 복사한 새 방

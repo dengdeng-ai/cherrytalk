@@ -1079,3 +1079,6 @@ html.veil-dark #vChat.novel.hasbg .row.nvrow.me .b.nvb p{color:#d9d2cb!important
 .verpg button{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;color:var(--sub)}
 .verpg button:disabled{opacity:.3}
 .verpg button svg{width:15px;height:15px}
+/* 현실방 내 글: 인용 모양 없이, 색만 */
+#vChat.novel .row.nvrow.me .b.nvb{border-left:0!important;padding:2px 0!important}
+html.nvme #vChat.novel .row.nvrow.me .b.nvb,html.nvme #vChat.novel .row.nvrow.me .b.nvb p{color:var(--nvme)!important}
