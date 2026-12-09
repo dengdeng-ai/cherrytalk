@@ -290,7 +290,7 @@
   // ------------------------------------------------------------ 모드 · 카톡 테마
   var THEME = 'data/theme.json', ktheme = null, ktData = null;
   function ktLocalOff() { try { return localStorage.getItem('cherry_kt_off') === '1'; } catch (e) { return false; } }
-  var PALS = [['cherry', '체리', '#fbf7f1', '#dfe8f3', '#8c1c20'], ['ink', '먹', '#f6f6f4', '#ebebe8', '#2a2a2a'], ['navy', '밤바다', '#f3f5f8', '#e2e8f1', '#24395e'], ['sky', '하늘', '#f3f8fd', '#e6eef7', '#4a86c5'], ['forest', '숲', '#f4f6f1', '#e2ebde', '#2f5a3a'],
+  var PALS = [['cherry', '체리', '#fbf7f1', '#dfe8f3', '#8c1c20'], ['ink', '먹', '#f6f6f4', '#ebebe8', '#2a2a2a'], ['navy', '밤바다', '#f3f5f8', '#e2e8f1', '#24395e'], ['sky', '하늘', '#f4f9fe', '#e3f1fc', '#4fa3e3'], ['forest', '숲', '#f4f6f1', '#e2ebde', '#2f5a3a'],
     ['teal', '청록', '#f2f6f5', '#dfeae8', '#1f5f5b'], ['mocha', '모카', '#f7f3ee', '#ece3d8', '#6b4a36'], ['violet', '라벤더', '#f5f4f8', '#e7e4f0', '#4b3f72'], ['olive', '올리브', '#f5f4ec', '#e8e6d6', '#5c5a2e']];
   function pal() { try { return localStorage.getItem('cherry_pal') || 'cherry'; } catch (e) { return 'cherry'; } }
   function setPal(k) {
