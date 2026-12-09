@@ -673,6 +673,7 @@
     if (curTab === 'vInsta' || wide()) renderInsta();
     var pd = $('.igdet'); if (pd) igDetail(pd.dataset.id, true);
   }
+  function igDate(at) { var d = new Date(at), n = new Date(); return (d.getFullYear() !== n.getFullYear() ? d.getFullYear() + '년 ' : '') + (d.getMonth() + 1) + '월 ' + d.getDate() + '일'; }
   function igLive(x) { return !x.story || Date.now() - Date.parse(x.at) < 864e5; }
   function igAgo(at) {
     var m = Math.max(0, Math.round((Date.now() - Date.parse(at)) / 6e4));
@@ -704,7 +705,7 @@
       + igLikes(x)
       + (x.caption ? '<div class="igcap"><b>' + esc(igWho(x.by)) + '</b> ' + esc(x.caption) + '</div>' : '')
       + (cs.length > 2 ? '<button type="button" class="igmore" data-igcmt="' + esc(x.id) + '">댓글 ' + cs.length + '개 모두 보기</button>' : '')
-      + '<div class="igcs">' + show.map(function (c) { return '<div class="igc' + (c.to ? ' rep' : '') + '"><b>' + esc(igWho(c.by)) + '</b> ' + esc(c.text) + (full ? '<div class="igcm"><span>' + igAgo(c.at) + '</span><button type="button" data-igrep="' + esc(c.id) + '">답글</button>' + '<button type="button" data-igcdel="' + esc(c.id) + '">삭제</button>' + '</div>' : '') + '</div>'; }).join('') + '</div></article>';
+      + '<div class="igcs">' + show.map(function (c) { return '<div class="igc' + (c.to ? ' rep' : '') + '"><b>' + esc(igWho(c.by)) + '</b> ' + esc(c.text) + (full ? '<div class="igcm"><span>' + igAgo(c.at) + '</span><button type="button" data-igrep="' + esc(c.id) + '">답글</button>' + '<button type="button" data-igcdel="' + esc(c.id) + '">삭제</button>' + '</div>' : '') + '</div>'; }).join('') + '</div><div class="igdt">' + igDate(x.at) + '</div></article>';
   }
   function renderInsta() {
     var L = $('#igFeed'); if (!L) return;

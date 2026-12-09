@@ -1210,3 +1210,4 @@ html:not(.pc) #igFeed{overscroll-behavior-y:contain}
 .igsh .igcin>.av{width:34px;height:34px;flex:none}
 .igsc .igcm{gap:14px;margin-top:3px}.igsc .igcm button{padding:0}
 .igsl .av{border-radius:50%}
+.igdt{padding:4px 14px 0;font-size:12px;color:var(--sub)}
