@@ -739,3 +739,29 @@ html.pc .log{padding-left:12px;padding-right:12px}
 /* 처음 설정 화면은 칸 나누지 말고 전체로 */
 html.pc #setup:not([hidden]),html.wide #setup:not([hidden]){grid-column:1 / -1;grid-row:1}
 html.pc #tabs[hidden],html.wide #tabs[hidden]{display:none!important}
+/* PC 채팅방 위: 왼쪽에 프사·이름 */
+html.pc .chat-top{justify-content:flex-start;gap:10px;padding-left:12px;min-height:58px}
+html.pc .chat-top .back{display:none}
+html.pc .chat-top #topAv{display:block;width:38px;height:38px;border-radius:14px;flex:none}
+html.pc .chat-top #topAv.gav{display:grid}
+html.pc .chat-top .ttl{position:static;text-align:left;flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:15px;line-height:1.2}
+html.pc .chat-top .ttl .tn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html.pc .chat-top .ttl .ts{display:flex;align-items:center;gap:2px;font-size:11.5px;font-weight:400;color:var(--sub)}
+html.pc .chat-top .ttl .ts svg{width:12px;height:12px;fill:var(--sub);stroke:none}
+/* PC 입력칸: 카톡 PC처럼 넓게, 버튼은 아래 줄 */
+html.pc .bar{padding:0;background:var(--card);border-top:1px solid var(--line)}
+html.pc .bar .pill{flex-wrap:wrap;border:0;border-radius:0;box-shadow:none;background:transparent;padding:8px 10px 8px;gap:4px;align-items:center}
+html.pc .bar .pill textarea{order:-1;flex:1 1 100%;min-height:76px;max-height:200px;padding:4px 4px;font-size:14px}
+html.pc .bar .pill .plus{width:32px;height:32px;background:none}
+html.pc .bar .pill .emo{width:32px;height:32px}
+html.pc .bar .pill .send{margin-left:auto;width:auto;height:30px;padding:0 14px;border-radius:8px;font-size:13px}
+html.pc .bar .pill .send svg{display:none}
+html.pc .bar .pill .send::after{content:'전송'}
+html.desktop .tbar{right:0!important}
+.pgal img{transition:transform .2s}
+.pgal .pgn{position:absolute;left:0;right:0;bottom:calc(24px + env(safe-area-inset-bottom));text-align:center;color:rgba(255,255,255,.75);font-size:13px;white-space:pre}
+.pgal .pgb{position:absolute;top:50%;margin-top:-22px;width:44px;height:44px;border:0;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;display:grid;place-items:center}
+.pgal .pgb svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pgal .pgb.l{left:12px}.pgal .pgb.r{right:12px}
+.pgal .pgb[hidden]{display:none}
+html:not(.pc) .pgal .pgb{display:none}

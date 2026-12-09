@@ -975,9 +975,40 @@
       + (mine ? (got ? '받음' : '송금') : (got ? '받기 완료' : '<button type="button" class="mget" data-get="' + esc(m.id) + '">받기</button>')) + '</div></div>';
   }
   function bigPic(el) {                     // 프사 크게 보기
+    var pid = el && el.dataset && el.dataset.pid;
+    if (pid && ((cfg.photo_hist || {})[pid] || []).length && pphoto(pid)) { picGallery(pid); return; }
     var im = el && el.querySelector('img'); if (!im || !im.src) return;
     var v = document.createElement('div'); v.className = 'viewer'; v.innerHTML = '<img alt="">'; v.firstChild.src = im.src;
     v.onclick = function () { v.remove(); }; document.body.appendChild(v);
+  }
+  // 지난 프사까지 넘겨 보기 (← → 키, 좌우로 밀기)
+  function picGallery(pid) {
+    var list = [pphoto(pid)].concat((cfg.photo_hist || {})[pid] || []).filter(Boolean), i = 0;
+    var v = document.createElement('div'); v.className = 'viewer pgal';
+    v.innerHTML = '<img alt=""><div class="pgn"></div><button type="button" class="pgb l" aria-label="이전"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" class="pgb r" aria-label="다음"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>';
+    var im = v.querySelector('img'), n = v.querySelector('.pgn');
+    var show = function () {
+      n.textContent = list.length > 1 ? (i === 0 ? '지금 프사' : '지난 프사') + '  ' + (i + 1) + ' / ' + list.length : '';
+      v.querySelector('.l').hidden = i === 0; v.querySelector('.r').hidden = i >= list.length - 1;
+      Core.imageURL(list[i]).then(function (u) { if (u) im.src = u; }).catch(function () {});
+    };
+    var go2 = function (d) { var j = i + d; if (j < 0 || j >= list.length) return; i = j; haptic(); show(); };
+    var close = function () { v.remove(); document.removeEventListener('keydown', key); };
+    var key = function (e) { if (e.key === 'ArrowLeft') go2(-1); else if (e.key === 'ArrowRight') go2(1); else if (e.key === 'Escape') close(); };
+    document.addEventListener('keydown', key);
+    v.querySelector('.l').onclick = function (e) { e.stopPropagation(); go2(-1); };
+    v.querySelector('.r').onclick = function (e) { e.stopPropagation(); go2(1); };
+    v.onclick = function () { close(); };
+    var sx = 0, sy = 0, moved = false;
+    v.addEventListener('touchstart', function (e) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; moved = false; }, { passive: true });
+    v.addEventListener('touchmove', function (e) { var dx = e.touches[0].clientX - sx, dy = e.touches[0].clientY - sy; if (Math.abs(dx) > 8 || Math.abs(dy) > 8) moved = true; im.style.transform = Math.abs(dx) > Math.abs(dy) ? 'translateX(' + dx * 0.6 + 'px)' : 'translateY(' + dy + 'px)'; }, { passive: true });
+    v.addEventListener('touchend', function (e) {
+      var t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy; im.style.transform = '';
+      if (Math.abs(dy) > 110 && Math.abs(dy) > Math.abs(dx)) { close(); return; }
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) { go2(dx < 0 ? 1 : -1); }
+      if (moved) e.preventDefault();
+    });
+    document.body.appendChild(v); show();
   }
   function openFriend(pid) {
     var box = full(''); box.parentNode.classList.add('fprof');
@@ -1002,7 +1033,7 @@
     pav.addEventListener('click', function () {      // 두 번 톡톡 → 프사 크게
       var now3 = Date.now(); if (now3 - pt > 330) { pt = now3; return; } pt = 0;
       var im = pav.querySelector('img'); if (!im) return;
-      haptic(); var v = document.createElement('div'); v.className = 'viewer'; v.innerHTML = '<img alt="">'; v.firstChild.src = im.src; v.onclick = function () { v.remove(); }; document.body.appendChild(v);
+      haptic(); bigPic(pav);
     });
     box.onclick = function (e) {
       if (e.target.closest('.pcardx .av')) { bigPic(e.target.closest('.av')); return; }
@@ -1082,6 +1113,11 @@
       sv.disabled = true;
       try {
         cfg = await Core.modifyJSON(CFG, {}, function (d) {
+          var oldP = fkey(id, 'photo').split('.').reduce(function (o, k) { return o && o[k]; }, d);
+          if (oldP && oldP !== vals.photo) {          // 바꾸기 전 프사는 기록으로
+            d.photo_hist = d.photo_hist || {}; var hl = (d.photo_hist[id] || []).filter(function (x) { return x !== oldP && x !== vals.photo; });
+            hl.unshift(oldP); d.photo_hist[id] = hl.slice(0, 30);
+          }
           Object.keys(vals).forEach(function (k) { set(d, fkey(id, k), vals[k]); });
           if (id !== 'main' && !isMe(id) && d.people && d.people[id]) delete d.people[id].removed;
           if (persona(id) !== null && d.personas && d.personas[id.slice(3)]) delete d.personas[id.slice(3)].removed;
@@ -1509,7 +1545,10 @@
   function renderHead() {
     applyRoomBg();
     var x = roomInfo(room), A = $('#topAv');
-    $('#topName').textContent = x.name + (x.group ? ' ' + (x.members.length + 1) : '') + (x.era === 'now' ? ' · 현대' : '');
+    if (PC) {         // PC: 카톡처럼 왼쪽 위에 프사 + 이름, 아래 인원
+      $('#topName').innerHTML = '<span class="tn"></span><small class="ts"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.6"/><path d="M5 19.5c1-3.6 3.8-5.4 7-5.4s6 1.8 7 5.4"/></svg>' + (x.group ? x.members.length + 1 : 2) + (x.era === 'now' ? ' · 현대' : '') + '</small>';
+      $('#topName .tn').textContent = x.name; A.hidden = false;
+    } else $('#topName').textContent = x.name + (x.group ? ' ' + (x.members.length + 1) : '') + (x.era === 'now' ? ' · 현대' : '');
     A.innerHTML = ''; A.className = x.group ? 'gav' : 'av';
     if (x.group) x.members.slice(0, 2).forEach(function (pid) { var d = document.createElement('div'); d.className = 'av'; A.appendChild(d); avatarHTML(d, pid); });
     else avatarHTML(A, x.pid);
@@ -2219,6 +2258,7 @@
   document.addEventListener('touchstart', function () {}, { passive: true });   // 아이폰에서 눌림 효과(:active) 켜기
   // 크게 본 사진: 위아래로 끌면 따라오다가 놓으면 닫힘
   function viewerSwipe(v) {
+    if (v.classList.contains('pgal')) return;
     var im = v.querySelector('img'), sy = 0, sx = 0, dy = 0, t0 = 0, on = false;
     v.addEventListener('touchstart', function (e) { if (e.touches.length !== 1) { on = false; return; } on = true; sy = e.touches[0].clientY; sx = e.touches[0].clientX; dy = 0; t0 = Date.now(); im.style.transition = 'none'; v.style.transition = 'none'; }, { passive: true });
     v.addEventListener('touchmove', function (e) {
