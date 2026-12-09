@@ -2556,11 +2556,12 @@
     memory: '<path d="M7 3.5h10a1 1 0 0 1 1 1v16l-6-3.8-6 3.8v-16a1 1 0 0 1 1-1z"/>',
     prompt: '<path d="M6 3.5h9l3.5 3.5v13.5H6z"/><path d="M9 11h7M9 14.5h7M9 18h4"/>',
     archive: '<rect x="3.5" y="4.5" width="17" height="4.5" rx="1"/><path d="M5 9v9.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9"/><path d="M10 13h4"/>',
+    letter: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M4 7l8 6 8-6"/>',
     device: '<rect x="7" y="3" width="10" height="18" rx="2.2"/><path d="M11 17.5h2"/>'
   };
   function homeHTML() {
     var items = [['profile', '기본', 'icon'], ['look', '화면', 'icon'], ['prompt', '대화 규칙', 'icon']];
-    items = items.concat([['group', '단톡방', 'icon'], ['ai', 'AI', 'icon'], ['memory', '기억', 'icon'], ['nai', '그림', 'icon'], ['usage', '사용량', 'icon'], ['archive', '보관함', 'icon'], ['device', '이 기기', 'icon']]);
+    items = items.concat([['group', '단톡방', 'icon'], ['ai', 'AI', 'icon'], ['memory', '기억', 'icon'], ['nai', '그림', 'icon'], ['usage', '사용량', 'icon'], ['archive', '보관함', 'icon'], ['letter', '편지', 'icon'], ['device', '이 기기', 'icon']]);
     return '<div class="shome"' + (curSec ? ' hidden' : '') + '><div class="me"><div class="av big" id="meAv"></div><div><b></b><span>' + esc(Core.repo()) + '</span></div></div><div class="sgrid">'
       + items.map(function (it) {
         var ic = it[2] === 'icon' ? '<svg viewBox="0 0 24 24">' + ICON[it[0]] + '</svg>' : '<div class="av" data-pf="' + esc(it[2]) + '"></div>';
@@ -2667,7 +2668,7 @@
     var B = $('#setBody'); B.innerHTML = hh + h;
     var me = B.querySelector('.shome .me b'); me.textContent = draft.user_name || '나'; avatarHTML($('#meAv'), 'me');
     var labels = B.querySelectorAll('.gi');
-    labels.forEach(function (b) { var k = b.dataset.sec; b.querySelector('.gl').textContent = ({ prompt: '대화 규칙', profile: '기본', look: '화면', group: '단톡방', ai: 'AI', memory: '기억', nai: '그림', usage: '사용량', archive: '보관함', device: '이 기기' })[k]; });
+    labels.forEach(function (b) { var k = b.dataset.sec; b.querySelector('.gl').textContent = ({ prompt: '대화 규칙', profile: '기본', look: '화면', group: '단톡방', ai: 'AI', memory: '기억', nai: '그림', usage: '사용량', archive: '보관함', letter: '편지', device: '이 기기' })[k]; });
     $('#setTitle').textContent = curSec ? (secTitles[curSec] || '설정') : '설정'; $('#setBack').hidden = !curSec;
     B.querySelectorAll('[data-pf]').forEach(function (el) { avatarHTML(el, el.dataset.pf); });
     ktInfo(); pushInfo();
@@ -2706,7 +2707,7 @@
   });
   var pickFor = 'main';
   setBody.addEventListener('click', async function (e) {
-    var gi = e.target.closest('[data-sec]'); if (gi) { showSec(gi.dataset.sec); return; }
+    var gi = e.target.closest('[data-sec]'); if (gi) { if (gi.dataset.sec === 'letter') { letterFrom = 'vSet'; go('vLetter'); return; } showSec(gi.dataset.sec); return; }
     var pk = e.target.closest('[data-pick]'); if (pk) { pickFor = pk.dataset.pick; $('#pfIn').click(); return; }
     var mb = e.target.closest('#modeSeg [data-mode]'); if (mb) { setMode(mb.dataset.mode); document.querySelectorAll('#modeSeg button').forEach(function (b) { b.setAttribute('aria-pressed', b === mb); }); return; }
     if (e.target.closest('#ktPick')) { $('#ktIn').click(); return; }
