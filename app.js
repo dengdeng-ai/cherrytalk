@@ -1559,14 +1559,14 @@
     sc.innerHTML = scriptHTML(CALL.id) + (busyR[CALL.room] || timers[CALL.room] ? '<div class="cl him wait"><span class="cdots"><i></i><i></i><i></i></span></div>' : '');
     if (near) sc.scrollTop = sc.scrollHeight;
   }
-  function callHold(r) {        // 통화: 마지막으로 말하거나 치고 2.8초 조용하면 답 (말하는 중엔 안 끊음)
+  function callHold(r) {        // 통화: 마지막으로 말하거나 치고 5초 조용하면 답 (말하는 중엔 안 끊음)
     clearTimeout(timers[r]);
     timers[r] = setTimeout(function () {
       timers[r] = null;
       var i0 = CALL && CALL.ov && CALL.ov.querySelector('#cIn');
       if (CALL && (CALL.rec || (i0 && i0.value.trim()))) { callHold(r); return; }
       fire(r, true);
-    }, 2800);
+    }, 5000);
   }
   function endCall(them) {
     if (!CALL) return;
