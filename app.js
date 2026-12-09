@@ -107,6 +107,8 @@
   var MI = {
     heart: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
     reply: '<path d="M9.5 7 4.5 12l5 5"/><path d="M5 12h9a5.5 5.5 0 0 1 5.5 5.5V19"/>',
+    branch: '<circle cx="7" cy="5.5" r="2"/><circle cx="7" cy="18.5" r="2"/><circle cx="17" cy="8.5" r="2"/><path d="M7 7.5v9M17 10.5c0 4-10 2.5-10 6"/>',
+    info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8v.2"/>',
     bm: '<path d="M7 4.5h10a1 1 0 0 1 1 1V20l-6-4-6 4V5.5a1 1 0 0 1 1-1z"/>',
     copy: '<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/>',
     edit: '<path d="M4.5 19.5l1-4L15 6a2 2 0 0 1 3 3l-9.5 9.5z"/><path d="M13.5 7.5l3 3"/>',
@@ -1696,7 +1698,7 @@
       if (info.face && !m.img) {          // 대면 방: 소설처럼
         var nt = vis(m.text); if (!nt) return;
         var stH = (m.state && m.state.length) ? '<div class="nvst" data-stedit="' + esc(m.id) + '">' + m.state.filter(function (kv) { return kv[0] !== '분위기'; }).map(function (kv) { return '<div><b>' + esc(kv[0]) + '</b><span>' + esc(kv[1]) + '</span></div>'; }).join('') + '</div>' : '';
-        var actH = (m === lastAiN && !busyR[room]) ? '<div class="nvact"><button type="button" data-nva="regen" aria-label="리롤"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4v4h-4"/></svg></button><button type="button" data-nva="cont" aria-label="이어서 진행"><svg viewBox="0 0 24 24"><path d="M6 6l6 6-6 6M13 6l6 6-6 6"/></svg></button><button type="button" data-nva="bm" data-mid="' + esc(m.id) + '" class="' + (m.bm ? 'on' : '') + '" aria-label="북마크"><svg viewBox="0 0 24 24"><path d="M7 4.5h10a1 1 0 0 1 1 1V20l-6-4-6 4V5.5a1 1 0 0 1 1-1z"/></svg></button><button type="button" data-nva="del" data-mid="' + esc(m.id) + '" aria-label="삭제"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg></button></div>' : '';
+        var actH = (m === lastAiN && !busyR[room]) ? '<div class="nvact"><button type="button" data-nva="regen" aria-label="리롤"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4v4h-4"/></svg></button><button type="button" data-nva="cont" aria-label="이어서 진행"><svg viewBox="0 0 24 24"><path d="M6 6l6 6-6 6M13 6l6 6-6 6"/></svg></button>' + (m.rc ? '<button type="button" data-nva="rc" data-mid="' + esc(m.id) + '" aria-label="영수증"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8v.2"/></svg></button>' : '') + '<button type="button" data-nva="bm" data-mid="' + esc(m.id) + '" class="' + (m.bm ? 'on' : '') + '" aria-label="북마크"><svg viewBox="0 0 24 24"><path d="M7 4.5h10a1 1 0 0 1 1 1V20l-6-4-6 4V5.5a1 1 0 0 1 1-1z"/></svg></button><button type="button" data-nva="del" data-mid="' + esc(m.id) + '" aria-label="삭제"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg></button></div>' : '';
         h.push('<div class="row nvrow ' + (m.from === 'me' ? 'me' : 'him') + '" id="m-' + esc(m.id) + '"><div class="b nvb" data-id="' + esc(m.id) + '">' + novelHTML(nt) + ((m.react || m.fav) ? '<i class="fav">' + esc(m.react || '❤️') + '</i>' : '') + (m.bm ? '<i class="bmk"></i>' : '') + '</div>' + stH + actH + '</div>');
         return;
       }
@@ -2014,6 +2016,7 @@
       else if (k === 'cont') { if (!busyR[room]) send({ cont: 'basic', contLabel: '계속' }); }
       else if (k === 'bm') { var bmm = find(mid), was = bmm && !!bmm.bm; change(mid, function (x) { if (was) delete x.bm; else x.bm = true; }); toast(was ? '북마크 뺐어요' : '북마크했어요'); }
       else if (k === 'del') delMsg(mid);
+      else if (k === 'rc') receipt(find(mid));
       return;
     }
     var mg = e.target.closest('[data-get]');
@@ -2132,9 +2135,38 @@
       { icon: 'cap', label: '캡처', run: function () { startCap(id); } },
       { icon: 'del', label: '여러 개 삭제', del: true, run: function () { startCap(id, 'del'); } },
     ].concat(m.from === 'ai' && lastReply() && lastReply().ai.indexOf(m) >= 0 ? [{ icon: 'redo', label: '다시 답하기', run: function () { setTimeout(regenMenu, 60); } }] : []).concat([
+      { icon: 'branch', label: '여기서 분기', run: function () { branchFrom(id); } },
+    ].concat(m.rc ? [{ icon: 'info', label: '영수증', run: function () { receipt(m); } }] : []).concat([
       { icon: 'del', label: '삭제', del: true, run: function () { delMsg(id); } }
-    ]);
+    ]));
     reactFor = m; if (el && !el.classList.contains('nvb')) popMenu(el, items); else menu(items); reactFor = null;   // 현실방 글은 말풍선처럼 띄우지 않고 메뉴만
+  }
+  // 답마다 영수증
+  function receipt(m) {
+    var rc = m && m.rc; if (!rc) { toast('이 답엔 기록이 없어요'); return; }
+    var mn = (AI_MODELS.filter(function (o) { return o[0] === rc.model; })[0] || [0, rc.model])[1];
+    var row = function (k, v, cls) { return '<div class="rcr' + (cls ? ' ' + cls : '') + '"><span>' + esc(k) + '</span><b>' + v + '</b></div>'; };
+    var cost = costOf(rc.model, rc), tin = (rc.in || 0) + (rc.cr || 0) + (rc.cw || 0);
+    layer.className = 'layer mid'; layer.hidden = false;
+    layer.innerHTML = '<div class="box rcpt"><h3>영수증</h3>'
+      + row('모델', esc(mn)) + row('답 글자 수', (rc.chars || 0).toLocaleString() + '자')
+      + row('입력', tin.toLocaleString() + ' 토큰' + (rc.cr ? '<small>캐시 ' + rc.cr.toLocaleString() + '</small>' : ''))
+      + row('출력', (rc.out || 0).toLocaleString() + ' 토큰') + (rc.n > 1 ? row('호출', rc.n + '번 (기억 정리 포함)') : '')
+      + row('비용', '$' + cost.toFixed(4), 'tot') + '</div>';
+    layer.onclick = function (e) { if (e.target === layer) closeLayer(); };
+  }
+  // 여기서 분기: 이 메시지까지 복사한 새 방
+  async function branchFrom(id) {
+    var r = room, x = roomInfo(r), i = store.chat.findIndex(function (m) { return m.id === id; }); if (i < 0) return;
+    if (!(await ask('여기서 분기할까?', '이 메시지까지 똑같이 복사한 새 방이 생겨요. 원래 방은 그대로예요.', '분기'))) return;
+    var copy = store.chat.slice(0, i + 1).map(function (m) { return JSON.parse(JSON.stringify(m)); });
+    var nid = 'r' + Date.now().toString(36), lastMe = copy.filter(function (m) { return m.from === 'ai'; }).pop();
+    var pv = roomMe(r), mem = x.group ? x.members : [x.pid];
+    try {
+      await Core.modifyJSON(RP(nid), EMPTY(), function (d) { norm(d); d.chat = copy; d.memory = JSON.parse(JSON.stringify(store.memory || {})); d.answered_upto = lastMe ? lastMe.at : ''; return d; }, '분기');
+      await saveRooms(function (rs) { rs.push({ id: nid, name: x.name.replace(/ \(분기\d*\)$/, '') + ' (분기)', members: mem, era: x.era === 'now' ? 'now' : '', persona: pv === 'me' ? undefined : pv.slice(3), face: x.face || undefined }); });
+      toast('분기했어요'); openRoom(nid);
+    } catch (e) { fail(e); }
   }
   async function delMsg(id) {
     if (!(await ask(roomInfo(room).face ? '이 글을 지울까?' : '이 말풍선을 지울까?', '', '삭제', true))) return;

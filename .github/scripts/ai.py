@@ -1367,7 +1367,7 @@ def push(cfg, patch):
         return                              # 통화 중 대사는 알림 안 보냄
     if patch.get('chat'):
         # 말풍선마다 알림 하나씩 (카톡처럼). 첫 알림에 답장 내용을 실어서 앱이 바로 띄우게
-        keep = ('id', 'from', 'who', 'text', 'at', 'img', 'land', 'caption', 'money', 'sticker', 'amb', 'call', 'ring', 'state', 'first', 'model')
+        keep = ('id', 'from', 'who', 'text', 'at', 'img', 'land', 'caption', 'money', 'sticker', 'amb', 'call', 'ring', 'state', 'rc', 'first', 'model')
         extra = {'items': [{k: r[k] for k in keep if k in r} for r in patch['chat']], 'upto': patch.get('answered_upto') or '',
                  'react': patch.get('react'), 'got': patch.get('got')}
         for i, r in enumerate(patch['chat'][:8]):
@@ -1528,6 +1528,12 @@ def main():
         if FACE and md in ('chat', 'suggest'):
             md = 'face' if md == 'chat' else 'face_suggest'      # 현실방은 따로 보이게
         patch['usage'] = {'mode': md, 'room': a.room, 'at': stamp(), 'calls': USAGE}
+        items = [r for r in (patch.get('chat') or []) if r.get('from') == 'ai']
+        if items:                       # 답마다 영수증: 마지막 말풍선에 붙임
+            last = USAGE[-1]
+            items[-1]['rc'] = {'model': last['model'], 'in': sum(c['in'] for c in USAGE), 'out': sum(c['out'] for c in USAGE),
+                               'cr': sum(c.get('cr', 0) for c in USAGE), 'cw': sum(c.get('cw', 0) for c in USAGE),
+                               'n': len(USAGE), 'chars': sum(len(r.get('text') or '') for r in items)}
     if patch and a.out:
         write_plain(a.out, patch)
         print('만들었어요.')

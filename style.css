@@ -715,7 +715,7 @@ html.pc .layer,html.pc .callov,html.pc .cpick,html.pc .toast{zoom:var(--uiz)}
   html.pc .app{height:calc((100dvh - env(titlebar-area-height,32px)) / var(--uiz))}
 }
 /* PC 스크롤바: 얇고 심플하게, 화살표 없이 */
-html.pc *{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--ink) 22%,transparent) transparent}
+@supports not selector(::-webkit-scrollbar){html.pc *{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--ink) 22%,transparent) transparent}}
 html.pc ::-webkit-scrollbar{width:6px;height:6px}
 html.pc ::-webkit-scrollbar-track{background:transparent}
 html.pc ::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--ink) 22%,transparent);border-radius:6px}
@@ -891,4 +891,15 @@ html.pc .layer.psheet .fprof .top{padding:12px 14px 4px!important;min-height:0}h
 .b{word-break:keep-all;overflow-wrap:break-word;line-break:strict}
 html.pc .pressing,html.pc .b.pressing,html.pc .photo.pressing,html.pc .stk.pressing{transform:none!important;filter:none!important;transition:none!important}
 #vChat.novel .nvact button.on svg{fill:var(--acc);stroke:var(--acc)}
-#vChat.novel .nvact button[data-nva=bm]{margin-left:auto}
+#vChat.novel .nvact button[data-nva=rc],#vChat.novel .nvact button[data-nva=rc]~[data-nva=bm]{margin-left:0}#vChat.novel .nvact button:nth-child(3){margin-left:auto}
+html.pc ::-webkit-scrollbar-button:single-button,html.pc ::-webkit-scrollbar-button:start,html.pc ::-webkit-scrollbar-button:end{display:none!important;width:0!important;height:0!important}
+html.pc ::-webkit-scrollbar-corner{background:transparent}
+/* 영수증 */
+.rcpt{width:min(330px,88vw);background:var(--card);border-radius:18px;padding:16px;display:grid;gap:6px}
+.rcpt h3{margin:0 0 6px;font-size:16px}
+.rcpt .rcr{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:10px 12px;border-radius:10px;background:var(--chip);font-size:14px}
+.rcpt .rcr span{color:var(--sub)}
+.rcpt .rcr b{font-weight:600;text-align:right}
+.rcpt .rcr small{display:block;font-size:11.5px;color:var(--sub);font-weight:400}
+.rcpt .rcr.tot{background:color-mix(in srgb,var(--acc) 10%,var(--card))}
+.rcpt .rcr.tot b{color:var(--acc)}
