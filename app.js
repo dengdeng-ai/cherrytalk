@@ -2390,17 +2390,24 @@
 
   // 키보드 올라오면 입력창을 키보드 바로 위에 붙이기 (아래 안전영역 여백 빼고, 앱 높이를 보이는 만큼만)
   (function () {
-    var vv = window.visualViewport, app = document.querySelector('.app'); if (!vv || !app) return;
+    var vv = window.visualViewport, app = document.querySelector('.app'); if (!app) return;
+    var touch = matchMedia('(pointer:coarse)').matches;
+    function typing() { var a = document.activeElement; return touch && a && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && !/^(checkbox|radio|range|file|button|submit|color)$/.test(a.type))); }
     function fit() {
-      var kb = innerHeight - vv.height > 120;
+      var h = vv ? vv.height : innerHeight, kb = typing() || innerHeight - h > 120;
       document.documentElement.classList.toggle('kb', kb);
-      if (kb) {
-        var atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
-        app.style.height = vv.height + 'px'; app.style.transform = 'translateY(' + vv.offsetTop + 'px)';
-        if (atEnd) log.scrollTop = log.scrollHeight;
+      var atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
+      if (kb && vv) {
+        if (window.scrollY) window.scrollTo(0, 0);
+        app.style.height = Math.round(vv.height) + 'px';
+        app.style.transform = vv.offsetTop ? 'translateY(' + Math.round(vv.offsetTop) + 'px)' : '';
       } else { app.style.height = ''; app.style.transform = ''; }
+      if (atEnd) log.scrollTop = log.scrollHeight;
     }
-    vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit);
+    var q = 0; function later() { fit(); clearTimeout(q); q = setTimeout(fit, 120); setTimeout(fit, 400); }
+    if (vv) { vv.addEventListener('resize', later); vv.addEventListener('scroll', fit); }
+    document.addEventListener('focusin', later); document.addEventListener('focusout', function () { setTimeout(fit, 60); });
+    window.addEventListener('scroll', function () { if (document.documentElement.classList.contains('kb') && window.scrollY) fit(); });
   })();
 })();
 
