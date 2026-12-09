@@ -1084,3 +1084,4 @@ html.veil-dark #vChat.novel.hasbg .row.nvrow.me .b.nvb p{color:#d9d2cb!important
 html.nvme #vChat.novel .row.nvrow.me .b.nvb,html.nvme #vChat.novel .row.nvrow.me .b.nvb p{color:var(--nvme)!important}
 #vChat.novel .row.nvrow.me{margin-top:26px!important;margin-bottom:14px!important}
 html:not(.pc) .tabs button span{display:none}html:not(.pc) .tabs button{padding:12px 0 10px}html:not(.pc) .tabs button svg{width:25px;height:25px}
+html.pc .tabs button span{display:none}html.pc .tabs button{gap:0}
