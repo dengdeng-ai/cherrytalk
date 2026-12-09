@@ -1537,6 +1537,7 @@
     var inp = ov.querySelector('#cIn');
     ov.querySelector('#cForm').onsubmit = function (e) { e.preventDefault(); var v = inp.value.trim(); if (!v) return; inp.value = ''; send({ call: id, text: v }); renderCall(); };
     ov.querySelector('#cHang').onclick = endCall;
+    inp.addEventListener('input', function () { var r0 = CALL && CALL.room; if (r0 && timers[r0]) callHold(r0); });      // 아직 치는 중이면 기다림
     var SR = window.SpeechRecognition || window.webkitSpeechRecognition, mic = ov.querySelector('#cMic');
     if (!SR) mic.hidden = true;
     else mic.onclick = function () {
@@ -1557,6 +1558,15 @@
     var near = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 80;
     sc.innerHTML = scriptHTML(CALL.id) + (busyR[CALL.room] || timers[CALL.room] ? '<div class="cl him wait"><span class="cdots"><i></i><i></i><i></i></span></div>' : '');
     if (near) sc.scrollTop = sc.scrollHeight;
+  }
+  function callHold(r) {        // 통화: 마지막으로 말하거나 치고 2.8초 조용하면 답 (말하는 중엔 안 끊음)
+    clearTimeout(timers[r]);
+    timers[r] = setTimeout(function () {
+      timers[r] = null;
+      var i0 = CALL && CALL.ov && CALL.ov.querySelector('#cIn');
+      if (CALL && (CALL.rec || (i0 && i0.value.trim()))) { callHold(r); return; }
+      fire(r, true);
+    }, 2800);
   }
   function endCall(them) {
     if (!CALL) return;
@@ -2490,7 +2500,7 @@
     (savesR[r] = savesR[r] || []).push(job);
     if (m.callEnd) return;
     if (!vis(m.text) && !m.img && !m.sticker && !m.skip && !m.cont && !m.money && !m.callStart) { job.then(function () { toast('다음 답부터 반영돼요'); }, function () {}); return; }
-    if (m.call) { clearTimeout(timers[r]); timers[r] = setTimeout(function () { timers[r] = null; fire(r, true); }, 1500); if (CALL) renderCall(); return; }   // 통화 중엔 바로
+    if (m.call) { callHold(r); if (CALL) renderCall(); return; }   // 통화 중: 말 끝날 때까지 조금 기다렸다가
     clearTimeout(timers[r]); timers[r] = setTimeout(function () { timers[r] = null; fire(r); }, 5000);
   }
   // 아직 치는 중이면 답장 부르는 걸 미룸 (한 마디만 읽고 답하는 것 방지)
