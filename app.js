@@ -1696,7 +1696,7 @@
       if (info.face && !m.img) {          // 대면 방: 소설처럼
         var nt = vis(m.text); if (!nt) return;
         var stH = (m.state && m.state.length) ? '<div class="nvst" data-stedit="' + esc(m.id) + '">' + m.state.filter(function (kv) { return kv[0] !== '분위기'; }).map(function (kv) { return '<div><b>' + esc(kv[0]) + '</b><span>' + esc(kv[1]) + '</span></div>'; }).join('') + '</div>' : '';
-        var actH = (m === lastAiN && !busyR[room]) ? '<div class="nvact"><button type="button" data-nva="regen" aria-label="리롤"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4v4h-4"/></svg></button><button type="button" data-nva="cont" aria-label="이어서 진행"><svg viewBox="0 0 24 24"><path d="M6 6l6 6-6 6M13 6l6 6-6 6"/></svg></button></div>' : '';
+        var actH = (m === lastAiN && !busyR[room]) ? '<div class="nvact"><button type="button" data-nva="regen" aria-label="리롤"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4v4h-4"/></svg></button><button type="button" data-nva="cont" aria-label="이어서 진행"><svg viewBox="0 0 24 24"><path d="M6 6l6 6-6 6M13 6l6 6-6 6"/></svg></button><button type="button" data-nva="bm" data-mid="' + esc(m.id) + '" class="' + (m.bm ? 'on' : '') + '" aria-label="북마크"><svg viewBox="0 0 24 24"><path d="M7 4.5h10a1 1 0 0 1 1 1V20l-6-4-6 4V5.5a1 1 0 0 1 1-1z"/></svg></button><button type="button" data-nva="del" data-mid="' + esc(m.id) + '" aria-label="삭제"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg></button></div>' : '';
         h.push('<div class="row nvrow ' + (m.from === 'me' ? 'me' : 'him') + '" id="m-' + esc(m.id) + '"><div class="b nvb" data-id="' + esc(m.id) + '">' + novelHTML(nt) + ((m.react || m.fav) ? '<i class="fav">' + esc(m.react || '❤️') + '</i>' : '') + (m.bm ? '<i class="bmk"></i>' : '') + '</div>' + stH + actH + '</div>');
         return;
       }
@@ -2008,7 +2008,14 @@
       });
       return;
     }
-    var nva = e.target.closest('[data-nva]'); if (nva) { haptic(); if (nva.dataset.nva === 'regen') regen('basic', ''); else if (!busyR[room]) send({ cont: 'basic', contLabel: '계속' }); return; }
+    var nva = e.target.closest('[data-nva]'); if (nva) {
+      haptic(); var k = nva.dataset.nva, mid = nva.dataset.mid;
+      if (k === 'regen') regen('basic', '');
+      else if (k === 'cont') { if (!busyR[room]) send({ cont: 'basic', contLabel: '계속' }); }
+      else if (k === 'bm') { var bmm = find(mid), was = bmm && !!bmm.bm; change(mid, function (x) { if (was) delete x.bm; else x.bm = true; }); toast(was ? '북마크 뺐어요' : '북마크했어요'); }
+      else if (k === 'del') delMsg(mid);
+      return;
+    }
     var mg = e.target.closest('[data-get]');
     if (mg) { haptic(); change(mg.dataset.get, function (x) { x.money = Object.assign({}, x.money, { got: true }); }); toast('받았어요'); return; }
     if (e.target.closest('[data-retry]')) { failed = {}; fire(room); return; }
@@ -2125,13 +2132,14 @@
       { icon: 'cap', label: '캡처', run: function () { startCap(id); } },
       { icon: 'del', label: '여러 개 삭제', del: true, run: function () { startCap(id, 'del'); } },
     ].concat(m.from === 'ai' && lastReply() && lastReply().ai.indexOf(m) >= 0 ? [{ icon: 'redo', label: '다시 답하기', run: function () { setTimeout(regenMenu, 60); } }] : []).concat([
-      { icon: 'del', label: '삭제', del: true, run: async function () {
-        if (!(await ask('이 말풍선을 지울까?', '', '삭제', true))) return;
-        store.chat = store.chat.filter(function (x) { return x.id !== id; }); renderChat();
-        Core.modifyJSON(RP(), EMPTY(), function (d) { norm(d); d.chat = d.chat.filter(function (x) { return x.id !== id; }); }, '삭제').catch(function (e) { fail(e); reloadChat(); });
-      } }
+      { icon: 'del', label: '삭제', del: true, run: function () { delMsg(id); } }
     ]);
     reactFor = m; if (el && !el.classList.contains('nvb')) popMenu(el, items); else menu(items); reactFor = null;   // 현실방 글은 말풍선처럼 띄우지 않고 메뉴만
+  }
+  async function delMsg(id) {
+    if (!(await ask(roomInfo(room).face ? '이 글을 지울까?' : '이 말풍선을 지울까?', '', '삭제', true))) return;
+    store.chat = store.chat.filter(function (x) { return x.id !== id; }); renderChat();
+    Core.modifyJSON(RP(), EMPTY(), function (d) { norm(d); d.chat = d.chat.filter(function (x) { return x.id !== id; }); }, '삭제').catch(function (e) { fail(e); reloadChat(); });
   }
   // 대화 캡처: 말풍선을 골라서 한 장 그림으로
   var capSel = null, capMode = 'cap';

@@ -890,3 +890,5 @@ html.pc .layer.psheet .fprof .top{padding:12px 14px 4px!important;min-height:0}h
 @keyframes nvDot{0%,100%{opacity:.25;transform:translateY(0)}40%{opacity:.9;transform:translateY(-3px)}}
 .b{word-break:keep-all;overflow-wrap:break-word;line-break:strict}
 html.pc .pressing,html.pc .b.pressing,html.pc .photo.pressing,html.pc .stk.pressing{transform:none!important;filter:none!important;transition:none!important}
+#vChat.novel .nvact button.on svg{fill:var(--acc);stroke:var(--acc)}
+#vChat.novel .nvact button[data-nva=bm]{margin-left:auto}
