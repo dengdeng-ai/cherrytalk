@@ -93,10 +93,10 @@
   layer.addEventListener('click', function (e) { if (e.target === layer || e.target.classList.contains('ghost')) closePop(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !layer.hidden) closeLayer(); });
   var hapEl = null;
-  function haptic() {
+  function haptic(force) {
     try {
       if (navigator.vibrate && navigator.vibrate(10)) return;
-      var ae = document.activeElement; if (ae && (ae.tagName === 'TEXTAREA' || ae.tagName === 'INPUT')) return;      // 글 쓰는 중엔 안 함 (키보드 내려감)
+      var ae = document.activeElement; if (!force && ae && (ae.tagName === 'TEXTAREA' || ae.tagName === 'INPUT')) return;      // 글 쓰는 중엔 안 함 (키보드 내려감)
       if (!hapEl) {
         hapEl = document.createElement('label'); hapEl.setAttribute('aria-hidden', 'true');
         hapEl.style.cssText = 'position:fixed;left:-200px;top:0;opacity:0;pointer-events:none';
@@ -2616,7 +2616,7 @@
       if (!on) return; on = false; if (lock !== 'x' || !row) return;
       var go = dx < -48, r = row;
       r.style.transition = 'transform .3s cubic-bezier(.2,1.3,.4,1)'; r.style.transform = ''; r.classList.remove('rready');
-      if (go) { haptic(); var m = find(r.id.slice(2)); if (m) setReply(m); }
+      if (go) { var ae0 = document.activeElement; haptic(true); if (ae0 && ae0.focus && ae0 !== document.activeElement) ae0.focus({ preventScroll: true }); var m = find(r.id.slice(2)); if (m) setReply(m); }
     }
     log.addEventListener('touchend', end); log.addEventListener('touchcancel', end);
   })();
