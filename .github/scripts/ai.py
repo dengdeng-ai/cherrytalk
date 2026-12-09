@@ -589,6 +589,10 @@ def sticker_name(sid):
     return next((x['name'] for x in stickers() if x['id'] == sid), '이모티콘')
 
 
+def sticker_use(sid):
+    return next((x.get('use', '') for x in stickers() if x['id'] == sid), '')
+
+
 def sticker_id(name):
     key = re.sub(r'\s+', '', name or '')
     for x in stickers():
@@ -614,9 +618,9 @@ def sticker_item(item):
 def sticker_rule():
     if not stickers():
         return ''
-    names = ', '.join(x['name'] for x in stickers())
+    names = ' / '.join(f"{x['name']}({x['use']})" if x.get('use') else x['name'] for x in stickers())
     return ('\n- 이모티콘(그림 스티커)도 쓸 수 있어. 상황에 딱 맞을 때만 가끔(대화 몇 번에 한 번 정도), 성격대로. '
-            f'보낼 땐 말풍선 하나를 통째로 (이모티콘: 이름) 형식으로. 이름은 이 중에서만: {names}')
+            f'보낼 땐 말풍선 하나를 통째로 (이모티콘: 이름) 형식으로. 이름은 괄호 앞 이름만 쓰고, 괄호 안 용도에 맞을 때만. 목록: {names}')
 
 
 def bubbles(cfg, text):
@@ -951,7 +955,7 @@ def make_chat(store, cfg):
     prompt += sticker_rule()
     stk = [r for r in pending if r.get('sticker')]
     if stk:
-        prompt += fix_josa(f"\n- {u}이(가) 이모티콘을 보냈어 ({', '.join(sticker_name(r['sticker']) for r in stk)}). 그림 분위기를 읽고 자연스럽게 받아.")
+        prompt += fix_josa(f"\n- {u}이(가) 이모티콘을 보냈어 ({', '.join(sticker_name(r['sticker']) + (' - ' + sticker_use(r['sticker']) if sticker_use(r['sticker']) else '') for r in stk)}). 그 뜻을 읽고 자연스럽게 받아.")
     if cfg.get('ai_status', True):
         cur = {k: status_of(cfg, k) for k, _ in GROUP} if GROUP else {room_pid(cfg): status_of(cfg, room_pid(cfg))}
         now_s = ', '.join(f"{(C(dict(GROUP).get(k), 'ai_name') if GROUP else C(cfg, 'ai_name'))}: '{v or '(비어 있음)'}'" for k, v in cur.items())
