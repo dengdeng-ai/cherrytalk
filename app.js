@@ -868,7 +868,6 @@
       catch (e) { fail(e); w.classList.remove('busy'); return; }
       close(); igSave(function (d) { d.posts.push(post); }, igPing);
     };
-    setTimeout(function () { fi.click(); }, 0);
   }
   function igStoryNew() {
     var file = null, w = document.createElement('div'); w.className = 'igsn';
@@ -892,7 +891,6 @@
       catch (e) { fail(e); w.classList.remove('busy'); return; }
       close(); igSave(function (d) { d.posts.push(post); });
     }; });
-    setTimeout(function () { fi.click(); }, 0);
   }
   function igStory(who) {
     var list = insta.posts.filter(function (x) { return x.story && x.by === who && igLive(x); }); if (!list.length) return;
