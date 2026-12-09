@@ -659,6 +659,17 @@ def paired_recent(cfg, n=14):
     return '\n'.join(lines)
 
 
+def mem_host(cfg):
+    """현실방이면 기억은 짝인 문자방 것을 같이 씀 (그 파일 경로)"""
+    if GROUP or not FACE:
+        return None
+    me, pid = persona_of(cfg, ROOM), room_pid(cfg)
+    for rid, era, face in one_rooms(cfg, pid):
+        if not face and era == ERA and persona_of(cfg, rid) == me:
+            return 'data/chat.json' if rid == 'main' else f'data/rooms/{rid}.json'
+    return None
+
+
 def other_memory(cfg):
     """다른 방에서 쌓인 기억: 단톡에선 각자 갠톡 기억, 갠톡에선 같이 있는 단톡 기억"""
     u = C(cfg, 'user_name')
@@ -679,8 +690,8 @@ def other_memory(cfg):
                 out.append(fix_josa(f"## {C(pc, 'ai_name')}이(가) {u}이랑(랑) 따로 나눈 것 ({C(pc, 'ai_name')}만 알아. 다른 사람은 모르니까 함부로 꺼내지 마)\n{clip(t, 700)}"))
     else:
         pid = room_pid(cfg)
-        # 같은 사람·같은 프로필·같은 시대의 문자방 ↔ 대면방은 서로 기억을 나눔
-        for rid, era, face in one_rooms(cfg, pid):
+        # 문자방 ↔ 현실방은 기억 하나를 같이 씀 (따로 붙일 것 없음)
+        for rid, era, face in ([] if True else one_rooms(cfg, pid)):
             if rid == ROOM or (rid == 'main' and not ROOM) or era != ERA or face == FACE or persona_of(cfg, rid) != me:
                 continue
             t = summ('data/chat.json' if rid == 'main' else f'data/rooms/{rid}.json')
@@ -1928,6 +1939,18 @@ def main():
             return
         if patch.get('insta'):
             apply_insta(patch['insta'])
+        host = mem_host(cfg)
+        if host and patch.get('memory'):    # 현실방에서 정리한 기억 → 같이 쓰는 문자방 기억으로
+            hs = load(host, None)
+            if hs is not None:
+                old = hs.get('memory') or {}
+                if old.get('summary'):
+                    lg = hs.setdefault('memory_log', [])
+                    if not any(x.get('summary') == old['summary'] for x in lg):
+                        lg.append(old)
+                    hs['memory_log'] = lg[-40:]
+                hs['memory'] = dict(old, summary=patch['memory'].get('summary', ''), at=patch['memory'].get('at') or stamp())
+                write(host, hs)
         if any(k not in ('usage', 'status', 'insta') for k in patch):
             write(STORE, apply(load_store(), patch))
         if patch.get('status'):            # 캐릭터가 바꾼 상메 → 설정 파일
@@ -1946,6 +1969,10 @@ def main():
     if not cfg:
         sys.exit(f'{CONFIG} 를 읽지 못했어요. 사이트 설정에서 먼저 저장해 주세요.')
     store = load_store()
+    host = mem_host(cfg)
+    if host:                            # 현실방: 문자방과 같은 기억
+        hm = (load(host, None) or {}).get('memory') or {}
+        store['memory'] = dict(store.get('memory') or {}, summary=hm.get('summary') or (store.get('memory') or {}).get('summary') or '')
     if a.mode in ('letter', 'reply') and STORE != 'data/chat.json':
         sys.exit('편지는 메인 방에서만 써요.')
     if a.mode == 'chat':

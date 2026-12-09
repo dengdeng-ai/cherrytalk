@@ -2850,6 +2850,7 @@
   }
   // 방 안에서 바로 보는 기억
   function memSheet(r) {
+    if (roomInfo(r).face && pairOf(r) && pairOf(r).id) r = pairOf(r).id;      // 현실방은 문자방과 같은 기억
     var st = stores[r] || EMPTY(), mm = st.memory || {};
     layer.className = 'layer mid'; layer.hidden = false;
     layer.innerHTML = '<div class="box memx"><div class="mxh"><h3>기억</h3><small></small></div><textarea spellcheck="false"></textarea><div class="mxb"><button type="button" class="mxr">다시 정리</button><button type="button" class="mxs" disabled>저장</button></div></div>';
@@ -2857,6 +2858,7 @@
     var upto = mm.upto || '', n = (st.chat || []).filter(function (q) { return q.at > upto; }).length;
     layer.querySelector('small').textContent = '다음 정리까지 ' + Math.max(0, +C('memory_every') - n) + '개';
     ta.value = mm.summary || '';
+    if (!stores[r]) Core.readJSON(RP(r), EMPTY()).then(function (x) { var d = x.data || {}; if (ta.isConnected && sv.disabled !== false) ta.value = (d.memory || {}).summary || ''; }).catch(function () {});
     ta.oninput = function () { sv.disabled = false; };
     sv.onclick = async function () {
       var v = ta.value.trim(); sv.disabled = true;
