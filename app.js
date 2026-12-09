@@ -754,9 +754,35 @@
   }
   $('#callList') && $('#callList').addEventListener('click', async function (e) {
     var g = e.target.closest('[data-callgo]'), rec = e.target.closest('.callrec');
-    if (g && (g.classList.contains('cgo') || !rec)) { haptic(); await openRoom(g.dataset.callgo); setTimeout(startCall, 250); return; }
+    if (g && (g.classList.contains('cgo') || !rec)) { haptic(); SND.start(); await openRoom(g.dataset.callgo); setTimeout(function () { callFrom(room); }, 250); return; }
     if (rec) { await openRoom(rec.dataset.callroom); setTimeout(function () { callScript(rec.dataset.cid); }, 200); }
   });
+  // 전화 걸 때 어느 프로필로 걸지 고르기 (멀티프로필이 있을 때만)
+  function callFrom(r) {
+    var info = roomInfo(r), mps = Object.keys(cfg.personas || {}).filter(function (k) { return !(cfg.personas[k] || {}).removed; });
+    if (info.group || !mps.length) { startCall(); return; }
+    var cur = roomMe(r), opts = ['me'].concat(mps.map(function (k) { return 'me:' + k; }));
+    var ov = document.createElement('div'); ov.className = 'cpick';
+    ov.innerHTML = '<div class="cpsheet"><b class="cpt">' + esc(pname(info.pid)) + '</b>' + opts.map(function (pid) {
+      return '<button type="button" data-cp="' + esc(pid) + '"><span class="av" data-pid="' + esc(pid) + '"></span><span class="cpn">' + esc(pname(pid)) + '</span>' + (pid === cur ? '<i class="cpon"></i>' : '') + '</button>';
+    }).join('') + '</div>';
+    document.body.appendChild(ov);
+    ov.querySelectorAll('.av[data-pid]').forEach(function (el) { avatarHTML(el, el.dataset.pid); });
+    var close = function () { ov.classList.add('out'); setTimeout(function () { ov.remove(); }, 220); };
+    ov.addEventListener('click', async function (e) {
+      var b = e.target.closest('[data-cp]'); if (!b) { if (e.target === ov) close(); return; }
+      haptic(); close(); var pid = b.dataset.cp;
+      if (pid === cur) { startCall(); return; }
+      var era = info.era === 'now' ? 'now' : '', all = roomList().filter(function (x) { return !x.group && x.pid === info.pid && roomMe(x.id) === pid; });
+      var t = all.find(function (x) { return (x.era === 'now' ? 'now' : '') === era; }) || all[0];
+      var to = t && t.id;
+      if (!to) {
+        to = 'r' + Date.now().toString(36);
+        await saveRooms(function (rs) { rs.push({ id: to, name: pname(info.pid), members: [info.pid], era: era, persona: pid === 'me' ? undefined : pid.slice(3) }); });
+      }
+      await openRoom(to); setTimeout(startCall, 250);
+    });
+  }
   function startCall() {
     if (CALL) return;
     var r = room, info = roomInfo(r), id = uid('c'), who = info.group ? info.name : pname(info.pid || 'main');
@@ -792,15 +818,17 @@
   function renderCall() {
     if (!CALL || room !== CALL.room) return;
     var sc = $('#cScript'); if (!sc) return;
+    if (!CALL.hung && store.chat.some(function (m) { return m.call === CALL.id && m.hang; })) { CALL.hung = 1; var hc = CALL; setTimeout(function () { if (CALL === hc) endCall(true); }, 1800); }
     if (!CALL.t0 && store.chat.some(function (m) { return m.call === CALL.id && m.from === 'ai'; })) { CALL.t0 = Date.now(); haptic(); var a0 = store.chat.filter(function (m) { return m.call === CALL.id && m.amb; })[0]; SND.amb(a0 ? a0.amb : '실내'); }
     var near = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 80;
     sc.innerHTML = scriptHTML(CALL.id) + (busyR[CALL.room] ? '<div class="cl him wait"><span>…</span></div>' : '');
     if (near) sc.scrollTop = sc.scrollHeight;
   }
-  function endCall() {
+  function endCall(them) {
     if (!CALL) return;
+    if (them === true && CALL.ov) { var ct = CALL.ov.querySelector('#cTime'); if (ct) ct.textContent = '통화 종료'; }
     var c = CALL; CALL = null; clearInterval(c.tick); SND.stop(); try { c.rec && c.rec.stop(); } catch (e) {}
-    c.ov.classList.add('out'); setTimeout(function () { c.ov.remove(); }, 250); haptic();
+    var dl = them === true ? 900 : 0; setTimeout(function () { c.ov.classList.add('out'); setTimeout(function () { c.ov.remove(); }, 250); }, dl); haptic();
     var sec = c.t0 ? (Date.now() - c.t0) / 1000 : 0;
     if (room === c.room) send({ callEnd: { id: c.id, sec: Math.round(sec) }, call: c.id, text: '' });
   }
@@ -1640,7 +1668,7 @@
     else if (k === 'cont') setTimeout(contMenu, 180);
     else if (k === 'money') setTimeout(moneyBox, 180);
     else if (k === 'suggest') autoReply();
-    else if (k === 'call') setTimeout(startCall, 150);
+    else if (k === 'call') { SND.start(); setTimeout(function () { callFrom(room); }, 150); }
     else if (k === 'cap') { var lm = store.chat[store.chat.length - 1]; startCap(lm && lm.id); }
   }
   $('#fileIn').onchange = async function () {

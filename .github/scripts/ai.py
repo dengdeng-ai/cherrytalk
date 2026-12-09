@@ -565,6 +565,7 @@ def solo(p):
 
 # 통화 배경 소리
 AMBS = ['실내', '방 안 조용', '길거리', '차 안', '옥상 바람', '비 오는 밖', '카페', '시끄러운 술자리', '편의점']
+HANG_RE = re.compile(r'\(\s*(?:전화\s*)?끊(?:음|는다|김|어버림)\s*\)\s*')
 AMB_RE = re.compile(r'\(\s*배경\s*[:：]\s*([^()]+?)\s*\)\s*')
 
 
@@ -925,7 +926,8 @@ def make_chat(store, cfg):
     if call_id:
         first_call = not any(r.get('from') == 'ai' and r.get('call') == call_id for r in store['view'])
         prompt += fix_josa(f"\n- 지금은 {u}이(가) 건 음성통화 중이야. 문자가 아니라 입으로 하는 말로 써. 짧게, 말끝 흐리기나 '어', '음' 같은 소리도 자연스럽게. "
-                           "ㅋㅋ, 이모지, 사진, 송금, 반응, 상메는 쓰지 마. 행동 묘사도 쓰지 마. 한 번에 1~3마디."
+                           "ㅋㅋ, 이모지, 사진, 송금, 반응, 상메는 쓰지 마. 행동 묘사도 쓰지 마. 한 번에 1~3마디. "
+                           "얘기가 끝났거나, 바쁘거나, 기분 상했거나, 그냥 귀찮아지면 네가 먼저 끊어도 돼. 끊을 땐 마지막 줄에 (끊음) 한 줄. 캐릭터답게, 너무 자주는 말고."
                            + (f" 방금 전화를 받았어. 첫마디는 전화 받는 말로. 그리고 맨 첫 줄에 지금 네가 있는 곳의 소리를 (배경: 실내) 형식으로 하나 적어. "
                               f"고를 수 있는 것: {', '.join(AMBS)}. 지금 상황, 시간대에 맞게." if first_call else ''))
     prompt += steer_note(store, pending, cfg, u)
@@ -980,12 +982,14 @@ def make_chat(store, cfg):
         if stat:
             out['status'] = stat
         return out
-    amb = None
+    amb, hang = None, False
     if call_id:
         mm = AMB_RE.search(text)
         if mm:
             amb = next((a for a in AMBS if a.replace(' ', '') == mm.group(1).replace(' ', '')), None)
         text = AMB_RE.sub('', text).strip()
+        hang = bool(HANG_RE.search(text))
+        text = HANG_RE.sub('', text).strip()
     if GROUP:
         items = [sticker_item(money_item({'id': new_id('a'), 'from': 'ai', 'who': w, 'text': b, 'at': at, 'model': model})) for w, b in group_bubbles(cfg, text)]
     else:
@@ -995,6 +999,10 @@ def make_chat(store, cfg):
             it['call'] = call_id
         if amb and items:
             items[0]['amb'] = amb
+        if hang:
+            if not items:
+                items = [{'id': new_id('a'), 'from': 'ai', 'text': '', 'at': at, 'model': model, 'call': call_id}]
+            items[-1]['hang'] = True
     else:
         draw_photos(cfg, items)
     patch = {'chat': items,
