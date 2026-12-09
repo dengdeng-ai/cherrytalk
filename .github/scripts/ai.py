@@ -1532,6 +1532,8 @@ def make_insta(cfg, act='sync'):
                 if pid in (post.get('handled') or []):
                     continue
                 like, c = ig_react(cfg, pid, post)
+                if c and (any(x.get('by') not in ('me', None) and not x.get('to') for x in post.get('comments') or []) or any(o.get('op') == 'comment' and o.get('id') == post['id'] for o in ops)):
+                    c = ''      # 친구 댓글은 한 게시물에 한 명만
                 ops.append({'op': 'handled', 'id': post['id'], 'by': pid})
                 if like:
                     ops.append({'op': 'like', 'id': post['id'], 'by': pid})
