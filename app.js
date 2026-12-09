@@ -2151,7 +2151,7 @@
       var V = $('#vChat'), w = log.clientWidth, sheet = document.createElement('div');
       sheet.className = 'capsheet'; sheet.style.width = w + 'px';
       // 캡처는 웹폰트를 못 넣어서 기본 글꼴로 바뀜 → 처음부터 그 글꼴로 줄을 맞춰 둬야 글자가 안 밀림
-      sheet.style.fontFamily = '-apple-system,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif';
+      sheet.style.fontFamily = /iPhone|iPad|Mac/.test(navigator.userAgent) ? '-apple-system,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif' : 'Pretendard,"Malgun Gothic",sans-serif';
       var cs = getComputedStyle(log), vs = getComputedStyle(V);
       sheet.style.backgroundColor = cs.backgroundColor !== 'rgba(0, 0, 0, 0)' ? cs.backgroundColor : (vs.backgroundColor !== 'rgba(0, 0, 0, 0)' ? vs.backgroundColor : getComputedStyle(document.body).backgroundColor);
       var bgi = vs.backgroundImage !== 'none' ? vs.backgroundImage : cs.backgroundImage;
