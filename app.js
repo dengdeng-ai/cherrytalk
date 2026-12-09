@@ -1466,7 +1466,7 @@
     if (capSel) { endCap(); return; }
     if ($('.sbar')) { closeSearch(); return; }
     if (replyTo) { setReply(null); return; }
-    if (curTab !== 'vChat') return;
+    if (curTab !== 'vChat') { if (window.cherryDesktop && !SOLO) window.close(); return; }     // PC 프로그램 메인 창: 트레이로 숨기기
     keepDraft();
     if (SOLO) window.close(); else if (!wide()) go('vRooms');
   });
