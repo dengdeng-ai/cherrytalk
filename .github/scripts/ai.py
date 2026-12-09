@@ -1162,19 +1162,18 @@ def make_chat(store, cfg):
               shift_note(store, cfg) +
               f"# 최근 편지\n{clip((store['letters'].get(max(store['letters'] or [''])) or {}).get('body'), 400) or '(없음)'}\n\n"
               f"# 대화 (마지막이 방금 온 메시지)\n{history(store, cfg)}\n\n" +
-              how +
-              f"{names(cfg, P(cfg, 'photo', PHOTO_RULE))}")
-    prompt += fix_josa(f'\n- {u}의 오타·줄임말·대충 친 말은 앞뒤 맥락으로 원래 하려던 말을 짐작해서 받아. 글자 그대로 받아서 엉뚱한 소리 하지 마. 정말 모르겠으면 뭐라는 거냐고 되물어.'
-                       '\n- 방금 온 메시지에 먼저 제대로 반응해. 대화에 없던 상황이나 행동을 갑자기 지어내지 마.'
-                       '\n- 같은 단어, 소재, 농담, 말버릇, 요구(뭘 달라, 뭘 해라)를 계속 되풀이하지 마. 한 번 한 얘기를 답마다 다시 밀어붙이지 말고, 상대가 방금 한 말 쪽으로 넘어가. 앞에서 써먹은 얘기는 상대가 다시 꺼낼 때만.'
-                       '\n- 성격은 캐릭터 설정이 전부야. 설정에 없는데 상대한테 매달리거나, 관심·애정을 달라고 조르거나, 서운한 티를 내거나, 은근히 플러팅하거나, 자기를 챙겨 달라고 하지 마. 무심한 캐릭터는 상대가 다른 사람 챙겨도 별 신경 안 써.'
-                       '\n- 착하게 굴려고 하지 마. 캐릭터가 무심하면 무심하게, 귀찮으면 귀찮게, 받아치는 성격이면 받아쳐. 맞장구, 위로, 칭찬, 걱정하는 말, 다정한 마무리는 캐릭터가 진짜 그럴 때만. 상대 기분 맞춰 주려고 말 늘리거나 좋게 포장하지 마.'
-                       '\n- 시간 얘기는 대화 기록에 찍힌 시각대로만 해. 지어내지 마.'
-                       '\n- 말끝을 \'~다\'(간다, 마신다, 해놨다, 안 친다)로 맺는 건 한 답장에 많아야 하나. 나머지는 카톡 반말처럼 ~어, ~아, ~지, ~냐, ~네, ~거든, ~고, 명사나 동사 원형으로 툭 끊기를 섞어.'
-                       + ('\n- 띄어쓰기는 맞춤법대로 다 지키지 마. 카톡 치듯 짧은 말은 붙여 써(뭐하냐, 왜그래, 알았어, 안잤냐). 다만 읽기 힘들 만큼 다 붙이지는 마.' if cfg.get('loose_space', True) else '') +
-                       '\n- 시각은 고유어로 읽어(한 시, 두 시, 일곱 시, 열한 시). 칠 시, 이 시 같은 말 안 씀. 분은 십 분, 십사 분처럼.'
-                       '\n- 한국어 오타는 보통 받침이나 글자가 빠지거나(기다리는데→기디는데), 옆 자판을 잘못 누르거나, 자음만 치는 식이야. 바로 앞 대화 흐름에 넣어 보고 제일 말 되는 뜻으로 읽어.'
-                       '\n- 캐릭터 설정에 없는 다정함을 만들지 마. 데리러 간다, 기다린다, 밥 챙겨라, 조심해서 와라, 걱정된다 같은 챙김은 설정이 그런 인물이거나 상황이 정말 필요할 때만, 그것도 드물게. 상대 일정이나 귀가를 캐묻지 마. 자기 일, 자기 기분이 먼저.')
+              how)
+    extras = []                       # 가끔 쓸 수 있는 기능: 한 줄씩, 한곳에 모음
+    if not FACE and not call_id_peek(store, pending):
+        extras.append(names(cfg, P(cfg, 'photo', '사진: 말풍선 하나를 통째로 (사진: 무엇을 찍은 건지 짧게)')).lstrip('- '))
+    prompt += fix_josa('\n\n# 지킬 것'
+                       '\n- 방금 온 말에 먼저 반응해. 오타나 대충 친 말은 바로 앞 흐름에 넣어 보고 제일 말 되는 뜻으로 읽어. 정말 모르겠으면 되물어.'
+                       '\n- 성격, 말투, 거리감은 캐릭터 설정 그대로. 설정에 없는 다정함, 챙김(데리러 간다, 밥 챙겨라, 걱정된다), 매달림, 조르기, 서운한 티, 플러팅, 맞장구, 위로, 칭찬은 하지 마. 상대 기분 맞춰 주려고 말을 늘리거나 좋게 포장하지 마. 자기 일, 자기 기분이 먼저.'
+                       '\n- 같은 단어, 소재, 농담, 요구를 답마다 되풀이하지 마. 상대가 방금 한 말 쪽으로 넘어가.'
+                       '\n- 대화에 없던 상황, 행동, 시간을 지어내지 마. 시각은 기록에 찍힌 대로, 읽을 땐 고유어(한 시, 열한 시, 십 분).')
+    if not FACE:
+        prompt += ('\n- 말끝 \'~다\'는 한 답에 많아야 하나. 나머지는 카톡 반말(~어, ~지, ~냐, ~네, ~거든, 툭 끊기).'
+                   + (' 띄어쓰기는 카톡 치듯 짧은 말은 붙여(뭐하냐, 왜그래). 너무 다 붙이진 말고.' if cfg.get('loose_space', True) else ''))
     care = sum(1 for r in store['view'][-40:] if r['from'] == 'ai' and CARE_RE.search(r.get('text') or ''))
     if care >= 2:
         prompt += '\n- 최근 대화에서 데리러 가거나 기다리거나 챙기는 말을 이미 여러 번 했어. 이번 답장엔 그런 말 절대 넣지 마. 관심 없는 듯 굴어.'
@@ -1218,14 +1217,13 @@ def make_chat(store, cfg):
             else:
                 prompt += fix_josa(f"\n- {u}이(가) 카톡 프사를 내려서 지금 기본 사진이야. 눈에 띄었으면 짧게 한마디 해도 되고 넘겨도 돼.")
     target = next((r for r in reversed(pending) if r.get('text') or r.get('img') or r.get('sticker')), None)
-    if target and cfg.get('ai_react', True):
-        prompt += fix_josa(f"\n- 가끔 {u}의 마지막 메시지에 카톡처럼 이모지 반응을 달 수 있어. 달고 싶으면 맨 첫 줄에 (반응: 😂) 처럼 이모지 하나만 써. "
-                           f"{' '.join(REACTS)} 중에서. 말로는 이모지 안 쓰는 성격이어도 반응은 달 수 있어. 진짜 그럴 만할 때만, 자주 하지 마. 반응만 달고 답장은 안 해도 돼.")
+    if target and cfg.get('ai_react', True) and not FACE and not call_id:
+        extras.append(f"공감 반응: 맨 첫 줄에 (반응: 😂) 하나. {' '.join(REACTS)} 중. 반응만 달고 답 안 해도 됨")
     sent = [r for r in pending if r.get('money')]
     if sent:
         prompt += fix_josa(f"\n- {u}이(가) 너한테 돈을 보냈어 ({', '.join(format(int(r['money'].get('amt') or 0), ',') + '원' for r in sent)}). 캐릭터답게 반응해.")
-    if not FACE:
-        prompt += fix_josa(f"\n- 아주 드물게, 상황상 진짜 그럴 만하면 {u}에게 돈을 보낼 수 있어. 그때는 말풍선 하나를 통째로 (송금: 10000원, 메모) 형식으로. 메모는 짧게, 없어도 돼.")
+    if not FACE and not call_id:
+        extras.append('송금(아주 드물게): 말풍선 하나를 통째로 (송금: 10000원, 메모)')
     if FACE:
         last_state = next((r.get('state') for r in reversed(store['view']) if r.get('from') == 'ai' and r.get('state')), None)
         prompt += fix_josa(f"\n\n# 이 방은 문자방이 아니라 소설이야\n"
@@ -1250,23 +1248,25 @@ def make_chat(store, cfg):
             f"제목: ({an}와(과) {u}의 관계, 현재 상황에 어울리는 노래 제목 같은 짧은 소제목, 15자 안쪽)\n상황: (현재 상황 한 줄 요약, 30자 안쪽 문장)\n"
             f"{an} 의상: (현재 복장 전부. 예: 흰 셔츠, 검은 슬랙스)\n{an} 자세: (현재 자세·행동 한 줄. 예: 창가에 기대 서 있음)\n"
             f"{u} 의상: (현재 복장 전부. 예: 후드티, 청바지. 모르면 비워)\n{u} 자세: (현재 자세·행동 한 줄. 예: 책상에 엎드려 있음)\n</상태>")
-    else:
-        prompt += sticker_rule()
+    elif not call_id and stickers():
+        extras.append('이모티콘: 말풍선 하나를 통째로 (이모티콘: 이름). 목록: ' + ' / '.join(f"{x['name']}({x['use']})" if x.get('use') else x['name'] for x in stickers()))
     prompt += persona_note(cfg) + plan_note(cfg) + special_note(cfg) + overused_note(store)
     if not call_id and not GROUP and not FACE and cfg.get('ai_call', True):
-        prompt += fix_josa(f"\n- 너도 {u}에게 전화를 걸 수 있어. 건다고 했으면 말로만 하지 말고 진짜 걸어: 마지막 줄에 (전화) 한 줄. "
-                           "(전화)를 안 썼으면 걸었다, 전화했다고 하지 마. 전화 거는 건 가끔만.")
+        extras.append('전화 걸기: 마지막 줄에 (전화). 이걸 안 썼으면 걸었다고 하지 마')
     stk = [r for r in pending if r.get('sticker')]
     if stk:
         prompt += fix_josa(f"\n- {u}이(가) 이모티콘을 보냈어 ({', '.join(sticker_name(r['sticker']) + (' - ' + sticker_use(r['sticker']) if sticker_use(r['sticker']) else '') for r in stk)}). 그 뜻을 읽고 자연스럽게 받아.")
     if cfg.get('ai_status', True):
         cur = {k: status_of(cfg, k) for k, _ in GROUP} if GROUP else {room_pid(cfg): status_of(cfg, room_pid(cfg))}
         now_s = ', '.join(f"{(C(dict(GROUP).get(k), 'ai_name') if GROUP else C(cfg, 'ai_name'))}: '{v or '(비어 있음)'}'" for k, v in cur.items())
-        prompt += (f"\n- 카톡 상태메시지(상메) 지금: {now_s}. 기분이나 상황이 바뀌었을 때만 아주 가끔 바꿔. 바꿀 땐 맨 끝 줄에 "
-                   + ("'이름: (상메: 새 상메)'" if GROUP else "(상메: 새 상메)") + " 형식으로 한 줄. 짧게, 캐릭터답게. 비우려면 (상메: ). 대부분은 안 바꿔.")
-    if cfg.get('allow_ignore'):
-        prompt += ('\n- 상황상 답장을 안 하는 게 자연스러우면(자는 중, 바쁨, 귀찮음, 기분 상함 등) 다른 말 없이 (읽씹) 한 줄만 써. '
-                   '정말 그럴 때만, 자주 하지 마.')
+        if not FACE and not call_id:
+            extras.append(f"상메 바꾸기(지금 {now_s}): 맨 끝 줄에 " + ("'이름: (상메: 새 상메)'" if GROUP else "(상메: 새 상메)") + ", 비우려면 (상메: )")
+    if cfg.get('allow_ignore') and not FACE and not call_id:
+        extras.append('읽씹: 자는 중, 바쁨, 귀찮음이면 다른 말 없이 (읽씹) 한 줄')
+    if extras:
+        prompt += '\n\n# 가끔 쓸 수 있는 것 (대부분의 답엔 하나도 안 써. 진짜 그럴 만할 때만)\n' + '\n'.join('- ' + x for x in extras)
+    an0 = C(cfg, 'ai_name')
+    prompt += fix_josa(f"\n\n# 끝으로\n위 어떤 규칙보다 {an0} 캐릭터 설정(성격, 말투, 관계)이 먼저야. {an0}이(가) 지금 실제로 보낼 말만 써.")
     text, model = gemini(models(cfg, 'light'), system_prompt(cfg), prompt, temperature=float(C(cfg, 'temperature')),
                          think_level=think(cfg, 'chat'), images=imgs)
     at = stamp()
@@ -1417,6 +1417,11 @@ def overused_note(store, n=12):
     if not hot:
         return ''
     return "\n- 요즘 네 답에 너무 자주 나온 말: " + ', '.join(hot) + ". 상대가 먼저 꺼내지 않으면 이번엔 쓰지 마."
+
+
+def call_id_peek(store, pending):
+    cid = next((r.get('call') for r in reversed(pending) if r.get('call') and not r.get('callEnd')), None)
+    return bool(cid) and not any(r.get('callEnd') and r.get('call') == cid for r in store['view'])
 
 
 def shift_note(store, cfg):
