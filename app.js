@@ -2148,7 +2148,26 @@
   }
   $('#bMenu').onclick = roomPanel;
   $('#topAv').onclick = function () { var x = roomInfo(room); if (!x.group) openFriend(x.pid); };
-  $('#topName').onclick = function () { if (PC) return; var x = roomInfo(room); if (!x.group) openFriend(x.pid); };
+  // 문자방 ↔ 현실방 짝 (같은 사람, 같은 시대, 같은 프로필)
+  function pairOf(r) {
+    var x = roomInfo(r); if (x.group) return null;
+    var pid = x.pid, era = x.era === 'now' ? 'now' : '', me = roomMe(r);
+    if (x.face) { var tid = era === 'now' ? pid + '-now' : pid; return { id: tid, face: false, pid: pid, era: era }; }
+    var f = groups().filter(function (g) { return g.face && (g.members || []).length === 1 && g.members[0] === pid && (g.era === 'now' ? 'now' : '') === era && roomMe(g.id) === me; })[0];
+    return { id: f ? f.id : '', face: true, pid: pid, era: era, me: me };
+  }
+  async function switchPair() {
+    var p = pairOf(room); if (!p) return; haptic();
+    var id = p.id;
+    if (p.face && !id) {
+      id = 'r' + Date.now().toString(36);
+      try { await saveRooms(function (rs) { rs.push({ id: id, name: pname(p.pid), members: [p.pid], era: p.era || undefined, face: true, persona: p.me === 'me' ? undefined : p.me.slice(3) }); }); } catch (e) { fail(e); return; }
+    } else if (!p.face && p.era === 'now' && !groups().some(function (g) { return g.id === id; })) {
+      try { await saveRooms(function (rs) { rs.push({ id: id, name: pname(p.pid), members: [p.pid], era: 'now' }); }); } catch (e) { fail(e); return; }
+    }
+    openRoom(id);
+  }
+  $('#topName').onclick = function () { if (pairOf(room)) switchPair(); };
 
   // 왼쪽 가장자리에서 오른쪽으로 밀면 목록으로
   (function () {
@@ -2230,6 +2249,8 @@
       $('#topName').innerHTML = '<span class="tn"></span><small class="ts"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.6"/><path d="M5 19.5c1-3.6 3.8-5.4 7-5.4s6 1.8 7 5.4"/></svg>' + (x.group ? x.members.length + 1 : 2) + (x.era === 'now' ? ' · 현대' : '') + (x.face ? ' · 현실' : '') + '</small>';
       $('#topName .tn').textContent = x.name; A.hidden = false;
     } else $('#topName').textContent = x.name + (x.group ? ' ' + (x.members.length + 1) : '') + (x.era === 'now' ? ' · 현대' : '') + (x.face ? ' · 현실' : '');
+    if (!x.group) $('#topName').insertAdjacentHTML('beforeend', '<svg class="swp" viewBox="0 0 24 24"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg>');
+    $('#topName').classList.toggle('canswp', !x.group);
     A.innerHTML = ''; A.className = x.group ? 'gav' : 'av';
     if (x.group) x.members.slice(0, 2).forEach(function (pid) { var d = document.createElement('div'); d.className = 'av'; A.appendChild(d); avatarHTML(d, pid); });
     else avatarHTML(A, x.pid);
