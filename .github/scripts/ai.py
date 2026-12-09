@@ -254,7 +254,8 @@ WD = '월화수목금토일'
 def plan_note(cfg):
     """사용자가 적어 둔 일정·루틴·할 일 (캐릭터가 알고 챙기거나 말 꺼낼 수 있게)"""
     data = load('data/plan.json', None) or {}
-    items = [x for x in data.get('items') or [] if x.get('title')]
+    prof = ('me:' + cfg['_persona']) if cfg.get('_persona') else 'me'
+    items = [x for x in data.get('items') or [] if x.get('title') and x.get('share') and (x.get('prof') or 'me') == prof]     # 알려 주기로 한 것만, 이 방 프로필 것만
     if not items:
         return ''
     t = now()
@@ -268,7 +269,9 @@ def plan_note(cfg):
             return d
     out = []
     for x in items:
-        k, tm = x.get('kind') or 'todo', (' ' + x['time']) if x.get('time') else ''
+        k = x.get('kind') or 'todo'
+        ts = x.get('times') or ([{'s': x['time']}] if x.get('time') else [])
+        tm = (' ' + ', '.join(t.get('s', '') + ('~' + t['e'] if t.get('e') else '') for t in ts if t.get('s'))) if ts else ''
         done = (x.get('doneOn') or {}).get(today)
         if k == 'routine':
             if t.weekday() in (x.get('days') or list(range(7))):
@@ -277,7 +280,7 @@ def plan_note(cfg):
             d = x.get('date') or ''
             if today <= d <= (t + timedelta(days=7)).strftime('%Y-%m-%d'):
                 out.append(f"- 일정 {md(d)}{tm}: {x['title']}" + (' (끝남)' if done else ''))
-        elif not x.get('done'):
+        elif not x.get('done') and not (x.get('doneOn') or {}).get(today):
             d = x.get('date') or ''
             if not d or d <= (t + timedelta(days=3)).strftime('%Y-%m-%d'):
                 out.append(f"- 할 일{(' ' + md(d)) if d else ''}{tm}: {x['title']}")

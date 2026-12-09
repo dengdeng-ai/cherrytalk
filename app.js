@@ -877,26 +877,43 @@
   // ------------------------------------------------------------ 내 일정 · 루틴 · 할 일 (캐릭터도 앎)
   var PLAN = 'data/plan.json', plan = { items: [] }, WDN = '일월화수목금토';
   function ymd(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
-  function planToday() {
-    var d = new Date(), t = ymd(d), wd = (d.getDay() + 6) % 7;
-    return plan.items.filter(function (x) {
-      if (x.kind === 'routine') return (x.days && x.days.length ? x.days : [0, 1, 2, 3, 4, 5, 6]).indexOf(wd) >= 0;
-      if (x.kind === 'event') return x.date === t;
-      return !x.done || x.doneAt === t;
-    }).sort(function (a, b) { return (a.time || '99') < (b.time || '99') ? -1 : 1; });
+  var planProf = 'me'; try { planProf = localStorage.getItem('cherry_plprof') || 'me'; } catch (e) {}
+  function planProfs() { return ['me'].concat(Object.keys(cfg.personas || {}).filter(function (k) { return !(cfg.personas[k] || {}).removed; }).map(function (k) { return 'me:' + k; })); }
+  function planMine(x) { var ps = planProfs(), p = ps.indexOf(planProf) >= 0 ? planProf : 'me'; return (x.prof && ps.indexOf(x.prof) >= 0 ? x.prof : 'me') === p; }
+  function ptimes(x) { return x.times && x.times.length ? x.times : (x.time ? [{ s: x.time }] : []); }
+  function ptLabel(x) { return ptimes(x).map(function (t) { return t.s + (t.e ? '~' + t.e : ''); }).join(', '); }
+  function planOn(x, d) {
+    var t = ymd(d), wd = (d.getDay() + 6) % 7, today = ymd(new Date());
+    if (x.kind === 'routine') return (x.days && x.days.length ? x.days : [0, 1, 2, 3, 4, 5, 6]).indexOf(wd) >= 0;
+    if (x.kind === 'event') return x.date === t;
+    if (x.date) return x.date === t || (t === today && x.date < t && !x.done);
+    return t === today && (!x.done || x.doneAt === t);
   }
+  function planSort(a, b) { var x = (ptimes(a)[0] || {}).s || '99', y = (ptimes(b)[0] || {}).s || '99'; return x < y ? -1 : x > y ? 1 : 0; }
+  function planDay(d) { return plan.items.filter(function (x) { return planMine(x) && planOn(x, d); }).sort(planSort); }
+  function planToday() { return planDay(new Date()); }
   function planDone(x) { return x.kind === 'todo' || !x.kind ? !!x.done : !!(x.doneOn || {})[ymd(new Date())]; }
+  function planChips() {
+    var ps = planProfs(); if (ps.length < 2) return '';
+    return '<div class="plpf">' + ps.map(function (p) { return '<button type="button" data-plpf="' + esc(p) + '" aria-pressed="' + (planMine({ prof: p })) + '">' + esc(pname(p)) + '</button>'; }).join('') + '</div>';
+  }
+  var CALI = '<svg viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14.5" rx="3"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg>';
   function planCard() {
     var d = new Date(), list = planToday();
-    return '<div class="plan"><div class="plh"><b>오늘</b><span>' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 (' + WDN[d.getDay()] + ')</span><button type="button" class="ic" id="plAll" aria-label="전체"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h9"/></svg></button><button type="button" class="ic" id="plAdd" aria-label="추가"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></button></div>'
-      + list.map(planRow).join('') + '</div>';
+    return '<div class="plan"><div class="plh"><b>오늘</b><span>' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 (' + WDN[d.getDay()] + ')</span><button type="button" class="ic" id="plAll" aria-label="캘린더">' + CALI + '</button><button type="button" class="ic" id="plAdd" aria-label="추가"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></button></div>'
+      + planChips() + list.map(planRow).join('') + '</div>';
   }
   function planRow(x) {
-    var on = planDone(x), tag = x.kind === 'routine' ? '루틴' : x.kind === 'event' ? '일정' : '할 일';
-    return '<div class="pli' + (on ? ' done' : '') + '"><button type="button" class="pck" data-plck="' + esc(x.id) + '" aria-label="완료">' + (on ? '<svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9"/></svg>' : '') + '</button><button type="button" class="plt" data-pled="' + esc(x.id) + '">' + (x.time ? '<i>' + esc(x.time) + '</i>' : '') + '<span>' + esc(x.title) + '</span><small>' + tag + (x.kind !== 'routine' && x.date ? ' · ' + esc(x.date.slice(5).replace('-', '/')) : '') + '</small></button></div>';
+    var on = planDone(x), tag = x.kind === 'routine' ? '루틴' : (x.date && x.date !== ymd(new Date()) ? x.date.slice(5).replace('-', '/') : ''), tl = ptLabel(x);
+    return '<div class="pli' + (on ? ' done' : '') + '"><button type="button" class="pck" data-plck="' + esc(x.id) + '" aria-label="완료">' + (on ? '<svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9"/></svg>' : '') + '</button><button type="button" class="plt" data-pled="' + esc(x.id) + '"><span>' + esc(x.title) + '</span><small>' + (tl ? '<i>' + esc(tl) + '</i>' : '') + tag + (x.share ? '<em>공유</em>' : '') + '</small></button></div>';
   }
+  function routineRow(x) {
+    var ds = x.days && x.days.length && x.days.length < 7 ? x.days.slice().sort().map(function (i) { return '월화수목금토일'[i]; }).join('') : '매일', tl = ptLabel(x);
+    return '<button type="button" class="plr" data-pled="' + esc(x.id) + '"><span>' + esc(x.title) + '</span><small>' + ds + (tl ? ' · ' + esc(tl) : '') + (x.share ? ' · 공유' : '') + '</small></button>';
+  }
+  var planHook = null;
   async function savePlan(fn) {
-    fn(plan); renderFriends();
+    fn(plan); renderFriends(); if (planHook) planHook();
     try { plan = await Core.modifyJSON(PLAN, { items: [] }, function (d) { d.items = d.items || []; fn(d); return d; }, '일정'); plan.items = plan.items || []; } catch (e) { fail(e); }
   }
   function planToggle(id) {
@@ -905,36 +922,75 @@
       if (x.kind === 'routine' || x.kind === 'event') { x.doneOn = x.doneOn || {}; if (x.doneOn[t]) delete x.doneOn[t]; else x.doneOn[t] = true; Object.keys(x.doneOn).sort().slice(0, -60).forEach(function (k) { delete x.doneOn[k]; }); }
       else { x.done = !x.done; if (x.done) x.doneAt = t; else delete x.doneAt; } });
   }
-  function planEdit(id) {
-    var x = id ? plan.items.filter(function (y) { return y.id === id; })[0] : null, k = (x && x.kind) || 'todo', days = (x && x.days) || [];
-    layer.className = 'layer mid'; layer.hidden = false;
-    layer.innerHTML = '<div class="box pled"><h3>' + (x ? '고치기' : '추가') + '</h3>'
-      + '<input class="plin" id="plTitle" placeholder="" value="' + esc(x ? x.title : '') + '">'
-      + '<div class="seg" id="plKind">' + [['todo', '할 일'], ['routine', '루틴'], ['event', '일정']].map(function (o) { return '<button type="button" data-k="' + o[0] + '" aria-pressed="' + (k === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>'
-      + '<div class="plrow"><label>날짜<input type="date" id="plDate" value="' + esc((x && x.date) || '') + '"></label><label>시간<input type="time" id="plTime" value="' + esc((x && x.time) || '') + '"></label></div>'
-      + '<div class="pldays" id="plDays">' + '월화수목금토일'.split('').map(function (c, i) { return '<button type="button" data-d="' + i + '" aria-pressed="' + (days.indexOf(i) >= 0) + '">' + c + '</button>'; }).join('') + '</div>'
+  function planSetProf(p) { planProf = p; try { localStorage.setItem('cherry_plprof', p); } catch (e) {} renderFriends(); if (planHook) planHook(); }
+  // routine: 루틴 고정, date: 그 날짜로
+  function planEdit(id, opt) {
+    opt = opt || {};
+    var x = id ? plan.items.filter(function (y) { return y.id === id; })[0] : null;
+    var k = x && x.kind === 'routine' ? 'routine' : (x ? 'todo' : (opt.routine ? 'routine' : 'todo')), share = !!(x && x.share), days = (x && x.days) || [], ts = x ? ptimes(x).slice() : [];
+    if (!ts.length) ts = [{ s: '', e: '' }];
+    var prof = (x && x.prof) || (planMine({ prof: planProf }) ? planProf : 'me'), ps = planProfs();
+    var ov = document.createElement('div'); ov.className = 'layer mid pov';
+    var trow = function (t) { return '<div class="pltr"><input type="time" class="pts" value="' + esc(t.s || '') + '"><span>~</span><input type="time" class="pte" value="' + esc(t.e || '') + '"><button type="button" class="ptx" aria-label="빼기"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div>'; };
+    ov.innerHTML = '<div class="box pled"><h3>' + (k === 'routine' ? (x ? '루틴 고치기' : '루틴 추가') : (x ? '고치기' : '추가')) + '</h3>'
+      + '<input class="plin" id="plTitle" value="' + esc(x ? x.title : '') + '">'
+      + (k === 'routine' ? '<div class="pldays" id="plDays">' + '월화수목금토일'.split('').map(function (c, i) { return '<button type="button" data-d="' + i + '" aria-pressed="' + (days.indexOf(i) >= 0) + '">' + c + '</button>'; }).join('') + '</div>'
+        : '<div class="plrow"><label>날짜<input type="date" id="plDate" value="' + esc((x && x.date) || opt.date || '') + '"></label></div>')
+      + '<div class="plts"><label>시간</label><div id="plTimes">' + ts.map(trow).join('') + '</div><button type="button" class="ptadd" id="plTAdd">+ 시간 추가</button></div>'
+      + '<button type="button" class="plsh" id="plShare" aria-pressed="' + share + '"><span>캐릭터한테 알려주기</span><i></i></button>'
+      + (ps.length > 1 ? '<div class="seg" id="plProf">' + ps.map(function (p) { return '<button type="button" data-p="' + esc(p) + '" aria-pressed="' + (p === prof) + '">' + esc(pname(p)) + '</button>'; }).join('') + '</div>' : '')
       + '<div class="acts">' + (x ? '<button class="btn del" type="button" id="plDel">삭제</button>' : '') + '<button class="btn" type="button" id="plNo">취소</button><button class="btn pri" type="button" id="plOk">저장</button></div></div>';
-    var box = layer.querySelector('.pled');
-    var paint = function () { box.dataset.k = k; };
-    paint();
-    $('#plKind').onclick = function (e) { var b = e.target.closest('[data-k]'); if (!b) return; k = b.dataset.k; this.querySelectorAll('button').forEach(function (y) { y.setAttribute('aria-pressed', y === b); }); paint(); };
-    $('#plDays').onclick = function (e) { var b = e.target.closest('[data-d]'); if (!b) return; b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); };
-    $('#plNo').onclick = closeLayer;
-    if ($('#plDel')) $('#plDel').onclick = function () { closeLayer(); savePlan(function (d) { d.items = d.items.filter(function (y) { return y.id !== id; }); }); };
-    $('#plOk').onclick = function () {
-      var t = $('#plTitle').value.trim(); if (!t) { $('#plTitle').focus(); return; }
-      var v = { title: t.slice(0, 80), kind: k, date: k === 'routine' ? '' : $('#plDate').value, time: $('#plTime').value, days: k === 'routine' ? [].slice.call(document.querySelectorAll('#plDays [aria-pressed=true]')).map(function (b) { return +b.dataset.d; }) : [] };
-      closeLayer();
-      savePlan(function (d) { var y = id && d.items.filter(function (z) { return z.id === id; })[0]; if (y) Object.assign(y, v); else d.items.push(Object.assign({ id: uid('p') }, v)); });
+    document.body.appendChild(ov);
+    var close = function () { ov.remove(); };
+    var q = function (sel) { return ov.querySelector(sel); };
+    ov.onclick = function (e) {
+      if (e.target === ov || e.target.closest('#plNo')) { close(); return; }
+      var kb = e.target.closest('#plKind [data-k]'); if (kb) { k = kb.dataset.k; ov.querySelectorAll('#plKind button').forEach(function (y) { y.setAttribute('aria-pressed', y === kb); }); return; }
+      var pb = e.target.closest('#plProf [data-p]'); if (pb) { prof = pb.dataset.p; ov.querySelectorAll('#plProf button').forEach(function (y) { y.setAttribute('aria-pressed', y === pb); }); return; }
+      var sb = e.target.closest('#plShare'); if (sb) { share = !share; sb.setAttribute('aria-pressed', share); return; }
+      var db = e.target.closest('#plDays [data-d]'); if (db) { db.setAttribute('aria-pressed', db.getAttribute('aria-pressed') !== 'true'); return; }
+      if (e.target.closest('#plTAdd')) { q('#plTimes').insertAdjacentHTML('beforeend', trow({})); return; }
+      var tx = e.target.closest('.ptx'); if (tx) { var r = tx.closest('.pltr'); if (q('#plTimes').children.length > 1) r.remove(); else r.querySelectorAll('input').forEach(function (i) { i.value = ''; }); return; }
+      if (e.target.closest('#plDel')) { close(); savePlan(function (d) { d.items = d.items.filter(function (y) { return y.id !== id; }); }); return; }
+      if (e.target.closest('#plOk')) {
+        var t = q('#plTitle').value.trim(); if (!t) { q('#plTitle').focus(); return; }
+        var times = [].slice.call(ov.querySelectorAll('.pltr')).map(function (r) { var s1 = r.querySelector('.pts').value, e1 = r.querySelector('.pte').value; return s1 ? (e1 ? { s: s1, e: e1 } : { s: s1 }) : null; }).filter(Boolean).sort(function (a, b) { return a.s < b.s ? -1 : 1; });
+        var v = { title: t.slice(0, 80), kind: k, date: k === 'routine' ? '' : q('#plDate').value, times: times, days: k === 'routine' ? [].slice.call(ov.querySelectorAll('#plDays [aria-pressed=true]')).map(function (b) { return +b.dataset.d; }) : [], prof: prof, share: share };
+        close();
+        savePlan(function (d) { var y = id && d.items.filter(function (z) { return z.id === id; })[0]; if (y) { delete y.time; if (y.kind === 'event' && v.kind === 'todo') { y.done = !!(y.doneOn || {})[ymd(new Date())]; delete y.doneOn; } Object.assign(y, v); } else d.items.push(Object.assign({ id: uid('p') }, v)); });
+      }
     };
-    layer.onclick = function (e) { if (e.target === layer) closeLayer(); };
-    if (!x) setTimeout(function () { $('#plTitle').focus(); }, 60);
+    if (!x) setTimeout(function () { q('#plTitle').focus(); }, 60);
   }
   function planAll() {
-    var box = full('일정 · 루틴 · 할 일'), order = { routine: 0, event: 1, todo: 2 };
-    var list = plan.items.slice().sort(function (a, b) { return (order[a.kind] || 2) - (order[b.kind] || 2) || ((a.date || '') + (a.time || '') < (b.date || '') + (b.time || '') ? -1 : 1); });
-    box.innerHTML = '<div class="plan plall">' + (list.length ? list.map(planRow).join('') : '<p class="note">아직 없어요</p>') + '</div>';
-    box.onclick = function (e) { var c = e.target.closest('[data-plck]'); if (c) { planToggle(c.dataset.plck); setTimeout(planAll, 30); return; } var ed = e.target.closest('[data-pled]'); if (ed) planEdit(ed.dataset.pled); };
+    var box = full('캘린더'), cur = new Date(), sel = new Date();
+    cur.setDate(1);
+    var draw = function () {
+      var y = cur.getFullYear(), m = cur.getMonth(), first = (new Date(y, m, 1).getDay() + 6) % 7, n = new Date(y, m + 1, 0).getDate(), today = ymd(new Date());
+      var g = '';
+      for (var i = 0; i < first; i++) g += '<i></i>';
+      for (var dd = 1; dd <= n; dd++) {
+        var dt = new Date(y, m, dd), key = ymd(dt), has = plan.items.some(function (x) { return planMine(x) && x.kind !== 'routine' && planOn(x, dt); });
+        g += '<button type="button" data-cd="' + key + '" class="' + (key === today ? 'td ' : '') + (key === ymd(sel) ? 'sel' : '') + '">' + dd + (has ? '<b></b>' : '') + '</button>';
+      }
+      var list = planDay(sel), rts = plan.items.filter(function (x) { return planMine(x) && x.kind === 'routine'; }).sort(planSort);
+      box.innerHTML = '<div class="pcal">' + planChips()
+        + '<div class="pcm"><button type="button" class="ic" data-cm="-1"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><b>' + y + '년 ' + (m + 1) + '월</b><button type="button" class="ic" data-cm="1"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>'
+        + '<div class="pcw">' + '월화수목금토일'.split('').map(function (c) { return '<span>' + c + '</span>'; }).join('') + '</div><div class="pcg">' + g + '</div></div>'
+        + '<div class="plan plall"><div class="plh"><b>' + (sel.getMonth() + 1) + '월 ' + sel.getDate() + '일 (' + WDN[sel.getDay()] + ')</b><span></span><button type="button" class="ic" data-cadd aria-label="추가"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></button></div>' + list.map(planRow).join('') + '</div>'
+        + '<div class="plan plall"><div class="plh"><b>루틴</b><span></span><button type="button" class="ic" data-radd aria-label="루틴 추가"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></button></div>' + rts.map(routineRow).join('') + '</div>';
+    };
+    planHook = function () { if (box.isConnected) draw(); else planHook = null; };
+    box.onclick = function (e) {
+      var pf = e.target.closest('[data-plpf]'); if (pf) { planSetProf(pf.dataset.plpf); return; }
+      var cm = e.target.closest('[data-cm]'); if (cm) { cur.setMonth(cur.getMonth() + (+cm.dataset.cm)); draw(); return; }
+      var cd = e.target.closest('[data-cd]'); if (cd) { var p = cd.dataset.cd.split('-'); sel = new Date(+p[0], +p[1] - 1, +p[2]); draw(); return; }
+      if (e.target.closest('[data-cadd]')) { planEdit(null, { date: ymd(sel) }); return; }
+      if (e.target.closest('[data-radd]')) { planEdit(null, { routine: true }); return; }
+      var c = e.target.closest('[data-plck]'); if (c) { haptic(); planToggle(c.dataset.plck); return; }
+      var ed = e.target.closest('[data-pled]'); if (ed) planEdit(ed.dataset.pled);
+    };
+    draw();
   }
   function renderFriends() {
     var L = $('#friendList'); if (!L) return;
@@ -955,6 +1011,7 @@
   var fPress = null, fLong = false;
   $('#friendList').addEventListener('click', function (e) {
     if (e.target.closest('#plAdd')) { planEdit(null); return; } if (e.target.closest('#plAll')) { planAll(); return; }
+    var ppf = e.target.closest('[data-plpf]'); if (ppf) { planSetProf(ppf.dataset.plpf); return; }
     var pc = e.target.closest('[data-plck]'); if (pc) { haptic(); planToggle(pc.dataset.plck); return; }
     var pe = e.target.closest('[data-pled]'); if (pe) { planEdit(pe.dataset.pled); return; }
     if (e.target.closest('#mpAdd')) { editFriend(null, true); return; } var b = e.target.closest('[data-friend]'); if (!b) return; if (fLong) { fLong = false; return; } openFriend(b.dataset.friend); });
@@ -3432,7 +3489,7 @@
   function fillDaily() {
     var L = $('#dlyList'); if (!L) return;
     var dl = mst().daily || {}, ks = Object.keys(dl).sort().reverse();
-    L.innerHTML = ks.length ? ks.map(function (k) { return '<div class="dly"><div class="dlh"><b>' + dayDots(k) + '</b><button type="button" data-dcopy="' + k + '">복사</button><button type="button" data-dre="' + k + '">다시</button></div><div class="dlt">' + esc(dl[k]) + '</div></div>'; }).join('') : '<p class="note">아직 없어요</p>';
+    L.innerHTML = ks.length ? ks.map(function (k) { return '<div class="dly"><div class="dlh"><b>' + dayDots(k) + '</b><button type="button" data-dcopy="' + k + '">복사</button><button type="button" data-dre="' + k + '">다시 만들기</button></div><div class="dlt">' + esc(dl[k]) + '</div></div>'; }).join('') : '<p class="note">아직 없어요</p>';
   }
   async function runDaily(day, btn) {
     var mr = memRoom, old = mst().updated_at, r, lab = btn ? btn.textContent : '';
