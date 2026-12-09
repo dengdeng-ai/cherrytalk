@@ -1085,7 +1085,7 @@ html.nvme #vChat.novel .row.nvrow.me .b.nvb,html.nvme #vChat.novel .row.nvrow.me
 #vChat.novel .row.nvrow.me{margin-top:26px!important;margin-bottom:14px!important}
 html:not(.pc) .tabs button span{display:none}html:not(.pc) .tabs button{padding:12px 0 10px}html:not(.pc) .tabs button svg{width:25px;height:25px}
 html.pc .tabs button span{display:none}html.pc .tabs button{gap:0}
-.layer.kbup .box{height:100%;max-height:100%}
+.layer.kbup .box:has(textarea){height:100%}.layer.kbup .box{max-height:100%;overflow-y:auto}
 .mi.rmi{padding:7px 22px!important}
 .sheet.rich{overscroll-behavior:contain}
 .mi.rmi small{display:none!important}.mi.rmi{padding:6px 22px!important}.mi.rmi b{font-size:16px!important;font-weight:500!important}
@@ -1095,3 +1095,38 @@ html.pc .tabs button span{display:none}html.pc .tabs button{gap:0}
 .dly .dlh b{font-size:13px;color:var(--acc);font-variant-numeric:tabular-nums;margin-right:auto}
 .dly .dlh button{font-size:12.5px;color:var(--sub);text-decoration:underline;text-underline-offset:3px}
 .dly .dlt{white-space:pre-wrap;font-size:13.5px;line-height:1.6;color:var(--ink);max-height:240px;overflow-y:auto}
+/* 내 일정 */
+.plan{margin:6px 14px 10px;padding:10px 6px 6px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
+.plan .plh{display:flex;align-items:center;gap:8px;padding:0 6px 6px 10px}
+.plan .plh b{font-size:15px}
+.plan .plh span{font-size:12.5px;color:var(--sub);margin-right:auto}
+.plan .plh .ic{width:32px;height:32px}
+.plan .plh .ic svg{width:19px;height:19px}
+.plan .pli{display:flex;align-items:center;gap:2px;border-top:1px solid var(--line)}
+.plan .pck{flex:none;width:40px;height:40px;display:grid;place-items:center}
+.plan .pck::before{content:'';position:absolute;width:19px;height:19px;border-radius:6px;border:1.6px solid var(--sub)}
+.plan .pck{position:relative}
+.plan .pli.done .pck::before{background:var(--acc);border-color:var(--acc)}
+.plan .pck svg{position:relative;width:15px;height:15px;stroke:var(--mineInk);stroke-width:2.4}
+.plan .plt{flex:1;min-width:0;display:flex;align-items:baseline;gap:7px;padding:10px 8px 10px 0;text-align:left}
+.plan .plt i{font-style:normal;font-size:12.5px;color:var(--acc);font-variant-numeric:tabular-nums;flex:none}
+.plan .plt span{flex:1;min-width:0;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plan .plt small{flex:none;font-size:11.5px;color:var(--sub)}
+.plan .pli.done .plt span{color:var(--sub);text-decoration:line-through}
+.plall{margin:12px}
+.pled{width:min(380px,92vw);background:var(--card);border-radius:18px;padding:16px;display:grid;gap:10px}
+.pled h3{margin:0 0 2px;font-size:16px}
+.pled .plin{width:100%;box-sizing:border-box;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--field);font-size:15px}
+.pled .seg{display:flex;gap:4px;background:var(--field);border-radius:11px;padding:3px}
+.pled .seg button{flex:1;padding:8px;border-radius:9px;font-size:13.5px;color:var(--sub)}
+.pled .seg button[aria-pressed=true]{background:var(--card);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.pled .plrow{display:flex;gap:8px}
+.pled .plrow label{flex:1;display:grid;gap:4px;font-size:12px;color:var(--sub)}
+.pled .plrow input{padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--field);font-size:14px;min-width:0}
+.pled .pldays{display:none;gap:4px}
+.pled[data-k=routine] .pldays{display:flex}
+.pled[data-k=routine] .plrow label:first-child{display:none}
+.pled .pldays button{flex:1;height:34px;border-radius:9px;background:var(--field);font-size:13px;color:var(--sub)}
+.pled .pldays button[aria-pressed=true]{background:var(--acc);color:var(--mineInk)}
+.pled .acts{display:flex;gap:6px;justify-content:flex-end}
+.pled .acts .del{margin-right:auto}

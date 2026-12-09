@@ -265,8 +265,8 @@
   }
   async function load() {
     try {
-      var r = await Promise.all([Core.readJSON(CFG, {}), Core.readJSON(CHAT, EMPTY())]);
-      cfg = r[0].data || {}; setStore('main', r[1].data);
+      var r = await Promise.all([Core.readJSON(CFG, {}), Core.readJSON(CHAT, EMPTY()), Core.readJSON(PLAN, { items: [] }).catch(function () { return { data: { items: [] } }; })]);
+      cfg = r[0].data || {}; setStore('main', r[1].data); plan = (r[2] && r[2].data) || { items: [] }; plan.items = plan.items || [];
       Core.readJSON(THEME, null).then(function (x) { var d = x.data; ktData = d && !d.off && d.send ? d : null; ktheme = ktLocalOff() ? null : ktData; applyKT(); if (curTab === 'vSet') ktInfo(); }).catch(function () {});
       if (room !== 'main') setStore(room, (await Core.readJSON(RP(room), EMPTY())).data);
       if (!SOLO) await Promise.all(roomList().map(function (x) { return x.id; }).filter(function (id) { return id !== 'main' && !stores[id]; }).map(function (id) {      // 목록 순서가 처음부터 맞게 다 읽고 그림
@@ -661,11 +661,74 @@
   // ------------------------------------------------------------ 친구
   function friendIds() { return ['main'].concat(Object.keys(people())); }
   function pstatus(pid) { var pp = persona(pid); if (pp) return pp.status || ''; return pid === 'me' ? (cfg.user_status || '') : pid === 'main' ? (cfg.status || '') : ((people()[pid] || {}).status || ''); }
+  // ------------------------------------------------------------ 내 일정 · 루틴 · 할 일 (캐릭터도 앎)
+  var PLAN = 'data/plan.json', plan = { items: [] }, WDN = '일월화수목금토';
+  function ymd(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function planToday() {
+    var d = new Date(), t = ymd(d), wd = (d.getDay() + 6) % 7;
+    return plan.items.filter(function (x) {
+      if (x.kind === 'routine') return (x.days && x.days.length ? x.days : [0, 1, 2, 3, 4, 5, 6]).indexOf(wd) >= 0;
+      if (x.kind === 'event') return x.date === t;
+      return !x.done || x.doneAt === t;
+    }).sort(function (a, b) { return (a.time || '99') < (b.time || '99') ? -1 : 1; });
+  }
+  function planDone(x) { return x.kind === 'todo' || !x.kind ? !!x.done : !!(x.doneOn || {})[ymd(new Date())]; }
+  function planCard() {
+    var d = new Date(), list = planToday();
+    return '<div class="plan"><div class="plh"><b>오늘</b><span>' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 (' + WDN[d.getDay()] + ')</span><button type="button" class="ic" id="plAll" aria-label="전체"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h9"/></svg></button><button type="button" class="ic" id="plAdd" aria-label="추가"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></button></div>'
+      + list.map(planRow).join('') + '</div>';
+  }
+  function planRow(x) {
+    var on = planDone(x), tag = x.kind === 'routine' ? '루틴' : x.kind === 'event' ? '일정' : '할 일';
+    return '<div class="pli' + (on ? ' done' : '') + '"><button type="button" class="pck" data-plck="' + esc(x.id) + '" aria-label="완료">' + (on ? '<svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9"/></svg>' : '') + '</button><button type="button" class="plt" data-pled="' + esc(x.id) + '">' + (x.time ? '<i>' + esc(x.time) + '</i>' : '') + '<span>' + esc(x.title) + '</span><small>' + tag + (x.kind !== 'routine' && x.date ? ' · ' + esc(x.date.slice(5).replace('-', '/')) : '') + '</small></button></div>';
+  }
+  async function savePlan(fn) {
+    fn(plan); renderFriends();
+    try { plan = await Core.modifyJSON(PLAN, { items: [] }, function (d) { d.items = d.items || []; fn(d); return d; }, '일정'); plan.items = plan.items || []; } catch (e) { fail(e); }
+  }
+  function planToggle(id) {
+    var t = ymd(new Date());
+    savePlan(function (d) { var x = d.items.filter(function (y) { return y.id === id; })[0]; if (!x) return;
+      if (x.kind === 'routine' || x.kind === 'event') { x.doneOn = x.doneOn || {}; if (x.doneOn[t]) delete x.doneOn[t]; else x.doneOn[t] = true; Object.keys(x.doneOn).sort().slice(0, -60).forEach(function (k) { delete x.doneOn[k]; }); }
+      else { x.done = !x.done; if (x.done) x.doneAt = t; else delete x.doneAt; } });
+  }
+  function planEdit(id) {
+    var x = id ? plan.items.filter(function (y) { return y.id === id; })[0] : null, k = (x && x.kind) || 'todo', days = (x && x.days) || [];
+    layer.className = 'layer mid'; layer.hidden = false;
+    layer.innerHTML = '<div class="box pled"><h3>' + (x ? '고치기' : '추가') + '</h3>'
+      + '<input class="plin" id="plTitle" placeholder="" value="' + esc(x ? x.title : '') + '">'
+      + '<div class="seg" id="plKind">' + [['todo', '할 일'], ['routine', '루틴'], ['event', '일정']].map(function (o) { return '<button type="button" data-k="' + o[0] + '" aria-pressed="' + (k === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>'
+      + '<div class="plrow"><label>날짜<input type="date" id="plDate" value="' + esc((x && x.date) || '') + '"></label><label>시간<input type="time" id="plTime" value="' + esc((x && x.time) || '') + '"></label></div>'
+      + '<div class="pldays" id="plDays">' + '월화수목금토일'.split('').map(function (c, i) { return '<button type="button" data-d="' + i + '" aria-pressed="' + (days.indexOf(i) >= 0) + '">' + c + '</button>'; }).join('') + '</div>'
+      + '<div class="acts">' + (x ? '<button class="btn del" type="button" id="plDel">삭제</button>' : '') + '<button class="btn" type="button" id="plNo">취소</button><button class="btn pri" type="button" id="plOk">저장</button></div></div>';
+    var box = layer.querySelector('.pled');
+    var paint = function () { box.dataset.k = k; };
+    paint();
+    $('#plKind').onclick = function (e) { var b = e.target.closest('[data-k]'); if (!b) return; k = b.dataset.k; this.querySelectorAll('button').forEach(function (y) { y.setAttribute('aria-pressed', y === b); }); paint(); };
+    $('#plDays').onclick = function (e) { var b = e.target.closest('[data-d]'); if (!b) return; b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); };
+    $('#plNo').onclick = closeLayer;
+    if ($('#plDel')) $('#plDel').onclick = function () { closeLayer(); savePlan(function (d) { d.items = d.items.filter(function (y) { return y.id !== id; }); }); };
+    $('#plOk').onclick = function () {
+      var t = $('#plTitle').value.trim(); if (!t) { $('#plTitle').focus(); return; }
+      var v = { title: t.slice(0, 80), kind: k, date: k === 'routine' ? '' : $('#plDate').value, time: $('#plTime').value, days: k === 'routine' ? [].slice.call(document.querySelectorAll('#plDays [aria-pressed=true]')).map(function (b) { return +b.dataset.d; }) : [] };
+      closeLayer();
+      savePlan(function (d) { var y = id && d.items.filter(function (z) { return z.id === id; })[0]; if (y) Object.assign(y, v); else d.items.push(Object.assign({ id: uid('p') }, v)); });
+    };
+    layer.onclick = function (e) { if (e.target === layer) closeLayer(); };
+    if (!x) setTimeout(function () { $('#plTitle').focus(); }, 60);
+  }
+  function planAll() {
+    var box = full('일정 · 루틴 · 할 일'), order = { routine: 0, event: 1, todo: 2 };
+    var list = plan.items.slice().sort(function (a, b) { return (order[a.kind] || 2) - (order[b.kind] || 2) || ((a.date || '') + (a.time || '') < (b.date || '') + (b.time || '') ? -1 : 1); });
+    box.innerHTML = '<div class="plan plall">' + (list.length ? list.map(planRow).join('') : '<p class="note">아직 없어요</p>') + '</div>';
+    box.onclick = function (e) { var c = e.target.closest('[data-plck]'); if (c) { planToggle(c.dataset.plck); setTimeout(planAll, 30); return; } var ed = e.target.closest('[data-pled]'); if (ed) planEdit(ed.dataset.pled); };
+  }
   function renderFriends() {
     var L = $('#friendList'); if (!L) return;
     var ids = friendIds(), un = C('user_name');
     var h = '<button class="frow me-row" type="button" data-friend="me"><div class="av big" data-pid="me"></div><div class="ft"><b>' + esc(un) + '</b>' + (cfg.user_status ? '<span>' + esc(cfg.user_status) + '</span>' : '') + '</div></button>'
       + '';
+    h += planCard();
     var mps = Object.keys(cfg.personas || {}).filter(function (k) { return !(cfg.personas[k] || {}).removed; });
     h += '<div class="fsub mph">멀티프로필 ' + mps.length + '<button type="button" class="ic" id="mpAdd" aria-label="멀티프로필 추가"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></button></div>'
       + mps.map(function (k) { var pid = 'me:' + k; return '<button class="frow" type="button" data-friend="' + esc(pid) + '"><div class="av" data-pid="' + esc(pid) + '"></div><div class="ft"><b>' + esc(pname(pid)) + '</b>' + (pstatus(pid) ? '<span>' + esc(pstatus(pid)) + '</span>' : '') + '</div></button>'; }).join('');
@@ -677,7 +740,11 @@
     L.querySelectorAll('.av[data-pid]').forEach(function (el) { avatarHTML(el, el.dataset.pid); });
   }
   var fPress = null, fLong = false;
-  $('#friendList').addEventListener('click', function (e) { if (e.target.closest('#mpAdd')) { editFriend(null, true); return; } var b = e.target.closest('[data-friend]'); if (!b) return; if (fLong) { fLong = false; return; } openFriend(b.dataset.friend); });
+  $('#friendList').addEventListener('click', function (e) {
+    if (e.target.closest('#plAdd')) { planEdit(null); return; } if (e.target.closest('#plAll')) { planAll(); return; }
+    var pc = e.target.closest('[data-plck]'); if (pc) { haptic(); planToggle(pc.dataset.plck); return; }
+    var pe = e.target.closest('[data-pled]'); if (pe) { planEdit(pe.dataset.pled); return; }
+    if (e.target.closest('#mpAdd')) { editFriend(null, true); return; } var b = e.target.closest('[data-friend]'); if (!b) return; if (fLong) { fLong = false; return; } openFriend(b.dataset.friend); });
   $('#friendList').addEventListener('pointerdown', function (e) {
     var b = e.target.closest('[data-friend]'); if (!b) return; fLong = false; if (PC) return; b.classList.add('pressing');
     fPress = setTimeout(function () { fPress = null; fLong = true; b.classList.remove('pressing'); haptic(); friendMenu(b.dataset.friend, b); }, 450);

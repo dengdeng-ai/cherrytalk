@@ -248,6 +248,45 @@ def wear_persona(c, pid, base):
     return c
 
 
+WD = '월화수목금토일'
+
+
+def plan_note(cfg):
+    """사용자가 적어 둔 일정·루틴·할 일 (캐릭터가 알고 챙기거나 말 꺼낼 수 있게)"""
+    data = load('data/plan.json', None) or {}
+    items = [x for x in data.get('items') or [] if x.get('title')]
+    if not items:
+        return ''
+    t = now()
+    today = t.strftime('%Y-%m-%d')
+    u = C(cfg, 'user_name')
+    def md(d):
+        try:
+            dt = datetime.strptime(d, '%Y-%m-%d')
+            return f"{dt.month}/{dt.day}({WD[dt.weekday()]})"
+        except ValueError:
+            return d
+    out = []
+    for x in items:
+        k, tm = x.get('kind') or 'todo', (' ' + x['time']) if x.get('time') else ''
+        done = (x.get('doneOn') or {}).get(today)
+        if k == 'routine':
+            if t.weekday() in (x.get('days') or list(range(7))):
+                out.append(f"- 오늘 루틴{tm}: {x['title']}" + (' (함)' if done else ''))
+        elif k == 'event':
+            d = x.get('date') or ''
+            if today <= d <= (t + timedelta(days=7)).strftime('%Y-%m-%d'):
+                out.append(f"- 일정 {md(d)}{tm}: {x['title']}" + (' (끝남)' if done else ''))
+        elif not x.get('done'):
+            d = x.get('date') or ''
+            if not d or d <= (t + timedelta(days=3)).strftime('%Y-%m-%d'):
+                out.append(f"- 할 일{(' ' + md(d)) if d else ''}{tm}: {x['title']}")
+    if not out:
+        return ''
+    return fix_josa(f"\n\n# {u}이(가) 적어 둔 일정·할 일 (오늘 {t.month}/{t.day}({WD[t.weekday()]}) 기준)\n" + '\n'.join(out[:20]) +
+                    f"\n- 알고는 있되 매번 꺼내지 마. 때가 맞을 때(시간 다가올 때, 안 했을 때, {u}이(가) 그 얘기 할 때)만 캐릭터답게 챙기거나 물어봐. 이야기 속 연도와 안 맞으면 날짜는 무시하고 내용만 참고해.")
+
+
 def persona_note(cfg):
     u = C(cfg, 'user_name')
     out = fix_josa(f"\n- {u}이(가) 너보다 나이가 많으면 '너', '네'로 부르지 마. 누나(남자면 형)라고 부르거나 이름으로. 반말은 캐릭터대로 해도 돼.")
@@ -1074,7 +1113,7 @@ def make_chat(store, cfg):
             f"{u} 의상: (현재 복장 전부. 예: 후드티, 청바지. 모르면 비워)\n{u} 자세: (현재 자세·행동 한 줄. 예: 책상에 엎드려 있음)\n</상태>")
     else:
         prompt += sticker_rule()
-    prompt += persona_note(cfg)
+    prompt += persona_note(cfg) + plan_note(cfg)
     if not call_id and not GROUP and not FACE and cfg.get('ai_call', True):
         prompt += fix_josa(f"\n- 너도 {u}에게 전화를 걸 수 있어. 건다고 했으면 말로만 하지 말고 진짜 걸어: 마지막 줄에 (전화) 한 줄. "
                            "(전화)를 안 썼으면 걸었다, 전화했다고 하지 마. 전화 거는 건 가끔만.")
@@ -1227,7 +1266,7 @@ def make_first(store, cfg):
               "- 말끝을 '~다'로 맺는 문어투 말고 카톡 반말로.\n"
               + ("- 띄어쓰기는 카톡 치듯 대충. 짧은 말은 붙여 써.\n" if cfg.get('loose_space', True) else '') +
               "- 시각은 고유어로 읽어(한 시, 일곱 시). 시간은 위에 적힌 숫자만 써."
-              + persona_note(cfg)
+              + persona_note(cfg) + plan_note(cfg)
               + ("\n- 문자 대신 전화를 거는 게 더 캐릭터다우면(급한 용건, 할 말이 길 때, 문자 치기 귀찮을 때) 다른 말 없이 (전화) 한 줄만 써. 가끔만." if cfg.get('ai_call', True) and not GROUP else ''))
     text, model = gemini(models(cfg, 'light'), system_prompt(cfg), prompt, temperature=float(C(cfg, 'temperature')),
                          think_level=think(cfg, 'chat'))
