@@ -248,7 +248,7 @@
     try {
       var r = await Promise.all([Core.readJSON(CFG, {}), Core.readJSON(CHAT, EMPTY())]);
       cfg = r[0].data || {}; setStore('main', r[1].data);
-      Core.readJSON(THEME, null).then(function (x) { var d = x.data; ktheme = d && !d.off && d.send ? d : null; applyKT(); if (curTab === 'vSet') ktInfo(); }).catch(function () {});
+      Core.readJSON(THEME, null).then(function (x) { var d = x.data; ktData = d && !d.off && d.send ? d : null; ktheme = ktLocalOff() ? null : ktData; applyKT(); if (curTab === 'vSet') ktInfo(); }).catch(function () {});
       if (room !== 'main') setStore(room, (await Core.readJSON(RP(room), EMPTY())).data);
     } catch (e) { fail(e); return; }
     renderAll();
@@ -266,7 +266,8 @@
   function renderAll() { renderHead(); renderChat(true); renderLetters(); renderSettings(); renderRooms(); }
 
   // ------------------------------------------------------------ 모드 · 카톡 테마
-  var THEME = 'data/theme.json', ktheme = null;
+  var THEME = 'data/theme.json', ktheme = null, ktData = null;
+  function ktLocalOff() { try { return localStorage.getItem('cherry_kt_off') === '1'; } catch (e) { return false; } }
   function mode() { try { return localStorage.getItem('cherry_mode') || 'auto'; } catch (e) { return 'auto'; } }
   // 맨 위 상태바 색 = 지금 화면 윗부분 색
   function syncBar() {
@@ -2433,7 +2434,8 @@
     h += secOpen('look', '화면') + '<div class="fld"><label>모드</label></div><div class="seg3" id="modeSeg">'
       + [['auto', '자동'], ['light', '라이트'], ['dark', '다크']].map(function (o) { return '<button type="button" data-mode="' + o[0] + '" aria-pressed="' + (md === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>'
       + '<div class="fld"><label>카톡 테마</label></div><div class="ktrow" id="ktInfo"></div>'
-      + '<div class="btns"><button class="btn" type="button" id="ktPick">.ktheme 불러오기</button><button class="btn del" type="button" id="ktDel"' + (ktheme ? '' : ' hidden') + '>테마 끄기</button><input type="file" id="ktIn" hidden></div></details>';
+      + '<div class="btns"><button class="btn" type="button" id="ktPick">.ktheme 불러오기</button><button class="btn del" type="button" id="ktDel"' + (ktData ? '' : ' hidden') + '>테마 끄기</button><input type="file" id="ktIn" hidden></div>'
+      + (ktData ? '<label class="sw">이 기기에서만 테마 안 쓰기<input type="checkbox" id="ktHere"' + (ktLocalOff() ? ' checked' : '') + '></label>' : '') + '</details>';
     h += secOpen('prompt', '대화 규칙') + '<p class="note pad">캐릭터 프롬프트는 친구 탭에서 · {ai} {user}는 이름으로 바뀜</p>' + FIELDS.filter(function (f) { return ['prompt.character', 'prompt.examples', 'prompt.rules', 'prompt.user'].indexOf(f.k) < 0; }).map(function (f) { return fld(f.k, f.t, { area: 1, d: f.d, ph: f.ph, big: f.big }); }).join('') + '</details>';
     h += secOpen('group', '단톡방') + draft.rooms.map(function (g, i) {
       return fld('rooms.' + i + '.name', g.members.map(function (m) { return m === 'main' ? (draft.ai_name || '메인') : ((draft.people[m] || {}).ai_name || m); }).join('·') + ' 방 이름');
@@ -2524,7 +2526,7 @@
     if (e.target.closest('#ktPick')) { $('#ktIn').click(); return; }
     if (e.target.closest('#ktDel')) {
       if (!(await ask('카톡 테마를 끌까?', '기본 체리톡 색으로 돌아가요.', '끄기'))) return;
-      ktheme = null; applyKT(); ktInfo(); if ($('#ktDel')) $('#ktDel').hidden = true;
+      ktheme = null; ktData = null; applyKT(); ktInfo(); if ($('#ktDel')) $('#ktDel').hidden = true;
       try { await Core.modifyJSON(THEME, {}, function () { return { off: true }; }, '테마 끄기'); toast('테마 껐어요'); } catch (err) { fail(err); }
       return;
     }
@@ -2559,12 +2561,13 @@
     }
   });
   $('#setBody').addEventListener('change', async function (e) {
+    if (e.target.id === 'ktHere') { try { localStorage.setItem('cherry_kt_off', e.target.checked ? '1' : '0'); } catch (er) {} ktheme = e.target.checked ? null : ktData; applyKT(); ktInfo(); return; }
     if (e.target.id === 'ktIn') {
       var kf = e.target.files[0]; e.target.value = ''; if (!kf) return;
       toast('테마 읽는 중');
       try {
         var t = await readKTheme(kf);
-        ktheme = t; applyKT(); ktInfo(); $('#ktDel').hidden = false;
+        ktData = t; ktheme = ktLocalOff() ? null : t; applyKT(); ktInfo(); $('#ktDel').hidden = false;
         await Core.modifyJSON(THEME, {}, function () { return t; }, '카톡 테마');
         toast('테마 적용했어요');
       } catch (err) { toast(/zip|central|signature|end of data/i.test(err.message || '') ? 'ZIP 파일이 아니에요. .ktheme 원본 파일인지 확인해 주세요' : (err.message || '테마를 못 읽었어요')); }
