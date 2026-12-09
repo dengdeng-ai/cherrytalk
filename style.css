@@ -1352,3 +1352,8 @@ html.nvdark #vChat.novel>.top .ttl,html.nvdark #vChat.novel>.top .ic{color:#e8e2
 html.nvdark:not(.nvme) #vChat.novel .row.nvrow.me .b.nvb,html.nvdark:not(.nvme) #vChat.novel .row.nvrow.me .b.nvb p{color:color-mix(in srgb,var(--acc) 45%,#fff)!important}
 html.nvdark #vChat.novel .mp3w~*,html.nvdark #vChat.novel .nvact{color:#bdb5ad}
 html.nvdark #vChat.novel #fChat .pill{background:color-mix(in srgb,var(--nvbg) 82%,#fff)!important;border-color:transparent!important}html.nvdark #vChat.novel #fChat textarea{color:#eee}html.nvdark #vChat.novel #fChat textarea::placeholder{color:#8d8a86}
+#vChat.novel .nvact [data-nva=del]{order:1;margin-right:6px!important}
+#vChat.novel .nvact [data-nva=rc]{order:2}
+#vChat.novel .nvact [data-nva=bm]{order:3}
+#vChat.novel .nvact [data-nva=regen]{order:10;margin-left:auto!important}
+#vChat.novel .nvact [data-nva=cont]{order:11}
