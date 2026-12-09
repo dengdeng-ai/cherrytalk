@@ -2739,6 +2739,7 @@
     { k: 'prompt.letter', t: '편지 쓰는 법', ph: PH.letter },
     { k: 'prompt.reply', t: '답글 쓰는 법', ph: PH.reply },
     { k: 'prompt.face_base', t: '현실방 기본 문체 지침', d: '모든 캐릭터 현실방에 공통으로. 캐릭터별 지침은 프로필 편집에서 따로' },
+    { k: 'prompt.memory', t: '대화 요약 규칙', d: '기억 정리할 때 쓰는 규칙. 비우면 기본 규칙' },
     { k: 'prompt.photo', t: '사진 규칙', d: "사진을 아예 안 보내게 하려면 '사진은 보내지 마.'", ph: PH.photo }
   ];
   function get(o, k) { return k.split('.').reduce(function (a, p) { return a == null ? undefined : a[p]; }, o); }
@@ -2862,7 +2863,7 @@
       + '<label class="sw">캐릭터도 이모지 반응<input type="checkbox" data-k="ai_react"' + (draft.ai_react !== false ? ' checked' : '') + '></label>'
       + '<label class="sw">가끔 읽씹<input type="checkbox" data-k="allow_ignore"' + (draft.allow_ignore ? ' checked' : '') + '></label>'
       + '<div class="two">' + fld('max_chat_replies_per_day', '하루 답장 한도', { num: 1, min: 1, max: 999 }) + fld('max_letter_replies', '편지 답글 한도', { num: 1, min: 0, max: 50 }) + '</div>'
-      + '<div class="two">' + fld('memory_every', '기억 정리 주기 (메시지)', { num: 1, min: 5, max: 500 }) + fld('memory_chars', '기억 길이 (자)', { num: 1, min: 100, max: 3000 }) + '</div>'
+      + fld('memory_every', '기억 정리 주기 (메시지)', { num: 1, min: 5, max: 500 })
       + '<div class="two">' + fld('history', '읽을 대화 (개)', { num: 1, min: 4, max: 200 }) + fld('history_days', '읽을 대화 (일)', { num: 1, step: 0.5, min: 0.5, max: 60 }) + '</div></details>';
     h += secOpen('memory', '기억') + '<div class="seg3 memroom" id="memRoom">' + roomList().filter(function (x) { return x.id === 'main' || (stores[x.id] && stores[x.id].chat.length) || readAt[x.id] !== undefined; }).map(function (x) { return '<button type="button" data-mr="' + esc(x.id) + '" aria-pressed="' + (x.id === memRoom) + '">' + esc(x.name + (x.era === 'now' ? ' · 현대' : '')) + '</button>'; }).join('') + '</div>'
       + '<div class="fld"><label for="memTa">지금 기억<small id="memLeft"></small></label><textarea id="memTa"></textarea></div>'

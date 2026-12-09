@@ -1258,6 +1258,20 @@ def make_reply(store, cfg, day):
     return {'reply': {'date': day, 'item': {'id': new_id('r'), 'from': 'ai', 'text': text, 'at': stamp(), 'model': model}}}
 
 
+MEMORY_RULE = '''※지시문·예시 출력금지. 즉시 [ ]로 본문 시작.
+1.누적: 직전 전체서사요약을 반드시 포함해 새로 작성. 이전 날짜 삭제금지. 직전 요약이 안 보이면 지어내지 말 것.
+2.배분: 최대 1500자. 최근 날짜는 행동과 반응 순서대로 상세히, 오래된 날짜는 ★·관계변화만 남겨 압축.
+3.상세: 미세갈등·중요대사·비밀·떡밥 포함. 소품·인물은 첫등장시 정체병기. 없는 내용 추가금지.
+4.표기: NPC=N, PC=P. 음슴체, 띄어쓰기 금지. →연결. 중요대사는 '작은따옴표'.
+5.날짜: 같은 날짜 중복금지, 한 줄로 병합. 불명확하면 시기로.
+6.★: 고백·첫키스·첫관계·비밀발각·큰싸움·화해만. ★끝에만 (P:감정/N:감정). 처음 있었던 일은 '첫' 표기, 압축해도 유지.
+맨끝에 아래 3줄 유지·갱신
+[P정보]극중 드러난 P의 취향·약점·버릇·과거
+[반복]3번이상 반복된 습관·장난
+[약속]지킨건 삭제, 깨진건 (깨짐)
+예)[04.03]첫대면→★N고백(P:당황/N:긴장)'''
+
+
 # ---------------------------------------------------------------- 기억 (메시지 N개마다 · 편지 쓸 때 · 버튼)
 def make_memory(store, cfg, extra_chat=(), letter=None, force=False):
     m = store['memory']
@@ -1270,17 +1284,20 @@ def make_memory(store, cfg, extra_chat=(), letter=None, force=False):
     convo = '\n'.join(f"[{r['at'][5:16].replace('T', ' ')}] {who(cfg, r)}: {r.get('text') or '(사진)'}" for r in rows[-200:])
     lt = f"\n\n# 오늘 쓴 편지\n{letter[1]}" if letter else ''
     u, a = C(cfg, 'user_name'), C(cfg, 'ai_name')
-    prompt = (fix_josa(f"아래는 기존 기억과 그 뒤로 나눈 대화야. {a}이(가) {u}와(과) 대화할 때 참고할 기억을 ") +
-              f"{C(cfg, 'memory_chars')}자 안쪽으로 다시 정리해 줘.\n"
-              f"- {u}에 대해 새로 알게 된 사실, 요즘 상태, 약속·앞으로 있을 일(날짜 포함), 둘 사이에 있었던 중요한 일 위주.\n"
-              "- 오래되고 덜 중요한 건 과감히 빼. 기존 기억에 사람이 직접 고친 내용은 존중해.\n"
-              "- 짧은 문장 목록으로, 대화에 실제로 나온 것만. 지어내지 마.\n\n"
-              f"# 기존 기억\n{m.get('summary') or '(없음)'}\n\n# 새 대화\n{convo or '(없음)'}{lt}")
+    grp = f"\n※여러 NPC가 나오는 방이면 N 대신 이름 첫 글자로 구분(P={u})." if GROUP else ''
+    rule = P(cfg, 'memory', MEMORY_RULE)
+    prompt = (f"# 규칙\n{rule}{grp}\n\n"
+              f"# 직전 전체서사요약\n{m.get('summary') or '(없음)'}\n\n"
+              f"# 새 대화 (N={a}, P={u})\n{convo or '(없음)'}{lt}")
     try:
         summary, _ = gemini(models(cfg, 'light'), '너는 대화 기록을 간결하게 정리하는 비서야.', prompt, temperature=0.3, think_level='low')
     except SystemExit:
         print('[기억 정리 건너뜀]')
         return None
+    summary = summary.strip()
+    k = summary.find('[')
+    if k > 0:
+        summary = summary[k:]                # 앞에 붙은 군말 자르기
     last = max([r['at'] for r in rows] or [upto])
     return {'summary': summary.strip(), 'upto': last, 'at': stamp()}
 
