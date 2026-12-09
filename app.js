@@ -3693,6 +3693,7 @@
       + '<label class="sw">캐릭터가 상메 바꾸기<input type="checkbox" data-k="ai_status"' + (draft.ai_status !== false ? ' checked' : '') + '></label>'
       + '<label class="sw">캐릭터도 이모지 반응<input type="checkbox" data-k="ai_react"' + (draft.ai_react !== false ? ' checked' : '') + '></label>'
       + '<label class="sw">가끔 읽씹<input type="checkbox" data-k="allow_ignore"' + (draft.allow_ignore ? ' checked' : '') + '></label>'
+      + '<label class="sw">현대 방 인터넷 검색<input type="checkbox" data-k="web_search"' + (draft.web_search ? ' checked' : '') + '></label>'
       + '<div class="two">' + fld('max_chat_replies_per_day', '하루 답장 한도', { num: 1, min: 1, max: 999 }) + fld('max_letter_replies', '편지 답글 한도', { num: 1, min: 0, max: 50 }) + '</div>'
       + fld('memory_every', '기억 정리 주기 (메시지)', { num: 1, min: 5, max: 500 })
       + '<div class="two">' + fld('history', '읽을 대화 (개)', { num: 1, min: 4, max: 200 }) + fld('history_days', '읽을 대화 (일)', { num: 1, step: 0.5, min: 0.5, max: 60 }) + '</div></details>';
@@ -3875,7 +3876,7 @@
     try {
       cfg = await Core.modifyJSON(CFG, {}, function (d) {
         // 고친 칸만 반영
-        var keys = ['ai_name', 'user_name', 'timezone', 'ai_photo', 'temperature', 'max_bubbles', 'one_sentence', 'max_chat_replies_per_day', 'max_letter_replies', 'memory_every', 'memory_chars', 'history', 'history_days', 'models.main', 'models.light', 'reply_delay', 'allow_ignore', 'first_msg', 'quiet_from', 'quiet_to', 'ai_react', 'nai_on', 'ai_status', 'nai_style', 'nai_neg', 'nai_model', 'nai_sampler', 'nai_steps', 'nai_scale', 'nai_rescale', 'nai_seed', 'nai_size', 'loose_space']
+        var keys = ['ai_name', 'user_name', 'timezone', 'ai_photo', 'temperature', 'max_bubbles', 'one_sentence', 'max_chat_replies_per_day', 'max_letter_replies', 'memory_every', 'memory_chars', 'history', 'history_days', 'models.main', 'models.light', 'reply_delay', 'allow_ignore', 'first_msg', 'quiet_from', 'quiet_to', 'ai_react', 'nai_on', 'ai_status', 'web_search', 'nai_style', 'nai_neg', 'nai_model', 'nai_sampler', 'nai_steps', 'nai_scale', 'nai_rescale', 'nai_seed', 'nai_size', 'loose_space']
           .concat(FIELDS.map(function (f) { return f.k; })).concat(['rooms', 'prompt.group']);
         keys.forEach(function (k) { if (JSON.stringify(get(mine, k)) !== JSON.stringify(get(base, k))) set(d, k, get(mine, k)); });
         return d;

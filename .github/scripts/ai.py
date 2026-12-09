@@ -505,7 +505,7 @@ USAGE = []                         # 이번 실행에서 쓴 토큰
 USAGE_FILE = 'data/usage.json'
 
 
-def gemini(model_list, system, prompt, max_tokens=4096, temperature=0.95, think_level='high', images=None):
+def gemini(model_list, system, prompt, max_tokens=4096, temperature=0.95, think_level='high', images=None, web=False):
     """이름은 템플릿 그대로 두고 Claude API 를 부름. 위 모델부터 써 보고, 모델 이름이 틀렸거나 막히면 다음 모델"""
     if os.environ.get('AI_MOCK'):       # 테스트용: 실제 호출 없이
         return os.environ['AI_MOCK'], 'mock'
@@ -516,6 +516,8 @@ def gemini(model_list, system, prompt, max_tokens=4096, temperature=0.95, think_
     content.append({'type': 'text', 'text': prompt})
     body = {'max_tokens': max_tokens, 'system': system, 'temperature': max(0.0, min(1.0, float(temperature))),
             'messages': [{'role': 'user', 'content': content}]}
+    if web:                             # 인터넷 검색 (서버에서 Claude가 직접 찾아봄)
+        body['tools'] = [{'type': 'web_search_20250305', 'name': 'web_search', 'max_uses': 3}]
     if think_level != 'off':           # 먼저 생각하고 답하게 (오타 해석 등)
         body['thinking'] = {'type': 'adaptive'}
         body['output_config'] = {'effort': think_level}
@@ -537,7 +539,14 @@ def gemini(model_list, system, prompt, max_tokens=4096, temperature=0.95, think_
                 u = data.get('usage') or {}
                 USAGE.append({'model': model, 'in': int(u.get('input_tokens') or 0), 'out': int(u.get('output_tokens') or 0),
                               'cr': int(u.get('cache_read_input_tokens') or 0), 'cw': int(u.get('cache_creation_input_tokens') or 0)})
-                text = ''.join(p.get('text', '') for p in data.get('content') or [] if p.get('type') == 'text').strip()
+                blocks = data.get('content') or []
+                if data.get('stop_reason') == 'pause_turn' and web and attempt < 3:     # 검색이 길어져 멈춤 → 이어서
+                    body['messages'] = [body['messages'][0], {'role': 'assistant', 'content': blocks}]
+                    continue
+                last = max([i for i, p in enumerate(blocks) if p.get('type') == 'web_search_tool_result'] or [-1])
+                text = ''.join(p.get('text', '') for p in blocks[last + 1:] if p.get('type') == 'text').strip()      # 검색 뒤에 쓴 답만
+                if not text:
+                    text = ''.join(p.get('text', '') for p in blocks if p.get('type') == 'text').strip()
                 if text:
                     print(f'[모델] {model}')
                     return text, model
@@ -549,6 +558,9 @@ def gemini(model_list, system, prompt, max_tokens=4096, temperature=0.95, think_
                 if e.code == 400 and 'thinking' in body and any(w in msg for w in ('thinking', 'output_config', 'effort')):
                     body.pop('thinking', None); body.pop('output_config', None); body['max_tokens'] = max_tokens
                     continue                                 # 생각하기를 안 받으면 빼고 다시
+                if e.code in (400, 403) and 'tools' in body and any(w in msg for w in ('web_search', 'tool', 'not enabled', 'permission')):
+                    body.pop('tools', None); print('[검색 못 씀] 검색 없이 다시')
+                    continue
                 if e.code == 400 and 'temperature' in msg and 'temperature' in body:
                     del body['temperature']          # 이 모델은 temperature 를 안 받음 → 빼고 다시
                     continue
@@ -1288,8 +1300,12 @@ def make_chat(store, cfg):
         prompt += '\n\n# 가끔 쓸 수 있는 것 (대부분의 답엔 하나도 안 써. 진짜 그럴 만할 때만)\n' + '\n'.join('- ' + x for x in extras)
     an0 = C(cfg, 'ai_name')
     prompt += fix_josa(f"\n\n# 끝으로\n위 어떤 규칙보다 {an0} 캐릭터 설정(성격, 말투, 관계)이 먼저야. {an0}이(가) 지금 실제로 보낼 말만 써.")
+    web = bool(cfg.get('web_search')) and ERA == 'now'
+    if web:
+        prompt += ('\n- 대화에 실제 정보(날씨, 뉴스, 영화, 노래, 가게, 경기 결과, 요즘 일 같은)가 필요하면 인터넷 검색 도구로 찾아보고 사실대로 말해. '
+                   '검색했다는 말이나 출처는 붙이지 말고, 캐릭터가 원래 알거나 방금 폰으로 찾아본 것처럼 캐릭터 말투로. 필요 없으면 검색하지 마.')
     text, model = gemini(models(cfg, 'light'), system_prompt(cfg), prompt, temperature=float(C(cfg, 'temperature')),
-                         think_level=think(cfg, 'chat'), images=imgs)
+                         think_level=think(cfg, 'chat'), images=imgs, web=web)
     at = stamp()
     stat, text = pick_status(cfg, text) if cfg.get('ai_status', True) else ({}, text)
     if stat:
