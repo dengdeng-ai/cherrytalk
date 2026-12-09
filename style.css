@@ -1395,3 +1395,4 @@ html.nvdark #vChat.novel #fChat .pill{background:color-mix(in srgb,var(--nvbg) 8
 #log{touch-action:pan-y}
 #vChat:not(.novel) .row .b{position:relative}
 #vChat:not(.novel) .row .b::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(rgba(255,255,255,.12),rgba(255,255,255,0) 55%,rgba(0,0,0,.035))}
+html.kt #vChat .row .b::after{display:none}

@@ -416,9 +416,7 @@
       + 'border-image-source:url("' + im.url + '");border-image-slice:' + T + ' ' + Rr + ' ' + Bb + ' ' + L + ' fill;'
       + 'border-image-width:' + (T / s) + 'px ' + (Rr / s) + 'px ' + (Bb / s) + 'px ' + (L / s) + 'px;border-image-repeat:stretch;'
       + 'min-height:' + Math.ceil(im.h / s) + 'px;min-width:' + Math.ceil(im.w / s) + 'px}'
-      + sel + '::after{border-radius:0;inset:-' + ins[0] + 'px -' + ins[3] + 'px -' + ins[2] + 'px -' + ins[1] + 'px;'      // 그라데이션은 말풍선 그림 모양대로만
-      + '-webkit-mask-box-image:url("' + im.url + '") ' + T + ' ' + Rr + ' ' + Bb + ' ' + L + ' / ' + (T / s) + 'px ' + (Rr / s) + 'px ' + (Bb / s) + 'px ' + (L / s) + 'px stretch;'
-      + 'mask-border:url("' + im.url + '") ' + T + ' ' + Rr + ' ' + Bb + ' ' + L + ' fill / ' + (T / s) + 'px ' + (Rr / s) + 'px ' + (Bb / s) + 'px ' + (L / s) + 'px stretch}';
+
   }
   // 테마 글자색이 배경이랑 너무 비슷하면 진한 색으로 (흰 바탕에 하늘색 아이콘 같은 경우)
   function lum(hex) {
