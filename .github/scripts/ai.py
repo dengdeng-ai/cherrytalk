@@ -1211,7 +1211,7 @@ def make_chat(store, cfg):
                            f"- 지금 {u}이랑(랑) 직접 만나서 같이 있는 장면을 소설처럼 이어 써. 위에 있는 문자 규칙(말풍선, 짧게, 지문 금지, 띄어쓰기 대충, ~다 줄이기, 말줄임표 금지)은 이 방엔 안 맞으니 무시해.\n"
                            f"- {u}이(가) 방금 쓴 장면에서 바로 이어서. {u}의 대사, 속마음, 큰 결정은 대신 쓰지 말고 {u}이(가) 반응할 여지를 남기고 끝내. (짧은 몸짓이나 반응을 그려도 되는지는 아래 문체 지침을 따라)\n"
                            f"- 캐릭터 말투는 대사 안에서 그대로 살려. 사진, 이모티콘, 송금, 전화, 반응, 상메는 없어.\n"
-                           + (f"- 대신 장면이 그림이 될 만한 순간이면(대화 서너 번에 한 번쯤) 맨 끝에 한 줄로 (삽화: 지금 장면 한 컷 — 누가 어디서 무엇을 하는지, 표정, 구도) 를 붙여. 본문엔 안 보이고 그림으로만 나가.\n" if cfg.get('nai_on') and not GROUP else '') +
+                           + (f"- 대신 정말 그림으로 남길 만한 순간에만(대화 열 번에 한 번 이하, 평범한 장면엔 절대 안 붙임) 맨 끝에 한 줄로 (삽화: 지금 장면 한 컷 — 누가 어디서 무엇을 하는지, 표정, 구도) 를 붙여. 본문엔 안 보이고 그림으로만 나가.\n" if cfg.get('nai_on') and not GROUP else '') +
                            f"- {u}의 말이 (사진: ...) 한 줄이면 {u}이(가) 그 자리에서 폰이나 실물로 그 사진을 보여준 거야.\n"
                            f"- 형식은 이것만은 꼭(아래 지침과 달라도 이쪽 우선): 서술은 단락째 *별표*로 감싸고, 대사는 큰따옴표(\"...\")로 감싸서 따로 단락. 단락 사이는 빈 줄.\n")
         base, own = P(cfg, 'face_base'), P(cfg, 'face')
@@ -1295,7 +1295,8 @@ def make_chat(store, cfg):
             text = (text or '')[:im_.start()] + (text or '')[im_.end():]
         body = re.sub(r'\n{3,}', '\n\n', (text or '').strip())
         items = [{'id': new_id('a'), 'from': 'ai', 'text': body, 'at': at, 'model': model, **({'state': state[:8]} if state else {}), **({'who': GROUP[0][0]} if GROUP else {})}] if body else []
-        if illu and items and cfg.get('nai_on') and not call_id:        # 장면 삽화: 글 위에 그림
+        recent_illu = any(r.get('illu') for r in store['view'][-24:])
+        if illu and items and cfg.get('nai_on') and not call_id and not recent_illu:        # 장면 삽화: 글 위에 그림
             got = nai_draw(cfg, illu, mine='scene')
             if got and got.get('img'):
                 items.insert(0, dict({'id': new_id('a'), 'from': 'ai', 'text': '', 'at': at, 'model': model, 'illu': True, 'caption': illu}, **got))
