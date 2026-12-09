@@ -880,9 +880,22 @@ NAI_NEG = ('nsfw, nude, lowres, bad anatomy, bad hands, missing fingers, extra d
 NAI_STYLE = 'photo (medium), realistic lighting, smartphone photo, candid, no humans'
 
 
-def nai_prompt(cfg, desc):
-    """사진 설명 → NovelAI 태그. 본인이 찍힌 사진이면 외모 태그를 그대로 넣음"""
+def nai_prompt(cfg, desc, mine=False):
+    """사진 설명 → NovelAI 태그. 본인이 찍힌 사진이면 외모 태그를 그대로 넣음 (mine: 사용자가 올린 사진)"""
     look = (cfg.get('nai_look') or '').strip()
+    if mine:
+        ask = (f"인스타에 올린 사진 설명을 NovelAI(danbooru 태그) 프롬프트로 바꿔. 영어 태그만 쉼표로, 한 줄로.\n"
+               f"사진 설명: {desc}\n"
+               f"- 사람이 안 나오는 사진이면 'no humans'를 넣고 장면 태그만.\n"
+               f"- 사람이 나와야 하면 얼굴은 안 보이게(손, 뒷모습, 실루엣 정도). 성별·외모 태그는 넣지 마.\n"
+               f"- 노출이나 성적인 태그는 절대 넣지 마. 요즘 폰 사진 느낌.")
+        try:
+            tags, _ = gemini(models(cfg, 'light'), '너는 이미지 프롬프트를 만드는 도구야. 태그 한 줄만 출력해.', ask, max_tokens=400, temperature=0.4, think_level='off')
+        except SystemExit:
+            return ''
+        tags = re.sub(r'[\r\n]+', ' ', tags).strip().strip('`').strip()
+        style = re.sub(r'[\r\n]+', ' ', str(cfg.get('nai_style') or '')).strip().strip(',')
+        return ', '.join(x for x in [style, tags, '' if style else 'masterpiece, best quality'] if x)
     era = '2000s (style), y2k' if ERA == '2004' else ''
     ask = (f"메신저로 보낸 사진 설명을 NovelAI(danbooru 태그) 프롬프트로 바꿔. 영어 태그만 쉼표로, 한 줄로.\n"
            f"사진 설명: {desc}\n"
@@ -900,14 +913,14 @@ def nai_prompt(cfg, desc):
     return ', '.join(x for x in [style, tags, era, '' if style else 'masterpiece, best quality'] if x)
 
 
-def nai_draw(cfg, desc):
+def nai_draw(cfg, desc, mine=False):
     """그림 한 장 → 저장소 경로. 못 그리면 None"""
     token = os.environ.get('NAI_TOKEN', '').strip()
     if not token or not cfg.get('nai_on'):
         return None
     import io
     import zipfile
-    prompt = nai_prompt(cfg, desc)
+    prompt = nai_prompt(cfg, desc, mine)
     if not prompt:
         return None
     selfie = '1boy' in prompt or '1girl' in prompt
@@ -1507,6 +1520,9 @@ def make_insta(cfg, act='sync'):
     for post in posts[-30:]:
         if post.get('story') and mins(post['at'], stamp()) > 24 * 60:
             continue
+        if post.get('by') == 'me' and post.get('desc') and not post.get('img') and not post.get('drawn') and cfg.get('nai_on'):     # 글로 설명한 사진은 그려서 붙임
+            got = nai_draw(cfg, post['desc'], mine=True)
+            ops.append({'op': 'img', 'id': post['id'], 'img': (got or {}).get('img') or ''})
         if post.get('by') == 'me' and not post.get('story'):
             for pid in pp:
                 if pid in (post.get('handled') or []):
@@ -1543,6 +1559,11 @@ def apply_insta(ops):
             continue
         x = by.get(o.get('id'))
         if not x:
+            continue
+        if o['op'] == 'img':
+            x['drawn'] = True
+            if o.get('img'):
+                x['img'] = o['img']
             continue
         if o['op'] == 'handled':
             x.setdefault('handled', []).append(o['by'])

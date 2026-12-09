@@ -889,7 +889,7 @@
       var post = { id: uid('g'), by: 'me', at: stamp(), caption: tx, likes: [], comments: [], story: true };
       try { if (file) { var up = await Core.uploadImage(file, 'insta'); post.img = up.path; igImg[up.path] = up.url; } else post.desc = dsc.slice(0, 300); }
       catch (e) { fail(e); w.classList.remove('busy'); return; }
-      close(); igSave(function (d) { d.posts.push(post); });
+      close(); igSave(function (d) { d.posts.push(post); }, post.desc ? igPing : null);
     }; });
   }
   function igStory(who) {
