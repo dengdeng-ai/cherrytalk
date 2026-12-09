@@ -802,3 +802,4 @@ html.fs .b,html.fs #vChat.novel .row.nvrow .b.nvb,html.fs .bar .pill textarea{fo
 .szrow{display:flex;align-items:center;gap:10px;margin:2px 0 12px}
 .szrow input{flex:1;accent-color:var(--acc)}
 .szrow output{width:44px;text-align:right;font-size:13px;color:var(--sub);font-variant-numeric:tabular-nums}
+html.pc #topName{cursor:default}

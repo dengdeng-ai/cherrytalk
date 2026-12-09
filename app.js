@@ -1530,7 +1530,7 @@
   }
   $('#bMenu').onclick = roomPanel;
   $('#topAv').onclick = function () { var x = roomInfo(room); if (!x.group) openFriend(x.pid); };
-  $('#topName').onclick = function () { var x = roomInfo(room); if (!x.group) openFriend(x.pid); };
+  $('#topName').onclick = function () { if (PC) return; var x = roomInfo(room); if (!x.group) openFriend(x.pid); };
 
   // 왼쪽 가장자리에서 오른쪽으로 밀면 목록으로
   (function () {
