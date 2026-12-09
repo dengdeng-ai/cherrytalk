@@ -1747,7 +1747,7 @@
 
   // ------------------------------------------------------------ 채팅 그리기
   var log = $('#log'), stOpen = {};
-  log.addEventListener('toggle', function (e) { var d = e.target; if (d.dataset && d.dataset.stid) { if (d.open) stOpen[d.dataset.stid] = 1; else delete stOpen[d.dataset.stid]; } }, true);
+  log.addEventListener('toggle', function (e) { var d = e.target; if (d.classList && d.classList.contains('mpd')) { var w = d.closest('.mp3w'); if (w) { if (d.open) stOpen[w.dataset.stid] = 1; else delete stOpen[w.dataset.stid]; } return; } if (d.dataset && d.dataset.stid) { if (d.open) stOpen[d.dataset.stid] = 1; else delete stOpen[d.dataset.stid]; } }, true);
   function renderChat(jump) {
     if (curTab === 'vChat' && document.visibilityState === 'visible') markRead(room);
     var near = log.scrollHeight - log.scrollTop - log.clientHeight < 140;
@@ -1780,17 +1780,27 @@
             var k = String(kv[0]).replace('옷차림', '의상').replace('자세·위치', '자세'), mm = /^(.*\S)\s+(\S+)$/.exec(k), nm = mm ? mm[1] : '', fd = mm ? mm[2] : k;
             if (!grp[nm]) { grp[nm] = []; who.push(nm); } grp[nm].push([fd, kv[1]]);
           });
-          var tw = mpTime(stV('시각')), n = 0;
-          stH = '<div class="mp3' + (stOpen[m.id] ? ' on' : '') + '" data-stid="' + esc(m.id) + '">'
-            + '<button type="button" class="mpplay" aria-label="자세히"><i>' + (stOpen[m.id] ? '■' : '▶') + '</i></button>'
-            + '<div class="mpbody"><div class="mplab">DIGITAL ♪MP3 PLAYER</div><div class="mpscr">'
-            + '<div class="mpmain"><div class="mprow"><span>▶ ' + esc(tw.t) + '</span><span class="mpplace">' + esc(stV('장소')) + '</span></div>'
-            + '<div class="mptitle">♪ ' + esc(stV('제목') || stV('장소') || '지금') + '</div>'
-            + (stV('상황') ? '<div class="mpsum">' + esc(stV('상황')) + '</div>' : '') + '</div>'
-            + '<div class="mpdet"><div class="mprow"><span>♪ STATUS</span><span>' + esc(tw.t) + '</span></div><div class="mplist">'
-            + who.map(function (nm) { return grp[nm].map(function (fv) { n++; return '<div><b>' + ('0' + n).slice(-2) + ' · ' + esc((nm ? nm + ' ' : '') + fv[0]) + '</b><span>' + esc(fv[1]) + '</span></div>'; }).join(''); }).join('')
-            + '</div></div></div><div class="mplab">MP3/FM</div></div>'
-            + '<button type="button" class="mpside" data-stedit="' + esc(m.id) + '" aria-label="상태 고치기"><span class="mpdia">❖</span><span class="mpdate">' + esc(tw.d) + '</span><span class="mpusb">USB</span></button></div>';
+          var tw = mpTime(stV('시각')), n = 0, DSH = 'border-top:1px dashed rgba(40,80,120,.35)';
+          var items = who.map(function (nm) { return grp[nm].map(function (fv) { n++; return '<div style="padding:2px 0;' + DSH + ';"><div style="font-size:clamp(6px,1.8vw,8px);color:#4a6f94;font-weight:800;letter-spacing:.08em;">' + ('0' + n).slice(-2) + ' · ' + esc((nm ? nm + ' ' : '') + fv[0]) + '</div><div style="font-size:clamp(8px,2.4vw,11px);color:#1f3a58;font-weight:600;line-height:1.35;">' + esc(fv[1]) + '</div></div>'; }).join(''); }).join('');
+          var SCR = 'border-radius:6px;background:linear-gradient(180deg,#e6f2ff 0%,#cfe3f7 100%);border:1px solid #9fbfdc;box-shadow:inset 0 0 10px rgba(60,100,150,.3);color:#1f3a58;';
+          var BLK = 'border-radius:clamp(14px,4vw,24px);background:linear-gradient(180deg,#1b1b1f,#050506);border:1px solid #3a3a40;box-shadow:inset 0 1px 3px rgba(255,255,255,.12)';
+          stH = '<div class="mp3w" data-stid="' + esc(m.id) + '" style="width:100%;max-width:560px;margin:16px auto 2px;box-sizing:border-box;font-family:Pretendard,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;word-break:keep-all;">'
+            + '<div style="position:relative;display:flex;align-items:center;gap:clamp(6px,2.4vw,14px);box-sizing:border-box;padding:clamp(8px,2.4vw,14px) clamp(10px,3vw,18px);border-radius:clamp(20px,6vw,34px);background:linear-gradient(180deg,#ffffff 0%,#f0f8ff 35%,#d6e8f7 65%,#f4faff 100%);border:1px solid #a9c6e0;box-shadow:0 3px 8px rgba(0,0,0,.35),inset 0 1px 0 #fff,inset 0 -2px 5px rgba(0,0,0,.2);">'
+            + '<details class="mpd"' + (stOpen[m.id] ? ' open' : '') + ' style="flex-shrink:0;"><summary style="list-style:none;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;width:clamp(30px,10vw,52px);aspect-ratio:1/1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffffff 0%,#eaf4ff 40%,#bcd6ee 100%);border:1px solid #a9c6e0;box-shadow:0 2px 3px rgba(0,0,0,.35),inset 0 -2px 3px rgba(0,0,0,.2);display:flex;align-items:center;justify-content:center;padding:0;margin:0;min-height:0;"><div style="width:56%;aspect-ratio:1/1;border-radius:50%;background:linear-gradient(180deg,#ffffff 0%,#d6e8f7 100%);border:1px solid #b4cde4;display:flex;align-items:center;justify-content:center;color:#3f5f80;font-size:clamp(9px,3vw,15px);font-weight:900;">▶</div></summary>'
+            + '<div style="position:absolute;z-index:5;top:clamp(8px,2.4vw,14px);bottom:clamp(8px,2.4vw,14px);right:calc(clamp(10px,3vw,18px) + clamp(46px,13vw,68px) + clamp(6px,2.4vw,14px));left:calc(clamp(10px,3vw,18px) + clamp(30px,10vw,52px) + clamp(6px,2.4vw,14px));box-sizing:border-box;display:flex;flex-direction:column;padding:clamp(4px,1.2vw,7px) clamp(6px,2vw,12px);' + BLK + ';">'
+            + '<div style="flex:1;min-height:0;display:flex;flex-direction:column;box-sizing:border-box;padding:clamp(4px,1.3vw,7px) clamp(6px,2vw,10px);' + SCR + '">'
+            + '<div style="display:flex;justify-content:space-between;align-items:center;flex-shrink:0;font-size:clamp(7px,2.1vw,10px);font-weight:800;color:#3f6585;"><span class="mpback" style="cursor:pointer;padding:0 clamp(3px,1vw,6px);border:1px solid rgba(31,58,88,.5);border-radius:4px;color:#1f3a58;">◀ BACK</span><span>♪ STATUS</span></div>'
+            + '<div class="mplist2" style="flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#9fbfdc rgba(0,0,0,.08);margin-top:clamp(2px,.8vw,4px);">' + items + '</div></div></div></details>'
+            + '<div style="flex:1;min-width:0;min-height:clamp(96px,28vw,124px);display:flex;flex-direction:column;box-sizing:border-box;padding:clamp(4px,1.2vw,7px) clamp(6px,2vw,12px);' + BLK + ',0 1px 0 rgba(255,255,255,.9);">'
+            + '<div style="text-align:center;color:#e5e7eb;font-size:clamp(6px,1.9vw,9px);font-weight:800;letter-spacing:.18em;white-space:nowrap;">DIGITAL ♪MP3 PLAYER</div>'
+            + '<div style="flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:clamp(2px,.8vw,4px);box-sizing:border-box;margin:clamp(2px,.8vw,4px) 0;padding:clamp(4px,1.3vw,7px) clamp(6px,2vw,10px);' + SCR + 'text-shadow:none;">'
+            + '<div style="display:flex;justify-content:space-between;gap:8px;font-size:clamp(7px,2.1vw,10px);font-weight:700;color:#3f6585;"><span style="flex-shrink:0;">▶ ' + esc(tw.t) + '</span><span style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(stV('장소')) + '</span></div>'
+            + '<div style="font-size:clamp(10px,3.2vw,15px);font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">♪ ' + esc(stV('제목') || stV('장소') || '지금') + '</div>'
+            + (stV('상황') ? '<div style="font-size:clamp(7px,2.1vw,10px);font-weight:600;color:#2a4a68;line-height:1.35;' + DSH + ';padding-top:clamp(2px,.8vw,4px);">' + esc(stV('상황')) + '</div>' : '')
+            + '</div><div style="text-align:center;color:#e5e7eb;font-size:clamp(6px,1.9vw,9px);font-weight:800;letter-spacing:.2em;">MP3/FM</div></div>'
+            + '<div data-stedit="' + esc(m.id) + '" style="cursor:pointer;flex-shrink:0;width:clamp(46px,13vw,68px);display:flex;flex-direction:column;align-items:center;gap:clamp(3px,1vw,6px);"><span style="font-size:clamp(14px,4.5vw,24px);line-height:1;color:#6a8aa8;text-shadow:0 1px 0 #fff;">❖</span>'
+            + (tw.d ? '<span style="white-space:nowrap;padding:clamp(1px,.5vw,3px) clamp(5px,1.6vw,9px);border-radius:999px;background:linear-gradient(180deg,#2a2c31,#0e0f11);color:#e5e7eb;font-size:clamp(7px,2vw,10px);font-weight:800;font-family:ui-monospace,Menlo,monospace;letter-spacing:.05em;">' + esc(tw.d) + '</span>' : '')
+            + '<span style="font-size:clamp(6px,1.8vw,8px);font-weight:900;letter-spacing:.12em;color:#4a6f94;">USB</span></div></div></div>';
         }
         var actH = (m === lastAiN && !busyR[room]) ? '<div class="nvact"><button type="button" data-nva="regen" aria-label="리롤"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4v4h-4"/></svg></button><button type="button" data-nva="cont" aria-label="이어서 진행"><svg viewBox="0 0 24 24"><path d="M6 6l6 6-6 6M13 6l6 6-6 6"/></svg></button>' + (m.rc ? '<button type="button" data-nva="rc" data-mid="' + esc(m.id) + '" aria-label="영수증"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8v.2"/></svg></button>' : '') + '<button type="button" data-nva="bm" data-mid="' + esc(m.id) + '" class="' + (m.bm ? 'on' : '') + '" aria-label="북마크"><svg viewBox="0 0 24 24"><path d="M7 4.5h10a1 1 0 0 1 1 1V20l-6-4-6 4V5.5a1 1 0 0 1 1-1z"/></svg></button><button type="button" data-nva="del" data-mid="' + esc(m.id) + '" aria-label="삭제"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg></button></div>' : '';
         h.push('<div class="row nvrow ' + (m.from === 'me' ? 'me' : 'him') + '" id="m-' + esc(m.id) + '"><div class="b nvb" data-id="' + esc(m.id) + '">' + novelHTML(nt) + ((m.react || m.fav) ? '<i class="fav">' + esc(m.react || '❤️') + '</i>' : '') + (m.bm ? '<i class="bmk"></i>' : '') + '</div>' + stH + actH + '</div>');
@@ -2103,7 +2113,7 @@
     var qg = e.target.closest('[data-qgo]'); if (qg) { jumpTo(qg.dataset.qgo); return; }
     var cv = e.target.closest('[data-callv]'); if (cv) { callScript(cv.dataset.callv); return; }
     var cb = e.target.closest('[data-callback]'); if (cb) { SND.start(); callFrom(room); return; }
-    var mpb = e.target.closest('.mpplay'); if (mpb) { var mp = mpb.closest('.mp3'), on = !mp.classList.contains('on'); mp.classList.toggle('on', on); mpb.firstChild.textContent = on ? '■' : '▶'; if (on) stOpen[mp.dataset.stid] = 1; else delete stOpen[mp.dataset.stid]; return; }
+    var bk = e.target.closest('.mpback'); if (bk) { var dd = bk.closest('details'); if (dd) { dd.open = false; var w0 = dd.closest('.mp3w'); if (w0) delete stOpen[w0.dataset.stid]; } return; }
     var ste = e.target.closest('[data-stedit]');
     if (ste && !(window.getSelection && String(window.getSelection()).length)) {      // 상태 칸 눌러서 고치기
       var sm = find(ste.dataset.stedit); if (!sm) return;

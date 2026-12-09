@@ -1056,3 +1056,6 @@ html.boot .scroll,html.boot #log,html.boot #vChat .top>*{visibility:hidden}
 #vChat.novel .mp3.on .mpmain{display:block!important;visibility:hidden}
 #vChat.novel .mptitle,#vChat.novel .mprow{line-height:1.35}
 #vChat.novel .mpsum{-webkit-line-clamp:3}
+.mp3w summary::-webkit-details-marker{display:none}
+.mp3w details{border:0!important;padding:0!important;margin:0!important;background:none!important;border-radius:0!important}
+.mp3w{-webkit-user-select:none;user-select:none}
