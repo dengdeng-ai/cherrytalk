@@ -521,11 +521,11 @@
   if (PC) document.documentElement.classList.add('pc');
   function pcNarrow() { return PC && !SOLO && !wide(); }
   // 설치한 PC 앱 처음 켤 때 카톡처럼 세로로 길쭉하게
-  try { if (PC && !SOLO && matchMedia('(display-mode: standalone)').matches && !localStorage.getItem('cherry_pc_sized')) { localStorage.setItem('cherry_pc_sized', '1'); window.resizeTo(400, Math.min(screen.availHeight - 40, 760)); } } catch (e) {}
+  try { if (PC && !SOLO && matchMedia('(display-mode: standalone)').matches && !localStorage.getItem('cherry_pc_sized2')) { localStorage.setItem('cherry_pc_sized2', '1'); window.resizeTo(460, Math.min(screen.availHeight - 40, 760)); } } catch (e) {}
   function wide() { return WIDE.matches && !SOLO; }
   try { if (localStorage.getItem('cherry_fold') === '1') document.documentElement.classList.add('fold'); } catch (e) {}
   function popRoom(r) {      // 채팅방을 따로 창으로
-    var w = window.open(location.pathname + '?room=' + encodeURIComponent(r), 'cherry-' + r, 'popup,width=420,height=760');
+    var w = window.open(location.pathname + '?room=' + encodeURIComponent(r), 'cherry-' + r, 'popup,width=460,height=780');
     if (w) w.focus(); else toast('팝업이 막혔어요');
   }
   function applyWide() { document.documentElement.classList.toggle('wide', wide()); if (ready) go(wide() ? (curTab === 'vChat' ? leftTab : curTab) : curTab); }
@@ -822,7 +822,7 @@
   // ---------------------------------------------------------------- 걸려 오는 전화
   var rang = {}; try { rang = JSON.parse(localStorage.getItem('cherry_rang') || '{}') || {}; } catch (e) {}
   function popCall(r, inc) {
-    var w = window.open(location.pathname + '?room=' + encodeURIComponent(r) + (inc ? '&ring=' + encodeURIComponent(inc) : '&call=1'), 'cherry-call', 'popup,width=380,height=720');
+    var w = window.open(location.pathname + '?room=' + encodeURIComponent(r) + (inc ? '&ring=' + encodeURIComponent(inc) : '&call=1'), 'cherry-call', 'popup,width=400,height=720');
     if (w) w.focus(); else toast('팝업이 막혔어요');
   }
   function checkRing() {
