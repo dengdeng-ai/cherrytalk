@@ -1393,3 +1393,4 @@ html.nvdark #vChat.novel #fChat .pill{background:color-mix(in srgb,var(--nvbg) 8
 .box .eline,.box.ebs textarea{font-size:15px}
 .fld textarea.sm{min-height:44px}
 #log{touch-action:pan-y}
+#vChat:not(.novel) .row .b{filter:drop-shadow(0 .5px .6px rgba(40,30,25,.10))}
