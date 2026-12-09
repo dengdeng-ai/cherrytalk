@@ -1673,7 +1673,7 @@
 
   // ------------------------------------------------------------ 프사
   // 테마 없을 때 기본 프사: 체리
-  var CHERRY = '<img src="cherry-av.png" alt="">';
+  var CHERRY = '<i class="cherry" aria-hidden="true"></i>';      // 테마 색 따라가는 체리
   function cherryAv(el) { el.textContent = ''; el.classList.add('cdef'); el.insertAdjacentHTML('beforeend', CHERRY); }
   async function avatarHTML(el, pid) {
     pid = pid || (el.dataset && el.dataset.pid) || 'main';
