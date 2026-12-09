@@ -12,6 +12,7 @@
     chat: '짧은 말풍선 1~3개. 메신저처럼 자연스럽게.',
     letter: '손편지. 500~900자. 오늘 나눈 이야기를 떠올리며.',
     reply: '짧은 추신. 2~5문장.',
+    face: '서술은 3인칭 과거형으로 담백하게, 대사는 큰따옴표. 문단 2~5개, 400~900자.',
     photo: '아주 가끔(대화 여러 번에 한 번 정도), 상황에 어울릴 때만 사진을 보낼 수 있어. 그때는 말풍선 하나를 통째로 (사진: 무엇을 찍은 사진인지 짧은 설명) 형식으로 써. 괄호는 사진에만 써.',
     models_main: 'claude-opus-5-5', models_light: 'claude-sonnet-5-5'
   };
@@ -839,7 +840,7 @@
   }
   $('#callList') && $('#callList').addEventListener('click', async function (e) {
     var g = e.target.closest('[data-callgo]'), rec = e.target.closest('.callrec');
-    if (g && (g.classList.contains('cgo') || !rec)) { haptic(); SND.start(); await openRoom(g.dataset.callgo); setTimeout(function () { callFrom(room); }, 250); return; }
+    if (g && (g.classList.contains('cgo') || !rec)) { haptic(); SND.start(); if (pcNarrow()) { popCall(g.dataset.callgo); return; } await openRoom(g.dataset.callgo); setTimeout(function () { callFrom(room); }, 250); return; }
     if (rec) { await openRoom(rec.dataset.callroom); setTimeout(function () { callScript(rec.dataset.cid); }, 200); }
   });
   // ---------------------------------------------------------------- 걸려 오는 전화
@@ -858,7 +859,7 @@
         if (c.some(function (x) { return x.call === m.ring; })) continue;
         var age = now - Date.parse(m.at); if (!(age < 75000) || age < -60000) continue;
         rang[m.ring] = 1; try { localStorage.setItem('cherry_rang', JSON.stringify(rang)); } catch (e) {}
-        if (wide() && !SOLO) { popCall(r, m.ring); return true; }
+        if ((wide() || pcNarrow()) && !SOLO) { popCall(r, m.ring); return true; }
         ringIn(r, m); return true;
       }
     });
@@ -915,7 +916,7 @@
   }
   function startCall(inc) {
     if (CALL) return;
-    if (wide() && !SOLO) { popCall(room, inc); return; }       // PC: 통화는 따로 창으로
+    if ((wide() || pcNarrow()) && !SOLO) { popCall(room, inc); return; }       // PC: 통화는 따로 창으로
     var r = room, info = roomInfo(r), id = inc || uid('c'), who = info.group ? info.name : pname(info.pid || 'main');
     var ov = document.createElement('div'); ov.className = 'callov';
     ov.innerHTML = '<div class="chead"><div class="av huge" id="cAv"></div><b></b><small id="cTime">거는 중</small></div>'
@@ -1415,6 +1416,7 @@
     } catch (e) {}
   }
   async function openRoom(r) {
+    if (pcNarrow()) { if (!layer.hidden) closeLayer(); markRead(r); popRoom(r); renderRooms(); return; }   // PC 좁은 창: 채팅은 늘 따로 창
     keepDraft(); leaveUI();
     if (typeof setReply === 'function') setReply(null);
     if (typeof closeSearch === 'function') closeSearch();
@@ -2557,6 +2559,7 @@
     { k: 'prompt.chat', t: '메시지 쓰는 법', ph: PH.chat },
     { k: 'prompt.letter', t: '편지 쓰는 법', ph: PH.letter },
     { k: 'prompt.reply', t: '답글 쓰는 법', ph: PH.reply },
+    { k: 'prompt.face', t: '현실방 쓰는 법', ph: PH.face },
     { k: 'prompt.photo', t: '사진 규칙', d: "사진을 아예 안 보내게 하려면 '사진은 보내지 마.'", ph: PH.photo }
   ];
   function get(o, k) { return k.split('.').reduce(function (a, p) { return a == null ? undefined : a[p]; }, o); }
