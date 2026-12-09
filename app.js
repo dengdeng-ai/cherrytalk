@@ -1723,7 +1723,7 @@
       menu([{ label: '배경 바꾸기', run: function () { $('#feCvIn').click(); } }, { label: '배경 없애기', del: true, run: function () { cover = '';  toast('저장하면 없어져요'); } }]);
     };
     $('#feCvIn').onchange = async function () {
-      var f = this.files[0]; this.value = ''; if (!f) return; toast('사진 올리는 중');
+      var f = this.files[0]; this.value = ''; if (!f) return; toast('사진 올리는 중이에요');
       try { var up = await Core.uploadImage(f, 'cover'); cover = up.path;  toast('저장하면 바뀌어요'); } catch (err) { fail(err); }
     };
     box.querySelectorAll('textarea').forEach(function (t) { grow(t); t.oninput = function () { grow(t); }; });
@@ -1731,7 +1731,7 @@
     $('#fePick').onclick = function () { $('#feIn').click(); };
     $('#feIn').onchange = async function () {
       var f = this.files[0]; this.value = ''; if (!f) return;
-      f = await cropPic(f); if (!f) return; toast('사진 올리는 중');
+      f = await cropPic(f); if (!f) return; toast('사진 올리는 중이에요');
       try { var up = await Core.uploadImage(f, 'profile'); photo = up.path; av.classList.remove('kdef', 'cdef'); av.innerHTML = '<img alt="">'; av.firstChild.src = up.url; clr.hidden = false; } catch (err) { fail(err); }
     };
     if ($('#feDel')) $('#feDel').onclick = async function () {
@@ -2125,7 +2125,7 @@
     var pick = function (key) {
       var inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.hidden = true; document.body.appendChild(inp);
       inp.onchange = async function () {
-        var f = inp.files[0]; inp.remove(); if (!f) return; toast('사진 올리는 중');
+        var f = inp.files[0]; inp.remove(); if (!f) return; toast('사진 올리는 중이에요');
         try {
           var up = await Core.uploadImage(f, 'bg');
           cfg = await Core.modifyJSON(CFG, {}, function (d) { d.room_bg = d.room_bg || {}; d.room_bg[key] = up.path; if (key === '*') Object.keys(d.room_bg).forEach(function (k) { if (k !== '*') delete d.room_bg[k]; }); return d; }, '배경');
@@ -3164,7 +3164,7 @@
   var SKIPS = ['30분 뒤', '몇 시간 뒤', '그날 저녁', '그날 밤', '다음 날 아침', '며칠 뒤', '일주일 뒤', '한 달 뒤', '일 년 뒤'];
   function skipTime() {
     var items = SKIPS.map(function (t) { return { label: t, run: function () { send({ skip: t }); } }; });
-    items.push({ label: '직접 쓰기', run: async function () { var v = await editLine('언제로 건너뛸까', ''); if (v && v.trim()) send({ skip: v.trim().slice(0, 40) }); } });
+    items.push({ label: '직접 쓰기', run: async function () { var v = await editLine('언제로 건너뛸까요?', ''); if (v && v.trim()) send({ skip: v.trim().slice(0, 40) }); } });
     menu(items);
   }
   var CONT = [
@@ -3209,7 +3209,7 @@
     richMenu('다시 답하기', REGEN.map(function (g) {
       return { ic: g.ic, label: g.label, desc: g.desc, more: g.more, run: async function () {
         var note = '';
-        if (g.k === 'custom') { note = await editBox('어떻게 다시 답할까', '', true); if (!note || !note.trim()) return; note = note.trim(); }
+        if (g.k === 'custom') { note = await editBox('어떻게 다시 답할까요?', '', true); if (!note || !note.trim()) return; note = note.trim(); }
         regen(g.k, note);
       } };
     }));
@@ -3828,7 +3828,7 @@
     if (e.target.id === 'ktHere') { try { localStorage.setItem('cherry_kt_off', e.target.checked ? '1' : '0'); } catch (er) {} ktheme = e.target.checked ? null : ktData; applyKT(); ktInfo(); return; }
     if (e.target.id === 'ktIn') {
       var kf = e.target.files[0]; e.target.value = ''; if (!kf) return;
-      toast('테마 읽는 중');
+      toast('테마 읽는 중이에요');
       try {
         var t = await readKTheme(kf);
         ktData = t; ktheme = ktLocalOff() ? null : t; applyKT(); ktInfo(); $('#ktDel').hidden = false;
@@ -3840,7 +3840,7 @@
     if (e.target.id !== 'pfIn') return;
     var f = e.target.files[0]; e.target.value = ''; if (!f) return;
     f = await cropPic(f); if (!f) return;
-    toast('사진 올리는 중');
+    toast('사진 올리는 중이에요');
     try {
       var up = await Core.uploadImage(f, 'profile'); set(draft, pickFor === 'main' ? 'ai_photo' : 'people.' + pickFor + '.ai_photo', up.path);
       dirty = true; $('#saveBar').hidden = false; var a = $('[data-pf="' + pickFor + '"]'); a.innerHTML = '<img alt="">'; a.firstChild.src = up.url;
