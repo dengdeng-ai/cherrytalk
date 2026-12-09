@@ -1201,17 +1201,27 @@
       closeLayer(); openRoom(id);
     };
   }
+  // 방마다 쓰다 만 글 따로 보관
+  var drafts = {}; try { drafts = JSON.parse(localStorage.getItem('cherry_draft') || '{}') || {}; } catch (e) {}
+  function keepDraft() {
+    if (!room || typeof tIn === 'undefined' || !tIn) return; var v = tIn.value;
+    if (v.trim()) drafts[room] = v; else delete drafts[room];
+    try { localStorage.setItem('cherry_draft', JSON.stringify(drafts)); } catch (e) {}
+  }
+  function loadDraft(r) { tIn.value = drafts[r] || ''; grow(tIn, 130); bSend.disabled = !tIn.value.trim(); }
+  document.addEventListener('input', function (e) { if (e.target && e.target.id === 'tIn') { clearTimeout(keepDraft.t); keepDraft.t = setTimeout(keepDraft, 400); } });
   async function openRoom(r) {
+    keepDraft(); if (typeof stkPrev === 'function' && stkPick) stkPrev(null);
     if (typeof setReply === 'function') setReply(null);
     if (typeof closeSearch === 'function') closeSearch();
-    room = r; store = stores[r] || (stores[r] = EMPTY()); shown = 200;
+    room = r; store = stores[r] || (stores[r] = EMPTY()); shown = 200; loadDraft(r);
     go('vChat'); renderHead(); renderChat(true);
     if (r !== 'main' || !ready) {
       try { if (!busyR[r]) setStore(r, (await Core.readJSON(RP(r), EMPTY())).data); } catch (e) { fail(e); }
       if (room === r) renderChat(true);
     }
   }
-  $('#bBack').onclick = function () { closeSearch(); if (capSel) endCap(); go('vRooms'); };
+  $('#bBack').onclick = function () { keepDraft(); closeSearch(); if (capSel) endCap(); go('vRooms'); };
   var RI = {
     photo: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M6.5 16l3.5-4 3 3 2-2 2.5 3"/><circle cx="15" cy="9" r="1.3"/>',
     search: '<circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/>',
@@ -1436,7 +1446,7 @@
   }, { passive: false });
   $('#fChat').addEventListener('submit', function (e) {
     e.preventDefault(); var v = tIn.value.trim(); if ((!v && !stkPick) || !ready) return;
-    tIn.value = ''; grow(tIn, 130); bSend.disabled = true;
+    tIn.value = ''; grow(tIn, 130); bSend.disabled = true; keepDraft();
     if (stkPick) { var sk = { sticker: stkPick, text: '' }; if (replyTo && !v) { sk.reply = replyTo; setReply(null); } stkPrev(null); send(sk); if (!v) return; }
     var ex = { text: v }; if (replyTo) { ex.reply = replyTo; setReply(null); } send(ex);
   });
