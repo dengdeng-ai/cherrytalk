@@ -1019,11 +1019,10 @@ html.pc #vChat.novel .mp3{max-width:560px}
 #vChat.novel .nvact button{background:none!important;width:36px!important;height:36px!important;color:var(--sub)!important;margin-left:0!important}
 #vChat.novel .nvact button svg{width:20px!important;height:20px!important}
 /* 현실방 배경 사진: 어둡게 깔고 글씨 밝게 */
-#vChat.novel.hasbg #log{background:rgba(12,10,10,.52)!important}
-#vChat.novel.hasbg .row.nvrow .b.nvb{color:#f4efe9!important;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+html.veil-dark #vChat.novel.hasbg .row.nvrow .b.nvb{color:#f4efe9!important;text-shadow:0 1px 2px rgba(0,0,0,.35)}
 #vChat.novel.hasbg .row.nvrow .b.nvb em{color:inherit}
-#vChat.novel.hasbg .row.nvrow.me .b.nvb{color:#d9d2cb!important;border-left-color:rgba(255,255,255,.5)!important}
-#vChat.novel.hasbg .nvact button{color:rgba(255,255,255,.8)!important}
+html.veil-dark #vChat.novel.hasbg .row.nvrow.me .b.nvb{color:#d9d2cb!important;border-left-color:rgba(255,255,255,.5)!important}
+html.veil-dark #vChat.novel.hasbg .nvact button{color:rgba(255,255,255,.8)!important}
 /* MP3: STATUS 눌러도 크기 그대로, 안에서 스크롤 */
 #vChat.novel .mpscr{height:88px;min-height:0!important;overflow:hidden}
 #vChat.novel .mp3.on .mpdet{display:flex!important;flex-direction:column;height:100%;min-height:0}
@@ -1062,6 +1061,9 @@ html.boot .scroll,html.boot #log,html.boot #vChat .top>*{visibility:hidden}
 .layer.kbup{padding-top:10px;padding-bottom:10px}
 .layer.kbup .box{max-height:100%;display:flex;flex-direction:column}
 .layer.kbup .box textarea{flex:1 1 0;height:auto!important;min-height:80px;max-height:none!important;overflow-y:auto}
-#vChat.novel.hasbg .row.nvrow .b.nvb p{color:#f4efe9!important}
-#vChat.novel.hasbg .row.nvrow.me .b.nvb p{color:#d9d2cb!important}
+html.veil-dark #vChat.novel.hasbg .row.nvrow .b.nvb p{color:#f4efe9!important}
+html.veil-dark #vChat.novel.hasbg .row.nvrow.me .b.nvb p{color:#d9d2cb!important}
 #vChat.novel.hasbg #log{background:transparent!important}
+.nvtx .seg{display:inline-flex;gap:3px;background:var(--card);border-radius:9px;padding:3px}
+.nvtx .seg button{padding:5px 10px;border-radius:7px;font-size:12.5px;color:var(--sub)}
+.nvtx .seg button[aria-pressed=true]{background:var(--acc);color:var(--mineInk)}

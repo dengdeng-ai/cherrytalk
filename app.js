@@ -1575,7 +1575,7 @@
   async function applyRoomBg() {
     var V = $('#vChat'), p = bgOf(room), want = room;
     if (!p) { V.style.backgroundImage = ''; V.classList.remove('hasbg'); return; }
-    try { var u = await Core.imageURL(p); if (room !== want) return; if (u) { V.style.backgroundImage = (roomInfo(want).face ? 'linear-gradient(rgba(12,10,10,.55),rgba(12,10,10,.55)),' : '') + 'url("' + u + '")'; V.classList.add('hasbg'); } } catch (e) {}
+    try { var u = await Core.imageURL(p); if (room !== want) return; if (u) { var vl = roomInfo(want).face ? (nvGet('veil') || 'light') : 'none', vc = vl === 'dark' ? 'rgba(12,10,10,.55)' : vl === 'light' ? 'color-mix(in srgb,var(--bg) 72%,transparent)' : ''; document.documentElement.classList.toggle('veil-dark', vl === 'dark'); V.style.backgroundImage = (vc ? 'linear-gradient(' + vc + ',' + vc + '),' : '') + 'url("' + u + '")'; V.classList.add('hasbg'); } } catch (e) {}
   }
   function bgMenu(r) {
     var pick = function (key) {
@@ -2314,9 +2314,11 @@
       + '<label class="rcr"><span>지문 색</span><input type="color" id="nvcN" value="' + hex(nvGet('narr') || ink) + '"></label>'
       + '<label class="rcr"><span>대사 색</span><input type="color" id="nvcD" value="' + hex(nvGet('dial') || ink) + '"></label>'
       + '<label class="rcr"><span>드래그 색</span><input type="color" id="nvcS" value="' + hex(nvGet('sel') || selDef()) + '"></label>'
+      + '<div class="rcr"><span>배경 덮개</span><span class="seg" id="nvveil">' + [['light', '밝게'], ['dark', '어둡게'], ['none', '없음']].map(function (o) { return '<button type="button" data-v="' + o[0] + '" aria-pressed="' + ((nvGet('veil') || 'light') === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</span></div>'
       + '<button type="button" class="rcr nvbg"><span>배경 사진</span><b>' + (bgOf(r || room) ? '바꾸기' : '고르기') + '</b></button>'
       + '<button type="button" class="nvrst">기본으로</button></div>';
     $('#nvf').onchange = function () { setFont('novel', this.value); };
+    $('#nvveil').onclick = function (e) { var b = e.target.closest('[data-v]'); if (!b) return; nvSet('veil', b.dataset.v === 'light' ? '' : b.dataset.v); this.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); applyRoomBg(); };
     $('#nvls').oninput = function () { $('#nvlsV').textContent = this.value; nvSet('ls', +this.value ? this.value : ''); };
     $('#nvlh').oninput = function () { $('#nvlhV').textContent = this.value; nvSet('lh', this.value == 1.85 ? '' : this.value); };
     layer.querySelector('.nvbg').onclick = function () { bgMenu(r || room); };
