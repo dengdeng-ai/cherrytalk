@@ -96,6 +96,7 @@
   function haptic() {
     try {
       if (navigator.vibrate && navigator.vibrate(10)) return;
+      var ae = document.activeElement; if (ae && (ae.tagName === 'TEXTAREA' || ae.tagName === 'INPUT')) return;      // 글 쓰는 중엔 안 함 (키보드 내려감)
       if (!hapEl) {
         hapEl = document.createElement('label'); hapEl.setAttribute('aria-hidden', 'true');
         hapEl.style.cssText = 'position:fixed;left:-200px;top:0;opacity:0;pointer-events:none';
@@ -1906,7 +1907,7 @@
     var a = tIn.selectionStart, b = tIn.selectionEnd, v = tIn.value, mid = v.slice(a, b);
     tIn.value = v.slice(0, a) + ch + mid + ch + v.slice(b);          // 버튼은 하나지만 실제로는 쌍으로
     var c = mid ? b + 2 : a + 1; tIn.focus(); tIn.setSelectionRange(c, c);
-    grow(tIn, 130); updSend(); haptic();
+    grow(tIn, 130); updSend();
   }
   [['#bQt', '"'], ['#bAst', '*']].forEach(function (p) {
     var el = $(p[0]);
