@@ -603,6 +603,10 @@
     var ls = nvGet('ls'), lh = nvGet('lh');
     if (ls) R.setProperty('--nvls', ls + 'em'); else R.removeProperty('--nvls');
     if (lh) R.setProperty('--nvlh', lh); else R.removeProperty('--nvlh');
+    var bg = nvGet('bg'), H = document.documentElement; if (bg) R.setProperty('--nvbg', bg); else R.removeProperty('--nvbg');
+    H.classList.toggle('nvbgc', !!bg);
+    var dk = false; if (/^#[0-9a-f]{6}$/i.test(bg)) { var v = parseInt(bg.slice(1), 16); dk = (0.299 * (v >> 16) + 0.587 * ((v >> 8) & 255) + 0.114 * (v & 255)) < 110; }
+    H.classList.toggle('nvdark', dk);
   }
   try { applyNv(); } catch (e) {}
   // 맞춤법 검사 밑줄 끄기 (윈도우 프로그램에서 '걍' 같은 말에 줄 그음)
@@ -2768,6 +2772,7 @@
   // 현실방 글자 크기, 지문/대사 색 (기기마다)
   function selDef() { var a = getComputedStyle(document.documentElement).getPropertyValue('--acc').trim(); return /^#[0-9a-f]{6}$/i.test(a) ? a : '#8a6f5c'; }
   var TXC = ['#2b2522', '#5c534d', '#8a817a', '#9a2b2b', '#b5523b', '#3d5a80', '#4a6a8a', '#3f5446', '#6b4f7a', '#ffffff'];
+  var BGC = ['#fbf8f3', '#f3ede3', '#ece6dc', '#eef1f5', '#e9eef3', '#eef2ec', '#2b2724', '#1f232a', '#121212'];
   var SELC = ['#f3c6c6', '#f5dfb0', '#cfe3c4', '#c4dcef', '#d9cdee', '#e6e0da'];
   function swRow(k, label, list) {
     var cur = (nvGet(k) || '').toLowerCase();
@@ -2785,7 +2790,7 @@
       + '<div class="rcr"><span>글자 크기</span><b id="nvzV">' + cur + '</b></div><input type="range" id="nvz" min="13" max="24" step="0.5" value="' + cur + '">'
       + '<div class="rcr"><span>자간</span><b id="nvlsV">' + (nvGet('ls') || '0') + '</b></div><input type="range" id="nvls" min="-0.05" max="0.1" step="0.01" value="' + (nvGet('ls') || 0) + '">'
       + '<div class="rcr"><span>행간</span><b id="nvlhV">' + (nvGet('lh') || '1.85') + '</b></div><input type="range" id="nvlh" min="1.3" max="2.4" step="0.05" value="' + (nvGet('lh') || 1.85) + '">'
-      + swRow('narr', '지문 색', TXC) + swRow('dial', '대사 색', TXC) + swRow('me', '내 글 색', TXC) + swRow('sel', '드래그 색', SELC)
+      + swRow('narr', '지문 색', TXC) + swRow('dial', '대사 색', TXC) + swRow('me', '내 글 색', TXC) + swRow('sel', '드래그 색', SELC) + swRow('bg', '배경 색', BGC)
       + '<div class="rcr"><span>배경 덮개</span><span class="seg" id="nvveil">' + [['light', '밝게'], ['dark', '어둡게'], ['none', '없음']].map(function (o) { return '<button type="button" data-v="' + o[0] + '" aria-pressed="' + ((nvGet('veil') || 'light') === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</span></div>'
       + '<button type="button" class="rcr nvbg"><span>배경 사진</span><b>' + (bgOf(r || room) ? '바꾸기' : '고르기') + '</b></button>'
       + '<button type="button" class="nvrst">기본으로</button></div>';
@@ -2800,7 +2805,7 @@
       w.onclick = function (e) { var b = e.target.closest('[data-c]'); if (!b) return; nvSet(k, b.dataset.c); mark(b.dataset.c); };
       w.querySelector('input').oninput = function () { nvSet(k, this.value); mark(this.value.toLowerCase()); };
     });
-    layer.querySelector('.nvrst').onclick = function () { ['size', 'narr', 'dial', 'sel', 'ls', 'lh', 'me'].forEach(function (k) { nvSet(k, ''); }); closeLayer(); };
+    layer.querySelector('.nvrst').onclick = function () { ['size', 'narr', 'dial', 'sel', 'ls', 'lh', 'me', 'bg'].forEach(function (k) { nvSet(k, ''); }); closeLayer(); };
     layer.onclick = function (e) { if (e.target === layer) closeLayer(); };
   }
   // 여기서 분기: 이 메시지까지 복사한 새 방

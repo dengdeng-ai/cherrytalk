@@ -1345,3 +1345,10 @@ html.veil-dark:not(.nvme) #vChat.novel.hasbg .row.nvrow.me .b.nvb,html.veil-dark
 .nvsc{background:conic-gradient(#e66,#eb6,#ee6,#6c6,#6ce,#66e,#c6e,#e66);overflow:hidden;cursor:pointer}
 .nvsc input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
 .nvtx .nvbg{font-size:14px!important}
+html.nvbgc #vChat.novel,html.nvbgc #vChat.novel #log{background-color:var(--nvbg)!important}
+html.nvbgc #vChat.novel>.top{background:var(--nvbg)!important;border-bottom-color:transparent}
+html.nvdark{--nvn:#bdb5ad;--nvd:#efe9e3}
+html.nvdark #vChat.novel>.top .ttl,html.nvdark #vChat.novel>.top .ic{color:#e8e2dc}
+html.nvdark:not(.nvme) #vChat.novel .row.nvrow.me .b.nvb,html.nvdark:not(.nvme) #vChat.novel .row.nvrow.me .b.nvb p{color:color-mix(in srgb,var(--acc) 45%,#fff)!important}
+html.nvdark #vChat.novel .mp3w~*,html.nvdark #vChat.novel .nvact{color:#bdb5ad}
+html.nvdark #vChat.novel #fChat .pill{background:color-mix(in srgb,var(--nvbg) 82%,#fff)!important;border-color:transparent!important}html.nvdark #vChat.novel #fChat textarea{color:#eee}html.nvdark #vChat.novel #fChat textarea::placeholder{color:#8d8a86}
