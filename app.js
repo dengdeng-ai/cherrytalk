@@ -2876,7 +2876,7 @@
     device: '<rect x="6" y="4" width="12" height="16" rx="2.6"/><path d="M11 16.8h2"/>'
   };
   function homeHTML() {
-    var items = [['profile', '기본', 'icon'], ['look', '화면', 'icon'], ['prompt', '대화 규칙', 'icon']];
+    var items = [['look', '화면', 'icon'], ['prompt', '대화 규칙', 'icon']];
     items = items.concat([['group', '단톡방', 'icon'], ['ai', 'AI', 'icon'], ['memory', '기억', 'icon'], ['nai', '그림', 'icon'], ['usage', '사용량', 'icon'], ['archive', '보관함', 'icon'], ['letter', '편지', 'icon'], ['device', '이 기기', 'icon']]);
     return '<div class="shome"' + (curSec ? ' hidden' : '') + '><div class="me"><div class="av big" id="meAv"></div><div><b></b><span>' + esc(Core.repo()) + '</span></div></div><div class="sgrid">'
       + items.map(function (it) {
@@ -2928,8 +2928,7 @@
     Object.keys(PEOPLE_DEF).forEach(function (k) { draft.people[k] = draft.people[k] || {}; if (!draft.people[k].ai_name) draft.people[k].ai_name = PEOPLE_DEF[k]; });
     var cfgN = JSON.parse(JSON.stringify(draft)); baseN = cfgN;
     var hh = homeHTML();
-    h += secOpen('profile', '기본') + '<div class="pfrow"><div class="av" data-pf="main"></div><button class="btn" type="button" data-pick="main">프사 바꾸기</button><input type="file" id="pfIn" accept="image/*" hidden></div>'
-      + fld('ai_name', 'AI 이름') + fld('user_name', '나를 부를 이름') + fld('timezone', '시간대', { ph: DEF.timezone }) + '</details>';
+    // 기본(AI 이름·프사·내 이름)은 프로필 편집에서. 시간대는 AI 칸으로
     var md = mode();
     var uz = +localStorage.getItem('cherry_uiz') || (PC ? .8 : 1), bf = +localStorage.getItem('cherry_bfs') || (PC ? 17.5 : 15.5);
     h += secOpen('look', '화면')
@@ -2948,7 +2947,7 @@
     h += secOpen('group', '단톡방') + draft.rooms.map(function (g, i) {
       return fld('rooms.' + i + '.name', g.members.map(function (m) { return m === 'main' ? (draft.ai_name || '메인') : ((draft.people[m] || {}).ai_name || m); }).join('·') + ' 방 이름');
     }).join('') + fld('prompt.group', '단톡 쓰는 법', { area: 1, ph: GROUP_PH }) + '</details>';
-    h += secOpen('ai', 'AI')
+    h += secOpen('ai', 'AI') + fld('timezone', '시간대', { ph: DEF.timezone })
       + mSel('models.main', '편지용 모델', 'claude-opus-5-5')
       + mSel('models.light', '메시지용 모델', 'claude-sonnet-5-5')
       + '<div class="two">' + fld('temperature', '창의성 (0~1)', { num: 1, step: 0.05, min: 0, max: 1 }) + fld('max_bubbles', '말풍선 최대', { num: 1, min: 1, max: 8 }) + '</div>'
