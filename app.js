@@ -782,6 +782,7 @@
   $('#igNew').onclick = function () { igCompose(false); };
   function igCompose(story) {
     if (story) { igStoryNew(); return; }
+    igPostNew(); return;
     var file = null;
     layer.className = 'layer mid'; layer.hidden = false;
     layer.innerHTML = '<div class="box igcomp"><h3>' + (story ? '스토리' : '새 게시물') + '</h3><button type="button" class="igpick"><span>사진 고르기</span></button><input type="file" accept="image/*" hidden><textarea class="igdsc" rows="2" placeholder="사진 설명"></textarea><textarea class="igtx" rows="3" placeholder="' + (story ? '한마디' : '문구') + '"></textarea><div class="acts"><button class="btn" type="button" data-x>취소</button><button class="btn pri" type="button" data-ok>올리기</button></div></div>';
@@ -800,6 +801,41 @@
       closeLayer(); igSave(function (d) { d.posts.push(post); }, story ? null : igPing);
     };
     layer.onclick = function (e) { if (e.target === layer) closeLayer(); };
+  }
+  function igPostNew() {
+    var file = null, w = document.createElement('div'); w.className = 'igsn igpn';
+    var X = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>', B = '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>';
+    w.innerHTML = '<div class="igpn1"><div class="igsnt"><button type="button" class="igsnx" data-close aria-label="닫기">' + X + '</button><b>새 게시물</b><button type="button" class="igpnn" data-next>다음</button></div>'
+      + '<div class="igsnb"><button type="button" class="igsnp"><svg viewBox="0 0 24 24"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.8l1.4-2h4.6l1.4 2h1.8A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.4" r="3.4"/></svg></button><textarea class="igsnd" rows="3" placeholder="사진 설명"></textarea></div></div>'
+      + '<div class="igpn2" hidden><div class="igsnt"><button type="button" class="igsnx" data-back aria-label="뒤로">' + B + '</button><b>새 게시물</b><i></i></div>'
+      + '<div class="igpnv"></div><textarea class="igpnc" rows="5" placeholder="캡션 추가"></textarea><div class="igpnf"><button type="button" class="igpngo">공유</button></div></div>'
+      + '<input type="file" accept="image/*" hidden>';
+    document.body.appendChild(w);
+    var fi = $('input[type=file]', w), pk = $('.igsnp', w), body = $('.igsnb', w), s1 = $('.igpn1', w), s2 = $('.igpn2', w);
+    var close = function () { w.remove(); };
+    pk.onclick = function () { fi.click(); };
+    fi.onchange = function () { file = fi.files[0] || null; if (!file) return; body.classList.add('has'); var im = document.createElement('img'); im.alt = ''; im.src = URL.createObjectURL(file); pk.innerHTML = ''; pk.appendChild(im); };
+    w.addEventListener('click', function (e) {
+      if (e.target.closest('[data-close]')) { close(); return; }
+      if (e.target.closest('[data-back]')) { s2.hidden = true; s1.hidden = false; return; }
+      if (e.target.closest('[data-next]')) {
+        var dsc = $('.igsnd', w).value.trim();
+        if (!file && !dsc) { pk.click(); return; }
+        var v = $('.igpnv', w); v.innerHTML = '';
+        if (file) { var im = document.createElement('img'); im.alt = ''; im.src = URL.createObjectURL(file); v.appendChild(im); }
+        else { var d = document.createElement('div'); d.className = 'igpnt'; d.textContent = dsc; v.appendChild(d); }
+        s1.hidden = true; s2.hidden = false; return;
+      }
+    });
+    $('.igpngo', w).onclick = async function () {
+      if (w.classList.contains('busy')) return; w.classList.add('busy');
+      var dsc = $('.igsnd', w).value.trim(), tx = $('.igpnc', w).value.trim();
+      var post = { id: uid('g'), by: 'me', at: stamp(), caption: tx.slice(0, 1000), likes: [], comments: [] };
+      try { if (file) { var up = await Core.uploadImage(file, 'insta'); post.img = up.path; igImg[up.path] = up.url; } else post.desc = dsc.slice(0, 300); }
+      catch (e) { fail(e); w.classList.remove('busy'); return; }
+      close(); igSave(function (d) { d.posts.push(post); }, igPing);
+    };
+    setTimeout(function () { fi.click(); }, 0);
   }
   function igStoryNew() {
     var file = null, w = document.createElement('div'); w.className = 'igsn';
