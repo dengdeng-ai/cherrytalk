@@ -1844,20 +1844,19 @@
   }
   $('#bStk').addEventListener('click', function () { stkPanel(); });
   // 현실방: 따옴표 쌍 넣기 (고른 글자가 있으면 감싸기)
-  $('#bQt').addEventListener('mousedown', function (e) { e.preventDefault(); });
-  $('#bQt').addEventListener('click', function () {
+  // 현실방: 따옴표 쌍 / * 쌍 넣기 (고른 글자가 있으면 감싸기). 눌러도 키보드 안 내려가게 포커스 안 뺏음
+  function wrapIns(ch) {
     var a = tIn.selectionStart, b = tIn.selectionEnd, v = tIn.value, mid = v.slice(a, b);
-    tIn.value = v.slice(0, a) + '"' + mid + '"' + v.slice(b);
+    tIn.value = v.slice(0, a) + ch + mid + ch + v.slice(b);          // 버튼은 하나지만 실제로는 쌍으로
     var c = mid ? b + 2 : a + 1; tIn.focus(); tIn.setSelectionRange(c, c);
     grow(tIn, 130); updSend(); haptic();
-  });
-  // 현실방: * * 넣기 (고른 글자가 있으면 감싸기)
-  $('#bAst').addEventListener('mousedown', function (e) { e.preventDefault(); });
-  $('#bAst').addEventListener('click', function () {
-    var a = tIn.selectionStart, b = tIn.selectionEnd, v = tIn.value, mid = v.slice(a, b);
-    tIn.value = v.slice(0, a) + '*' + mid + '*' + v.slice(b);          // 버튼은 * 하나지만 실제로는 ** 쌍으로
-    var c = mid ? b + 2 : a + 1; tIn.focus(); tIn.setSelectionRange(c, c);
-    grow(tIn, 130); updSend(); haptic();
+  }
+  [['#bQt', '"'], ['#bAst', '*']].forEach(function (p) {
+    var el = $(p[0]);
+    el.addEventListener('mousedown', function (e) { e.preventDefault(); });
+    el.addEventListener('touchstart', function (e) { e.preventDefault(); }, { passive: false });
+    el.addEventListener('touchend', function (e) { e.preventDefault(); wrapIns(p[1]); }, { passive: false });
+    el.addEventListener('click', function () { wrapIns(p[1]); });
   });
   tIn.addEventListener('focus', function () { stkPanel(false); });
   function localAdd(r, m) {       // 지금 안 보고 있는 방에 기록 하나 남기기
