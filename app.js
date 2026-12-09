@@ -1394,6 +1394,19 @@
   }
   function loadDraft(r) { tIn.value = drafts[r] || ''; grow(tIn, 130); bSend.disabled = !tIn.value.trim(); }
   document.addEventListener('input', function (e) { if (e.target && e.target.id === 'tIn') { clearTimeout(keepDraft.t); keepDraft.t = setTimeout(keepDraft, 400); } });
+  // Esc: 열린 것부터 하나씩 닫고, 마지막엔 채팅 창 닫기
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing) return;
+    if (document.querySelector('.viewer,.callov,.cpick')) return;          // 사진 보기·통화는 각자 처리
+    if (!layer.hidden) { closeLayer(); return; }
+    if ($('#stkPanel') || stkPick) { stkPanel(false); if (stkPick) stkPrev(null); return; }
+    if (capSel) { endCap(); return; }
+    if ($('.sbar')) { closeSearch(); return; }
+    if (replyTo) { setReply(null); return; }
+    if (curTab !== 'vChat') return;
+    keepDraft();
+    if (SOLO) window.close(); else if (!wide()) go('vRooms');
+  });
   function leaveUI() {           // 방을 나갈 때 열려 있던 메뉴, 창 다 닫기
     try {
       if ($('#stkPanel')) stkPanel(false); if (stkPick) stkPrev(null);
