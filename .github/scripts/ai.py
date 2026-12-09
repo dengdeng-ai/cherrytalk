@@ -1605,6 +1605,20 @@ def ig_post(cfg, pid, data, story=False):
     return post
 
 
+def ig_react_story(cfg, pid, post):
+    """내 스토리: 하트를 누르거나, 스토리 답장(카톡)만. 댓글은 없음"""
+    u = C(cfg, 'user_name')
+    text, _ = ig_ask(cfg, pid, fix_josa(f"# 할 일\n{u}이(가) 인스타 스토리를 올렸어(24시간 뒤 사라짐). 너라면 어떻게 반응할지.\n"
+                     f"- 사진: {post.get('desc') or '(첨부)'}\n- 글: {post.get('caption') or '(없음)'}\n\n"
+                     "- 실제처럼. 대부분은 그냥 보고 넘어가. 가끔 하트만 눌러.\n"
+                     "- 스토리 보고 한마디 하고 싶으면(놀리거나, 묻거나, 거기 어디냐 같은) 스토리 답장으로 카톡 말풍선 1~2줄. 성격상 그럴 만할 때만.\n\n"
+                     "# 형식\n하트: 예 또는 아니오\n카톡: (보낼 거면 말풍선마다 / 로 나눠서, 안 보내면 비워)"), images=ig_img(post))
+    like = ig_field(text, '하트').startswith('예')
+    dm = ig_field(text, '카톡')
+    dm = [x.strip() for x in dm.split('/') if x.strip()][:3] if dm and dm not in ('비워', '없음', '(없음)') else []
+    return like, dm
+
+
 def ig_react(cfg, pid, post):
     cm = '\n'.join(f"- {ig_name(cfg, c.get('by'))}: {c.get('text')}" for c in post.get('comments') or []) or '(없음)'
     u = C(cfg, 'user_name')
@@ -1665,6 +1679,18 @@ def make_insta(cfg, act='sync'):
         if post.get('by') == 'me' and post.get('desc') and not post.get('img') and not post.get('drawn') and cfg.get('nai_on'):     # 글로 설명한 사진은 그려서 붙임
             got = nai_draw(cfg, post['desc'], mine=True)
             ops.append({'op': 'img', 'id': post['id'], 'img': (got or {}).get('img') or ''})
+        if post.get('by') == 'me' and post.get('story'):          # 내 스토리: 하트 · 스토리 답장(카톡)
+            for pid in pp:
+                if pid in (post.get('handled') or []):
+                    continue
+                like, dm = ig_react_story(cfg, pid, post)
+                ops.append({'op': 'handled', 'id': post['id'], 'by': pid})
+                if like:
+                    ops.append({'op': 'like', 'id': post['id'], 'by': pid})
+                rid = f'{pid}-now'
+                if dm and any(g.get('id') == rid for g in cfg.get('rooms') or []) and not any(o.get('op') == 'dm' and o.get('room') == rid for o in ops):
+                    at = stamp()
+                    ops.append({'op': 'dm', 'room': rid, 'by': pid, 'story': True, 'items': [{'id': new_id('a'), 'from': 'ai', 'text': t1[:300], 'at': at, 'first': True, 'ig': post['id'], 'igStory': (post.get('caption') or post.get('desc') or '')[:60]} for t1 in dm]})
         if post.get('by') == 'me' and not post.get('story'):
             for pid in pp:
                 if pid in (post.get('handled') or []):
