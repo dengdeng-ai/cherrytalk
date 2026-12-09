@@ -1660,6 +1660,7 @@
     var near = log.scrollHeight - log.scrollTop - log.clientHeight < 140;
     var all = store.chat, from = Math.max(0, all.length - shown), rows = all.slice(from), info = roomInfo(room), busy = busyR[room] && !waitR[room] && pendingIn(room);
     $('#fChat').classList.toggle('busy', !!busyR[room]);      // 답 쓰는 동안 전송 버튼에 로딩
+    var lastAiN = null; if (info.face) { for (var li = all.length - 1; li >= 0; li--) { if (all[li].regen || all[li].cont) continue; if (all[li].from === 'ai' && vis(all[li].text)) { lastAiN = all[li]; } break; } }
     var h = [];
     if (from > 0) h.push('<div class="more">이전 대화</div>');
     var lastDay = from > 0 ? dayOf(all[from - 1].at) : '';
@@ -1678,7 +1679,8 @@
       if (info.face && !m.img) {          // 대면 방: 소설처럼
         var nt = vis(m.text); if (!nt) return;
         var stH = (m.state && m.state.length) ? '<div class="nvst">' + m.state.filter(function (kv) { return kv[0] !== '분위기'; }).map(function (kv) { return '<div><b>' + esc(kv[0]) + '</b><span>' + esc(kv[1]) + '</span></div>'; }).join('') + '</div>' : '';
-        h.push('<div class="row nvrow ' + (m.from === 'me' ? 'me' : 'him') + '" id="m-' + esc(m.id) + '"><div class="b nvb" data-id="' + esc(m.id) + '">' + novelHTML(nt) + ((m.react || m.fav) ? '<i class="fav">' + esc(m.react || '❤️') + '</i>' : '') + '</div>' + stH + '</div>');
+        var actH = (m === lastAiN && !busyR[room]) ? '<div class="nvact"><button type="button" data-nva="regen"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4v4h-4"/></svg>리롤</button><button type="button" data-nva="cont"><svg viewBox="0 0 24 24"><path d="M6 6l6 6-6 6M13 6l6 6-6 6"/></svg>이어서 진행</button></div>' : '';
+        h.push('<div class="row nvrow ' + (m.from === 'me' ? 'me' : 'him') + '" id="m-' + esc(m.id) + '"><div class="b nvb" data-id="' + esc(m.id) + '">' + novelHTML(nt) + ((m.react || m.fav) ? '<i class="fav">' + esc(m.react || '❤️') + '</i>' : '') + '</div>' + stH + actH + '</div>');
         return;
       }
       var first = !prev || prev.from !== m.from || (prev.who || '') !== (m.who || '') || dayOf(prev.at) !== d;
@@ -1979,6 +1981,7 @@
     var qg = e.target.closest('[data-qgo]'); if (qg) { jumpTo(qg.dataset.qgo); return; }
     var cv = e.target.closest('[data-callv]'); if (cv) { callScript(cv.dataset.callv); return; }
     var cb = e.target.closest('[data-callback]'); if (cb) { SND.start(); callFrom(room); return; }
+    var nva = e.target.closest('[data-nva]'); if (nva) { haptic(); if (nva.dataset.nva === 'regen') regen('basic', ''); else if (!busyR[room]) send({ cont: 'basic', contLabel: '계속' }); return; }
     var mg = e.target.closest('[data-get]');
     if (mg) { haptic(); change(mg.dataset.get, function (x) { x.money = Object.assign({}, x.money, { got: true }); }); toast('받았어요'); return; }
     if (e.target.closest('[data-retry]')) { failed = {}; fire(room); return; }
