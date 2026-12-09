@@ -2228,18 +2228,31 @@
     $('#vChat').classList.add('capmode');
     var bar = document.createElement('div'); bar.className = 'capbar';
     bar.innerHTML = '<button type="button" class="cx">취소</button><span class="cn"></span><button type="button" class="cok' + (capMode === 'del' ? ' del' : '') + '">' + (capMode === 'del' ? '삭제' : '캡처') + '</button>';
+    if (capMode !== 'del') { var cb = document.createElement('button'); cb.type = 'button'; cb.className = 'cok ccp'; cb.textContent = '복사'; cb.onclick = doCopy; bar.insertBefore(cb, bar.querySelector('.cok')); var gp = document.createElement('span'); gp.className = 'cbtns'; bar.insertBefore(gp, cb); gp.appendChild(cb); gp.appendChild(bar.querySelector('.cok:not(.ccp)')); }
     $('#vChat').appendChild(bar);
     bar.querySelector('.cx').onclick = endCap;
     bar.querySelector('.cok').onclick = capMode === 'del' ? doDel : doCap;
     paintCap();
   }
+  // 고른 말풍선 글로 복사
+  function doCopy() {
+    var x = roomInfo(room), me = roomMe(room);
+    var rows = store.chat.filter(function (m) { return capSel && capSel[m.id] && !m.hide; });
+    var txt = rows.map(function (m) {
+      var t = m.sticker ? '(이모티콘)' : m.photo || m.img ? (vis(m.text) || '(사진)') : vis(m.text);
+      if (!t) return '';
+      if (x.face) return t;
+      return pname(m.from === 'me' ? me : (x.group ? (m.who || x.members[0]) : (x.pid || 'main'))) + ': ' + t;
+    }).filter(Boolean).join(x.face ? '\n\n' : '\n');
+    navigator.clipboard.writeText(txt).then(function () { toast('복사했어요'); endCap(); }, function () { toast('복사를 못 했어요'); });
+  }
   function endCap() { capSel = null; $('#vChat').classList.remove('capmode'); var b = $('.capbar'); if (b) b.remove(); log.querySelectorAll('.capon').forEach(function (x) { x.classList.remove('capon'); }); }
   function paintCap() {
     if (!capSel) return;
     log.querySelectorAll('.row[id]').forEach(function (r) { r.classList.toggle('capon', !!capSel[r.id.slice(2)]); });
-    var n = Object.keys(capSel).length, c = $('.capbar .cn'), ok = $('.capbar .cok');
-    if (c) c.textContent = n ? n + '개 선택' : '말풍선을 골라 주세요';
-    if (ok) ok.disabled = !n;
+    var n = Object.keys(capSel).length, c = $('.capbar .cn');
+    if (c) c.textContent = n ? n + '개 선택' : '';
+    document.querySelectorAll('.capbar .cok').forEach(function (b) { b.disabled = !n; });
   }
   log.addEventListener('click', function (e) {
     if (!capSel) return;

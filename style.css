@@ -926,3 +926,5 @@ html.pc #vChat.novel .row.nvrow .b.nvb{font-size:var(--nvfs,17.5px)!important}
 #vChat.capmode #log>.row{padding-top:2px!important;padding-bottom:2px!important}
 #vChat.capmode #log>.row.capon:has(+ .row.capon){border-bottom-left-radius:0!important;border-bottom-right-radius:0!important}
 #vChat.capmode #log>.row.capon + .row.capon{border-top-left-radius:0!important;border-top-right-radius:0!important}
+
+.capbar .cbtns{display:flex;gap:18px}
