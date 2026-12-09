@@ -252,6 +252,41 @@ def wear_persona(c, pid, base):
 WD = '월화수목금토일'
 
 
+HOLI = {'01-01': '새해 첫날', '02-14': '발렌타인데이', '03-14': '화이트데이', '04-14': '블랙데이', '05-05': '어린이날', '10-31': '핼러윈',
+        '11-11': '빼빼로데이', '12-24': '크리스마스이브', '12-25': '크리스마스', '12-31': '한 해 마지막 날'}
+LUNAR = {'2026-02-17': '설날', '2027-02-07': '설날', '2028-01-27': '설날', '2026-09-25': '추석', '2027-09-15': '추석', '2028-10-03': '추석'}
+
+
+def special_days(cfg, ahead=3):
+    """앞으로 며칠 안의 특별한 날: [(며칠 뒤, 이름)]"""
+    t = now()
+    prof = ('me:' + cfg['_persona']) if cfg.get('_persona') else 'me'
+    mine = [x for x in (load('data/plan.json', None) or {}).get('items') or []
+            if x.get('kind') == 'anniv' and x.get('share') and x.get('title') and (x.get('prof') or 'me') == prof and len(x.get('date') or '') >= 5]
+    out = []
+    for k in range(ahead + 1):
+        d = t + timedelta(days=k)
+        md, full = d.strftime('%m-%d'), d.strftime('%Y-%m-%d')
+        if md in HOLI:
+            out.append((k, HOLI[md]))
+        if full in LUNAR:
+            out.append((k, LUNAR[full]))
+        for x in mine:
+            if x['date'][-5:] == md:
+                out.append((k, x['title']))
+    return out
+
+
+def special_note(cfg):
+    days = special_days(cfg)
+    if not days:
+        return ''
+    u = C(cfg, 'user_name')
+    word = lambda k: '오늘' if k == 0 else '내일' if k == 1 else f'{k}일 뒤'
+    return fix_josa(f"\n\n# 특별한 날\n" + '\n'.join(f"- {word(k)}: {n}" for k, n in days) +
+                    f"\n- 캐릭터답게 알고 있어. 오늘이면 자연스럽게 한마디 하거나 그날다운 일이 있을 수 있어. 미리 챙기는 척, 거창한 이벤트는 캐릭터가 그런 사람일 때만. {u}이(가) 먼저 꺼내면 받아줘.")
+
+
 def plan_note(cfg):
     """사용자가 적어 둔 일정·루틴·할 일 (캐릭터가 알고 챙기거나 말 꺼낼 수 있게)"""
     data = load('data/plan.json', None) or {}
@@ -1150,7 +1185,7 @@ def make_chat(store, cfg):
             f"{u} 의상: (현재 복장 전부. 예: 후드티, 청바지. 모르면 비워)\n{u} 자세: (현재 자세·행동 한 줄. 예: 책상에 엎드려 있음)\n</상태>")
     else:
         prompt += sticker_rule()
-    prompt += persona_note(cfg) + plan_note(cfg)
+    prompt += persona_note(cfg) + plan_note(cfg) + special_note(cfg)
     if not call_id and not GROUP and not FACE and cfg.get('ai_call', True):
         prompt += fix_josa(f"\n- 너도 {u}에게 전화를 걸 수 있어. 건다고 했으면 말로만 하지 말고 진짜 걸어: 마지막 줄에 (전화) 한 줄. "
                            "(전화)를 안 썼으면 걸었다, 전화했다고 하지 마. 전화 거는 건 가끔만.")
@@ -1303,7 +1338,7 @@ def make_first(store, cfg):
               "- 말끝을 '~다'로 맺는 문어투 말고 카톡 반말로.\n"
               + ("- 띄어쓰기는 카톡 치듯 대충. 짧은 말은 붙여 써.\n" if cfg.get('loose_space', True) else '') +
               "- 시각은 고유어로 읽어(한 시, 일곱 시). 시간은 위에 적힌 숫자만 써."
-              + persona_note(cfg) + plan_note(cfg)
+              + persona_note(cfg) + plan_note(cfg) + special_note(cfg)
               + ("\n- 문자 대신 전화를 거는 게 더 캐릭터다우면(급한 용건, 할 말이 길 때, 문자 치기 귀찮을 때) 다른 말 없이 (전화) 한 줄만 써. 가끔만." if cfg.get('ai_call', True) and not GROUP else ''))
     text, model = gemini(models(cfg, 'light'), system_prompt(cfg), prompt, temperature=float(C(cfg, 'temperature')),
                          think_level=think(cfg, 'chat'))
@@ -1467,7 +1502,9 @@ def ig_post(cfg, pid, data, story=False):
     mine = [x for x in data.get('posts') or [] if x.get('by') == pid][-5:]
     recent = '\n'.join(f"- {x.get('caption') or ''} ({x.get('desc') or '사진'})" for x in mine) or '(없음)'
     kind = '스토리(24시간 뒤 사라지는 가벼운 순간)' if story else '게시물'
-    text, model = ig_ask(cfg, pid, f"# 할 일\n인스타에 {kind} 하나 올려. 요즘 네 일상에서 있을 법한 걸로.\n"
+    today_sp = [n for k, n in special_days(cfg, 0)]
+    text, model = ig_ask(cfg, pid, f"# 할 일\n인스타에 {kind} 하나 올려. 요즘 네 일상에서 있을 법한 걸로.\n" +
+                         (f"# 오늘은 {', '.join(today_sp)}\n그날다운 걸 올릴 수도 있어(캐릭터가 그런 걸 챙기는 사람이면).\n" if today_sp else '') +
                          f"# 네가 최근 올린 것 (겹치지 않게)\n{recent}\n\n# 형식\n사진: (무엇을 찍은 사진인지 한 줄)\n글: ({'짧게, 없으면 비워도 돼' if story else '캡션 한두 줄, 해시태그 0~3개'})"
                          + ('' if story else "\n좋아요: (네 설정상 인기·인맥·팔로워 규모로 봤을 때 이 게시물이 하루 동안 받을 좋아요 수. 숫자만)"))
     desc, cap = ig_field(text, '사진'), ig_field(text, '글')
