@@ -643,3 +643,26 @@ html.kb .callov{padding-top:calc(env(safe-area-inset-top) + 8px)}html.kb .callov
 .cpsheet .av{width:40px;height:40px;border-radius:15px;flex:none}
 .cpsheet .cpn{flex:1}
 .cpsheet .cpon{width:8px;height:8px;border-radius:50%;background:var(--acc)}
+/* ---------- PC (넓은 화면): 왼쪽 탭 + 목록, 오른쪽 채팅 */
+@media (min-width:900px){
+  html.wide body{background:var(--line)}
+  html.wide .app{max-width:none;display:grid;grid-template-columns:76px minmax(320px,380px) 1fr;grid-template-rows:minmax(0,1fr)}
+  html.wide #tabs{grid-column:1;grid-row:1;display:flex!important;flex-direction:column;gap:6px;padding:18px 6px;border-top:0;border-right:1px solid var(--line);background:var(--bar);order:-1}
+  html.wide #tabs button{padding:10px 0}
+  html.wide .view{grid-row:1;min-width:0;min-height:0}
+  html.wide .view:not(#vChat){grid-column:2;border-right:1px solid var(--line)}
+  html.wide #vChat{grid-column:3}
+  html.wide #bBack{visibility:hidden;pointer-events:none}
+  html.wide .log{padding-left:24px;padding-right:20px}
+  html.wide .row .col{max-width:min(560px,70%)}
+  html.wide .bar{padding-left:20px;padding-right:20px}
+  html.wide .room.cur{background:var(--chip)}
+  html.wide .full{height:min(820px,92dvh);border-radius:18px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+  html.wide .layer:not(.pop){align-items:center}
+  html.wide .sheet{border-radius:18px;max-width:420px}
+  html.wide .callov{left:50%;right:auto;width:420px;transform:translateX(-50%);top:4dvh;bottom:4dvh;border-radius:24px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+  html.wide .callov.out{transform:translate(-50%,40%)}
+  html.wide .cpick{align-items:center;justify-content:center}
+  html.wide .cpsheet{max-width:380px;border-radius:20px}
+  html.wide .stkpanel{grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}
+}

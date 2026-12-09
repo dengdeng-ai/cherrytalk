@@ -505,17 +505,25 @@
 
   // ------------------------------------------------------------ 탭
   var curTab = 'vChat', prevTab = '', swiped = false;
+  // PC: 넓은 화면이면 왼쪽 목록 + 오른쪽 채팅 두 칸
+  var WIDE = matchMedia('(min-width: 900px)'), leftTab = 'vRooms';
+  function wide() { return WIDE.matches; }
+  function applyWide() { document.documentElement.classList.toggle('wide', wide()); if (ready) go(wide() ? (curTab === 'vChat' ? leftTab : curTab) : curTab); }
+  WIDE.addEventListener ? WIDE.addEventListener('change', applyWide) : WIDE.addListener(applyWide);
+  document.documentElement.classList.toggle('wide', wide());
   function go(tab) {
     curTab = tab; setTimeout(syncBar, 0);
-    ['vFriends', 'vRooms', 'vChat', 'vCall', 'vLetter', 'vSet'].forEach(function (t) { $('#' + t).hidden = t !== tab; });
+    if (wide() && tab !== 'vChat') leftTab = tab;
+    ['vFriends', 'vRooms', 'vChat', 'vCall', 'vLetter', 'vSet'].forEach(function (t) { $('#' + t).hidden = wide() ? !(t === 'vChat' || t === leftTab) : t !== tab; });
+    if (wide() && tab === 'vChat' && leftTab === 'vRooms') renderRooms();
     if (tab === 'vFriends') renderFriends();
     if (tab === 'vCall') { renderCalls(); loadPreviews(); }
     if (tab === 'vRooms') renderRooms();
-    $('#tabs').hidden = tab === 'vChat';
+    $('#tabs').hidden = tab === 'vChat' && !wide();
     var v = $('#' + tab); v.classList.remove('enter-r', 'enter-l', 'enter-f'); void v.offsetWidth;
     if (!swiped) v.classList.add(tab === 'vChat' ? 'enter-r' : (prevTab === 'vChat' && tab === 'vRooms' ? 'enter-l' : 'enter-f'));
     prevTab = tab;
-    document.querySelectorAll('#tabs button').forEach(function (b) { b.setAttribute('aria-current', b.dataset.tab === tab || (tab === 'vChat' && b.dataset.tab === 'vRooms')); });
+    document.querySelectorAll('#tabs button').forEach(function (b) { b.setAttribute('aria-current', wide() ? b.dataset.tab === leftTab : (b.dataset.tab === tab || (tab === 'vChat' && b.dataset.tab === 'vRooms'))); });
     if (tab === 'vRooms') { renderRooms(); loadPreviews(); }
     if (tab === 'vChat') { var l = $('#log'); l.scrollTop = l.scrollHeight; }
     if (tab === 'vSet' && !dirty) renderSettings();
@@ -1058,7 +1066,7 @@
         + '<button type="button" data-ra="mute" class="' + (muteOn ? 'on' : '') + '" aria-label="알림"><svg viewBox="0 0 24 24">' + (muteOn ? RICON.bell : RICON.belloff) + '</svg></button>'
         + '<button type="button" data-ra="pin" class="' + (pinOn ? 'on' : '') + '" aria-label="고정"><svg viewBox="0 0 24 24">' + RICON.pin + '</svg></button></div>'
         + '<div class="racts r"><button type="button" data-ra="read" class="rd">읽음</button>' + (x.custom ? '<button type="button" data-ra="leave" class="lv">나가기</button>' : '') + '</div>';
-      return '<div class="rwrap" data-rw="' + esc(x.id) + '">' + acts + '<button class="room' + (pinOn ? ' pinned' : '') + '" type="button" data-room="' + esc(x.id) + '">' + pics + '<div class="rt"><b>' + esc(x.name) + (x.group ? '<small>' + (x.members.length + 1) + '</small>' : '') + (x.era === 'now' ? '<em class="etag">현대</em>' : '')
+      return '<div class="rwrap" data-rw="' + esc(x.id) + '">' + acts + '<button class="room' + (pinOn ? ' pinned' : '') + (x.id === room ? ' cur' : '') + '" type="button" data-room="' + esc(x.id) + '">' + pics + '<div class="rt"><b>' + esc(x.name) + (x.group ? '<small>' + (x.members.length + 1) + '</small>' : '') + (x.era === 'now' ? '<em class="etag">현대</em>' : '')
         + (favOn ? '<svg class="rmark" viewBox="0 0 24 24">' + RICON.star + '</svg>' : '') + (muteOn ? '<svg class="rmark" viewBox="0 0 24 24">' + RICON.belloff + '</svg>' : '') + (pinOn ? '<svg class="rmark" viewBox="0 0 24 24">' + RICON.pin + '</svg>' : '') + '</b><span>' + esc(t) + '</span></div>'
         + '<div class="rside">' + (m ? '<time>' + (dayOf(m.at) === stamp().slice(0, 10) ? timeLabel(m.at) : (+m.at.slice(5, 7)) + '월 ' + (+m.at.slice(8, 10)) + '일') + '</time>' : '')
         + (function () { var n = unreadOf(x.id); return n ? '<i class="ucnt' + (muteOn ? ' mute' : '') + '">' + (n > 99 ? '99+' : n) + '</i>' : ''; })() + '</div>' + (busyR[x.id] ? '<i class="rdot"></i>' : '') + '</button></div>';
