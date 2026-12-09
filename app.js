@@ -624,7 +624,7 @@
   var fPress = null, fLong = false;
   $('#friendList').addEventListener('click', function (e) { if (e.target.closest('#mpAdd')) { editFriend(null, true); return; } var b = e.target.closest('[data-friend]'); if (!b) return; if (fLong) { fLong = false; return; } openFriend(b.dataset.friend); });
   $('#friendList').addEventListener('pointerdown', function (e) {
-    var b = e.target.closest('[data-friend]'); if (!b) return; fLong = false; b.classList.add('pressing');
+    var b = e.target.closest('[data-friend]'); if (!b) return; fLong = false; if (PC) return; b.classList.add('pressing');
     fPress = setTimeout(function () { fPress = null; fLong = true; b.classList.remove('pressing'); haptic(); friendMenu(b.dataset.friend, b); }, 450);
   });
   ['pointerup', 'pointercancel', 'pointerleave', 'pointermove'].forEach(function (ev) { $('#friendList').addEventListener(ev, function (e) { if (ev === 'pointermove' && Math.abs(e.movementY || 0) < 4) return; clearTimeout(fPress); fPress = null; $('#friendList').querySelectorAll('.pressing').forEach(function (x) { x.classList.remove('pressing'); }); }); });
@@ -1250,7 +1250,7 @@
   (function () {
     var F = $('#faceList'); if (!F) return; var fp = null, fl = false;
     F.addEventListener('click', function (e) { var b = e.target.closest('[data-room]'); if (!b) return; if (fl) { fl = false; return; } if (pcNarrow()) { markRead(b.dataset.room); popRoom(b.dataset.room); renderRooms(); return; } openRoom(b.dataset.room); });
-    F.addEventListener('pointerdown', function (e) { var b = e.target.closest('[data-room]'); if (!b) return; fl = false; fp = setTimeout(function () { fp = null; fl = true; haptic(); roomMenu(b.dataset.room, b); }, 450); });
+    F.addEventListener('pointerdown', function (e) { var b = e.target.closest('[data-room]'); if (!b) return; fl = false; if (PC) return; fp = setTimeout(function () { fp = null; fl = true; haptic(); roomMenu(b.dataset.room, b); }, 450); });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { F.addEventListener(ev, function () { clearTimeout(fp); fp = null; }); });
     F.addEventListener('contextmenu', function (e) { var b = e.target.closest('[data-room]'); if (b) { e.preventDefault(); clearTimeout(fp); fl = true; roomMenu(b.dataset.room, b); } });
     $('#bFaceNew') && ($('#bFaceNew').onclick = function () { newChat({ face: true }); });
@@ -1315,7 +1315,7 @@
   var roomPress = null, roomLong = false;
   $('#roomList').addEventListener('click', function (e) { var b = e.target.closest('[data-room]'); if (!b) return; if (roomLong) { roomLong = false; return; } if (rwSwiped) return; if (openRw) { closeRw(); return; } if (pcNarrow()) { markRead(b.dataset.room); popRoom(b.dataset.room); renderRooms(); return; } openRoom(b.dataset.room); });
   $('#roomList').addEventListener('pointerdown', function (e) {
-    var b = e.target.closest('[data-room]'); if (!b) return; roomLong = false;
+    var b = e.target.closest('[data-room]'); if (!b) return; roomLong = false; if (PC) return;
     b.classList.add('pressing');
     roomPress = setTimeout(function () { roomPress = null; roomLong = true; b.classList.remove('pressing'); haptic(); roomMenu(b.dataset.room, b); }, 450);
   });
@@ -2104,14 +2104,14 @@
   var pressT = null, pressX = 0, pressY = 0;
   function target(e) { return e.target.closest('.stk[data-id],.b[data-id],.pcard[data-id],.photo[data-id],.ooc[data-id],.skipline[data-id],.money[data-id]'); }
   log.addEventListener('pointerdown', function (e) {
-    var el = target(e); if (!el || el.closest('.typing') || capSel) return;
+    var el = target(e); if (!el || el.closest('.typing') || capSel || PC) return;      // PC는 꾹 누르기 없이 우클릭만
     pressX = e.clientX; pressY = e.clientY;
     el.classList.add('pressing');
     pressT = setTimeout(function () { pressT = null; el.classList.remove('pressing'); haptic(); msgMenu(el.dataset.id, el); }, 450);
   });
   log.addEventListener('pointermove', function (e) { if (pressT && (Math.abs(e.clientX - pressX) > 8 || Math.abs(e.clientY - pressY) > 8)) { clearTimeout(pressT); pressT = null; } });
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { log.addEventListener(ev, function () { clearTimeout(pressT); pressT = null; log.querySelectorAll('.pressing').forEach(function (x) { x.classList.remove('pressing'); }); }); });
-  log.addEventListener('contextmenu', function (e) { var el = target(e); if (el) { e.preventDefault(); if (pressT) { clearTimeout(pressT); pressT = null; el.classList.remove('pressing'); msgMenu(el.dataset.id, el); } } });
+  log.addEventListener('contextmenu', function (e) { var el = target(e); if (el) { e.preventDefault(); if (PC && !capSel) { msgMenu(el.dataset.id, el); return; } if (pressT) { clearTimeout(pressT); pressT = null; el.classList.remove('pressing'); msgMenu(el.dataset.id, el); } } });
 
   function find(id) { return store.chat.find(function (x) { return x.id === id; }); }
   function msgMenu(id, el) {
