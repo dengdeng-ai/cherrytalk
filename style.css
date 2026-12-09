@@ -1284,3 +1284,7 @@ html:not(.pc) #igFeed{overscroll-behavior-y:contain}
 .plsh[aria-pressed=true] i{background:var(--acc)}
 .plsh[aria-pressed=true] i::after{transform:translateX(17px)}
 .box .eline{width:100%;box-sizing:border-box;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:11px 12px;font-size:16px}
+html:not(.nvme) #vChat.novel .row.nvrow.me .b.nvb,html:not(.nvme) #vChat.novel .row.nvrow.me .b.nvb p{color:color-mix(in srgb,var(--acc) 78%,var(--ink))!important}
+html.veil-dark:not(.nvme) #vChat.novel.hasbg .row.nvrow.me .b.nvb,html.veil-dark:not(.nvme) #vChat.novel.hasbg .row.nvrow.me .b.nvb p{color:color-mix(in srgb,var(--acc) 45%,#fff)!important}
+#vChat.novel .row.nvrow.me .b.nvb{position:relative;padding-bottom:16px!important}
+#vChat.novel .row.nvrow.me .b.nvb::after{content:"";position:absolute;left:50%;bottom:0;width:28px;margin-left:-14px;border-top:1.5px solid color-mix(in srgb,var(--acc) 40%,transparent)}
