@@ -686,6 +686,7 @@
       return this.ctx;
     },
     stop: function () {
+      this.bus = null;
       this.timers.forEach(clearInterval); this.timers.forEach(clearTimeout); this.timers = [];
       var c = this.ctx; this.nodes.forEach(function (n) { try { if (n.gain) { n.gain.cancelScheduledValues(c.currentTime); n.gain.setTargetAtTime(0, c.currentTime, .08); } else n.stop(c.currentTime + .4); } catch (e) {} });
       var old = this.nodes; this.nodes = []; setTimeout(function () { old.forEach(function (n) { try { n.disconnect(); } catch (e) {} }); }, 700);
@@ -696,7 +697,12 @@
       for (var i = 0; i < len; i++) { var w = Math.random() * 2 - 1; if (kind === 'brown') { last = (last + .02 * w) / 1.02; d[i] = last * 3.5; } else d[i] = w; }
       var src = c.createBufferSource(); src.buffer = buf; src.loop = true; src.start(); return this.keep(src);
     },
-    out: function (vol) { var g = this.ctx.createGain(); g.gain.value = 0; g.gain.setTargetAtTime(vol, this.ctx.currentTime, .6); g.connect(this.ctx.destination); return this.keep(g); },
+    bus: null,
+    master: function () {           // 멀리서 들리게: 전체 작게 + 먹먹하게
+      var c = this.ctx, g = c.createGain(), lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1100; lp.Q.value = .4;
+      g.gain.value = .3; g.connect(lp); lp.connect(c.destination); this.keep(g); return (this.bus = g);
+    },
+    out: function (vol) { var g = this.ctx.createGain(); g.gain.value = 0; g.gain.setTargetAtTime(vol, this.ctx.currentTime, 1.2); g.connect(this.bus || this.ctx.destination); return this.keep(g); },
     filt: function (type, f, q) { var b = this.ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; if (q) b.Q.value = q; return b; },
     ring: function () {             // 뚜르르: 440+480Hz, 1초 울리고 2초 쉼
       if (!this.start()) return; this.stop();
@@ -708,11 +714,10 @@
     amb: function (kind) {
       if (!this.start()) return; this.stop();
       var c = this.ctx, S = this, k = kind || '실내';
-      // 전화선 잡음 (아주 작게)
-      S.noise('white').connect(S.filt('bandpass', 2400, .7)).connect(S.out(.006));
+      S.master();
       var room = function (v) { S.noise('brown').connect(S.filt('lowpass', 260)).connect(S.out(v)); };
       var blips = function (every, fn) { S.timers.push(setInterval(function () { if (Math.random() < .5) fn(); }, every)); };
-      var ping = function (f, v, d) { var o = c.createOscillator(), g = c.createGain(), t = c.currentTime; o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(c.destination); o.start(t); o.stop(t + d + .05); };
+      var ping = function (f, v, d) { var o = c.createOscillator(), g = c.createGain(), t = c.currentTime; o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(S.bus); o.start(t); o.stop(t + d + .05); };
       var swell = function (src, f, base, depth, sec) { var g = S.out(base); src.connect(S.filt('lowpass', f)).connect(g); var up = true; S.timers.push(setInterval(function () { g.gain.setTargetAtTime(up ? base + depth * Math.random() : base, c.currentTime, sec / 3); up = !up; }, sec * 1000)); };
       if (k === '방 안 조용') room(.03);
       else if (k === '실내') { room(.05); S.noise('white').connect(S.filt('bandpass', 120, 8)).connect(S.out(.01)); }
