@@ -526,8 +526,19 @@
   try { if (PC && !SOLO && matchMedia('(display-mode: standalone)').matches && !localStorage.getItem('cherry_pc_sized3')) { localStorage.setItem('cherry_pc_sized3', '1'); window.resizeTo(420, Math.min(screen.availHeight - 40, 760)); } } catch (e) {}
   function wide() { return WIDE.matches && !SOLO; }
   try { if (localStorage.getItem('cherry_fold') === '1') document.documentElement.classList.add('fold'); } catch (e) {}
+  // 따로 연 창 위치·크기 기억
+  function winFeat(key, w, h) {
+    var p = null; try { p = JSON.parse(localStorage.getItem('cherry_win_' + key) || 'null'); } catch (e) {}
+    if (p && p.w) { w = p.w; h = p.h; }
+    return 'popup,width=' + w + ',height=' + h + (p ? ',left=' + p.x + ',top=' + p.y : '');
+  }
+  if (SOLO) {
+    var wkey = /[?&](call|ring)=/.test(location.search) ? 'call' : 'room:' + SOLO, wlast = '';
+    var wsave = function () { var v = JSON.stringify({ x: window.screenX, y: window.screenY, w: window.innerWidth, h: window.innerHeight }); if (v !== wlast) { wlast = v; try { localStorage.setItem('cherry_win_' + wkey, v); } catch (e) {} } };
+    setInterval(wsave, 1500); window.addEventListener('resize', wsave); window.addEventListener('beforeunload', wsave);
+  }
   function popRoom(r) {      // 채팅방을 따로 창으로
-    var w = window.open(location.pathname + '?room=' + encodeURIComponent(r), 'cherry-' + r, 'popup,width=430,height=780');
+    var w = window.open(location.pathname + '?room=' + encodeURIComponent(r), 'cherry-' + r, winFeat('room:' + r, 430, 780));
     if (w) w.focus(); else toast('팝업이 막혔어요');
   }
   function applyWide() { document.documentElement.classList.toggle('wide', wide()); if (ready) go(wide() ? (curTab === 'vChat' ? leftTab : curTab) : curTab); }
@@ -824,7 +835,7 @@
   // ---------------------------------------------------------------- 걸려 오는 전화
   var rang = {}; try { rang = JSON.parse(localStorage.getItem('cherry_rang') || '{}') || {}; } catch (e) {}
   function popCall(r, inc) {
-    var w = window.open(location.pathname + '?room=' + encodeURIComponent(r) + (inc ? '&ring=' + encodeURIComponent(inc) : '&call=1'), 'cherry-call', 'popup,width=400,height=720');
+    var w = window.open(location.pathname + '?room=' + encodeURIComponent(r) + (inc ? '&ring=' + encodeURIComponent(inc) : '&call=1'), 'cherry-call', winFeat('call', 400, 720));
     if (w) w.focus(); else toast('팝업이 막혔어요');
   }
   function checkRing() {

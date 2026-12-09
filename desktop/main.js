@@ -38,8 +38,10 @@ function wire(w) {
   // 체리톡 안의 새 창(채팅방, 통화)은 같은 모양 창으로, 바깥 링크는 브라우저로
   w.webContents.setWindowOpenHandler(({ url, features }) => {
     if (url.startsWith(URL_BASE)) {
-      const wm = /width=(\d+)/.exec(features || ''), hm = /height=(\d+)/.exec(features || '');
-      return { action: 'allow', overrideBrowserWindowOptions: opts({ width: wm ? +wm[1] : 430, height: hm ? +hm[1] : 760, minWidth: 320, minHeight: 420 }) };
+      const f = (k) => { const m = new RegExp('(?:^|,)\\s*' + k + '=(-?\\d+)').exec(features || ''); return m ? +m[1] : null; };
+      const o = { width: f('width') || 430, height: f('height') || 760, minWidth: 320, minHeight: 420, useContentSize: true };
+      if (f('left') !== null && f('top') !== null) { o.x = f('left'); o.y = f('top'); }
+      return { action: 'allow', overrideBrowserWindowOptions: opts(o) };
     }
     shell.openExternal(url); return { action: 'deny' };
   });
@@ -47,8 +49,17 @@ function wire(w) {
   w.webContents.on('will-navigate', (e, url) => { if (!url.startsWith(URL_BASE)) { e.preventDefault(); shell.openExternal(url); } });
 }
 
+// 메인 창 위치·크기 기억
+const fs = require('fs');
+const BOUNDS = () => path.join(app.getPath('userData'), 'bounds.json');
+function loadBounds() { try { return JSON.parse(fs.readFileSync(BOUNDS(), 'utf8')); } catch (e) { return null; } }
+function saveBounds() { try { if (win && !win.isMinimized() && !win.isMaximized()) fs.writeFileSync(BOUNDS(), JSON.stringify(win.getBounds())); } catch (e) {} }
+
 function createMain() {
-  win = new BrowserWindow(opts({ width: 420, height: 760, minWidth: 320, minHeight: 480, show: false }));
+  const b = loadBounds() || {};
+  win = new BrowserWindow(opts(Object.assign({ width: 420, height: 760, minWidth: 320, minHeight: 480, show: false }, b.width ? { x: b.x, y: b.y, width: b.width, height: b.height } : {})));
+  let t = null; const later = () => { clearTimeout(t); t = setTimeout(saveBounds, 500); };
+  win.on('move', later); win.on('resize', later);
   wire(win);
   win.loadURL(URL_BASE);
   win.once('ready-to-show', () => { if (!process.argv.includes('--hidden')) win.show(); });
