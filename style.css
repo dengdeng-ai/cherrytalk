@@ -1335,3 +1335,5 @@ html.veil-dark:not(.nvme) #vChat.novel.hasbg .row.nvrow.me .b.nvb,html.veil-dark
 .igpfb p{margin:0 0 2px}
 .igpfw .top{display:grid;grid-template-columns:44px 1fr 44px}
 .igpfw .top .ttl{text-align:center}
+.plmd{display:flex;align-items:center;gap:8px;font-size:14px}.plmd input{width:64px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--field);font-size:14px;text-align:center}
+.pled .pldays{display:flex}.pled .pldays[hidden],.pled .plmd[hidden]{display:none}

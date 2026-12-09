@@ -976,10 +976,25 @@
   function ptLabel(x) { return ptimes(x).map(function (t) { return t.s + (t.e ? '~' + t.e : ''); }).join(', '); }
   function planOn(x, d) {
     var t = ymd(d), wd = (d.getDay() + 6) % 7, today = ymd(new Date());
-    if (x.kind === 'routine') return (x.days && x.days.length ? x.days : [0, 1, 2, 3, 4, 5, 6]).indexOf(wd) >= 0;
+    if (x.kind === 'routine') return routineOn(x, d);
     if (x.kind === 'event') return x.date === t;
     if (x.date) return x.date === t || (t === today && x.date < t && !x.done);
     return t === today && (!x.done || x.doneAt === t);
+  }
+  function routineOn(x, d) {        // rep: daily · weekly(every 1|2, days) · monthly(mday)
+    var wd = (d.getDay() + 6) % 7, rep = x.rep || (x.days && x.days.length && x.days.length < 7 ? 'weekly' : 'daily');
+    if (x.from && ymd(d) < x.from) return false;
+    if (rep === 'daily') return true;
+    if (rep === 'monthly') { var last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(); return d.getDate() === Math.min(x.mday || 1, last); }
+    if ((x.days || []).indexOf(wd) < 0) return false;
+    if ((x.every || 1) === 2) { var a = new Date((x.from || '2026-01-05') + 'T00:00:00'); a.setDate(a.getDate() - ((a.getDay() + 6) % 7)); var wk = Math.floor((d - a) / 6048e5); return wk % 2 === 0; }
+    return true;
+  }
+  function routineLabel(x) {
+    var rep = x.rep || (x.days && x.days.length && x.days.length < 7 ? 'weekly' : 'daily');
+    if (rep === 'daily') return '매일';
+    if (rep === 'monthly') return '매달 ' + (x.mday || 1) + '일';
+    return ((x.every || 1) === 2 ? '격주 ' : '매주 ') + (x.days || []).slice().sort().map(function (i) { return '월화수목금토일'[i]; }).join('');
   }
   function planSort(a, b) { var x = (ptimes(a)[0] || {}).s || '99', y = (ptimes(b)[0] || {}).s || '99'; return x < y ? -1 : x > y ? 1 : 0; }
   function planDay(d) { return plan.items.filter(function (x) { return planMine(x) && planOn(x, d); }).sort(planSort); }
@@ -1000,7 +1015,7 @@
     return '<div class="pli' + (on ? ' done' : '') + '"><button type="button" class="pck" data-plck="' + esc(x.id) + '" aria-label="완료">' + (on ? '<svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9"/></svg>' : '') + '</button><button type="button" class="plt" data-pled="' + esc(x.id) + '"><span>' + esc(x.title) + '</span><small>' + (tl ? '<i>' + esc(tl) + '</i>' : '') + tag + (x.share ? '<em>공유</em>' : '') + '</small></button></div>';
   }
   function routineRow(x) {
-    var ds = x.days && x.days.length && x.days.length < 7 ? x.days.slice().sort().map(function (i) { return '월화수목금토일'[i]; }).join('') : '매일', tl = ptLabel(x);
+    var ds = routineLabel(x), tl = ptLabel(x);
     return '<button type="button" class="plr" data-pled="' + esc(x.id) + '"><span>' + esc(x.title) + '</span><small>' + ds + (tl ? ' · ' + esc(tl) : '') + (x.share ? ' · 공유' : '') + '</small></button>';
   }
   var planHook = null;
@@ -1021,12 +1036,16 @@
     var x = id ? plan.items.filter(function (y) { return y.id === id; })[0] : null;
     var k = x && x.kind === 'routine' ? 'routine' : (x ? 'todo' : (opt.routine ? 'routine' : 'todo')), share = !!(x && x.share), days = (x && x.days) || [], ts = x ? ptimes(x).slice() : [];
     if (!ts.length) ts = [{ s: '', e: '' }];
+    var rep = x && x.kind === 'routine' ? (x.rep === 'weekly' && x.every === 2 ? 'biweekly' : (x.rep || (days.length && days.length < 7 ? 'weekly' : 'daily'))) : 'weekly';
+    if (!x && opt.routine) days = [(new Date().getDay() + 6) % 7];
     var prof = (x && x.prof) || (planMine({ prof: planProf }) ? planProf : 'me'), ps = planProfs();
     var ov = document.createElement('div'); ov.className = 'layer mid pov';
     var trow = function (t) { return '<div class="pltr"><input type="time" class="pts" value="' + esc(t.s || '') + '"><span>~</span><input type="time" class="pte" value="' + esc(t.e || '') + '"><button type="button" class="ptx" aria-label="빼기"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div>'; };
     ov.innerHTML = '<div class="box pled"><h3>' + (k === 'routine' ? (x ? '루틴 고치기' : '루틴 추가') : (x ? '고치기' : '추가')) + '</h3>'
       + '<input class="plin" id="plTitle" value="' + esc(x ? x.title : '') + '">'
-      + (k === 'routine' ? '<div class="pldays" id="plDays">' + '월화수목금토일'.split('').map(function (c, i) { return '<button type="button" data-d="' + i + '" aria-pressed="' + (days.indexOf(i) >= 0) + '">' + c + '</button>'; }).join('') + '</div>'
+      + (k === 'routine' ? '<div class="seg" id="plRep">' + [['weekly', '매주'], ['biweekly', '격주'], ['monthly', '매달'], ['daily', '매일']].map(function (o) { return '<button type="button" data-r="' + o[0] + '" aria-pressed="' + (rep === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>'
+        + '<div class="pldays" id="plDays"' + (rep === 'weekly' || rep === 'biweekly' ? '' : ' hidden') + '>' + '월화수목금토일'.split('').map(function (c, i) { return '<button type="button" data-d="' + i + '" aria-pressed="' + (days.indexOf(i) >= 0) + '">' + c + '</button>'; }).join('') + '</div>'
+        + '<label class="plmd" id="plMd"' + (rep === 'monthly' ? '' : ' hidden') + '>매달<input type="number" id="plMday" min="1" max="31" inputmode="numeric" value="' + ((x && x.mday) || new Date().getDate()) + '">일</label>'
         : '<div class="plrow"><label>날짜<input type="date" id="plDate" value="' + esc((x && x.date) || opt.date || '') + '"></label></div>')
       + '<div class="plts"><label>시간</label><div id="plTimes">' + ts.map(trow).join('') + '</div><button type="button" class="ptadd" id="plTAdd">+ 시간 추가</button></div>'
       + '<button type="button" class="plsh" id="plShare" aria-pressed="' + share + '"><span>캐릭터한테 알려주기</span><i></i></button>'
@@ -1039,6 +1058,7 @@
       if (e.target === ov || e.target.closest('#plNo')) { close(); return; }
       var kb = e.target.closest('#plKind [data-k]'); if (kb) { k = kb.dataset.k; ov.querySelectorAll('#plKind button').forEach(function (y) { y.setAttribute('aria-pressed', y === kb); }); return; }
       var pb = e.target.closest('#plProf [data-p]'); if (pb) { prof = pb.dataset.p; ov.querySelectorAll('#plProf button').forEach(function (y) { y.setAttribute('aria-pressed', y === pb); }); return; }
+      var rb = e.target.closest('#plRep [data-r]'); if (rb) { rep = rb.dataset.r; ov.querySelectorAll('#plRep button').forEach(function (y) { y.setAttribute('aria-pressed', y === rb); }); q('#plDays').hidden = !(rep === 'weekly' || rep === 'biweekly'); q('#plMd').hidden = rep !== 'monthly'; return; }
       var sb = e.target.closest('#plShare'); if (sb) { share = !share; sb.setAttribute('aria-pressed', share); return; }
       var db = e.target.closest('#plDays [data-d]'); if (db) { db.setAttribute('aria-pressed', db.getAttribute('aria-pressed') !== 'true'); return; }
       if (e.target.closest('#plTAdd')) { q('#plTimes').insertAdjacentHTML('beforeend', trow({})); return; }
@@ -1047,7 +1067,10 @@
       if (e.target.closest('#plOk')) {
         var t = q('#plTitle').value.trim(); if (!t) { q('#plTitle').focus(); return; }
         var times = [].slice.call(ov.querySelectorAll('.pltr')).map(function (r) { var s1 = r.querySelector('.pts').value, e1 = r.querySelector('.pte').value; return s1 ? (e1 ? { s: s1, e: e1 } : { s: s1 }) : null; }).filter(Boolean).sort(function (a, b) { return a.s < b.s ? -1 : 1; });
-        var v = { title: t.slice(0, 80), kind: k, date: k === 'routine' ? '' : q('#plDate').value, times: times, days: k === 'routine' ? [].slice.call(ov.querySelectorAll('#plDays [aria-pressed=true]')).map(function (b) { return +b.dataset.d; }) : [], prof: prof, share: share };
+        var dsel = k === 'routine' ? [].slice.call(ov.querySelectorAll('#plDays [aria-pressed=true]')).map(function (b) { return +b.dataset.d; }) : [];
+        if (k === 'routine' && (rep === 'weekly' || rep === 'biweekly') && !dsel.length) { toast('요일을 골라 주세요'); return; }
+        var v = { title: t.slice(0, 80), kind: k, date: k === 'routine' ? '' : q('#plDate').value, times: times, days: dsel, prof: prof, share: share };
+        if (k === 'routine') { v.rep = rep === 'biweekly' ? 'weekly' : rep; v.every = rep === 'biweekly' ? 2 : 1; v.mday = rep === 'monthly' ? Math.max(1, Math.min(31, +q('#plMday').value || 1)) : 0; v.from = (x && x.from) || ymd(new Date()); }
         close();
         savePlan(function (d) { var y = id && d.items.filter(function (z) { return z.id === id; })[0]; if (y) { delete y.time; if (y.kind === 'event' && v.kind === 'todo') { y.done = !!(y.doneOn || {})[ymd(new Date())]; delete y.doneOn; } Object.assign(y, v); } else d.items.push(Object.assign({ id: uid('p') }, v)); });
       }

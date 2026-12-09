@@ -275,7 +275,24 @@ def plan_note(cfg):
         tm = (' ' + ', '.join(t.get('s', '') + ('~' + t['e'] if t.get('e') else '') for t in ts if t.get('s'))) if ts else ''
         done = (x.get('doneOn') or {}).get(today)
         if k == 'routine':
-            if t.weekday() in (x.get('days') or list(range(7))):
+            rep, days = x.get('rep') or ('weekly' if 0 < len(x.get('days') or []) < 7 else 'daily'), x.get('days') or []
+            if rep == 'monthly':
+                import calendar
+                on = t.day == min(int(x.get('mday') or 1), calendar.monthrange(t.year, t.month)[1])
+            elif rep == 'weekly':
+                on = t.weekday() in days
+                if on and int(x.get('every') or 1) == 2:
+                    try:
+                        a = datetime.strptime(x.get('from') or '2026-01-05', '%Y-%m-%d')
+                        a -= timedelta(days=a.weekday())
+                        on = ((t.replace(tzinfo=None) - a).days // 7) % 2 == 0
+                    except ValueError:
+                        pass
+            else:
+                on = True
+            if x.get('from') and today < x['from']:
+                on = False
+            if on:
                 out.append(f"- 오늘 루틴{tm}: {x['title']}" + (' (함)' if done else ''))
         elif k == 'event':
             d = x.get('date') or ''
