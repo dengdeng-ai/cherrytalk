@@ -1389,3 +1389,5 @@ html.nvdark #vChat.novel #fChat .pill{background:color-mix(in srgb,var(--nvbg) 8
 .box.ebs textarea{min-height:76px!important;max-height:140px!important}
 .layer.kbup .box.ebs,.layer.kbup .box.ebs:has(textarea){height:auto!important}
 .layer.kbup .box.ebs textarea{flex:none!important}
+.layer .box>h3:first-child{font-size:14px;font-weight:600;color:var(--sub);letter-spacing:-.01em;margin:0 0 -4px 2px}
+.box .eline,.box.ebs textarea{font-size:15px}
