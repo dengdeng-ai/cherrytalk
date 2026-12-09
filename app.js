@@ -722,7 +722,7 @@
       if (!sg) throw new Error('자동 답변을 못 받았어요');
       if (room === r) {
         tIn.value = (tIn.value.trim() ? tIn.value.trim() + '\n' : '') + sg;
-        grow(tIn, 130); bSend.disabled = !tIn.value.trim(); tIn.focus(); haptic();
+        grow(tIn, 130); updSend(); tIn.focus(); haptic();
       }
     } catch (e) { toast(e.message || '자동 답변을 못 받았어요'); }
     finally { suggesting[r] = false; bar.classList.remove('suggesting'); tIn.placeholder = ph; }
@@ -1393,7 +1393,10 @@
     if (v.trim()) drafts[room] = v; else delete drafts[room];
     try { localStorage.setItem('cherry_draft', JSON.stringify(drafts)); } catch (e) {}
   }
-  function loadDraft(r) { tIn.value = drafts[r] || ''; grow(tIn, 130); bSend.disabled = !tIn.value.trim(); }
+  function updSend() {      // 현실방은 비어 있어도 전송 = 이어서 진행
+    bSend.disabled = !tIn.value.trim() && !stkPick && !(roomInfo(room).face && curTab === 'vChat');
+  }
+  function loadDraft(r) { tIn.value = drafts[r] || ''; grow(tIn, 130); updSend(); }
   document.addEventListener('input', function (e) { if (e.target && e.target.id === 'tIn') { clearTimeout(keepDraft.t); keepDraft.t = setTimeout(keepDraft, 400); } });
   // Esc: 열린 것부터 하나씩 닫고, 마지막엔 채팅 창 닫기
   document.addEventListener('keydown', function (e) {
@@ -1595,7 +1598,7 @@
   function renderHead() {
     applyRoomBg();
     var x = roomInfo(room), A = $('#topAv');
-    $('#vChat').classList.toggle('novel', !!x.face);
+    $('#vChat').classList.toggle('novel', !!x.face); setTimeout(updSend, 0);
     if (PC) {         // PC: 카톡처럼 왼쪽 위에 프사 + 이름, 아래 인원
       $('#topName').innerHTML = '<span class="tn"></span><small class="ts"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.6"/><path d="M5 19.5c1-3.6 3.8-5.4 7-5.4s6 1.8 7 5.4"/></svg>' + (x.group ? x.members.length + 1 : 2) + (x.era === 'now' ? ' · 현대' : '') + (x.face ? ' · 현실' : '') + '</small>';
       $('#topName .tn').textContent = x.name; A.hidden = false;
@@ -1624,6 +1627,7 @@
       if (m.ring) { if (all.some(function (x) { return x.call === m.ring; })) return; h.push('<div class="row him callrow" id="m-' + esc(m.id) + '"><div class="col"><div class="b callb"><button type="button" class="callcard" data-callback="1"><svg viewBox="0 0 24 24"><path d="M5 4.5h3l1.5 4-2 1.3a11 11 0 0 0 6.7 6.7l1.3-2 4 1.5v3a1.5 1.5 0 0 1-1.6 1.5A16 16 0 0 1 3.5 6.1 1.5 1.5 0 0 1 5 4.5z"/></svg><span><b>음성통화</b><small>부재중</small></span></button></div></div><div class="meta"><span>' + timeLabel(m.at) + '</span></div></div>'); return; }
       if (m.callEnd && (m.callEnd.missed || all.some(function (x) { return x.incoming && x.call === m.callEnd.id; }))) { h.push('<div class="row him callrow" id="m-' + esc(m.id) + '"><div class="col"><div class="b callb"><button type="button" class="callcard" ' + (m.callEnd.missed ? 'data-callback="1"' : 'data-callv="' + esc(m.callEnd.id) + '"') + '><svg viewBox="0 0 24 24"><path d="M5 4.5h3l1.5 4-2 1.3a11 11 0 0 0 6.7 6.7l1.3-2 4 1.5v3a1.5 1.5 0 0 1-1.6 1.5A16 16 0 0 1 3.5 6.1 1.5 1.5 0 0 1 5 4.5z"/></svg><span><b>음성통화</b><small' + (m.callEnd.missed ? ' class="miss"' : '') + '>' + (m.callEnd.missed ? '부재중' : mmss(m.callEnd.sec || 0)) + '</small></span></button></div></div><div class="meta"><span>' + timeLabel(m.at) + '</span></div></div>'); return; }
       if (m.callEnd) { h.push('<div class="row ' + (m.from === 'me' ? 'me' : 'him') + ' callrow" id="m-' + esc(m.id) + '"><div class="col"><div class="b callb"><button type="button" class="callcard" data-callv="' + esc(m.callEnd.id) + '"><svg viewBox="0 0 24 24"><path d="M5 4.5h3l1.5 4-2 1.3a11 11 0 0 0 6.7 6.7l1.3-2 4 1.5v3a1.5 1.5 0 0 1-1.6 1.5A16 16 0 0 1 3.5 6.1 1.5 1.5 0 0 1 5 4.5z"/></svg><span><b>음성통화</b><small>' + (m.callEnd.sec ? mmss(m.callEnd.sec) : '취소') + '</small></span></button></div></div><div class="meta"><span>' + timeLabel(m.at) + '</span></div></div>'); return; }
+      if (m.cont && info.face) return;
       if (m.skip || m.cont) { h.push('<div class="day skipline" data-id="' + esc(m.id) + '" id="m-' + esc(m.id) + '"><svg viewBox="0 0 24 24">' + (m.skip ? '<circle cx="12" cy="12.5" r="7.5"/><path d="M12 8.5v4l2.5 2M10 3h4"/>' : '<path d="M6 6l6 6-6 6M13 6l6 6-6 6"/>') + '</svg>' + esc(m.skip || ('이어서 · ' + (m.contLabel || ''))) + '</div>'); return; }
       if (info.face && !m.img) {          // 대면 방: 소설처럼
         var nt = vis(m.text); if (!nt) return;
@@ -1679,7 +1683,7 @@
 
   // ------------------------------------------------------------ 보내기
   var tIn = $('#tIn'), bSend = $('#bSend');
-  tIn.addEventListener('input', function () { grow(tIn, 130); bSend.disabled = !tIn.value.trim() && !stkPick; });
+  tIn.addEventListener('input', function () { grow(tIn, 130); updSend(); });
   tIn.addEventListener('keydown', function (e) {
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(pointer:fine)').matches) { e.preventDefault(); $('#fChat').requestSubmit(); }
   });
@@ -1690,8 +1694,9 @@
     e.preventDefault(); $('#fChat').requestSubmit(); tIn.focus();
   }, { passive: false });
   $('#fChat').addEventListener('submit', function (e) {
-    e.preventDefault(); var v = tIn.value.trim(); if ((!v && !stkPick) || !ready) return;
-    tIn.value = ''; grow(tIn, 130); bSend.disabled = true; keepDraft();
+    e.preventDefault(); var v = tIn.value.trim(); if (!ready) return;
+    if (!v && !stkPick) { if (roomInfo(room).face && !busyR[room]) { haptic(); send({ cont: 'basic', contLabel: '계속' }); } return; }
+    tIn.value = ''; grow(tIn, 130); updSend(); keepDraft();
     if (stkPick) { var sk = { sticker: stkPick, text: '' }; if (replyTo && !v) { sk.reply = replyTo; setReply(null); } stkPrev(null); send(sk); if (!v) return; }
     var ex = { text: v }; if (replyTo) { ex.reply = replyTo; setReply(null); } send(ex);
   });
@@ -1701,7 +1706,7 @@
   function stkSrc(id) { return 'stickers/' + String(id).replace(/[^a-z0-9]/gi, '') + '.png'; }
   function stkPrev(id) {
     stkPick = id; var pv = $('#stkPrev');
-    if (!id) { if (pv) pv.remove(); bSend.disabled = !tIn.value.trim(); return; }
+    if (!id) { if (pv) pv.remove(); updSend(); return; }
     if (!pv) { pv = document.createElement('div'); pv.id = 'stkPrev'; pv.className = 'stkprev'; $('#fChat').before(pv); }
     pv.innerHTML = '<button type="button" class="spimg" aria-label="보내기"><img src="' + stkSrc(id) + '" alt=""></button><button type="button" class="spx" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>';
     pv.querySelector('.spx').onclick = function () { stkPrev(null); };
@@ -1726,7 +1731,7 @@
     var a = tIn.selectionStart, b = tIn.selectionEnd, v = tIn.value, mid = v.slice(a, b);
     tIn.value = v.slice(0, a) + '*' + mid + '*' + v.slice(b);
     var c = mid ? b + 2 : a + 1; tIn.focus(); tIn.setSelectionRange(c, c);
-    grow(tIn, 130); bSend.disabled = !tIn.value.trim(); haptic();
+    grow(tIn, 130); updSend(); haptic();
   });
   tIn.addEventListener('focus', function () { stkPanel(false); });
   function localAdd(r, m) {       // 지금 안 보고 있는 방에 기록 하나 남기기
