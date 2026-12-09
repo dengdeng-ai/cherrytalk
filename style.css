@@ -1,16 +1,16 @@
-/* 체리톡 — 아이보리 바탕 · 하늘 받은 말풍선 · 체리 내 말풍선 */
+/* 체리톡 — 따뜻한 미색 바탕 · 연한 하늘 받은 말풍선 · 체리 내 말풍선 */
 :root{
-  --bg:#fff8e6;--bar:#fffcf3;--card:#fffdf8;--ink:#3b100c;--sub:#a07a6a;--line:#efdfc6;
-  --his:#95bbea;--hisInk:#1f2f47;--mine:#930501;--mineInk:#fff8e6;--acc:#930501;--accSoft:#d9e6f6;--av:#930501;
-  --paper:#fffdf8;--edge:transparent;--chip:#f3e7cf;--field:#f6ecd6;
+  --bg:#fbf7f1;--bar:#fffcf8;--card:#fffdfa;--ink:#2d1b18;--sub:#9b867b;--line:#ece3d8;
+  --his:#dfe8f3;--hisInk:#1e2a3a;--mine:#8c1c20;--mineInk:#fff9f4;--acc:#8c1c20;--accSoft:#e6edf6;--av:#8c1c20;
+  --paper:#fffdfa;--edge:transparent;--chip:#f2ebe2;--field:#f5efe6;
 }
 @media (prefers-color-scheme:dark){:root:not([data-mode=light]){
-  --bg:#1d1713;--bar:#251e19;--card:#2b231d;--ink:#fff1dc;--sub:#b49a86;--line:#3a2f27;
-  --his:#5b7fad;--hisInk:#f4f8ff;--mine:#a1170f;--mineInk:#fff1dc;--acc:#e0574e;--accSoft:#2f3a4d;--av:#930501;--paper:#2b231d;--edge:transparent;--chip:#3a2f27;--field:#1d1713;
+  --bg:#1a1716;--bar:#211d1b;--card:#272220;--ink:#f3ece6;--sub:#a5958b;--line:#35302c;
+  --his:#353b45;--hisInk:#eef2f8;--mine:#a3262a;--mineInk:#fff4ee;--acc:#e2706a;--accSoft:#2c323c;--av:#8c1c20;--paper:#272220;--edge:transparent;--chip:#35302c;--field:#1a1716;
 }}
 :root[data-mode=dark]{
-  --bg:#1d1713;--bar:#251e19;--card:#2b231d;--ink:#fff1dc;--sub:#b49a86;--line:#3a2f27;
-  --his:#5b7fad;--hisInk:#f4f8ff;--mine:#a1170f;--mineInk:#fff1dc;--acc:#e0574e;--accSoft:#2f3a4d;--av:#930501;--paper:#2b231d;--edge:transparent;--chip:#3a2f27;--field:#1d1713;
+  --bg:#1a1716;--bar:#211d1b;--card:#272220;--ink:#f3ece6;--sub:#a5958b;--line:#35302c;
+  --his:#353b45;--hisInk:#eef2f8;--mine:#a3262a;--mineInk:#fff4ee;--acc:#e2706a;--accSoft:#2c323c;--av:#8c1c20;--paper:#272220;--edge:transparent;--chip:#35302c;--field:#1a1716;
 }
 :root[data-mode=light]{color-scheme:light}:root[data-mode=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -30,7 +30,7 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 /* 위 막대 */
 .top{display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 8px 8px 14px;background:var(--bar);border-bottom:1px solid var(--line);min-height:56px}
 .ttl{flex:1;font-size:17px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.av{flex:none;width:36px;height:36px;border-radius:14px;background:var(--av);color:#fff8e6;display:grid;place-items:center;font-weight:700;font-size:14px;overflow:hidden}
+.av{flex:none;width:36px;height:36px;border-radius:14px;background:var(--av);color:#fff9f4;display:grid;place-items:center;font-weight:700;font-size:14px;overflow:hidden}
 .av img{width:100%;height:100%;object-fit:cover}
 .ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:var(--sub);flex:none}
 .ic:active{background:var(--line)}
@@ -67,7 +67,7 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .photo{display:block;border:1.5px solid var(--edge);border-radius:14px;overflow:hidden;background:var(--line);width:180px;aspect-ratio:3/4}
 .photo.land{width:220px;aspect-ratio:4/3}
 .photo img{width:100%;height:100%;object-fit:cover;display:block}
-.pcard{width:180px;aspect-ratio:4/5;border-radius:14px;background:linear-gradient(160deg,#b7d0f0,#95bbea);color:#1f2f47;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;text-align:center;font-size:14px;line-height:1.4;user-select:none;-webkit-user-select:none}
+.pcard{width:180px;aspect-ratio:4/5;border-radius:14px;background:linear-gradient(160deg,#e9eff7,#d3dfed);color:#1e2a3a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;text-align:center;font-size:14px;line-height:1.4;user-select:none;-webkit-user-select:none}
 @media (prefers-color-scheme:dark){:root:not([data-mode=light]) .pcard{background:linear-gradient(160deg,#6a8cb8,#4f6f99);color:#f4f8ff}}
 :root[data-mode=dark] .pcard{background:linear-gradient(160deg,#6a8cb8,#4f6f99);color:#f4f8ff}
 .pcard svg{width:22px;height:22px;opacity:.6}
@@ -81,7 +81,7 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .bar{display:flex;align-items:flex-end;gap:6px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:var(--bar);border-top:1px solid var(--line)}
 .bar textarea{flex:1;resize:none;border:0;background:var(--field);border-radius:20px;padding:9px 14px;line-height:1.4;max-height:130px;min-height:42px}
 .plus{width:42px;height:42px}
-.send{flex:none;width:42px;height:42px;border-radius:50%;background:var(--acc);color:#fff8e6;display:grid;place-items:center}
+.send{flex:none;width:42px;height:42px;border-radius:50%;background:var(--acc);color:#fff9f4;display:grid;place-items:center}
 .send svg{width:19px;height:19px;stroke-width:2.2}
 .send:disabled{background:var(--field);color:var(--sub)}
 
@@ -180,7 +180,7 @@ summary{cursor:pointer;font-size:14px;font-weight:600}
 .savebar{display:flex;gap:8px;justify-content:flex-end;padding:10px 16px;background:var(--bar);border-top:1px solid var(--line)}
 
 .btn{min-height:42px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:15px}
-.btn.pri{background:var(--acc);color:#fff8e6;border-color:transparent;font-weight:700}
+.btn.pri{background:var(--acc);color:#fff9f4;border-color:transparent;font-weight:700}
 .btn.del{color:#c0524a}
 .btn:disabled{opacity:.5}
 
