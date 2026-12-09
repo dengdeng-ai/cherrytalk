@@ -2280,7 +2280,8 @@
   function startCap(id, mode) {
     capMode = mode || 'cap';
     capSel = {}; if (id) capSel[id] = 1;
-    $('#vChat').classList.add('capmode');
+    var keep = holdPos(id);
+    $('#vChat').classList.add('capmode'); keep();
     var bar = document.createElement('div'); bar.className = 'capbar';
     bar.innerHTML = '<button type="button" class="cx">취소</button><span class="cn"></span><button type="button" class="cok' + (capMode === 'del' ? ' del' : '') + '">' + (capMode === 'del' ? '삭제' : '캡처') + '</button>';
     if (capMode !== 'del') { var cb = document.createElement('button'); cb.type = 'button'; cb.className = 'cok ccp'; cb.textContent = '복사'; cb.onclick = doCopy; bar.insertBefore(cb, bar.querySelector('.cok')); var gp = document.createElement('span'); gp.className = 'cbtns'; bar.insertBefore(gp, cb); gp.appendChild(cb); gp.appendChild(bar.querySelector('.cok:not(.ccp)')); }
@@ -2301,7 +2302,14 @@
     }).filter(Boolean).join(x.face ? '\n\n' : '\n');
     navigator.clipboard.writeText(txt).then(function () { toast('복사했어요'); endCap(); }, function () { toast('복사를 못 했어요'); });
   }
-  function endCap() { capSel = null; $('#vChat').classList.remove('capmode'); var b = $('.capbar'); if (b) b.remove(); log.querySelectorAll('.capon').forEach(function (x) { x.classList.remove('capon'); }); }
+  // 모드 바뀌어도 보던 말풍선이 그 자리에 있게
+  function holdPos(id) {
+    var el = (id && document.getElementById('m-' + id)) || null, lr = log.getBoundingClientRect();
+    if (!el) { var rows = log.querySelectorAll('.row[id]'); for (var i = 0; i < rows.length; i++) { if (rows[i].getBoundingClientRect().bottom > lr.top) { el = rows[i]; break; } } }
+    var y0 = el ? el.getBoundingClientRect().top : 0;
+    return function () { if (!el || !el.isConnected) return; log.scrollTop += el.getBoundingClientRect().top - y0; requestAnimationFrame(function () { if (el.isConnected) log.scrollTop += el.getBoundingClientRect().top - y0; }); };
+  }
+  function endCap() { var keep = holdPos(); capSel = null; $('#vChat').classList.remove('capmode'); keep(); var b = $('.capbar'); if (b) b.remove(); log.querySelectorAll('.capon').forEach(function (x) { x.classList.remove('capon'); }); }
   function paintCap() {
     if (!capSel) return;
     log.querySelectorAll('.row[id]').forEach(function (r) { r.classList.toggle('capon', !!capSel[r.id.slice(2)]); });
