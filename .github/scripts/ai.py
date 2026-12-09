@@ -468,10 +468,16 @@ def history(store, cfg, n=None, days=None):
     def line(r):
         if r.get('regen'):
             return None
+        if r.get('ring'):
+            return '--- (네가 전화를 걺) ---'
         if r.get('callStart'):
+            if r.get('incoming'):
+                return fix_josa(f"--- ({who(cfg, r)}이(가) 네 전화를 받음) ---")
             return fix_josa(f"--- ({who(cfg, r)}이(가) 전화를 걺) ---") if r.get('from') == 'me' else '--- (전화 옴) ---'
         if r.get('callEnd'):
             sec = int((r['callEnd'] or {}).get('sec') or 0)
+            if (r['callEnd'] or {}).get('missed'):
+                return fix_josa(f"--- ({C(cfg, 'user_name')}이(가) 네 전화를 안 받음) ---")
             return f"--- (통화 끝 · {sec // 60}분 {sec % 60}초) ---" if sec else '--- (통화 안 됨) ---'
         if r.get('cont'):
             return f"--- (이어서 진행: {r.get('contLabel') or r['cont']}) ---"
@@ -936,11 +942,12 @@ def make_chat(store, cfg):
         call_id = None
     if call_id:
         first_call = not any(r.get('from') == 'ai' and r.get('call') == call_id for r in store['view'])
+        incoming = any(r.get('incoming') and r.get('call') == call_id for r in store['view'])
         prompt += fix_josa(f"\n- 지금은 {u}이(가) 건 음성통화 중이야. 문자가 아니라 입으로 하는 말로 써. 짧게, 말끝 흐리기나 '어', '음' 같은 소리도 자연스럽게. "
                            "ㅋㅋ, 이모지, 사진, 송금, 반응, 상메는 쓰지 마. 행동 묘사도 쓰지 마. 한 번에 1~3마디. "
                            "얘기가 끝났거나, 바쁘거나, 기분 상했거나, 그냥 귀찮아지면 네가 먼저 끊어도 돼. 끊을 땐 마지막 줄에 (끊음) 한 줄. 캐릭터답게, 너무 자주는 말고."
-                           + (f" 방금 전화를 받았어. 첫마디는 전화 받는 말로. 그리고 맨 첫 줄에 지금 네가 있는 곳의 소리를 (배경: 실내) 형식으로 하나 적어. "
-                              f"고를 수 있는 것: {', '.join(AMBS)}. 지금 상황, 시간대에 맞게." if first_call else ''))
+                           + (((f" 네가 {u}에게 전화를 걸었고 {u}이(가) 방금 받았어. 왜 걸었는지 캐릭터답게, 건 사람으로서 첫마디." if incoming else f" 방금 전화를 받았어. 첫마디는 전화 받는 말로.") + " 그리고 맨 첫 줄에 지금 네가 있는 곳의 소리를 (배경: 실내) 형식으로 하나 적어. "
+                              f"고를 수 있는 것: {', '.join(AMBS)}. 지금 상황, 시간대에 맞게.") if first_call else ''))
     prompt += steer_note(store, pending, cfg, u)
     skips = [r['skip'] for r in pending if r.get('skip')]
     if skips:
@@ -1089,10 +1096,13 @@ def make_first(store, cfg):
               "- 앞에서 끝난 얘기를 굳이 다시 꺼내지 마. 연락 없었던 걸 따지거나 서운해하지 마.\n"
               "- 말끝을 '~다'로 맺는 문어투 말고 카톡 반말로.\n"
               + ("- 띄어쓰기는 카톡 치듯 대충. 짧은 말은 붙여 써.\n" if cfg.get('loose_space', True) else '') +
-              "- 시각은 고유어로 읽어(한 시, 일곱 시). 시간은 위에 적힌 숫자만 써.")
+              "- 시각은 고유어로 읽어(한 시, 일곱 시). 시간은 위에 적힌 숫자만 써."
+              + ("\n- 문자 대신 전화를 거는 게 더 캐릭터다우면(급한 용건, 할 말이 길 때, 문자 치기 귀찮을 때) 다른 말 없이 (전화) 한 줄만 써. 가끔만." if cfg.get('ai_call', True) and not GROUP else ''))
     text, model = gemini(models(cfg, 'light'), system_prompt(cfg), prompt, temperature=float(C(cfg, 'temperature')),
                          think_level=think(cfg, 'chat'))
     at = stamp()
+    if not GROUP and cfg.get('ai_call', True) and re.fullmatch(r'\s*\(\s*전화\s*(?:걸기|걺|검)?\s*\)\s*', text or ''):
+        return {'chat': [{'id': new_id('a'), 'from': 'ai', 'text': '', 'at': at, 'model': model, 'first': True, 'ring': new_id('c')}]}
     items = draw_photos(cfg, [{'id': new_id('a'), 'from': 'ai', 'text': b, 'at': at, 'model': model, 'first': True} for b in bubbles(cfg, text)])
     return {'chat': items}
 
@@ -1249,11 +1259,11 @@ def push(cfg, patch):
         return                              # 통화 중 대사는 알림 안 보냄
     if patch.get('chat'):
         # 말풍선마다 알림 하나씩 (카톡처럼). 첫 알림에 답장 내용을 실어서 앱이 바로 띄우게
-        keep = ('id', 'from', 'who', 'text', 'at', 'img', 'land', 'caption', 'money', 'sticker', 'amb', 'call', 'first', 'model')
+        keep = ('id', 'from', 'who', 'text', 'at', 'img', 'land', 'caption', 'money', 'sticker', 'amb', 'call', 'ring', 'first', 'model')
         extra = {'items': [{k: r[k] for k in keep if k in r} for r in patch['chat']], 'upto': patch.get('answered_upto') or '',
                  'react': patch.get('react'), 'got': patch.get('got')}
         for i, r in enumerate(patch['chat'][:8]):
-            t = '사진' if (r.get('img') or PHOTO.fullmatch(r.get('text') or '')) else ('송금' if r.get('money') else ('이모티콘' if r.get('sticker') else (r.get('text') or '')))
+            t = '음성통화' if r.get('ring') else '사진' if (r.get('img') or PHOTO.fullmatch(r.get('text') or '')) else ('송금' if r.get('money') else ('이모티콘' if r.get('sticker') else (r.get('text') or '')))
             m0 = {'title': (who(cfg, r) if GROUP else room_name), 'body': t, 'room': ROOM or 'main', 'tag': r.get('id')}
             if GROUP:
                 m0['sub'] = room_name

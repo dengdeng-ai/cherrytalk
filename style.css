@@ -688,3 +688,11 @@ html.solo #tabs{display:none!important}
   html.wide .app{zoom:.86;height:calc(100dvh / .86)}
   html.wide .layer,html.wide .callov,html.wide .cpick,html.wide .toast{zoom:.86}
 }
+.ringov .rbtns{display:flex;justify-content:space-around;padding:0 40px 10px}
+.ringov .chang{margin:0}
+.ringov .chang.ok{background:#3aa55c}
+.ringov .chang.ok svg{transform:none}
+.ringov .chead{padding-top:12dvh}
+.ringov .chead .av.huge{animation:ringP 1.4s ease-in-out infinite}
+@keyframes ringP{50%{box-shadow:0 0 0 14px rgba(255,255,255,.08)}}
+.callcard small.miss{color:#d0524a;opacity:1}
