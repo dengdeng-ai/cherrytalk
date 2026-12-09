@@ -1699,7 +1699,7 @@
     }
   }
   function novelHTML(t) {
-    var ps = String(t).trim().split(/\n{2,}/), starred = ps.some(function (p) { return /^\*[\s\S]*\*$/.test(p.trim()); });
+    var ps = String(t).trim().split(/\n+/), starred = ps.some(function (p) { return /^\*[\s\S]*\*$/.test(p.trim()); });
     return ps.map(function (p) {
       p = p.trim();
       var isNarr = /^\*[\s\S]*\*$/.test(p);
@@ -1772,6 +1772,7 @@
     });
     if (busy) h.push('<div class="row him typing"><div class="pic">' + (info.group ? '' : '<div class="av" data-pid="' + esc(info.pid) + '"></div>') + '</div><div class="col">' + (info.group ? '' : '<div class="nm">' + esc(pname(info.pid)) + '</div>') + '<div class="b"><i></i><i></i><i></i></div></div></div>');
     if (!all.length && !busy) h.push('<div class="empty" style="margin:auto"></div>');
+    h = h.filter(function (x, i) { return x.indexOf('<div class="day">') !== 0 || (i + 1 < h.length && h[i + 1].indexOf('<div class="day">') !== 0 && h[i + 1].indexOf('<div class="empty"') !== 0); });   // 보이는 게 없는 날짜 줄은 빼기
     log.innerHTML = h.join('');
     if (sHits.length) paintHits();
     if (CALL) renderCall();
