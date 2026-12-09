@@ -697,13 +697,13 @@
   function igPostHTML(x, full) {
     var cs = x.comments || [], me = (x.likes || []).indexOf('me') >= 0;
     var show = full ? cs : cs.slice(-2);
-    return '<article class="igp" data-igp="' + esc(x.id) + '"><div class="igh"><div class="av" data-pid="' + esc(igAvPid(x.by)) + '"></div><b>' + esc(igWho(x.by)) + '</b><span>' + igAgo(x.at) + '</span>' + (x.by === 'me' ? '<button type="button" class="ic igdel" data-igdel="' + esc(x.id) + '" aria-label="삭제"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="18" cy="12" r="1.2" fill="currentColor" stroke="none"/></svg></button>' : '') + '</div>'
+    return '<article class="igp" data-igp="' + esc(x.id) + '"><div class="igh"><div class="av" data-pid="' + esc(igAvPid(x.by)) + '"></div><b>' + esc(igWho(x.by)) + '</b><span>' + igAgo(x.at) + '</span>' + (true ? '<button type="button" class="ic igdel" data-igdel="' + esc(x.id) + '" aria-label="삭제"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="18" cy="12" r="1.2" fill="currentColor" stroke="none"/></svg></button>' : '') + '</div>'
       + igPhoto(x)
       + '<div class="igact"><button type="button" class="ic' + (me ? ' on' : '') + '" data-iglike="' + esc(x.id) + '" aria-label="좋아요"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button><button type="button" class="ic" data-igopen="' + esc(x.id) + '" aria-label="댓글"><svg viewBox="0 0 24 24"><path d="M4 7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-6l-3.5 3v-3H7a3 3 0 0 1-3-3z"/></svg></button></div>'
       + igLikes(x)
       + (x.caption ? '<div class="igcap"><b>' + esc(igWho(x.by)) + '</b> ' + esc(x.caption) + '</div>' : '')
       + (!full && cs.length > 2 ? '<button type="button" class="igmore" data-igopen="' + esc(x.id) + '">댓글 ' + cs.length + '개 모두 보기</button>' : '')
-      + '<div class="igcs">' + show.map(function (c) { return '<div class="igc' + (c.to ? ' rep' : '') + '"><b>' + esc(igWho(c.by)) + '</b> ' + esc(c.text) + (full ? '<div class="igcm"><span>' + igAgo(c.at) + '</span><button type="button" data-igrep="' + esc(c.id) + '">답글</button>' + (c.by === 'me' ? '<button type="button" data-igcdel="' + esc(c.id) + '">삭제</button>' : '') + '</div>' : '') + '</div>'; }).join('') + '</div></article>';
+      + '<div class="igcs">' + show.map(function (c) { return '<div class="igc' + (c.to ? ' rep' : '') + '"><b>' + esc(igWho(c.by)) + '</b> ' + esc(c.text) + (full ? '<div class="igcm"><span>' + igAgo(c.at) + '</span><button type="button" data-igrep="' + esc(c.id) + '">답글</button>' + '<button type="button" data-igcdel="' + esc(c.id) + '">삭제</button>' + '</div>' : '') + '</div>'; }).join('') + '</div></article>';
   }
   function renderInsta() {
     var L = $('#igFeed'); if (!L) return;
@@ -784,11 +784,12 @@
     var i = 0, v = document.createElement('div'); v.className = 'viewer igsv'; document.body.appendChild(v);
     var draw = function () {
       var x = list[i];
-      v.innerHTML = '<div class="igsbar">' + list.map(function (_, k) { return '<i' + (k <= i ? ' class="on"' : '') + '></i>'; }).join('') + '</div><div class="igsh"><div class="av" data-pid="' + esc(igAvPid(who)) + '"></div><b>' + esc(igWho(who)) + '</b><span>' + igAgo(x.at) + '</span>' + (who === 'me' ? '<button type="button" class="igsadd">추가</button>' : '') + '</div>' + igPhoto(x) + (x.caption ? '<div class="igstx">' + esc(x.caption) + '</div>' : '');
+      v.innerHTML = '<div class="igsbar">' + list.map(function (_, k) { return '<i' + (k <= i ? ' class="on"' : '') + '></i>'; }).join('') + '</div><div class="igsh"><div class="av" data-pid="' + esc(igAvPid(who)) + '"></div><b>' + esc(igWho(who)) + '</b><span>' + igAgo(x.at) + '</span>' + (who === 'me' ? '<button type="button" class="igsadd">추가</button>' : '') + '<button type="button" class="igsdel">삭제</button></div>' + igPhoto(x) + (x.caption ? '<div class="igstx">' + esc(x.caption) + '</div>' : '');
       igFill(v);
     };
     draw();
-    v.onclick = function (e) { if (e.target.closest('.igsadd')) { v.remove(); igCompose(true); return; } if (e.clientX < innerWidth / 3 && i > 0) { i--; draw(); } else if (i < list.length - 1) { i++; draw(); } else v.remove(); };
+    v.onclick = function (e) { if (e.target.closest('.igsdel')) { var id = list[i].id; v.remove(); igSave(function (d) { d.posts = d.posts.filter(function (y) { return y.id !== id; }); }); toast('지웠어요'); return; }
+      if (e.target.closest('.igsadd')) { v.remove(); igCompose(true); return; } if (e.clientX < innerWidth / 3 && i > 0) { i--; draw(); } else if (i < list.length - 1) { i++; draw(); } else v.remove(); };
   }
 
   // ------------------------------------------------------------ 내 일정 · 루틴 · 할 일 (캐릭터도 앎)

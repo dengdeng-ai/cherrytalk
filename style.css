@@ -1187,3 +1187,4 @@ html.pc .tabs button span{display:none}html.pc .tabs button{gap:0}
 .igsv .igstx{color:#fff;text-align:center;padding:16px 20px 0;font-size:15px;line-height:1.5}
 html:not(.pc) #igFeed{overscroll-behavior-y:contain}
 .tabs{grid-template-columns:repeat(6,1fr)!important}html.pc .tabs{grid-template-columns:none!important}
+.igsv .igsdel{color:#fff;font-size:13px;padding:6px 10px;margin-left:6px;opacity:.8}
