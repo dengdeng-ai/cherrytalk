@@ -1185,7 +1185,12 @@
   function lastOf(r) { var c = (stores[r] || {}).chat || []; for (var i = c.length - 1; i >= 0; i--) { if (c[i].callEnd) return c[i]; if (c[i].call) continue; var t = vis(c[i].text); if (t || c[i].img || c[i].money || c[i].sticker) return c[i]; } return null; }
   // 안 읽은 메시지 수: 방마다 마지막으로 본 시각을 기기에 저장
   var readAt = {}; try { readAt = JSON.parse(localStorage.getItem('cherry_read') || '{}') || {}; } catch (e) {}
-  function saveRead() { try { localStorage.setItem('cherry_read', JSON.stringify(readAt)); } catch (e) {} }
+  window.addEventListener('storage', function (e) {      // 다른 창(따로 연 채팅방)에서 읽으면 여기도 반영
+    if (e.key !== 'cherry_read') return;
+    try { readAt = JSON.parse(e.newValue || '{}') || {}; } catch (er) {}
+    if (typeof renderRooms === 'function') renderRooms();
+  });
+  function saveRead() { try { var o = JSON.parse(localStorage.getItem('cherry_read') || '{}') || {}; Object.keys(o).forEach(function (k) { if (!readAt[k] || o[k] > readAt[k]) readAt[k] = o[k]; }); localStorage.setItem('cherry_read', JSON.stringify(readAt)); } catch (e) {} }
   function lastAt(r) { var c = (stores[r] || {}).chat || []; return c.length ? c[c.length - 1].at : ''; }
   function unreadOf(r) {
     var c = (stores[r] || {}).chat; if (!c || !c.length) return 0;
@@ -1199,7 +1204,7 @@
   }
   function badges() {
     var tot = 0, nC = 0, nF = 0, mu = cfg.room_mute || {};
-    roomList().forEach(function (x) { if (mu[x.id]) return; var n = unreadOf(x.id); if (x.face) nF += n; else nC += n; });
+    roomList().forEach(function (x) { if (mu[x.id] || !listed(x)) return; var n = unreadOf(x.id); if (x.face) nF += n; else nC += n; });   // 목록에 보이는 방만
     tot = nC + nF;
     [['vRooms', nC], ['vFace', nF]].forEach(function (p) {          // 채팅 탭, 현실 탭 따로
       var tb = document.querySelector('#tabs button[data-tab=' + p[0] + ']'), bd = tb && tb.querySelector('.tbadge');
@@ -1208,16 +1213,16 @@
     });
     try { if (navigator.setAppBadge) { if (tot) navigator.setAppBadge(tot); else navigator.clearAppBadge(); } } catch (e) {}
   }
+  function made(id) { var m = /^r([0-9a-z]+)$/.exec(id); var n = m ? parseInt(m[1], 36) : 0; return n > 1.5e12 && n < 4e12 ? n : 0; }   // 만든 시각 (새 채팅 방)
+  function listed(x) {        // 대화한 적 없는 기본 방은 숨김 (만든 방, 고정한 방, 메인은 항상)
+    if (x.id === 'main' || (x.custom && made(x.id)) || (cfg.room_pin || []).indexOf(x.id) >= 0) return true;
+    var st = stores[x.id]; return !!(st && (st.chat || []).length);
+  }
   function renderRooms() { fillRooms($('#roomList'), false); fillRooms($('#faceList'), true); }
   function fillRooms(L, face) {
     if (!L) return;
     var pins = cfg.room_pin || [], favs = cfg.room_fav || {}, mutes = cfg.room_mute || {};
-    var made = function (id) { var m = /^r([0-9a-z]+)$/.exec(id); var n = m ? parseInt(m[1], 36) : 0; return n > 1.5e12 && n < 4e12 ? n : 0; };   // 만든 시각 (새 채팅 방)
-    var list = roomList().filter(function (x) {        // 대화한 적 없는 기본 방은 숨김 (만든 방, 고정한 방, 메인은 항상)
-      if (!!x.face !== face) return false;            // 대면 방은 대면 탭에만
-      if (x.id === 'main' || (x.custom && made(x.id)) || pins.indexOf(x.id) >= 0) return true;
-      var st = stores[x.id]; return !!(st && (st.chat || []).length);
-    }).map(function (x, i) { var l = lastOf(x.id), t = l ? Date.parse(l.at) || 0 : 0; return { x: x, i: i, t: Math.max(t, made(x.id)), pin: pins.indexOf(x.id) }; });
+    var list = roomList().filter(function (x) { return !!x.face === face && listed(x); }).map(function (x, i) { var l = lastOf(x.id), t = l ? Date.parse(l.at) || 0 : 0; return { x: x, i: i, t: Math.max(t, made(x.id)), pin: pins.indexOf(x.id) }; });
     list.sort(function (a, b) {          // 고정한 방 먼저, 그다음 최근에 대화했거나 만든 순
       if ((a.pin >= 0) !== (b.pin >= 0)) return a.pin >= 0 ? -1 : 1;
       if (a.pin >= 0) return a.pin - b.pin;
