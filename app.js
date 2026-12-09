@@ -434,8 +434,9 @@
     if (mm.sel) c += '.frow:active,.room:active,.lrow:active{background:' + mm.sel + '}';
     if (mm.tabBg || mm.tabImg) c += '.tabs{' + (mm.tabBg ? 'background-color:' + mm.tabBg + ';' : '') + (mm.tabImg ? 'background-image:url("' + mm.tabImg + '");background-size:cover;background-position:center top;' : '') + 'border-top-color:transparent}';
     var tmap = { vFriends: 'friends', vRooms: 'chats', vCall: 'call', vFace: 'now', vSet: 'more' }, anyTab = false;
+    var allTab = Object.keys(tmap).every(function (tab) { return ((mm.tabs || {})[tmap[tab]] || [])[0]; });   // 다섯 개 다 있을 때만 테마 아이콘 (섞이면 크기가 제각각)
     Object.keys(tmap).forEach(function (tab) {
-      var pair = (mm.tabs || {})[tmap[tab]] || []; if (!pair[0]) return; anyTab = true;
+      var pair = (mm.tabs || {})[tmap[tab]] || []; if (!pair[0] || !allTab) return; anyTab = true;
       c += '.tabs button[data-tab=' + tab + ']{background-image:url("' + pair[0] + '")}';
       if (pair[1]) c += '.tabs button[data-tab=' + tab + '][aria-current=true]{background-image:url("' + pair[1] + '")}';
     });
