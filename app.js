@@ -737,7 +737,7 @@
   function igSheet(id) {
     var old = $('.igsl'); if (old) old.remove();
     var w = document.createElement('div'); w.className = 'igsl';
-    w.innerHTML = '<div class="igsh"><button type="button" class="igshg" aria-label="닫기"></button><h3>댓글</h3><div class="igshl"></div>'
+    w.innerHTML = '<div class="igcsh"><button type="button" class="igshg" aria-label="닫기"></button><h3>댓글</h3><div class="igshl"></div>'
       + '<div class="igemo">' + IGEMO.map(function (m) { return '<button type="button">' + m + '</button>'; }).join('') + '</div>'
       + '<form class="igcin"><div class="igto" hidden><span></span><button type="button" aria-label="답글 취소">×</button></div><div class="av" data-pid="me"></div><input placeholder="댓글 달기" enterkeyhint="send"><button type="submit">게시</button></form></div>';
     document.body.appendChild(w);

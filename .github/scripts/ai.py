@@ -1411,7 +1411,8 @@ def ig_ask(cfg, pid, task, images=None):
     ctx = ig_ctx(cfg, pid)
     prompt = (fix_josa(f"# 상황\n지금은 {now().strftime('%Y년 %m월 %d일 %H:%M')}, 요즘 시대야. 너({C(pc, 'ai_name')})는 인스타그램을 해. {u}이(가) 맞팔 친구야.\n") +
               (f"\n# {u}와(과) 요즘 있었던 일\n{ctx}\n" if ctx else '') + '\n' + task +
-              "\n- 캐릭터 말투 그대로. 인스타 말투(짧게, 줄임, 이모지는 캐릭터가 쓸 법할 때만). 형식 밖의 말은 쓰지 마.")
+              "\n- 캐릭터 말투 그대로. 인스타 말투(짧게, 줄임, 이모지는 캐릭터가 쓸 법할 때만). 형식 밖의 말은 쓰지 마."
+              "\n- 성격도 캐릭터 그대로. 그 캐릭터가 실제로 안 할 말은 쓰지 마. 특히 '내가 한심함' 같은 자기 비하, 자조, 감성 독백으로 꾸미지 마.")
     global ERA
     old, ERA = ERA, 'now'
     try:
