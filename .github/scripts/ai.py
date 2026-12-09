@@ -1153,7 +1153,8 @@ def make_chat(store, cfg):
                f"- 전부 합쳐 최대 {int(C(cfg, 'max_bubbles')) + 3}줄. 줄마다 맨 앞에 '이름: '.\n")
     else:
         how = (f"# 쓰는 법\n{names(cfg, P(cfg, 'chat', '짧은 말풍선 1~3개. 메신저처럼 자연스럽게.'))}\n"
-               f"- 말풍선마다 줄을 바꿔. 메시지 본문만, 최대 {C(cfg, 'max_bubbles')}줄.\n")
+               f"- 말풍선마다 줄을 바꿔. 메시지 본문만, 최대 {C(cfg, 'max_bubbles')}줄.\n"
+               f"- 말투의 길이와 리듬은 캐릭터 설정의 말투·예시 그대로. 예시가 짧고 툭툭 던지는 말이면 말풍선도 그만큼 짧게 끊어. 한 말풍선에 말 두 개를 붙이거나, 이유·설명·덧말을 늘어놓지 마. 꼭 할 말이 아니면 빼.\n")
     prompt = (fix_josa(f"지금은 {date_label(day)} {t.strftime('%H:%M')}. {u}이(가) 메시지를 보냈어. 이어서 답장해.\n\n") +
               f"# 기억 (지금까지 알게 된 것)\n{memory(store)}\n\n"
               + (f"# 다른 방에서 있었던 일\n{other_memory(cfg)}\n\n" if other_memory(cfg) else '')
