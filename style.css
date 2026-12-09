@@ -722,3 +722,7 @@ html.pc ::-webkit-scrollbar-button{display:none;height:0;width:0}
 #vChat.capmode .row.capon{background:color-mix(in srgb,var(--acc) 9%,transparent);border-radius:12px}
 #vChat.capmode .row{margin-top:0}
 html.solo #bBack{display:none}html.solo .chat-top .ttl{left:70px;right:96px}
+/* PC: 채팅 안쪽 덜 빡빡하게 */
+html.pc .col{max-width:82%}
+html.pc .log{padding-left:12px;padding-right:12px}
+@media (min-width:900px){html.wide .row .col{max-width:min(620px,74%)}}
