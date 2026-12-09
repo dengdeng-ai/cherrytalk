@@ -1174,7 +1174,7 @@
     await Promise.all(list.map(function (x) {
       return Core.readJSON(RP(x.id), EMPTY()).then(function (r) { if (!busyR[x.id]) { setStore(x.id, r.data); catchUp(x.id); } }).catch(function () {});
     }));
-    if (curTab === 'vRooms') renderRooms();
+    if (curTab === 'vRooms' || curTab === 'vFace') renderRooms(); else badges();
   }
   function lastOf(r) { var c = (stores[r] || {}).chat || []; for (var i = c.length - 1; i >= 0; i--) { if (c[i].callEnd) return c[i]; if (c[i].call) continue; var t = vis(c[i].text); if (t || c[i].img || c[i].money || c[i].sticker) return c[i]; } return null; }
   // 안 읽은 메시지 수: 방마다 마지막으로 본 시각을 기기에 저장
@@ -1192,10 +1192,14 @@
     try { navigator.serviceWorker.getRegistration().then(function (reg) { if (reg && reg.getNotifications) reg.getNotifications().then(function (ns) { ns.forEach(function (n) { if ((n.data || {}).room === r) n.close(); }); }); }).catch(function () {}); } catch (e) {}
   }
   function badges() {
-    var tot = 0, mu = cfg.room_mute || {}; roomList().forEach(function (x) { if (!mu[x.id]) tot += unreadOf(x.id); });
-    var tb = document.querySelector('#tabs button[data-tab=vRooms]'), bd = tb && tb.querySelector('.tbadge');
-    if (tb && !bd) { bd = document.createElement('i'); bd.className = 'tbadge'; tb.appendChild(bd); }
-    if (bd) { bd.textContent = tot > 99 ? '99+' : tot; bd.hidden = !tot; }
+    var tot = 0, nC = 0, nF = 0, mu = cfg.room_mute || {};
+    roomList().forEach(function (x) { if (mu[x.id]) return; var n = unreadOf(x.id); if (x.face) nF += n; else nC += n; });
+    tot = nC + nF;
+    [['vRooms', nC], ['vFace', nF]].forEach(function (p) {          // 채팅 탭, 현실 탭 따로
+      var tb = document.querySelector('#tabs button[data-tab=' + p[0] + ']'), bd = tb && tb.querySelector('.tbadge');
+      if (tb && !bd) { bd = document.createElement('i'); bd.className = 'tbadge'; tb.appendChild(bd); }
+      if (bd) { bd.textContent = p[1] > 99 ? '99+' : p[1]; bd.hidden = !p[1]; }
+    });
     try { if (navigator.setAppBadge) { if (tot) navigator.setAppBadge(tot); else navigator.clearAppBadge(); } } catch (e) {}
   }
   function renderRooms() { fillRooms($('#roomList'), false); fillRooms($('#faceList'), true); }
