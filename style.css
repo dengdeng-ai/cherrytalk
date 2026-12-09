@@ -1392,3 +1392,4 @@ html.nvdark #vChat.novel #fChat .pill{background:color-mix(in srgb,var(--nvbg) 8
 .layer .box>h3:first-child{font-size:14px;font-weight:600;color:var(--sub);letter-spacing:-.01em;margin:0 0 -4px 2px}
 .box .eline,.box.ebs textarea{font-size:15px}
 .fld textarea.sm{min-height:44px}
+#log{touch-action:pan-y}

@@ -2669,8 +2669,13 @@
       if (!on) return; on = false; if (lock !== 'x' || !row) return;
       var go = dx < -48, r = row;
       r.style.transition = 'transform .3s cubic-bezier(.2,1.3,.4,1)'; r.style.transform = ''; r.classList.remove('rready');
-      if (go) { var ae0 = document.activeElement; haptic(true); if (ae0 && ae0.focus && ae0 !== document.activeElement) ae0.focus({ preventScroll: true }); var m = find(r.id.slice(2)); if (m) setReply(m); }
+      if (go) { if (!buzzed) hapReply(); var m = find(r.id.slice(2)); if (m) setReply(m); }
+      buzzed = false;
     }
+    var buzzed = false;
+    function hapReply() { var ae0 = document.activeElement; haptic(true); if (ae0 && ae0.focus && ae0 !== document.activeElement) ae0.focus({ preventScroll: true }); }
+    // 아이폰은 pointerup 안에서 울려야 진동이 나는 경우가 있어 먼저 시도
+    log.addEventListener('pointerup', function (e) { if (e.pointerType === 'touch' && on && lock === 'x' && dx < -48) { buzzed = true; hapReply(); } });
     log.addEventListener('touchend', end); log.addEventListener('touchcancel', end);
   })();
   var lastTap = { id: '', t: 0 }, nvTap = { id: '', t: 0 };
