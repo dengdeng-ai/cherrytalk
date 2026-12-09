@@ -89,7 +89,7 @@
 
   // ------------------------------------------------------------ 겹창
   var layer = $('#layer');
-  function closeLayer() { layer.hidden = true; layer.className = 'layer'; layer.innerHTML = ''; layer.onclick = null; }
+  function closeLayer() { layer.hidden = true; layer.className = 'layer'; layer.innerHTML = ''; layer.onclick = null; layer.style.height = ''; layer.style.bottom = ''; layer.style.transform = ''; }
   layer.addEventListener('click', function (e) { if (e.target === layer || e.target.classList.contains('ghost')) closePop(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !layer.hidden) closeLayer(); });
   var hapEl = null;
@@ -3691,7 +3691,7 @@
       var ly = document.getElementById('layer') || document.querySelector('.layer');      // 뜬 창(상태 고치기 등)도 키보드 위로
       if (ly) {
         if (kb && vv && act && ly.contains(act)) { if (window.scrollY) window.scrollTo(0, 0); ly.style.bottom = 'auto'; ly.style.height = Math.round(vv.height) + 'px'; ly.style.transform = vv.offsetTop ? 'translateY(' + Math.round(vv.offsetTop) + 'px)' : ''; ly.classList.add('kbup'); }
-        else if (ly.classList.contains('kbup')) { ly.style.bottom = ''; ly.style.height = ''; ly.style.transform = ''; ly.classList.remove('kbup'); }
+        else if (ly.classList.contains('kbup') || ly.style.height) { ly.style.bottom = ''; ly.style.height = ''; ly.style.transform = ''; ly.classList.remove('kbup'); }
       }
       if (atEnd) log.scrollTop = log.scrollHeight;
     }
