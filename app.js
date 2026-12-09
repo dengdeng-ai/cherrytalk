@@ -2190,7 +2190,7 @@
       }
       else if (k === 'font') { menu(FONTS.map(function (f) { return { label: f[1] + (f[0] === curFont('novel') ? '  ✓' : ''), run: function () { setFont('novel', f[0]); closeLayer(); } }; })); }
       else if (k === 'text') nvText(r);
-      else if (k === 'end') { closeLayer(); var lm = store.chat[store.chat.length - 1]; if (lm && lm.sceneEnd) { toast('이미 끝났어요'); return; } send({ sceneEnd: true }); toast('장면을 끝냈어요'); }
+      else if (k === 'end') { closeLayer(); endScene(); }
       else if (k === 'regen') { closeLayer(); if (!lastReply()) toast('다시 할 답장이 없어요'); else setTimeout(regenMenu, 200); }
       else if (k === 'mem') memSheet(r);
       else if (k === 'style') { closeLayer(); editFriend(x.pid); }
@@ -2733,12 +2733,13 @@
     { k: 'call', label: '전화', bg: '#3f8f6b', svg: '<path d="M5 4.5h3l1.5 4-2 1.3a11 11 0 0 0 6.7 6.7l1.3-2 4 1.5v3a1.5 1.5 0 0 1-1.6 1.5A16 16 0 0 1 3.5 6.1 1.5 1.5 0 0 1 5 4.5z"/>' },
     { k: 'cap', label: '캡처', bg: '#4f6b8a', svg: '<path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/>' },
     { k: 'money', label: '송금', bg: '#3d7a5a', svg: '<rect x="3.5" y="6" width="17" height="12" rx="2.5"/><path d="M8 10l1.6 4.5L12 10l2.4 4.5L16 10M7.5 12h9"/>' },
+    { k: 'end', label: '장면 끝내기', bg: '#6f6a64', svg: '<rect x="6" y="6" width="12" height="12" rx="2.5"/>' },
     { k: 'ooc', label: 'OOC 지시', bg: '#8d6bc7', svg: '<path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5H10l-4 3v-3H5A1.5 1.5 0 0 1 3.5 15V7A1.5 1.5 0 0 1 5 5.5z"/><path d="M8.5 11h7"/>' },
     { k: 'skip', label: '스킵', bg: '#5f7d95', svg: '<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.6 2M10 3h4"/>' },
     { k: 'letter', label: '오늘 편지', bg: '#d65b5b', svg: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M4 7l8 6 8-6"/>' }
   ];
   $('#bPhoto').onclick = function () {
-    var FACEK = ['album', 'pcard', 'cont', 'ooc'];
+    var FACEK = ['album', 'pcard', 'end', 'ooc'];
     var items = PLUS.filter(function (it) {
       if (roomInfo(room).face) return FACEK.indexOf(it.k) >= 0 && !(PC && it.k === 'camera');
       if (it.k === 'skip' || it.k === 'suggest') return false;      // 대면 방: 이어서 진행, 자동 답변, OOC 지시만
@@ -2754,6 +2755,7 @@
       b.onclick = function () { if (it.k === 'album' || it.k === 'camera') { plusAct(it.k); return; } closeLayer(); plusAct(it.k); }; gd.appendChild(b);
     });
   };
+  function endScene() { var lm = store.chat[store.chat.length - 1]; if (lm && lm.sceneEnd) { toast('이미 끝났어요'); return; } send({ sceneEnd: true }); toast('장면을 끝냈어요'); }
   function plusAct(k) {
     if (k === 'album') { $('#fileIn').removeAttribute('capture'); $('#fileIn').click(); }
     else if (k === 'camera') { $('#fileIn').setAttribute('capture', 'environment'); $('#fileIn').click(); }
@@ -2767,6 +2769,7 @@
     }
     else if (k === 'letter') { go('vLetter'); makeLetter(letterDay(), false); }
     else if (k === 'cont') setTimeout(contMenu, 180);
+    else if (k === 'end') endScene();
     else if (k === 'regen') { if (!lastReply()) toast('다시 할 답장이 없어요'); else setTimeout(regenMenu, 180); }
     else if (k === 'skip') setTimeout(skipTime, 180);
     else if (k === 'money') setTimeout(moneyBox, 180);
