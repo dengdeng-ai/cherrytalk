@@ -920,3 +920,9 @@ html.pc #vChat.novel .row.nvrow .b.nvb{font-size:var(--nvfs,17.5px)!important}
 .selrow{display:flex;gap:8px;align-items:center}
 .selrow input[type=color]{width:44px;height:32px;border:0;padding:0;background:none;cursor:pointer;border-radius:8px}
 .selrow button{padding:7px 12px;border:0;border-radius:9px;background:var(--chip);color:var(--sub);font:inherit;font-size:13px;cursor:pointer}
+
+/* 골라 지우기·캡처: 붙어 있는 선택은 한 덩어리로 */
+#vChat.capmode #log{gap:0!important}
+#vChat.capmode #log>.row{padding-top:2px!important;padding-bottom:2px!important}
+#vChat.capmode #log>.row.capon:has(+ .row.capon){border-bottom-left-radius:0!important;border-bottom-right-radius:0!important}
+#vChat.capmode #log>.row.capon + .row.capon{border-top-left-radius:0!important;border-top-right-radius:0!important}
