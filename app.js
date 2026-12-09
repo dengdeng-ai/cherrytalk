@@ -1529,6 +1529,7 @@
     bm: '<path d="M7 4.5h10a1 1 0 0 1 1 1V20l-6-4-6 4V5.5a1 1 0 0 1 1-1z"/>',
     model: '<rect x="5" y="5" width="14" height="14" rx="3"/><path d="M9 2.5v2.5M15 2.5v2.5M9 19v2.5M15 19v2.5M2.5 9h2.5M2.5 15h2.5M19 9h2.5M19 15h2.5"/><rect x="9" y="9" width="6" height="6" rx="1"/>',
     font: '<path d="M5 19l5.5-14h3L19 19M7.5 13.5h9"/>',
+    mem: '<path d="M9 4.5a3 3 0 0 0-3 3 3 3 0 0 0-1.5 5.5A3 3 0 0 0 7 18a2.5 2.5 0 0 0 5 .5V6a2 2 0 0 0-3-1.5zM15 4.5a3 3 0 0 1 3 3 3 3 0 0 1 1.5 5.5A3 3 0 0 1 17 18a2.5 2.5 0 0 1-5 .5"/>',
     text: '<path d="M4 7V5h10v2M9 5v14M7 19h4M14 12v-1.5h6V12M17 10.5V19M15.5 19h3"/>',
     style: '<path d="M4.5 19.5l1-4L15 6a2 2 0 0 1 3 3l-9.5 9.5z"/>',
     photo: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M6.5 16l3.5-4 3 3 2-2 2.5 3"/><circle cx="15" cy="9" r="1.3"/>',
@@ -1574,10 +1575,10 @@
     var h = '<div class="rihead"><div class="' + (x.group ? 'gav big' : 'av huge') + '" id="riAv"></div><b></b></div>';
     var curM = (cfg.room_model || {})[r], mName = curM ? ((AI_MODELS.filter(function (o) { return o[0] === curM; })[0] || [0, curM])[1]) : '기본';
     if (x.face) {          // 현실방: 소설에 맞는 메뉴
-      h += '<div class="ricard">' + riRow('search', '대화 검색') + riRow('cap', '대화 캡처') + riRow('bm', '북마크') + riRow('model', '모델 · ' + mName) + riRow('font', '글씨체 · ' + fontName(curFont('novel'))) + riRow('text', '글자 크기 · 색') + (x.group ? '' : riRow('style', '문체 지침')) + riRow('bg', '배경 사진') + riRow('reload', '새로고침') + '</div>';
+      h += '<div class="ricard">' + riRow('search', '대화 검색') + riRow('cap', '대화 캡처') + riRow('bm', '북마크') + riRow('mem', '기억') + riRow('model', '모델 · ' + mName) + riRow('font', '글씨체 · ' + fontName(curFont('novel'))) + riRow('text', '글자 크기 · 색') + (x.group ? '' : riRow('style', '문체 지침')) + riRow('bg', '배경 사진') + riRow('reload', '새로고침') + '</div>';
     } else {
       h += '<div class="ricard">' + riRow('photo', '사진') + (photos.length ? '<div class="ristrip"></div>' : '') + '</div>';
-      h += '<div class="ricard">' + riRow('search', '대화 검색') + riRow('cap', '대화 캡처') + riRow('model', '모델 · ' + mName) + riRow('bm', '북마크') + riRow('heart', '반응 모아 보기') + riRow('reload', '새로고침') + riRow('bg', '배경 사진') + (r === 'main' ? riRow('letter', '편지') : '') + '</div>';
+      h += '<div class="ricard">' + riRow('search', '대화 검색') + riRow('cap', '대화 캡처') + riRow('model', '모델 · ' + mName) + riRow('bm', '북마크') + riRow('mem', '기억') + riRow('heart', '반응 모아 보기') + riRow('reload', '새로고침') + riRow('bg', '배경 사진') + (r === 'main' ? riRow('letter', '편지') : '') + '</div>';
     }
     h += '<div class="ricard"><h4>대화상대</h4><div class="rimem"></div></div>';
     h += '<div class="ricard">' + riRow('name', '채팅방 수정') + riRow('clear', '대화 내용 모두 지우기', 'del') + (x.custom ? riRow('leave', '채팅방 나가기', 'del') : '') + '</div>';
@@ -1616,6 +1617,7 @@
       }
       else if (k === 'font') { menu(FONTS.map(function (f) { return { label: f[1] + (f[0] === curFont('novel') ? '  ✓' : ''), run: function () { setFont('novel', f[0]); closeLayer(); } }; })); }
       else if (k === 'text') nvText();
+      else if (k === 'mem') memSheet(r);
       else if (k === 'style') { closeLayer(); editFriend(x.pid); }
       else if (k === 'letter') { closeLayer(); if (pcNarrow() || wide()) go('vLetter'); else { letterFrom = 'vChat'; go('vLetter'); } }
       else if (k === 'cap') { closeLayer(); var last = store.chat[store.chat.length - 1]; startCap(last && last.id); }
@@ -2196,6 +2198,30 @@
       + row('입력', tin.toLocaleString() + ' 토큰' + (rc.cr ? '<small>캐시 ' + rc.cr.toLocaleString() + '</small>' : ''))
       + row('출력', (rc.out || 0).toLocaleString() + ' 토큰') + (rc.n > 1 ? row('호출', rc.n + '번 (기억 정리 포함)') : '')
       + row('비용', '$' + cost.toFixed(4), 'tot') + '</div>';
+    layer.onclick = function (e) { if (e.target === layer) closeLayer(); };
+  }
+  // 방 안에서 바로 보는 기억
+  function memSheet(r) {
+    var st = stores[r] || EMPTY(), mm = st.memory || {};
+    layer.className = 'layer mid'; layer.hidden = false;
+    layer.innerHTML = '<div class="box memx"><div class="mxh"><h3>기억</h3><small></small></div><textarea spellcheck="false"></textarea><div class="mxb"><button type="button" class="mxr">다시 정리</button><button type="button" class="mxs" disabled>저장</button></div></div>';
+    var ta = layer.querySelector('textarea'), sv = layer.querySelector('.mxs'), rn = layer.querySelector('.mxr');
+    var upto = mm.upto || '', n = (st.chat || []).filter(function (q) { return q.at > upto; }).length;
+    layer.querySelector('small').textContent = '다음 정리까지 ' + Math.max(0, +C('memory_every') - n) + '개';
+    ta.value = mm.summary || '';
+    ta.oninput = function () { sv.disabled = false; };
+    sv.onclick = async function () {
+      var v = ta.value.trim(); sv.disabled = true;
+      try { await Core.modifyJSON(RP(r), EMPTY(), function (d) { norm(d); d.memory = Object.assign({}, d.memory, { summary: v, edited: true }); }, '기억 수정'); if (stores[r]) stores[r].memory = Object.assign({}, stores[r].memory, { summary: v, edited: true }); toast('저장했어요'); }
+      catch (err) { fail(err); sv.disabled = false; }
+    };
+    rn.onclick = async function () {
+      rn.disabled = true; rn.textContent = '정리하는 중'; var old = (stores[r] || {}).updated_at, res;
+      try { res = await Core.runAI('memory', { room: r }); } catch (err) { res = 'failure'; fail(err); }
+      if (res === 'success') { try { setStore(r, await Core.reloadUntilChanged(RP(r), EMPTY(), old)); if (ta.isConnected) { ta.value = (stores[r].memory || {}).summary || ''; sv.disabled = true; } } catch (err) { fail(err); } }
+      else toast('정리를 못 했어요');
+      if (rn.isConnected) { rn.disabled = false; rn.textContent = '다시 정리'; }
+    };
     layer.onclick = function (e) { if (e.target === layer) closeLayer(); };
   }
   // 현실방 글자 크기, 지문/대사 색 (기기마다)
@@ -2929,7 +2955,7 @@
       + '<div class="two">' + fld('max_chat_replies_per_day', '하루 답장 한도', { num: 1, min: 1, max: 999 }) + fld('max_letter_replies', '편지 답글 한도', { num: 1, min: 0, max: 50 }) + '</div>'
       + fld('memory_every', '기억 정리 주기 (메시지)', { num: 1, min: 5, max: 500 })
       + '<div class="two">' + fld('history', '읽을 대화 (개)', { num: 1, min: 4, max: 200 }) + fld('history_days', '읽을 대화 (일)', { num: 1, step: 0.5, min: 0.5, max: 60 }) + '</div></details>';
-    h += secOpen('memory', '기억') + '<div class="seg3 memroom" id="memRoom">' + roomList().filter(function (x) { return x.id === 'main' || (stores[x.id] && stores[x.id].chat.length) || readAt[x.id] !== undefined; }).map(function (x) { return '<button type="button" data-mr="' + esc(x.id) + '" aria-pressed="' + (x.id === memRoom) + '">' + esc(x.name + (x.era === 'now' ? ' · 현대' : '')) + '</button>'; }).join('') + '</div>'
+    h += secOpen('memory', '기억') + '<select class="memsel" id="memRoom">' + roomList().filter(function (x) { return x.id === 'main' || (stores[x.id] && stores[x.id].chat.length) || readAt[x.id] !== undefined; }).map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === memRoom ? ' selected' : '') + '>' + esc(x.name + (x.era === 'now' ? ' · 현대' : '') + (x.face ? ' · 현실' : '')) + '</option>'; }).join('') + '</select>'
       + '<div class="fld"><label for="memTa">지금 기억<small id="memLeft"></small></label><textarea id="memTa"></textarea></div>'
       + '<div class="btns"><button class="btn" type="button" id="memSave" disabled>기억 저장</button><button class="btn" type="button" id="memRun">지금 다시 정리</button></div><div id="memLog"></div></details>';
     var NAI_NEG_DEF = 'nsfw, nude, lowres, bad anatomy, bad hands, missing fingers, extra digits, fewer digits, text, logo, signature, watermark, username, error, cropped, worst quality, low quality, jpeg artifacts, blurry';
@@ -3038,11 +3064,6 @@
   });
   $('#setBody').addEventListener('click', async function (e) {
     if (e.target.id === 'selR') { nvSet('sel', ''); var ci = $('#selC'); if (ci) ci.value = selDef(); return; }
-    var b = e.target.closest('[data-mr]'); if (!b) return;
-    memRoom = b.dataset.mr; document.querySelectorAll('#memRoom [data-mr]').forEach(function (x) { x.setAttribute('aria-pressed', x === b); });
-    var t = $('#memTa'); if (t) delete t.dataset.touched; $('#memSave').disabled = true;
-    if (!stores[memRoom]) { try { setStore(memRoom, (await Core.readJSON(RP(memRoom), EMPTY())).data); } catch (err) { fail(err); } }
-    fillMemory();
   });
   $('#setBody').addEventListener('input', function (e) {
     if (e.target.id === 'szUi') { var z = +e.target.value / 100; localStorage.setItem('cherry_uiz', z); $('#szUiV').textContent = e.target.value + '%'; applySize(); }
@@ -3050,6 +3071,11 @@
     if (e.target.id === 'szFs') { localStorage.setItem('cherry_bfs', e.target.value); $('#szFsV').textContent = e.target.value; applySize(); }
   });
   $('#setBody').addEventListener('change', async function (e) {
+    if (e.target.id === 'memRoom') {
+      memRoom = e.target.value; var t = $('#memTa'); if (t) delete t.dataset.touched; $('#memSave').disabled = true;
+      if (!stores[memRoom]) { try { setStore(memRoom, (await Core.readJSON(RP(memRoom), EMPTY())).data); } catch (err) { fail(err); } }
+      fillMemory(); return;
+    }
     if (e.target.id === 'fontApp') { setFont('app', e.target.value); return; }
     if (e.target.id === 'fontNovel') { setFont('novel', e.target.value); return; }
     if (e.target.id === 'ktHere') { try { localStorage.setItem('cherry_kt_off', e.target.checked ? '1' : '0'); } catch (er) {} ktheme = e.target.checked ? null : ktData; applyKT(); ktInfo(); return; }

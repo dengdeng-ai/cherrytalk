@@ -964,3 +964,12 @@ html.pc ::-webkit-scrollbar-thumb:hover{background-color:color-mix(in srgb,var(-
 /* 폰: 목록이 짧아도 끌면 통통 튀게 (아이폰은 내용이 넘쳐야 튐) */
 html:not(.pc) :is(#friendList,#roomList,#callList,#faceList,#letterList,#setBody){overscroll-behavior-y:auto}
 html:not(.pc) :is(#friendList,#roomList,#callList,#faceList,#letterList,#setBody)::before{content:'';float:left;width:1px;height:calc(100% + 1px);margin-right:-1px}
+
+.memsel{width:100%;margin:4px 0 12px;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--field);font-size:15px}
+.memx{width:min(460px,92vw);max-height:86vh;background:var(--card);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.memx .mxh{display:flex;align-items:baseline;justify-content:space-between}
+.memx h3{margin:0;font-size:16px}.memx small{color:var(--sub);font-size:12.5px}
+.memx textarea{flex:1;min-height:46vh;resize:none;border:1px solid var(--line);border-radius:12px;background:var(--field);padding:12px;font-size:14px;line-height:1.6}
+.memx .mxb{display:flex;gap:8px;justify-content:flex-end}
+.memx .mxb button{padding:9px 16px;border-radius:10px;background:var(--chip);font-size:14px}
+.memx .mxs{background:var(--acc)!important;color:var(--mineInk)}.memx .mxs:disabled{opacity:.35}
