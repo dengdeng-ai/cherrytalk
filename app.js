@@ -696,7 +696,24 @@
     var m = Math.max(0, Math.round((Date.now() - Date.parse(at)) / 6e4));
     return m < 1 ? '방금' : m < 60 ? m + '분' : m < 1440 ? Math.floor(m / 60) + '시간' : m < 10080 ? Math.floor(m / 1440) + '일' : dayLabel(dayOf(at)).replace(/^\d+년 /, '');
   }
-  function igWho(pid) { return pid === 'me' ? pname(roomMe('main')) : pname(pid); }
+  function igCfg(pid) { return (cfg.ig || {})[pid] || {}; }
+  function igName(pid) { return igCfg(pid).name || (pid === 'me' ? pname(roomMe('main')) : pname(pid)); }
+  function igWho(pid) { return igCfg(pid).id || igName(pid); }
+  function igEdit(who) {
+    var c = igCfg(who), w = document.createElement('div'); w.className = 'igpe';
+    w.innerHTML = '<div class="igpet"><button type="button" class="ic" data-x aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><b>프로필 편집</b><button type="button" class="igpeok" data-ok>완료</button></div>'
+      + '<div class="igpeav"><div class="av" data-pid="' + esc(igAvPid(who)) + '"></div></div>'
+      + '<label class="igpef"><span>이름</span><input id="igeName" maxlength="30"></label><label class="igpef"><span>사용자 이름</span><input id="igeId" maxlength="30" autocapitalize="off" autocorrect="off" spellcheck="false"></label>';
+    document.body.appendChild(w); igFill(w);
+    $('#igeName', w).value = c.name || ''; $('#igeName', w).placeholder = pid0n(who); $('#igeId', w).value = c.id || '';
+    $('[data-x]', w).onclick = function () { w.remove(); };
+    $('[data-ok]', w).onclick = async function () {
+      var nm = $('#igeName', w).value.trim(), id = $('#igeId', w).value.trim().replace(/^@/, '').replace(/\s+/g, '_');
+      try { cfg = await Core.modifyJSON(CFG, {}, function (d) { d.ig = d.ig || {}; d.ig[who] = { name: nm, id: id }; if (!nm && !id) delete d.ig[who]; return d; }, '인스타 프로필'); } catch (e) { fail(e); return; }
+      w.remove(); renderInsta(); if ($('.igpf')) igProfile(who); toast('저장했어요');
+    };
+  }
+  function pid0n(who) { return who === 'me' ? pname(roomMe('main')) : pname(who); }
   function igAvPid(pid) { return pid === 'me' ? 'me' : pid; }
   function igPhoto(x) {
     if (x.img) return '<div class="igph" data-igimg="' + esc(x.img) + '"></div>';
@@ -861,12 +878,12 @@
     var fg = who === 'me' ? friendIds().length : Math.max(others, 1);
     var bio = who === 'me' ? (cfg.user_status || '') : pstatus(who);
     var box = full(igWho(who));
-    box.innerHTML = '<div class="igpf"><div class="igpfh"><div class="av" data-pid="' + esc(igAvPid(who)) + '"></div><div class="igpfn"><div><b>' + posts.length + '</b><span>게시물</span></div><div><b>' + igNum(fw) + '</b><span>팔로워</span></div><div><b>' + igNum(fg) + '</b><span>팔로잉</span></div></div></div>'
-      + '<div class="igpfb"><b></b>' + (bio ? '<p></p>' : '') + '</div>'
+    box.innerHTML = '<div class="igpf"><div class="igpfh"><div class="av" data-pid="' + esc(igAvPid(who)) + '"></div><div class="igpfr"><b class="igpfnm"></b><div class="igpfn"><div><b>' + posts.length + '</b><span>게시물</span></div><div><b>' + igNum(fw) + '</b><span>팔로워</span></div><div><b>' + igNum(fg) + '</b><span>팔로잉</span></div></div></div></div>'
+      + '<div class="igpfb">' + (bio ? '<p></p>' : '') + '<button type="button" class="igpfe" data-igpe>프로필 편집</button></div>'
       + '<div class="igpfg">' + posts.map(function (x) { return '<button type="button" data-igopen="' + esc(x.id) + '">' + (x.img ? '<div class="igph" data-igimg="' + esc(x.img) + '"></div>' : '<div class="igph igdesc"><span>' + esc(x.desc || '') + '</span></div>') + '</button>'; }).join('') + '</div></div>';
-    $('.igpfb b', box).textContent = igWho(who); if (bio) $('.igpfb p', box).textContent = bio;
+    $('.igpfnm', box).textContent = igName(who); box.parentNode.classList.add('igpfw'); if (bio) $('.igpfb p', box).textContent = bio;
     igFill(box);
-    box.onclick = function (e) { var o = e.target.closest('[data-igopen]'); if (o) igDetail(o.dataset.igopen); };
+    box.onclick = function (e) { if (e.target.closest('[data-igpe]')) { igEdit(who); return; } var o = e.target.closest('[data-igopen]'); if (o) igDetail(o.dataset.igopen); };
   }
   function igPostNew(ed) {
     var file = null, keepImg = ed && ed.img ? ed.img : '', w = document.createElement('div'); w.className = 'igsn igpn';

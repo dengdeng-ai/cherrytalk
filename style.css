@@ -1314,3 +1314,24 @@ html.veil-dark:not(.nvme) #vChat.novel.hasbg .row.nvrow.me .b.nvb,html.veil-dark
 .igar .igph{width:44px;height:44px;aspect-ratio:auto;flex:none;border-radius:4px}
 .igttl{font-size:21px!important;letter-spacing:-.01em}
 .layer.kbup>.full{height:100%}
+.igpfe{display:block;width:100%;margin-top:12px;padding:8px;border-radius:9px;background:var(--field);font-size:14px;font-weight:600}
+.igpe{position:fixed;inset:0;z-index:46;background:var(--bg);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+.igpet{display:grid;grid-template-columns:48px 1fr 60px;align-items:center;height:54px;border-bottom:1px solid var(--line);padding:0 4px}
+.igpet b{text-align:center;font-size:16px}
+.igpeok{font-weight:700;color:var(--acc);font-size:15px}
+.igpeav{display:grid;place-items:center;padding:20px 0 10px}
+.igpeav .av{width:84px;height:84px;border-radius:50%}
+.igpef{display:grid;grid-template-columns:96px 1fr;align-items:center;gap:8px;padding:0 16px;border-bottom:1px solid var(--line)}
+.igpef span{font-size:14px;color:var(--sub)}
+.igpef input{padding:14px 0;border:0;background:none;font-size:15px;outline:0;min-width:0}
+.igpfh{align-items:center;gap:18px}
+.igpfr{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+.igpfnm{font-size:15px}
+.igpfn{justify-content:flex-start;gap:0;text-align:left}
+.igpfn div{flex:1;gap:0}
+.igpfn b{font-size:17px}
+.igpfn span{font-size:13.5px;color:var(--ink)}
+.igpfb{padding:10px 18px 14px}
+.igpfb p{margin:0 0 2px}
+.igpfw .top{display:grid;grid-template-columns:44px 1fr 44px}
+.igpfw .top .ttl{text-align:center}
