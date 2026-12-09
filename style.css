@@ -1396,3 +1396,5 @@ html.nvdark #vChat.novel #fChat .pill{background:color-mix(in srgb,var(--nvbg) 8
 #vChat:not(.novel) .row .b{position:relative}
 #vChat:not(.novel) .row .b::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(rgba(255,255,255,.12),rgba(255,255,255,0) 60%)}
 html.kt #vChat .row .b::after{display:none}
+.retry.spin svg{animation:igsp .8s linear infinite}.retry.spin{opacity:.6;pointer-events:none}
+.retry:active{transform:scale(.88)}

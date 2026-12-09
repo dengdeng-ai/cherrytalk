@@ -2725,7 +2725,7 @@
     }
     var mg = e.target.closest('[data-get]');
     if (mg) { haptic(); change(mg.dataset.get, function (x) { x.money = Object.assign({}, x.money, { got: true }); }); toast('받았어요'); return; }
-    if (e.target.closest('[data-retry]')) { failed = {}; fire(room); return; }
+    var rtb = e.target.closest('[data-retry]'); if (rtb) { if (rtb.classList.contains('spin')) return; haptic(); rtb.classList.add('spin'); toast('다시 요청했어요'); failed = {}; var r0 = room; setTimeout(function () { fire(r0, true); }, 350); return; }
     var avp = e.target.closest('.pic .av[data-pid]'); if (avp) { openFriend(avp.dataset.pid); return; }
     var ph = e.target.closest('.photo img');
     if (ph) { var v = document.createElement('div'); v.className = 'viewer'; v.innerHTML = '<img alt="">'; v.firstChild.src = ph.src; v.onclick = function () { v.remove(); }; document.body.appendChild(v); }
