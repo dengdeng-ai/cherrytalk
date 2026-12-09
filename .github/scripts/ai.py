@@ -1475,9 +1475,13 @@ def ig_react(cfg, pid, post):
     u = C(cfg, 'user_name')
     text, _ = ig_ask(cfg, pid, fix_josa(f"# 할 일\n{u}이(가) 인스타에 올린 게시물이야. 너라면 어떻게 반응할지.\n"
                      f"- 사진: {post.get('desc') or '(첨부)'}\n- 글: {post.get('caption') or '(없음)'}\n- 달린 댓글:\n{cm}\n\n"
+                     "- 실제 인스타처럼 해. 대부분은 그냥 보고 넘기거나 좋아요만 눌러. 댓글은 네 성격상 진짜 한마디 하고 싶을 때만, 열 번에 한두 번 정도.\n"
+                     "- 이미 다른 사람이 비슷한 말을 했으면 댓글 달지 마.\n\n"
                      "# 형식\n좋아요: 예 또는 아니오\n댓글: (달 거면 한 줄, 안 달면 비워)"), images=ig_img(post))
     like = ig_field(text, '좋아요').startswith('예')
     c = ig_field(text, '댓글')
+    if c and random.random() < 0.5:      # 그래도 많으면 반은 거름
+        c = ''
     return like, (c if c and c not in ('비워', '없음', '(없음)') else '')
 
 
