@@ -1529,10 +1529,20 @@
   })();
   document.addEventListener('dblclick', function (e) { var b = wide() && e.target.closest('.room[data-room]'); if (b) { e.preventDefault(); popRoom(b.dataset.room); } });
   $('#bPop') && ($('#bPop').onclick = function () { keepDraft(); popRoom(room); });
+  function mdlLabel() {        // 현실방 입력칸 아래 모델 버튼 글씨
+    var b = $('#bModel'); if (!b) return;
+    var cur = (cfg.room_model || {})[room], def = ((cfg.models || {}).light || [])[0] || 'claude-sonnet-5-5', id = cur || def;
+    b.firstChild.textContent = ((AI_MODELS.filter(function (o) { return o[0] === id; })[0] || [0, id])[1]) + (cur ? '' : ' · 기본');
+  }
+  $('#bModel').addEventListener('mousedown', function (e) { e.preventDefault(); });
+  $('#bModel').addEventListener('click', function () {
+    var r = room, cur = (cfg.room_model || {})[r];
+    menu([{ label: '기본 (설정 따라)' + (cur ? '' : '  ✓'), run: function () { setRoomModel(r, ''); } }].concat(AI_MODELS.map(function (o) { return { label: o[1] + (o[0] === cur ? '  ✓' : ''), run: function () { setRoomModel(r, o[0]); } }; })));
+  });
   async function setRoomModel(r, id) {
     try {
       cfg = await Core.modifyJSON(CFG, {}, function (d) { d.room_model = d.room_model || {}; if (id) d.room_model[r] = id; else delete d.room_model[r]; return d; }, '방 모델');
-      closeLayer(); toast(id ? '이 방은 ' + ((AI_MODELS.filter(function (o) { return o[0] === id; })[0] || [0, id])[1]) + '로 답해요' : '이 방은 기본 모델로');
+      closeLayer(); mdlLabel(); toast(id ? '이 방은 ' + ((AI_MODELS.filter(function (o) { return o[0] === id; })[0] || [0, id])[1]) + '로 답해요' : '이 방은 기본 모델로');
     } catch (e) { fail(e); }
   }
   var RI = {
@@ -1718,7 +1728,7 @@
   function renderHead() {
     applyRoomBg();
     var x = roomInfo(room), A = $('#topAv');
-    $('#vChat').classList.toggle('novel', !!x.face); setTimeout(updSend, 0);
+    $('#vChat').classList.toggle('novel', !!x.face); setTimeout(updSend, 0); mdlLabel();
     if (PC) {         // PC: 카톡처럼 왼쪽 위에 프사 + 이름, 아래 인원
       $('#topName').innerHTML = '<span class="tn"></span><small class="ts"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.6"/><path d="M5 19.5c1-3.6 3.8-5.4 7-5.4s6 1.8 7 5.4"/></svg>' + (x.group ? x.members.length + 1 : 2) + (x.era === 'now' ? ' · 현대' : '') + (x.face ? ' · 현실' : '') + '</small>';
       $('#topName .tn').textContent = x.name; A.hidden = false;
