@@ -1311,7 +1311,7 @@
   function loadDraft(r) { tIn.value = drafts[r] || ''; grow(tIn, 130); bSend.disabled = !tIn.value.trim(); }
   document.addEventListener('input', function (e) { if (e.target && e.target.id === 'tIn') { clearTimeout(keepDraft.t); keepDraft.t = setTimeout(keepDraft, 400); } });
   async function openRoom(r) {
-    keepDraft(); if (typeof stkPrev === 'function' && stkPick) stkPrev(null);
+    keepDraft(); if (typeof stkPrev === 'function' && stkPick) stkPrev(null); if (typeof stkPanel === 'function' && $('#stkPanel')) stkPanel(false);
     if (typeof setReply === 'function') setReply(null);
     if (typeof closeSearch === 'function') closeSearch();
     room = r; store = stores[r] || (stores[r] = EMPTY()); shown = 200; loadDraft(r);
@@ -1321,7 +1321,7 @@
       if (room === r) renderChat(true);
     }
   }
-  $('#bBack').onclick = function () { keepDraft(); if (SOLO) { window.close(); return; } closeSearch(); if (capSel) endCap(); go('vRooms'); };
+  $('#bBack').onclick = function () { keepDraft(); if ($('#stkPanel')) stkPanel(false); if (stkPick) stkPrev(null); if (SOLO) { window.close(); return; } closeSearch(); if (capSel) endCap(); go('vRooms'); };
   $('#bFold') && ($('#bFold').onclick = function () { var on = document.documentElement.classList.toggle('fold'); try { localStorage.setItem('cherry_fold', on ? '1' : '0'); } catch (e) {} });
   // PC: 목록 칸 너비 끌어서 조절
   (function () {
