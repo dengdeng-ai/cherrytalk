@@ -1659,6 +1659,7 @@
     if (curTab === 'vChat' && document.visibilityState === 'visible') markRead(room);
     var near = log.scrollHeight - log.scrollTop - log.clientHeight < 140;
     var all = store.chat, from = Math.max(0, all.length - shown), rows = all.slice(from), info = roomInfo(room), busy = busyR[room] && !waitR[room] && pendingIn(room);
+    $('#fChat').classList.toggle('busy', !!busyR[room]);      // 답 쓰는 동안 전송 버튼에 로딩
     var h = [];
     if (from > 0) h.push('<div class="more">이전 대화</div>');
     var lastDay = from > 0 ? dayOf(all[from - 1].at) : '';

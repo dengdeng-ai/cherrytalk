@@ -860,3 +860,11 @@ html.pc #vChat.capmode .b{-webkit-user-select:none!important;user-select:none!im
 .rirow span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #vChat.novel .row.nvrow .b.nvb p{text-justify:auto;word-break:normal}
 .bar .pill .ast{width:30px!important}
+/* 답 쓰는 동안 전송 버튼 로딩 */
+#fChat.busy .send svg{opacity:0}
+#fChat.busy .send{position:relative}
+#fChat.busy .send::before{content:'';position:absolute;left:50%;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:sspin .8s linear infinite;opacity:.9}
+@keyframes sspin{to{transform:rotate(360deg)}}
+html.pc #fChat.busy .send::after{content:''}
+html.pc #fChat.busy .send{color:transparent}
+html.pc #fChat.busy .send::before{border-color:var(--sub);border-right-color:transparent}
