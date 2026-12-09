@@ -2132,8 +2132,8 @@
     }
     var nva = e.target.closest('[data-nva]'); if (nva) {
       haptic(); var k = nva.dataset.nva, mid = nva.dataset.mid;
-      if (k === 'regen') regen('basic', '');
-      else if (k === 'cont') { if (!busyR[room]) send({ cont: 'basic', contLabel: '계속' }); }
+      if (k === 'regen') regenMenu();
+      else if (k === 'cont') { if (!busyR[room]) contMenu(); }
       else if (k === 'bm') toggleBm(mid);
       else if (k === 'del') delMsg(mid);
       else if (k === 'rc') receipt(find(mid));
