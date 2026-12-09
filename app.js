@@ -2767,6 +2767,14 @@
   }
   // 현실방 글자 크기, 지문/대사 색 (기기마다)
   function selDef() { var a = getComputedStyle(document.documentElement).getPropertyValue('--acc').trim(); return /^#[0-9a-f]{6}$/i.test(a) ? a : '#8a6f5c'; }
+  var TXC = ['#2b2522', '#5c534d', '#8a817a', '#9a2b2b', '#b5523b', '#3d5a80', '#4a6a8a', '#3f5446', '#6b4f7a', '#ffffff'];
+  var SELC = ['#f3c6c6', '#f5dfb0', '#cfe3c4', '#c4dcef', '#d9cdee', '#e6e0da'];
+  function swRow(k, label, list) {
+    var cur = (nvGet(k) || '').toLowerCase();
+    return '<div class="rcr nvswr"><span>' + label + '</span><div class="nvsw" data-k="' + k + '"><button type="button" class="nvsd" data-c="" aria-pressed="' + !cur + '">기본</button>'
+      + list.map(function (c) { return '<button type="button" data-c="' + c + '" style="background:' + c + '" aria-pressed="' + (cur === c) + '"></button>'; }).join('')
+      + '<label class="nvsc' + (cur && list.indexOf(cur) < 0 ? ' on' : '') + '"' + (cur && list.indexOf(cur) < 0 ? ' style="background:' + cur + '"' : '') + '><input type="color" value="' + (/^#[0-9a-f]{6}$/.test(cur) ? cur : '#888888') + '"></label></div></div>';
+  }
   function nvText(r) {
     var base = PC ? 17.5 : 15.5, cur = parseFloat(nvGet('size')) || base;
     var ink = getComputedStyle(document.documentElement).getPropertyValue('--ink').trim() || '#222';
@@ -2777,10 +2785,7 @@
       + '<div class="rcr"><span>글자 크기</span><b id="nvzV">' + cur + '</b></div><input type="range" id="nvz" min="13" max="24" step="0.5" value="' + cur + '">'
       + '<div class="rcr"><span>자간</span><b id="nvlsV">' + (nvGet('ls') || '0') + '</b></div><input type="range" id="nvls" min="-0.05" max="0.1" step="0.01" value="' + (nvGet('ls') || 0) + '">'
       + '<div class="rcr"><span>행간</span><b id="nvlhV">' + (nvGet('lh') || '1.85') + '</b></div><input type="range" id="nvlh" min="1.3" max="2.4" step="0.05" value="' + (nvGet('lh') || 1.85) + '">'
-      + '<label class="rcr"><span>지문 색</span><input type="color" id="nvcN" value="' + hex(nvGet('narr') || ink) + '"></label>'
-      + '<label class="rcr"><span>대사 색</span><input type="color" id="nvcD" value="' + hex(nvGet('dial') || ink) + '"></label>'
-      + '<label class="rcr"><span>내 글 색</span><input type="color" id="nvcM" value="' + hex(nvGet('me') || ink) + '"></label>'
-      + '<label class="rcr"><span>드래그 색</span><input type="color" id="nvcS" value="' + hex(nvGet('sel') || selDef()) + '"></label>'
+      + swRow('narr', '지문 색', TXC) + swRow('dial', '대사 색', TXC) + swRow('me', '내 글 색', TXC) + swRow('sel', '드래그 색', SELC)
       + '<div class="rcr"><span>배경 덮개</span><span class="seg" id="nvveil">' + [['light', '밝게'], ['dark', '어둡게'], ['none', '없음']].map(function (o) { return '<button type="button" data-v="' + o[0] + '" aria-pressed="' + ((nvGet('veil') || 'light') === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</span></div>'
       + '<button type="button" class="rcr nvbg"><span>배경 사진</span><b>' + (bgOf(r || room) ? '바꾸기' : '고르기') + '</b></button>'
       + '<button type="button" class="nvrst">기본으로</button></div>';
@@ -2790,10 +2795,11 @@
     $('#nvlh').oninput = function () { $('#nvlhV').textContent = this.value; nvSet('lh', this.value == 1.85 ? '' : this.value); };
     layer.querySelector('.nvbg').onclick = function () { bgMenu(r || room); };
     $('#nvz').oninput = function () { $('#nvzV').textContent = this.value; nvSet('size', this.value == base ? '' : this.value); };
-    $('#nvcN').oninput = function () { nvSet('narr', this.value); };
-    $('#nvcD').oninput = function () { nvSet('dial', this.value); };
-    $('#nvcS').oninput = function () { nvSet('sel', this.value); };
-    $('#nvcM').oninput = function () { nvSet('me', this.value); };
+    layer.querySelectorAll('.nvsw').forEach(function (w) {
+      var k = w.dataset.k, mark = function (c) { w.querySelectorAll('[data-c]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.c === c); }); var lc = w.querySelector('.nvsc'); var custom = c && !w.querySelector('[data-c="' + c + '"]'); lc.classList.toggle('on', !!custom); lc.style.background = custom ? c : ''; };
+      w.onclick = function (e) { var b = e.target.closest('[data-c]'); if (!b) return; nvSet(k, b.dataset.c); mark(b.dataset.c); };
+      w.querySelector('input').oninput = function () { nvSet(k, this.value); mark(this.value.toLowerCase()); };
+    });
     layer.querySelector('.nvrst').onclick = function () { ['size', 'narr', 'dial', 'sel', 'ls', 'lh', 'me'].forEach(function (k) { nvSet(k, ''); }); closeLayer(); };
     layer.onclick = function (e) { if (e.target === layer) closeLayer(); };
   }
