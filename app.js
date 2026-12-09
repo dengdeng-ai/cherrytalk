@@ -1891,8 +1891,15 @@
     var r = e.target.closest('.row[id]'); if (!r || r.classList.contains('typing')) return;
     e.stopPropagation(); e.preventDefault();
     if (log.dataset.capdrag) return;
-    var id = r.id.slice(2); if (capSel[id]) delete capSel[id]; else capSel[id] = 1; haptic(); paintCap();
+    var id = r.id.slice(2);
+    if (e.shiftKey && capLast) {            // Shift+클릭: 마지막으로 누른 것부터 여기까지
+      var rows = [].slice.call(log.querySelectorAll('.row[id]:not(.typing)')), a = rows.findIndex(function (x) { return x.id === 'm-' + capLast; }), b = rows.indexOf(r);
+      if (a >= 0) { for (var i = Math.min(a, b); i <= Math.max(a, b); i++) capSel[rows[i].id.slice(2)] = 1; capLast = id; paintCap(); return; }
+    }
+    capLast = id;
+    if (capSel[id]) delete capSel[id]; else capSel[id] = 1; haptic(); paintCap();
   }, true);
+  var capLast = null;
   // 드래그로 한 번에 고르기: 왼쪽 동그라미 줄에서 끌거나, 말풍선을 잠깐 누르고 끌면 범위 선택
   (function () {
     var dr = null, holdT = 0, raf = 0, lastY = 0;
@@ -1939,6 +1946,18 @@
       dr = null; log.dataset.capdrag = '1'; setTimeout(function () { delete log.dataset.capdrag; }, 400);
     }
     log.addEventListener('touchend', stop); log.addEventListener('touchcancel', stop);
+    // 마우스: 누른 채로 끌면 범위 선택
+    var md = null;
+    log.addEventListener('mousedown', function (e) {
+      if (!capSel || e.button !== 0) return; var r = e.target.closest('.row[id]'); if (!r || r.classList.contains('typing')) return;
+      md = { r: r, x: e.clientX, y: e.clientY }; e.preventDefault();
+    });
+    window.addEventListener('mousemove', function (e) {
+      if (!md) return; lastY = e.clientY;
+      if (!dr) { if (Math.abs(e.clientY - md.y) < 6 && Math.abs(e.clientX - md.x) < 6) return; begin(md.r); }
+      apply();
+    });
+    window.addEventListener('mouseup', function () { if (!md) return; md = null; if (dr) stop(); });
   })();
   async function doDel() {
     var ids = Object.keys(capSel || {}); if (!ids.length) return;
