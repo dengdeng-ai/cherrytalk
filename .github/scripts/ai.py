@@ -1467,6 +1467,12 @@ def make_insta(cfg, act='sync'):
     data = load(INSTA, None) or {'posts': []}
     posts = data.get('posts') or []
     ops, t, pp = [], now(), ig_people(cfg)
+    if act.startswith('post:') or act.startswith('story:'):      # 바로 올리게 (첫 게시물, 테스트)
+        k, pid = act.split(':', 1)
+        if pid in pp:
+            p = ig_post(cfg, pid, data, story=(k == 'story'))
+            if p:
+                ops.append({'op': 'post', 'post': p})
     if act == 'auto':
         try:
             q0, q1 = int(cfg.get('quiet_from', 1)), int(cfg.get('quiet_to', 9))
