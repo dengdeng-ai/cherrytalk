@@ -1735,7 +1735,7 @@
     rows.forEach(function (m, i) {
       var prev = i ? rows[i - 1] : (from ? all[from - 1] : null), next = rows[i + 1];
       var d = dayOf(m.at);
-      if (d !== lastDay) { h.push('<div class="day">' + dayLabel(d) + '</div>'); lastDay = d; prev = null; }
+      if (d !== lastDay) { if (!info.face) h.push('<div class="day">' + dayLabel(d) + '</div>'); lastDay = d; prev = null; }   // 현실방엔 날짜 줄 없음
       if (m.regen) return;
       if (m.call && !m.callEnd) return;                // 통화 대사는 채팅에 안 띄움 (통화 기록 카드로)
       if (m.ring) { if (all.some(function (x) { return x.call === m.ring; })) return; h.push('<div class="row him callrow" id="m-' + esc(m.id) + '"><div class="col"><div class="b callb"><button type="button" class="callcard" data-callback="1"><svg viewBox="0 0 24 24"><path d="M5 4.5h3l1.5 4-2 1.3a11 11 0 0 0 6.7 6.7l1.3-2 4 1.5v3a1.5 1.5 0 0 1-1.6 1.5A16 16 0 0 1 3.5 6.1 1.5 1.5 0 0 1 5 4.5z"/></svg><span><b>음성통화</b><small>부재중</small></span></button></div></div><div class="meta"><span>' + timeLabel(m.at) + '</span></div></div>'); return; }
