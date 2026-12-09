@@ -1555,7 +1555,7 @@
     if (!CALL.ambOn && store.chat.some(function (m) { return m.call === CALL.id && m.from === 'ai'; })) { if (!CALL.t0) CALL.t0 = Date.now(); CALL.ambOn = 1; haptic(); var a0 = store.chat.filter(function (m) { return m.call === CALL.id && m.amb; })[0]; SND.amb(a0 ? a0.amb : '실내'); SND.life(); CALL.cued = {}; store.chat.forEach(function (m) { if (m.call === CALL.id) CALL.cued[m.id] = 1; }); }
     if (CALL.ambOn && CALL.cued) store.chat.forEach(function (m) { if (m.call === CALL.id && m.from === 'ai' && !CALL.cued[m.id]) { CALL.cued[m.id] = 1; SND.cue(m.text); } });
     var near = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 80;
-    sc.innerHTML = scriptHTML(CALL.id) + (busyR[CALL.room] ? '<div class="cl him wait"><span>…</span></div>' : '');
+    sc.innerHTML = scriptHTML(CALL.id) + (busyR[CALL.room] || timers[CALL.room] ? '<div class="cl him wait"><span class="cdots"><i></i><i></i><i></i></span></div>' : '');
     if (near) sc.scrollTop = sc.scrollHeight;
   }
   function endCall(them) {
@@ -2490,7 +2490,7 @@
     (savesR[r] = savesR[r] || []).push(job);
     if (m.callEnd) return;
     if (!vis(m.text) && !m.img && !m.sticker && !m.skip && !m.cont && !m.money && !m.callStart) { job.then(function () { toast('다음 답부터 반영돼요'); }, function () {}); return; }
-    if (m.call) { clearTimeout(timers[r]); timers[r] = setTimeout(function () { timers[r] = null; fire(r, true); }, 1500); return; }   // 통화 중엔 바로
+    if (m.call) { clearTimeout(timers[r]); timers[r] = setTimeout(function () { timers[r] = null; fire(r, true); }, 1500); if (CALL) renderCall(); return; }   // 통화 중엔 바로
     clearTimeout(timers[r]); timers[r] = setTimeout(function () { timers[r] = null; fire(r); }, 5000);
   }
   // 아직 치는 중이면 답장 부르는 걸 미룸 (한 마디만 읽고 답하는 것 방지)
