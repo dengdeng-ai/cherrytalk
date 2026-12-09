@@ -1208,6 +1208,21 @@ def add_usage(u):
     write(USAGE_FILE, d)
 
 
+def refresh():
+    """Actions에서 돌 때만: 저장소 최신본 받기"""
+    ref = os.environ.get('GITHUB_REF_NAME')
+    if not os.environ.get('GITHUB_ACTIONS') or not ref:
+        return False
+    import subprocess
+    try:
+        subprocess.run(['git', 'fetch', '-q', 'origin', ref], check=True, timeout=60)
+        subprocess.run(['git', 'reset', '-q', '--hard', 'FETCH_HEAD'], check=True, timeout=60)
+        return True
+    except Exception as e:
+        print(f'[최신본 못 받음] {e}')
+        return False
+
+
 def main():
     global TZ, ERA, ROOM
     ap = argparse.ArgumentParser()
@@ -1274,6 +1289,16 @@ def main():
         sys.exit('편지는 메인 방에서만 써요.')
     if a.mode == 'chat':
         patch = make_chat(store, cfg)
+        for _ in range(2):              # 쓰는 동안 메시지가 더 왔으면 다 읽고 다시 씀
+            if not patch or not refresh():
+                break
+            s2 = load_store()
+            up = patch.get('answered_upto') or ''
+            if not any(r['from'] == 'me' and r['at'] > up for r in s2['view']):
+                break
+            print('[새 메시지] 마저 읽고 다시 씀')
+            store = s2
+            patch = make_chat(store, cfg) or patch
     elif a.mode == 'first':
         patch = make_first(store, cfg)
     elif a.mode == 'suggest':

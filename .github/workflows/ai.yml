@@ -68,6 +68,7 @@ jobs:
         run: |
           w="${WAIT:-0}"; case "$w" in ''|*[!0-9]*) w=0;; esac
           if [ "$w" -gt 0 ]; then sleep "$(( w > 300 ? 300 : w ))"; fi
+          git fetch -q origin "$GITHUB_REF_NAME" && git reset -q --hard FETCH_HEAD || true   # 기다리는 동안 온 메시지까지
           args=("$MODE" --room "${ROOM:-main}" --out "$RUNNER_TEMP/patch.json")
           [ -n "$DAY" ] && args+=(--date "$DAY")
           [ "$FORCE" = "true" ] && args+=(--force)
