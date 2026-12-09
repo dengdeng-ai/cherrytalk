@@ -461,15 +461,14 @@
     if (mm.section) c += '.fsub{color:' + mm.section + '}';
     if (mm.sel) c += '.frow:active,.room:active,.lrow:active{background:' + mm.sel + '}';
     if (mm.tabBg || mm.tabImg) c += '.tabs{' + (mm.tabBg ? 'background-color:' + mm.tabBg + ';' : '') + (mm.tabImg ? 'background-image:url("' + mm.tabImg + '");background-size:cover;background-position:center top;' : '') + 'border-top-color:transparent}';
-    var tmap = { vFriends: 'friends', vRooms: 'chats', vCall: 'call', vFace: 'now', vSet: 'more' }, anyTab = false;
+    var tmap = { vFriends: 'friends', vRooms: 'chats', vFace: 'now', vInsta: 'call', vSet: 'more' }, anyTab = false;
     var allTab = Object.keys(tmap).every(function (tab) { return ((mm.tabs || {})[tmap[tab]] || [])[0]; });   // 다섯 개 다 있을 때만 테마 아이콘 (섞이면 크기가 제각각)
     Object.keys(tmap).forEach(function (tab) {
       var pair = (mm.tabs || {})[tmap[tab]] || []; if (!pair[0] || !allTab) return; anyTab = true;
       c += '.tabs button[data-tab=' + tab + ']{background-image:url("' + pair[0] + '")}';
       if (pair[1]) c += '.tabs button[data-tab=' + tab + '][aria-current=true]{background-image:url("' + pair[1] + '")}';
     });
-    if (anyTab) c += '.tabs button{background-repeat:no-repeat;background-position:center 4px;background-size:38px 38px;min-height:50px}.tabs button svg,.tabs button span{visibility:hidden}'
-      + '.tabs button[data-tab=vInsta]{background:none}.tabs button[data-tab=vInsta] svg{visibility:visible;width:30px;height:30px;margin-top:4px;stroke-width:1.7}';
+    if (anyTab) c += '.tabs button{background-repeat:no-repeat;background-position:center 4px;background-size:38px 38px;min-height:50px}.tabs button svg,.tabs button span{visibility:hidden}';
     if (mm.addFriend) c += '#fAdd svg{display:none}#fAdd{background:url("' + mm.addFriend + '") center/contain no-repeat;width:42px}';
     c += '.av.kdef{background:transparent!important}';
 
@@ -645,7 +644,7 @@
     if (tab === 'vCall') { renderCalls(); loadPreviews(); }
     if (tab === 'vInsta') { renderInsta(); loadInsta(); }
     if (tab === 'vRooms' || tab === 'vFace') { renderRooms(); loadPreviews(); }
-    $('#tabs').hidden = tab === 'vChat' && !wide() && !pcNarrow();
+    $('#tabs').hidden = (tab === 'vChat' || tab === 'vCall') && !wide() && !pcNarrow();
     var v = $('#' + tab); v.classList.remove('enter-r', 'enter-l', 'enter-f'); void v.offsetWidth;
     if (!swiped) v.classList.add(tab === 'vChat' ? 'enter-r' : (prevTab === 'vChat' && tab === 'vRooms' ? 'enter-l' : 'enter-f'));
     prevTab = tab;
@@ -1099,6 +1098,8 @@
     }).join('');
   }
   // 통화 탭: 최근 통화 기록 + 친구에게 바로 걸기
+  var callBack = '';
+  $('#bCallBack') && ($('#bCallBack').onclick = function () { go(callBack && callBack !== 'vCall' ? callBack : 'vRooms'); });
   function renderCalls() {
     var L = $('#callList'); if (!L) return;
     var recs = [];
@@ -1755,6 +1756,7 @@
     } catch (e) { fail(e); }
   }
   var RI = {
+    call: '<path d="M5 4.5h3l1.5 4-2 1.3a11 11 0 0 0 6.7 6.7l1.3-2 4 1.5v3a1.5 1.5 0 0 1-1.6 1.5A16 16 0 0 1 3.5 6.1 1.5 1.5 0 0 1 5 4.5z"/>',
     bm: '<path d="M7 4.5h10a1 1 0 0 1 1 1V20l-6-4-6 4V5.5a1 1 0 0 1 1-1z"/>',
     model: '<rect x="5" y="5" width="14" height="14" rx="3"/><path d="M9 2.5v2.5M15 2.5v2.5M9 19v2.5M15 19v2.5M2.5 9h2.5M2.5 15h2.5M19 9h2.5M19 15h2.5"/><rect x="9" y="9" width="6" height="6" rx="1"/>',
     font: '<path d="M5 19l5.5-14h3L19 19M7.5 13.5h9"/>',
@@ -1808,7 +1810,7 @@
       h += '<div class="ricard">' + riRow('search', '대화 검색') + riRow('cap', '대화 캡처') + riRow('bm', '북마크') + riRow('mem', '기억') + riRow('model', '모델 · ' + mName) + riRow('text', '화면') + (x.group ? '' : riRow('style', '문체 지침')) + riRow('reload', '새로고침') + '</div>';
     } else {
       h += '<div class="ricard">' + riRow('photo', '사진') + (photos.length ? '<div class="ristrip"></div>' : '') + '</div>';
-      h += '<div class="ricard">' + riRow('search', '대화 검색') + riRow('cap', '대화 캡처') + riRow('regen', '다시 답하기') + riRow('model', '모델 · ' + mName) + riRow('bm', '북마크') + riRow('mem', '기억') + riRow('heart', '반응 모아 보기') + riRow('reload', '새로고침') + riRow('bg', '배경 사진') + (r === 'main' ? riRow('letter', '편지') : '') + '</div>';
+      h += '<div class="ricard">' + riRow('search', '대화 검색') + riRow('cap', '대화 캡처') + riRow('call', '통화') + riRow('regen', '다시 답하기') + riRow('model', '모델 · ' + mName) + riRow('bm', '북마크') + riRow('mem', '기억') + riRow('heart', '반응 모아 보기') + riRow('reload', '새로고침') + riRow('bg', '배경 사진') + (r === 'main' ? riRow('letter', '편지') : '') + '</div>';
     }
     h += '<div class="ricard"><h4>대화상대</h4><div class="rimem"></div></div>';
     h += '<div class="ricard">' + riRow('name', '채팅방 수정') + riRow('clear', '대화 내용 모두 지우기', 'del') + (x.custom ? riRow('leave', '채팅방 나가기', 'del') : '') + '</div>';
@@ -1838,6 +1840,7 @@
       if (k === 'photo') { var s2 = $('.ristrip', box); if (s2) s2.scrollTo({ left: 0, behavior: 'smooth' }); }
       else if (k === 'search') { closeLayer(); $('#bSearch').onclick(); }
       else if (k === 'heart') { closeLayer(); $('#bFav').onclick(); }
+      else if (k === 'call') { closeLayer(); callBack = curTab; setTimeout(function () { go('vCall'); }, 0); }
       else if (k === 'bm') { closeLayer(); setTimeout(bookmarks, 0); }
       else if (k === 'reload') { closeLayer(); if (!busyR[r]) reloadChat(); }
       else if (k === 'name') editRoom(r);
