@@ -524,19 +524,19 @@
   var PC = matchMedia('(pointer:fine)').matches && !matchMedia('(pointer:coarse)').matches;
   if (PC) document.documentElement.classList.add('pc');
   // 글씨체 (이 기기에만): 앱 전체 / 현실방
-  var FONTS = [['', '기본 (프리텐다드)'], ['Nanum Gothic', '나눔고딕'], ['Gowun Dodum', '고운돋움'], ['IBM Plex Sans KR', 'IBM Plex Sans'], ['Noto Serif KR', '본명조'], ['Nanum Myeongjo', '나눔명조'], ['Gowun Batang', '고운바탕'], ['Hahmlet', '함렛']];
+  var FONTS = [['Pretendard', '프리텐다드'], ['Nanum Gothic', '나눔고딕'], ['Gowun Dodum', '고운돋움'], ['IBM Plex Sans KR', 'IBM Plex Sans'], ['Noto Serif KR', '본명조'], ['Nanum Myeongjo', '나눔명조'], ['Gowun Batang', '고운바탕'], ['Hahmlet', '함렛']];
   function fontName(f) { return (FONTS.filter(function (x) { return x[0] === f; })[0] || FONTS[0])[1]; }
-  function curFont(k) { try { return localStorage.getItem('cherry_font_' + k) || (k === 'novel' ? 'Noto Serif KR' : ''); } catch (e) { return ''; } }
+  function curFont(k) { var v = ''; try { v = localStorage.getItem('cherry_font_' + k) || ''; } catch (e) {} return v || (k === 'novel' ? 'Noto Serif KR' : 'Pretendard'); }
   function loadFont(f) {
-    if (!f || document.querySelector('link[data-font="' + f + '"]')) return;
+    if (!f || f === 'Pretendard' || document.querySelector('link[data-font="' + f + '"]')) return;
     var l = document.createElement('link'); l.rel = 'stylesheet'; l.dataset.font = f;
     l.href = 'https://fonts.googleapis.com/css2?family=' + encodeURIComponent(f).replace(/%20/g, '+') + ':wght@400;600;700&display=swap'; document.head.appendChild(l);
   }
   function applyFonts() {
     var R = document.documentElement, a = curFont('app'), n = curFont('novel');
     loadFont(a); loadFont(n);
-    if (a) R.style.setProperty('--appfont', '"' + a + '"'); else R.style.removeProperty('--appfont');
-    R.style.setProperty('--novelfont', n ? '"' + n + '"' : 'Pretendard');
+    R.style.setProperty('--appfont', '"' + a + '"');
+    R.style.setProperty('--novelfont', '"' + n + '"');
   }
   function setFont(k, f) { try { localStorage.setItem('cherry_font_' + k, f); } catch (e) {} applyFonts(); }
   try { applyFonts(); } catch (e) {}

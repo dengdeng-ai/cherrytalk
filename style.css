@@ -872,3 +872,4 @@ html.pc #fChat.busy .send::before{border-color:var(--sub);border-right-color:tra
 #vChat.novel .nvact button{display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 12px;border-radius:16px;background:var(--chip);color:var(--sub);font-size:13px;font-family:var(--appfont,Pretendard),Pretendard,sans-serif}
 #vChat.novel .nvact button svg{width:15px;height:15px}
 #vChat.novel .nvact button:active{transform:scale(.95)}
+#vChat.novel .row.nvrow .b.nvb{font-family:var(--novelfont,'Noto Serif KR'),Pretendard,serif!important}
