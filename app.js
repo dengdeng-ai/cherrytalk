@@ -2042,7 +2042,8 @@
     var V = $('#vChat'), sx = 0, sy = 0, dx = 0, t0 = 0, on = false, locked = false;
     V.addEventListener('touchstart', function (e) {
       if (e.touches.length !== 1 || !layer.hidden || capSel) return;
-      var t = e.touches[0]; if (t.clientX > 36) return;
+      var t = e.touches[0], anyX = opt.layer && layer.classList.contains('rside') && !e.target.closest('.ristrip, input, textarea');   // 옆 메뉴는 아무 데서나 밀어서 닫기
+      if (t.clientX > 36 && !anyX) return;
       sx = t.clientX; sy = t.clientY; dx = 0; t0 = Date.now(); on = true; locked = false;
     }, { passive: true });
     V.addEventListener('touchmove', function (e) {
