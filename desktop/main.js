@@ -1,5 +1,5 @@
 // 체리톡 PC: 체리톡 사이트를 크롬 버튼 없는 창으로 띄우고, 트레이에 상주
-const { app, BrowserWindow, Tray, Menu, shell, ipcMain, nativeImage } = require('electron');
+const { app, BrowserWindow, Tray, Menu, shell, ipcMain, nativeImage, session } = require('electron');
 const path = require('path');
 
 const URL_BASE = 'https://dengdeng-ai.github.io/cherrytalk/';
@@ -34,6 +34,10 @@ function opts(extra) {
 }
 
 function wire(w) {
+  // Ctrl+R, F5: 캐시 무시하고 새로 받기 (고친 게 바로 보이게)
+  w.webContents.on('before-input-event', (e, i) => {
+    if (i.type === 'keyDown' && (i.key === 'F5' || ((i.control || i.meta) && i.key.toLowerCase() === 'r'))) { e.preventDefault(); w.webContents.reloadIgnoringCache(); }
+  });
   w.webContents.on('did-finish-load', () => { w.webContents.insertCSS(BAR_CSS).catch(() => {}); });
   // 체리톡 안의 새 창(채팅방, 통화)은 같은 모양 창으로, 바깥 링크는 브라우저로
   w.webContents.setWindowOpenHandler(({ url, features }) => {
@@ -102,6 +106,7 @@ app.whenReady().then(() => {
   if (!app.getLoginItemSettings().wasOpenedAtLogin && !require('fs').existsSync(path.join(app.getPath('userData'), '.first'))) {
     try { require('fs').writeFileSync(path.join(app.getPath('userData'), '.first'), '1'); app.setLoginItemSettings({ openAtLogin: true, args: ['--hidden'] }); } catch (e) {}
   }
+  session.defaultSession.clearCache().catch(() => {});   // 켤 때마다 최신 화면으로
   createMain();
   buildTray();
 });
