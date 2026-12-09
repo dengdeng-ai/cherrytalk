@@ -903,3 +903,14 @@ html.pc ::-webkit-scrollbar-corner{background:transparent}
 .rcpt .rcr small{display:block;font-size:11.5px;color:var(--sub);font-weight:400}
 .rcpt .rcr.tot{background:color-mix(in srgb,var(--acc) 10%,var(--card))}
 .rcpt .rcr.tot b{color:var(--acc)}
+
+/* 현실방: 들여쓰기 없음, 크기·색 사용자 지정 */
+#vChat.novel .row.nvrow .b.nvb p{text-indent:0!important}
+#vChat.novel .row.nvrow .b.nvb{font-size:var(--nvfs,15.5px)!important}
+html.pc #vChat.novel .row.nvrow .b.nvb{font-size:var(--nvfs,17.5px)!important}
+#vChat.novel .row.nvrow .b.nvb p.nn,#vChat.novel .row.nvrow .b.nvb p:not(.nd){color:var(--nvn,inherit)}
+#vChat.novel .row.nvrow .b.nvb p.nd{color:var(--nvd,inherit)}
+.nvtx input[type=range]{width:100%;accent-color:var(--acc);margin:2px 0 6px}
+.nvtx label.rcr{cursor:pointer}
+.nvtx input[type=color]{width:34px;height:24px;border:0;padding:0;background:none;cursor:pointer;border-radius:6px}
+.nvtx .nvrst{margin-top:4px;padding:10px;border:0;border-radius:10px;background:var(--chip);color:var(--sub);font:inherit;font-size:13.5px;cursor:pointer}

@@ -541,6 +541,15 @@
     R.style.setProperty('--appfont', '"' + a + '"');
     R.style.setProperty('--novelfont', '"' + n + '"');
   }
+  function nvGet(k) { try { return localStorage.getItem('cherry_nv_' + k) || ''; } catch (e) { return ''; } }
+  function nvSet(k, v) { try { if (v) localStorage.setItem('cherry_nv_' + k, v); else localStorage.removeItem('cherry_nv_' + k); } catch (e) {} applyNv(); }
+  function applyNv() {
+    var R = document.documentElement.style, z = nvGet('size'), n = nvGet('narr'), d = nvGet('dial');
+    if (z) R.setProperty('--nvfs', z + 'px'); else R.removeProperty('--nvfs');
+    if (n) R.setProperty('--nvn', n); else R.removeProperty('--nvn');
+    if (d) R.setProperty('--nvd', d); else R.removeProperty('--nvd');
+  }
+  try { applyNv(); } catch (e) {}
   function setFont(k, f) { try { localStorage.setItem('cherry_font_' + k, f); } catch (e) {} applyFonts(); }
   try { applyFonts(); } catch (e) {}
   window.addEventListener('storage', function (e) { if (/^cherry_font_/.test(e.key || '')) applyFonts(); });
@@ -1495,6 +1504,7 @@
     bm: '<path d="M7 4.5h10a1 1 0 0 1 1 1V20l-6-4-6 4V5.5a1 1 0 0 1 1-1z"/>',
     model: '<rect x="5" y="5" width="14" height="14" rx="3"/><path d="M9 2.5v2.5M15 2.5v2.5M9 19v2.5M15 19v2.5M2.5 9h2.5M2.5 15h2.5M19 9h2.5M19 15h2.5"/><rect x="9" y="9" width="6" height="6" rx="1"/>',
     font: '<path d="M5 19l5.5-14h3L19 19M7.5 13.5h9"/>',
+    text: '<path d="M4 7V5h10v2M9 5v14M7 19h4M14 12v-1.5h6V12M17 10.5V19M15.5 19h3"/>',
     style: '<path d="M4.5 19.5l1-4L15 6a2 2 0 0 1 3 3l-9.5 9.5z"/>',
     photo: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M6.5 16l3.5-4 3 3 2-2 2.5 3"/><circle cx="15" cy="9" r="1.3"/>',
     search: '<circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/>',
@@ -1539,7 +1549,7 @@
     var h = '<div class="rihead"><div class="' + (x.group ? 'gav big' : 'av huge') + '" id="riAv"></div><b></b></div>';
     var curM = (cfg.room_model || {})[r], mName = curM ? ((AI_MODELS.filter(function (o) { return o[0] === curM; })[0] || [0, curM])[1]) : '기본';
     if (x.face) {          // 현실방: 소설에 맞는 메뉴
-      h += '<div class="ricard">' + riRow('search', '대화 검색') + riRow('cap', '대화 캡처') + riRow('bm', '북마크') + riRow('model', '모델 · ' + mName) + riRow('font', '글씨체 · ' + fontName(curFont('novel'))) + (x.group ? '' : riRow('style', '문체 지침')) + riRow('bg', '배경 사진') + riRow('reload', '새로고침') + '</div>';
+      h += '<div class="ricard">' + riRow('search', '대화 검색') + riRow('cap', '대화 캡처') + riRow('bm', '북마크') + riRow('model', '모델 · ' + mName) + riRow('font', '글씨체 · ' + fontName(curFont('novel'))) + riRow('text', '글자 크기 · 색') + (x.group ? '' : riRow('style', '문체 지침')) + riRow('bg', '배경 사진') + riRow('reload', '새로고침') + '</div>';
     } else {
       h += '<div class="ricard">' + riRow('photo', '사진') + (photos.length ? '<div class="ristrip"></div>' : '') + '</div>';
       h += '<div class="ricard">' + riRow('search', '대화 검색') + riRow('cap', '대화 캡처') + riRow('model', '모델 · ' + mName) + riRow('bm', '북마크') + riRow('heart', '반응 모아 보기') + riRow('reload', '새로고침') + riRow('bg', '배경 사진') + (r === 'main' ? riRow('letter', '편지') : '') + '</div>';
@@ -1580,6 +1590,7 @@
         menu([{ label: '기본 (설정 따라)', run: function () { setRoomModel(r, ''); } }].concat(AI_MODELS.map(function (o) { return { label: o[1] + (o[0] === curM ? '  ✓' : ''), run: function () { setRoomModel(r, o[0]); } }; })));
       }
       else if (k === 'font') { menu(FONTS.map(function (f) { return { label: f[1] + (f[0] === curFont('novel') ? '  ✓' : ''), run: function () { setFont('novel', f[0]); closeLayer(); } }; })); }
+      else if (k === 'text') nvText();
       else if (k === 'style') { closeLayer(); editFriend(x.pid); }
       else if (k === 'letter') { closeLayer(); if (pcNarrow() || wide()) go('vLetter'); else { letterFrom = 'vChat'; go('vLetter'); } }
       else if (k === 'cap') { closeLayer(); var last = store.chat[store.chat.length - 1]; startCap(last && last.id); }
@@ -2154,6 +2165,23 @@
       + row('입력', tin.toLocaleString() + ' 토큰' + (rc.cr ? '<small>캐시 ' + rc.cr.toLocaleString() + '</small>' : ''))
       + row('출력', (rc.out || 0).toLocaleString() + ' 토큰') + (rc.n > 1 ? row('호출', rc.n + '번 (기억 정리 포함)') : '')
       + row('비용', '$' + cost.toFixed(4), 'tot') + '</div>';
+    layer.onclick = function (e) { if (e.target === layer) closeLayer(); };
+  }
+  // 현실방 글자 크기, 지문/대사 색 (기기마다)
+  function nvText() {
+    var base = PC ? 17.5 : 15.5, cur = parseFloat(nvGet('size')) || base;
+    var ink = getComputedStyle(document.documentElement).getPropertyValue('--ink').trim() || '#222';
+    var hex = function (c) { return /^#[0-9a-f]{6}$/i.test(c) ? c : '#333333'; };
+    layer.className = 'layer mid'; layer.hidden = false;
+    layer.innerHTML = '<div class="box rcpt nvtx"><h3>글자</h3>'
+      + '<div class="rcr"><span>크기</span><b id="nvzV">' + cur + '</b></div><input type="range" id="nvz" min="13" max="24" step="0.5" value="' + cur + '">'
+      + '<label class="rcr"><span>지문 색</span><input type="color" id="nvcN" value="' + hex(nvGet('narr') || ink) + '"></label>'
+      + '<label class="rcr"><span>대사 색</span><input type="color" id="nvcD" value="' + hex(nvGet('dial') || ink) + '"></label>'
+      + '<button type="button" class="nvrst">기본으로</button></div>';
+    $('#nvz').oninput = function () { $('#nvzV').textContent = this.value; nvSet('size', this.value == base ? '' : this.value); };
+    $('#nvcN').oninput = function () { nvSet('narr', this.value); };
+    $('#nvcD').oninput = function () { nvSet('dial', this.value); };
+    layer.querySelector('.nvrst').onclick = function () { ['size', 'narr', 'dial'].forEach(function (k) { nvSet(k, ''); }); closeLayer(); };
     layer.onclick = function (e) { if (e.target === layer) closeLayer(); };
   }
   // 여기서 분기: 이 메시지까지 복사한 새 방
