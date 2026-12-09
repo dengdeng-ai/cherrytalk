@@ -1185,9 +1185,9 @@
     popMenu(el, items);
   }
   $('#fAdd').onclick = function () { editFriend(null); };
-  var MEKEY = { real: 'user_real', name: 'user_name', photo: 'user_photo', status: 'user_status', character: 'prompt.user', cover: 'user_cover', look: 'user_look' };
+  var MEKEY = { real: 'user_real', name: 'user_name', photo: 'user_photo', status: 'user_status', character: 'prompt.user', cover: 'user_cover', look: 'user_look', lookx: 'user_lookx' };
   function pcover(pid) { var pp = persona(pid); if (pp) return pp.cover; return pid === 'me' ? cfg.user_cover : pid === 'main' ? cfg.ai_cover : (people()[pid] || {}).cover; }
-  function fkey(pid, k) { if (pid === 'me') return MEKEY[k]; if (String(pid).indexOf('me:') === 0) return 'personas.' + pid.slice(3) + '.' + ({ character: 'info' }[k] || k); return pid === 'main' ? ({ name: 'ai_name', photo: 'ai_photo', status: 'status', nick: 'ai_nick', look: 'nai_look', cover: 'ai_cover' }[k] || 'prompt.' + k) : 'people.' + pid + '.' + ({ name: 'ai_name', photo: 'ai_photo', status: 'status', nick: 'nick', look: 'nai_look', cover: 'cover' }[k] || 'prompt.' + k); }
+  function fkey(pid, k) { if (pid === 'me') return MEKEY[k]; if (String(pid).indexOf('me:') === 0) return 'personas.' + pid.slice(3) + '.' + ({ character: 'info' }[k] || k); return pid === 'main' ? ({ name: 'ai_name', photo: 'ai_photo', status: 'status', nick: 'ai_nick', look: 'nai_look', lookx: 'nai_lookx', cover: 'ai_cover' }[k] || 'prompt.' + k) : 'people.' + pid + '.' + ({ name: 'ai_name', photo: 'ai_photo', status: 'status', nick: 'nick', look: 'nai_look', lookx: 'nai_lookx', cover: 'cover' }[k] || 'prompt.' + k); }
   function swipeDown(el, scroller, onClose) {
     var sy = 0, sx = 0, dy = 0, t0 = 0, on = false, dir = '';
     el.addEventListener('touchstart', function (e) {
@@ -1695,17 +1695,18 @@
       + (isMe(pid) ? '<div class="fld"><label for="feReal">실제 이름</label><input id="feReal" maxlength="20"></div>' : '')
       + (isMe(pid) ? '' : '<div class="fld"><label for="feNick">저장 이름</label><input id="feNick" maxlength="20"></div>')
       + '<div class="fld"><label for="feStat">상태메시지</label><input id="feStat" maxlength="60"></div>'
-      + (isMe(pid) ? '<div class="fld"><label for="feLook">외모 태그</label><p>캐릭터가 나를 찍은 사진이나 내 사진을 그림으로 그릴 때 들어가는 NovelAI 태그</p><textarea id="feLook"></textarea></div>' : '')
+      + (isMe(pid) ? '<div class="fld"><label for="feLook">외모 태그</label><p>캐릭터가 나를 찍은 사진이나 내 사진을 그림으로 그릴 때 들어가는 NovelAI 태그</p><textarea id="feLook"></textarea></div><div class="fld"><label for="feLookX">웃을 때 태그</label><textarea id="feLookX" class="sm"></textarea></div>' : '')
       + (isMe(pid) ? '<div class="fld"><label for="feChar">내 프로필</label><p>' + (pid === 'me' ? '캐릭터들이 알고 있을 나에 대한 정보 · 다른 프로필을 안 고른 방에 들어가' : '이 프로필로 대화하는 방에만 들어가') + '</p><textarea id="feChar" class="big"></textarea></div>'
         : '<div class="fld"><label for="feChar">캐릭터 프롬프트</label><p>{ai} {user}는 이름으로 바뀜</p><textarea id="feChar" class="big"></textarea></div>'
         + '<div class="fld"><label for="feEx">말투 예시</label><textarea id="feEx"></textarea></div>'
         + '<div class="fld"><label for="feRule">절대 규칙</label><textarea id="feRule"></textarea></div>'
         + '<div class="fld"><label for="feFace">현실방 문체 지침</label><textarea id="feFace"></textarea></div>'
-        + '<div class="fld"><label for="feLook">외모 태그</label><p>사진을 그림으로 그릴 때 본인이 나오면 들어가는 NovelAI 태그</p><textarea id="feLook"></textarea></div>')
+        + '<div class="fld"><label for="feLook">외모 태그</label><p>사진을 그림으로 그릴 때 본인이 나오면 들어가는 NovelAI 태그</p><textarea id="feLook"></textarea></div><div class="fld"><label for="feLookX">웃을 때 태그</label><textarea id="feLookX" class="sm"></textarea></div>')
       + (!isNew && pid !== 'main' && pid !== 'me' ? '<div class="btns"><button class="btn del" type="button" id="feDel">' + (persona(pid) ? '멀티프로필 삭제' : '친구 삭제') + '</button></div>' : '') + '</div>';
     $('#feName').value = src.name || ''; if ($('#feReal')) $('#feReal').value = src.real || ''; if ($('#feNick')) $('#feNick').value = isNew ? '' : pnick(pid); $('#feStat').value = src.status || '';
     $('#feChar').value = src.prompt.character || ''; if ($('#feEx')) { $('#feEx').value = src.prompt.examples || ''; $('#feRule').value = src.prompt.rules || ''; $('#feFace').value = src.prompt.face || ''; }
     if ($('#feLook')) $('#feLook').value = isNew ? '' : (pid === 'me' ? cfg.user_look : persona(pid) ? persona(pid).look : pid === 'main' ? cfg.nai_look : (people()[pid] || {}).nai_look) || '';
+    if ($('#feLookX')) $('#feLookX').value = isNew ? '' : (pid === 'me' ? cfg.user_lookx : persona(pid) ? persona(pid).lookx : pid === 'main' ? cfg.nai_lookx : (people()[pid] || {}).nai_lookx) || '';
     var photo = src.photo || '', av = $('#feAv'), clr = $('#feClear');
     var defAv = function () {     // 프사 없을 때: 카톡 테마 기본 프사, 없으면 이름 첫 글자
       av.innerHTML = ''; av.classList.remove('kdef', 'cdef'); clr.hidden = !photo;
@@ -1745,6 +1746,7 @@
       if ($('#feReal')) vals.real = $('#feReal').value.trim();
       vals.cover = cover;
       if ($('#feLook')) vals.look = $('#feLook').value.trim();
+      if ($('#feLookX')) vals.lookx = $('#feLookX').value.trim();
       if ($('#feEx')) { vals.examples = $('#feEx').value; vals.rules = $('#feRule').value; vals.face = $('#feFace').value; }
       sv.disabled = true;
       try {

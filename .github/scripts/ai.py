@@ -225,6 +225,7 @@ def person_cfg(cfg, pid):
         pr[k] = ((p.get('prompt') or {}).get(k) or '')
     c['prompt'] = pr
     c['nai_look'] = p.get('nai_look') or ''
+    c['nai_lookx'] = p.get('nai_lookx') or ''
     return c
 
 
@@ -245,6 +246,7 @@ def wear_persona(c, pid, base):
     c['user_name'] = p.get('real') or p.get('name') or c.get('user_name')
     c.setdefault('prompt', {})['user'] = p.get('info') or ''
     c['user_look'] = p.get('look') or ''
+    c['user_lookx'] = p.get('lookx') or ''
     c['_persona'] = pid
     return c
 
@@ -965,6 +967,15 @@ EXPR = ('외모 태그엔 표정이 없을 수 있어. 사람이 나오면 그 �
         '외모 태그에 표정이 들어 있는데 상황과 안 맞으면 빼고 맞는 걸로 바꿔. 늘 웃는 얼굴로 그리지 마. ')
 
 
+def smile_note(cfg):
+    out = []
+    if (cfg.get('nai_lookx') or '').strip():
+        out.append(f"{C(cfg, 'ai_name')}이(가) 웃는 얼굴이면 이 태그로: {cfg['nai_lookx'].strip()}")
+    if (cfg.get('user_lookx') or '').strip():
+        out.append(f"{C(cfg, 'user_name')}이(가) 웃는 얼굴이면 이 태그로: {cfg['user_lookx'].strip()}")
+    return ''.join(f"- {x}\n" for x in out)
+
+
 def nai_prompt(cfg, desc, mine=False):
     """사진 설명 → NovelAI 태그. 본인이 찍힌 사진이면 외모 태그를 그대로 넣음 (mine: 사용자가 올린 사진, 'scene': 현실방 삽화)"""
     look = (cfg.get('nai_look') or '').strip()
@@ -974,7 +985,7 @@ def nai_prompt(cfg, desc, mine=False):
                f"장면: {desc}\n"
                f"- {C(cfg, 'ai_name')}이(가) 나오면 '1boy'와 이 외모 태그를 글자 그대로: {look or '(없음)'}\n"
                + (f"- {C(cfg, 'user_name')}이(가) 나오면 이 외모 태그를 글자 그대로: {ul}\n" if ul else f"- {C(cfg, 'user_name')}은(는) 얼굴 안 보이게(뒷모습, 손, 일부만). 외모 태그 넣지 마.\n") +
-               f"- 둘 다 나오면 인원 태그 맞게. 장소·시간대·조명·구도·표정 태그를 넣어. {EXPR}노출이나 성적인 태그는 절대 넣지 마.\n"
+               f"- 둘 다 나오면 인원 태그 맞게. 장소·시간대·조명·구도·표정 태그를 넣어. {EXPR}\n" + smile_note(cfg) + f"- 노출이나 성적인 태그는 절대 넣지 마.\n"
                f"- 시대: {'2004년 한국' if ERA == '2004' else '현재'}.")
         try:
             tags, _ = gemini(models(cfg, 'light'), '너는 이미지 프롬프트를 만드는 도구야. 태그 한 줄만 출력해.', ask, max_tokens=400, temperature=0.4, think_level='off')
@@ -990,7 +1001,7 @@ def nai_prompt(cfg, desc, mine=False):
                f"- 사람이 안 나오는 사진이면 'no humans'를 넣고 장면 태그만.\n" +
                (f"- 올린 사람 본인이 나오는 사진이면 아래 외모 태그를 글자 그대로 넣어. 외모 태그: {(cfg.get('user_look') or '').strip()}\n- 다른 사람은 얼굴 안 보이게.\n" if (cfg.get('user_look') or '').strip() else
                 f"- 사람이 나와야 하면 얼굴은 안 보이게(손, 뒷모습, 실루엣 정도). 성별·외모 태그는 넣지 마.\n") +
-               f"- {EXPR}노출이나 성적인 태그는 절대 넣지 마. 요즘 폰 사진 느낌.")
+               f"- {EXPR}\n" + smile_note(cfg) + f"- 노출이나 성적인 태그는 절대 넣지 마. 요즘 폰 사진 느낌.")
         try:
             tags, _ = gemini(models(cfg, 'light'), '너는 이미지 프롬프트를 만드는 도구야. 태그 한 줄만 출력해.', ask, max_tokens=400, temperature=0.4, think_level='off')
         except SystemExit:
@@ -1004,8 +1015,8 @@ def nai_prompt(cfg, desc, mine=False):
            f"보낸 사람: {C(cfg, 'ai_name')}\n"
            f"- 사람이 안 나오는 사진(물건, 풍경, 음식 등)이면 'no humans'를 넣고 장면 태그만.\n"
            f"- 보낸 사람 본인이 나오는 사진(셀카, 거울샷, 손이나 몸 일부)이면 '1boy'와 아래 외모 태그를 글자 그대로 넣어. 외모 태그: {look or '(없음)'}\n" +
-           (f"- {C(cfg, 'user_name')}이(가) 같이 나오거나 {C(cfg, 'user_name')}을(를) 찍은 사진이면 그 사람 외모 태그도 글자 그대로 넣어(둘 다 나오면 인원 태그도 맞게). {C(cfg, 'user_name')} 외모 태그: {(cfg.get('user_look') or '').strip()}\n- 그 밖의 다른 사람은 넣지 마. {EXPR}노출이나 성적인 태그는 절대 넣지 마.\n" if (cfg.get('user_look') or '').strip() else
-            f"- 다른 사람은 넣지 마. {EXPR}노출이나 성적인 태그는 절대 넣지 마.\n") +
+           (f"- {C(cfg, 'user_name')}이(가) 같이 나오거나 {C(cfg, 'user_name')}을(를) 찍은 사진이면 그 사람 외모 태그도 글자 그대로 넣어(둘 다 나오면 인원 태그도 맞게). {C(cfg, 'user_name')} 외모 태그: {(cfg.get('user_look') or '').strip()}\n- 그 밖의 다른 사람은 넣지 마. {EXPR}\n" + smile_note(cfg) + f"- 노출이나 성적인 태그는 절대 넣지 마.\n" if (cfg.get('user_look') or '').strip() else
+            f"- 다른 사람은 넣지 마. {EXPR}\n" + smile_note(cfg) + f"- 노출이나 성적인 태그는 절대 넣지 마.\n") +
            f"- 시대: {'2004년 한국' if ERA == '2004' else '현재'}. 폰 사진 느낌.")
     try:
         tags, _ = gemini(models(cfg, 'light'), '너는 이미지 프롬프트를 만드는 도구야. 태그 한 줄만 출력해.', ask, max_tokens=400, temperature=0.4, think_level='off')
