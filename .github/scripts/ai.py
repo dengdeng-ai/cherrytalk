@@ -217,7 +217,7 @@ def person_cfg(cfg, pid):
     c = json.loads(json.dumps(cfg))
     c['ai_name'] = p.get('ai_name') or PEOPLE_DEF.get(pid, pid)
     pr = dict(cfg.get('prompt') or {})
-    for k in ('character', 'examples', 'rules'):
+    for k in ('character', 'examples', 'rules', 'face'):
         pr[k] = ((p.get('prompt') or {}).get(k) or '')
     c['prompt'] = pr
     c['nai_look'] = p.get('nai_look') or ''

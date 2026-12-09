@@ -1082,10 +1082,11 @@
         : '<div class="fld"><label for="feChar">캐릭터 프롬프트</label><p>{ai} {user}는 이름으로 바뀜</p><textarea id="feChar" class="big"></textarea></div>'
         + '<div class="fld"><label for="feEx">말투 예시</label><textarea id="feEx"></textarea></div>'
         + '<div class="fld"><label for="feRule">절대 규칙</label><textarea id="feRule"></textarea></div>'
+        + '<div class="fld"><label for="feFace">현실방 문체 지침</label><textarea id="feFace"></textarea></div>'
         + '<div class="fld"><label for="feLook">외모 태그</label><p>사진을 그림으로 그릴 때 본인이 나오면 들어가는 NovelAI 태그</p><textarea id="feLook"></textarea></div>')
       + (!isNew && pid !== 'main' && pid !== 'me' ? '<div class="btns"><button class="btn del" type="button" id="feDel">' + (persona(pid) ? '멀티프로필 삭제' : '친구 삭제') + '</button></div>' : '') + '</div>';
     $('#feName').value = src.name || ''; if ($('#feNick')) $('#feNick').value = isNew ? '' : pnick(pid); $('#feStat').value = src.status || '';
-    $('#feChar').value = src.prompt.character || ''; if ($('#feEx')) { $('#feEx').value = src.prompt.examples || ''; $('#feRule').value = src.prompt.rules || ''; }
+    $('#feChar').value = src.prompt.character || ''; if ($('#feEx')) { $('#feEx').value = src.prompt.examples || ''; $('#feRule').value = src.prompt.rules || ''; $('#feFace').value = src.prompt.face || ''; }
     if ($('#feLook')) $('#feLook').value = isNew ? '' : (pid === 'main' ? cfg.nai_look : (people()[pid] || {}).nai_look) || '';
     var photo = src.photo || '', av = $('#feAv'), clr = $('#feClear');
     var defAv = function () {     // 프사 없을 때: 카톡 테마 기본 프사, 없으면 이름 첫 글자
@@ -1125,7 +1126,7 @@
       if ($('#feNick')) vals.nick = $('#feNick').value.trim();
       vals.cover = cover;
       if ($('#feLook')) vals.look = $('#feLook').value.trim();
-      if ($('#feEx')) { vals.examples = $('#feEx').value; vals.rules = $('#feRule').value; }
+      if ($('#feEx')) { vals.examples = $('#feEx').value; vals.rules = $('#feRule').value; vals.face = $('#feFace').value; }
       sv.disabled = true;
       try {
         cfg = await Core.modifyJSON(CFG, {}, function (d) {
@@ -2576,7 +2577,6 @@
     { k: 'prompt.chat', t: '메시지 쓰는 법', ph: PH.chat },
     { k: 'prompt.letter', t: '편지 쓰는 법', ph: PH.letter },
     { k: 'prompt.reply', t: '답글 쓰는 법', ph: PH.reply },
-    { k: 'prompt.face', t: '현실방 쓰는 법', ph: PH.face },
     { k: 'prompt.photo', t: '사진 규칙', d: "사진을 아예 안 보내게 하려면 '사진은 보내지 마.'", ph: PH.photo }
   ];
   function get(o, k) { return k.split('.').reduce(function (a, p) { return a == null ? undefined : a[p]; }, o); }
