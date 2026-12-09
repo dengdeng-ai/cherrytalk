@@ -2018,7 +2018,7 @@
     var sx = 0, sy = 0, dx = 0, on = false, lock = '', row = null;
     log.addEventListener('touchstart', function (e) {
       if (capSel || e.touches.length !== 1) return;
-      var r = e.target.closest('.row[id]'); if (!r || r.classList.contains('typing')) return;
+      var r = e.target.closest('.row[id]'); if (!r || r.classList.contains('typing') || r.classList.contains('nvrow')) return;      // 현실방 글은 밀어서 답장 없음
       var t = e.touches[0]; if (t.clientX < 36) return;      // 왼쪽 끝은 뒤로가기
       row = r; sx = t.clientX; sy = t.clientY; dx = 0; on = true; lock = '';
     }, { passive: true });
@@ -2042,6 +2042,7 @@
   })();
   var lastTap = { id: '', t: 0 };
   log.addEventListener('click', function (e) {
+    if (!PC && !capSel) { var nb = e.target.closest('.nvb[data-id]'); if (nb) { var sel = window.getSelection && String(getSelection()); if (!sel) msgMenu(nb.dataset.id, nb); return; } }
     var tb = e.target.closest('.b[data-id],.pcard[data-id]');
     if (tb && !tb.closest('.typing')) {         // 두 번 톡톡 → 하트
       var now2 = Date.now(), tid = tb.dataset.id;
@@ -2171,6 +2172,7 @@
   function target(e) { return e.target.closest('.stk[data-id],.b[data-id],.pcard[data-id],.photo[data-id],.ooc[data-id],.skipline[data-id],.money[data-id]'); }
   log.addEventListener('pointerdown', function (e) {
     var el = target(e); if (!el || el.closest('.typing') || capSel || PC) return;      // PC는 꾹 누르기 없이 우클릭만
+    if (el.classList.contains('nvb')) return;      // 현실방 글: 꾹 누르면 글자 선택, 메뉴는 한 번 톡
     pressX = e.clientX; pressY = e.clientY;
     el.classList.add('pressing');
     pressT = setTimeout(function () { pressT = null; el.classList.remove('pressing'); msgMenu(el.dataset.id, el); }, 450);
