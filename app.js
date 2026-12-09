@@ -196,6 +196,18 @@
       bs[1].onclick = function () { closeLayer(); res(true); };
     });
   }
+  function editLine(title, value) {
+    return new Promise(function (res) {
+      layer.className = 'layer mid';
+      layer.innerHTML = '<div class="box"><h3></h3><input class="eline" enterkeyhint="done"><div class="acts"><button class="btn" type="button">취소</button><button class="btn pri" type="button">저장</button></div></div>';
+      $('h3', layer).textContent = title;
+      var ip = $('input', layer); ip.value = value; layer.hidden = false; ip.focus();
+      var bs = layer.querySelectorAll('.acts button');
+      bs[0].onclick = function () { closeLayer(); res(null); };
+      bs[1].onclick = function () { var v = ip.value; closeLayer(); res(v); };
+      ip.onkeydown = function (e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); bs[1].onclick(); } };
+    });
+  }
   function editBox(title, value) {
     return new Promise(function (res) {
       layer.className = 'layer mid';
@@ -2928,7 +2940,7 @@
   var SKIPS = ['30분 뒤', '몇 시간 뒤', '그날 저녁', '그날 밤', '다음 날 아침', '며칠 뒤', '일주일 뒤', '한 달 뒤', '일 년 뒤'];
   function skipTime() {
     var items = SKIPS.map(function (t) { return { label: t, run: function () { send({ skip: t }); } }; });
-    items.push({ label: '직접 쓰기', run: async function () { var v = await editBox('언제로 건너뛸까', ''); if (v && v.trim()) send({ skip: v.trim().slice(0, 40) }); } });
+    items.push({ label: '직접 쓰기', run: async function () { var v = await editLine('언제로 건너뛸까', ''); if (v && v.trim()) send({ skip: v.trim().slice(0, 40) }); } });
     menu(items);
   }
   var CONT = [
@@ -3163,7 +3175,7 @@
   function toggleBm(id) {
     var m = find(id); if (!m) return;
     if (m.bm) { change(id, function (x) { delete x.bm; }); toast('북마크 뺐어요'); return; }
-    editBox('북마크 제목', '').then(function (v) { if (v == null) return; v = String(v).trim().slice(0, 40); change(id, function (x) { x.bm = v || true; }); toast('북마크했어요'); });
+    editLine('북마크 제목', '').then(function (v) { if (v == null) return; v = String(v).trim().slice(0, 40); change(id, function (x) { x.bm = v || true; }); toast('북마크했어요'); });
   }
   function bookmarks() {
     var box = full('북마크');
@@ -3171,7 +3183,7 @@
     box.innerHTML = list.length ? list.map(function (m) { return '<div class="bmrow">' + (typeof m.bm === 'string' ? '<b class="bmt">' + esc(m.bm) + '</b>' : '') + hitHTML(m) + '<button type="button" class="bmed" data-bmed="' + esc(m.id) + '" aria-label="제목 바꾸기"><svg viewBox="0 0 24 24"><path d="M4.5 19.5l1-4L15 6a2 2 0 0 1 3 3l-9.5 9.5z"/></svg></button></div>'; }).join('') : '<div class="empty">아직 없어요</div>';
     box.onclick = function (e) {
       var ed = e.target.closest('[data-bmed]');
-      if (ed) { var mm = find(ed.dataset.bmed); editBox('북마크 제목', typeof mm.bm === 'string' ? mm.bm : '').then(function (v) { if (v == null) return; v = String(v).trim().slice(0, 40); change(mm.id, function (x) { x.bm = v || true; }); setTimeout(bookmarks, 50); }); return; }
+      if (ed) { var mm = find(ed.dataset.bmed); editLine('북마크 제목', typeof mm.bm === 'string' ? mm.bm : '').then(function (v) { if (v == null) return; v = String(v).trim().slice(0, 40); change(mm.id, function (x) { x.bm = v || true; }); setTimeout(bookmarks, 50); }); return; }
       var b = e.target.closest('[data-go]'); if (b) jumpTo(b.dataset.go);
     };
   }
