@@ -1086,3 +1086,5 @@ html.nvme #vChat.novel .row.nvrow.me .b.nvb,html.nvme #vChat.novel .row.nvrow.me
 html:not(.pc) .tabs button span{display:none}html:not(.pc) .tabs button{padding:12px 0 10px}html:not(.pc) .tabs button svg{width:25px;height:25px}
 html.pc .tabs button span{display:none}html.pc .tabs button{gap:0}
 .layer.kbup .box{height:100%;max-height:100%}
+.mi.rmi{padding:7px 22px!important}
+.sheet.rich{overscroll-behavior:contain}

@@ -716,6 +716,7 @@
       if (!dir) { var ddx = Math.abs(e.touches[0].clientX - sx); if (ddx < 6 && Math.abs(dy) < 6) return; dir = ddx > Math.abs(dy) ? 'x' : 'y'; }
       if (dir === 'x') { on = false; return; }
       if (dy <= 0) {
+        if (scroller && scroller.scrollHeight > scroller.clientHeight + 2) { on = false; el.style.transform = ''; return; }      // 넘치는 메뉴는 위로 밀면 스크롤
         if (!el.classList.contains('sheet')) { el.style.transform = ''; return; }        // 스크롤되는 화면은 그냥 스크롤
         if (e.cancelable) e.preventDefault();
         el.style.transform = 'translateY(' + (-Math.pow(-dy, 0.7)) + 'px)'; return;     // 위로는 고무줄처럼 조금만
@@ -2575,7 +2576,7 @@
   };
   function richMenu(title, items) {
     layer.className = 'layer'; layer.innerHTML = '<div class="sheet rich"><i class="grab"></i><h3></h3></div>'; layer.hidden = false;
-    var sh = $('.sheet', layer); $('h3', sh).textContent = title; swipeDown(sh, null, closeLayer);
+    var sh = $('.sheet', layer); $('h3', sh).textContent = title; swipeDown(sh, sh, closeLayer);
     items.forEach(function (it) {
       var b = document.createElement('button'); b.type = 'button'; b.className = 'mi rmi';
       b.innerHTML = '<span class="ric"><svg viewBox="0 0 24 24">' + IC[it.ic] + '</svg></span><span class="rtx"><b></b><small></small></span>' + (it.more ? '<svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>' : '');
