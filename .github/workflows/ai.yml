@@ -41,7 +41,7 @@ permissions:
 
 # 한 번에 하나씩 (메시지 여러 번 보내도 차례로)
 concurrency:
-  group: ai-${{ inputs.room || 'main' }}${{ inputs.mode == 'suggest' && '-s' || '' }}
+  group: ai-${{ inputs.room || 'main' }}${{ inputs.mode == 'suggest' && '-s' || '' }}${{ inputs.mode == 'chat' && inputs.wait == '0' && '-now' || '' }}
   cancel-in-progress: false
 
 jobs:

@@ -941,6 +941,9 @@ def make_chat(store, cfg):
     call_id = next((r.get('call') for r in reversed(pending) if r.get('call') and not r.get('callEnd')), None)
     if call_id and any(r.get('callEnd') and r.get('call') == call_id for r in store['view']):
         call_id = None
+    if call_id and int(os.environ.get('WAIT') or 0) > 0:
+        print('[통화 중] 통화는 바로 답하는 쪽이 맡음')
+        return None
     if call_id:
         first_call = not any(r.get('from') == 'ai' and r.get('call') == call_id for r in store['view'])
         incoming = any(r.get('incoming') and r.get('call') == call_id for r in store['view'])
@@ -1402,7 +1405,7 @@ def main():
     if a.mode == 'chat':
         patch = make_chat(store, cfg)
         for _ in range(2):              # 쓰는 동안 메시지가 더 왔으면 다 읽고 다시 씀
-            if not patch or not refresh():
+            if not patch or any(r.get('call') for r in patch.get('chat') or []) or not refresh():
                 break
             s2 = load_store()
             up = patch.get('answered_upto') or ''
