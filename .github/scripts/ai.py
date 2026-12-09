@@ -442,7 +442,7 @@ def load_store():
     view = []                       # AI 에게 보여 줄 땐 OOC 를 뺀 대화 (지시만 있던 메시지는 없는 걸로)
     for r in s['chat']:
         t = re.sub(r'[ \t]{2,}', ' ', OOC_RE.sub(' ', str(r.get('text') or ''))).strip()
-        if r.get('from') == 'me' and not t and not r.get('img') and not any(r.get(k) for k in ('skip', 'cont', 'regen', 'money', 'callStart', 'callEnd')):
+        if r.get('from') == 'me' and not t and not r.get('img') and not any(r.get(k) for k in ('skip', 'cont', 'regen', 'money', 'sticker', 'callStart', 'callEnd')):
             continue
         view.append(dict(r, text=t))
     s['view'] = view
@@ -484,6 +484,10 @@ def history(store, cfg, n=None, days=None):
         if r.get('money'):
             mo = r['money']
             return t + f"(송금 {int(mo.get('amt') or 0):,}원{' · ' + mo['memo'] if mo.get('memo') else ''}{' · 받음' if mo.get('got') else ''})"
+        if r.get('sticker'):
+            t += f"(이모티콘: {sticker_name(r['sticker'])}) "
+            if not r.get('text'):
+                return t.rstrip()
         if r.get('img'):
             return t + f"(사진을 보냄{' — 아래 첨부' if r.get('_new') else ''}) {r.get('caption') or r.get('text') or ''}".rstrip()
         return t + r['text']
@@ -548,7 +552,7 @@ def clean(text):
     lines = []
     for l in text.split('\n'):
         t = l.strip()
-        if re.fullmatch(r'\([^()]*\)', t) and not PHOTO.fullmatch(t):
+        if re.fullmatch(r'\([^()]*\)', t) and not PHOTO.fullmatch(t) and not MONEY_RE.match(t) and not STICKER_RE.fullmatch(t):
             continue
         t = re.sub(r'^\[[0-9: \-]+\]\s*', '', t)                      # [11-28 14:30] 같은 시각 표시
         lines.append(t)
@@ -556,7 +560,57 @@ def clean(text):
 
 
 def solo(p):
-    return bool(PHOTO.fullmatch(p) or MONEY_RE.match(p))
+    return bool(PHOTO.fullmatch(p) or MONEY_RE.match(p) or STICKER_RE.fullmatch(p))
+
+
+# ---------------------------------------------------------------- 이모티콘
+STICKER_RE = re.compile(r'\(\s*이모티콘\s*[:：]\s*([^()]+?)\s*\)')
+_STK = None
+
+
+def stickers():
+    global _STK
+    if _STK is None:
+        try:
+            with open('stickers/list.json', encoding='utf-8') as f:
+                _STK = json.load(f)
+        except Exception:
+            _STK = []
+    return _STK
+
+
+def sticker_name(sid):
+    return next((x['name'] for x in stickers() if x['id'] == sid), '이모티콘')
+
+
+def sticker_id(name):
+    key = re.sub(r'\s+', '', name or '')
+    for x in stickers():
+        if re.sub(r'\s+', '', x['name']) == key:
+            return x['id']
+    for x in stickers():
+        n = re.sub(r'\s+', '', x['name'])
+        if key and (key in n or n in key):
+            return x['id']
+    return None
+
+
+def sticker_item(item):
+    m = STICKER_RE.fullmatch((item.get('text') or '').strip())
+    if m:
+        sid = sticker_id(m.group(1))
+        if sid:
+            item['sticker'] = sid
+            item['text'] = ''
+    return item
+
+
+def sticker_rule():
+    if not stickers():
+        return ''
+    names = ', '.join(x['name'] for x in stickers())
+    return ('\n- 이모티콘(그림 스티커)도 쓸 수 있어. 상황에 딱 맞을 때만 가끔(대화 몇 번에 한 번 정도), 성격대로. '
+            f'보낼 땐 말풍선 하나를 통째로 (이모티콘: 이름) 형식으로. 이름은 이 중에서만: {names}')
 
 
 def bubbles(cfg, text):
@@ -878,7 +932,7 @@ def make_chat(store, cfg):
         prompt += gap_note(store, pending, u, t)
     if imgs:
         prompt += fix_josa(f'\n- {u}이(가) 사진을 보냈어 (첨부). 사진을 직접 보고 그 내용에 맞게 반응해.')
-    target = next((r for r in reversed(pending) if r.get('text') or r.get('img')), None)
+    target = next((r for r in reversed(pending) if r.get('text') or r.get('img') or r.get('sticker')), None)
     if target and cfg.get('ai_react', True):
         prompt += fix_josa(f"\n- 가끔 {u}의 마지막 메시지에 카톡처럼 이모지 반응을 달 수 있어. 달고 싶으면 맨 첫 줄에 (반응: 😂) 처럼 이모지 하나만 써. "
                            f"{' '.join(REACTS)} 중에서. 말로는 이모지 안 쓰는 성격이어도 반응은 달 수 있어. 진짜 그럴 만할 때만, 자주 하지 마. 반응만 달고 답장은 안 해도 돼.")
@@ -886,6 +940,10 @@ def make_chat(store, cfg):
     if sent:
         prompt += fix_josa(f"\n- {u}이(가) 너한테 돈을 보냈어 ({', '.join(format(int(r['money'].get('amt') or 0), ',') + '원' for r in sent)}). 캐릭터답게 반응해.")
     prompt += fix_josa(f"\n- 아주 드물게, 상황상 진짜 그럴 만하면 {u}에게 돈을 보낼 수 있어. 그때는 말풍선 하나를 통째로 (송금: 10000원, 메모) 형식으로. 메모는 짧게, 없어도 돼.")
+    prompt += sticker_rule()
+    stk = [r for r in pending if r.get('sticker')]
+    if stk:
+        prompt += fix_josa(f"\n- {u}이(가) 이모티콘을 보냈어 ({', '.join(sticker_name(r['sticker']) for r in stk)}). 그림 분위기를 읽고 자연스럽게 받아.")
     if cfg.get('ai_status', True):
         cur = {k: status_of(cfg, k) for k, _ in GROUP} if GROUP else {room_pid(cfg): status_of(cfg, room_pid(cfg))}
         now_s = ', '.join(f"{(C(dict(GROUP).get(k), 'ai_name') if GROUP else C(cfg, 'ai_name'))}: '{v or '(비어 있음)'}'" for k, v in cur.items())
@@ -917,9 +975,9 @@ def make_chat(store, cfg):
             out['status'] = stat
         return out
     if GROUP:
-        items = [money_item({'id': new_id('a'), 'from': 'ai', 'who': w, 'text': b, 'at': at, 'model': model}) for w, b in group_bubbles(cfg, text)]
+        items = [sticker_item(money_item({'id': new_id('a'), 'from': 'ai', 'who': w, 'text': b, 'at': at, 'model': model})) for w, b in group_bubbles(cfg, text)]
     else:
-        items = [money_item({'id': new_id('a'), 'from': 'ai', 'text': b, 'at': at, 'model': model}) for b in bubbles(cfg, text)]
+        items = [sticker_item(money_item({'id': new_id('a'), 'from': 'ai', 'text': b, 'at': at, 'model': model})) for b in bubbles(cfg, text)]
     if call_id:
         for it in items:
             it['call'] = call_id
@@ -1158,11 +1216,11 @@ def push(cfg, patch):
         return                              # 통화 중 대사는 알림 안 보냄
     if patch.get('chat'):
         # 말풍선마다 알림 하나씩 (카톡처럼). 첫 알림에 답장 내용을 실어서 앱이 바로 띄우게
-        keep = ('id', 'from', 'who', 'text', 'at', 'img', 'land', 'caption', 'money', 'first', 'model')
+        keep = ('id', 'from', 'who', 'text', 'at', 'img', 'land', 'caption', 'money', 'sticker', 'first', 'model')
         extra = {'items': [{k: r[k] for k in keep if k in r} for r in patch['chat']], 'upto': patch.get('answered_upto') or '',
                  'react': patch.get('react'), 'got': patch.get('got')}
         for i, r in enumerate(patch['chat'][:8]):
-            t = '사진' if (r.get('img') or PHOTO.fullmatch(r.get('text') or '')) else ('송금' if r.get('money') else (r.get('text') or ''))
+            t = '사진' if (r.get('img') or PHOTO.fullmatch(r.get('text') or '')) else ('송금' if r.get('money') else ('이모티콘' if r.get('sticker') else (r.get('text') or '')))
             m0 = {'title': (who(cfg, r) if GROUP else room_name), 'body': t, 'room': ROOM or 'main', 'tag': r.get('id')}
             if GROUP:
                 m0['sub'] = room_name
