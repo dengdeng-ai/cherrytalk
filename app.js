@@ -1857,14 +1857,37 @@
     else if (k === 'call') { SND.start(); setTimeout(function () { callFrom(room); }, 150); }
     else if (k === 'cap') { var lm = store.chat[store.chat.length - 1]; startCap(lm && lm.id); }
   }
-  $('#fileIn').onchange = async function () {
-    var fs = Array.from(this.files || []).slice(0, 10); this.value = ''; if (!fs.length) return;
+  $('#fileIn').onchange = function () { var fs = Array.from(this.files || []); this.value = ''; sendPhotos(fs); };
+  async function sendPhotos(fs) {
+    fs = fs.filter(function (f) { return /^image\//.test(f.type); }).slice(0, 10); if (!fs.length) return;
     if ($('.plussheet', layer)) closeLayer();
     toast(fs.length > 1 ? '사진 ' + fs.length + '장 올리는 중' : '사진 올리는 중');
     for (var i = 0; i < fs.length; i++) {
       try { var up = await Core.uploadImage(fs[i], 'chat'); send({ img: up.path, land: up.land }); } catch (e) { fail(e); break; }
     }
-  };
+  }
+  // 사진 붙여넣기(Ctrl+V), 끌어다 놓기: 미리 보고 보내기
+  function photoAsk(fs) {
+    fs = fs.filter(function (f) { return /^image\//.test(f.type); }).slice(0, 10); if (!fs.length || curTab !== 'vChat') return;
+    var urls = fs.map(function (f) { return URL.createObjectURL(f); });
+    layer.className = 'layer mid'; layer.hidden = false;
+    layer.innerHTML = '<div class="box pasteb"><div class="pimgs">' + urls.map(function (u) { return '<img src="' + u + '" alt="">'; }).join('') + '</div>'
+      + '<div class="btns"><button class="btn" type="button" data-p="no">취소</button><button class="btn pri" type="button" data-p="ok">보내기</button></div></div>';
+    var done = function (ok) { closeLayer(); urls.forEach(URL.revokeObjectURL); document.removeEventListener('keydown', key, true); if (ok) sendPhotos(fs); else tIn.focus(); };
+    var key = function (e) { if (e.key === 'Enter') { e.preventDefault(); done(true); } else if (e.key === 'Escape') done(false); };
+    document.addEventListener('keydown', key, true);
+    layer.querySelector('[data-p=ok]').onclick = function () { done(true); };
+    layer.querySelector('[data-p=no]').onclick = function () { done(false); };
+    layer.onclick = function (e) { if (e.target === layer) done(false); };
+  }
+  document.addEventListener('paste', function (e) {
+    if (curTab !== 'vChat' || !ready) return;
+    var fs = Array.from((e.clipboardData && e.clipboardData.files) || []).filter(function (f) { return /^image\//.test(f.type); });
+    if (!fs.length) return; e.preventDefault(); photoAsk(fs);
+  });
+  $('#vChat').addEventListener('dragover', function (e) { if (e.dataTransfer && Array.from(e.dataTransfer.types || []).indexOf('Files') >= 0) { e.preventDefault(); $('#vChat').classList.add('dropping'); } });
+  $('#vChat').addEventListener('dragleave', function (e) { if (!e.relatedTarget || !$('#vChat').contains(e.relatedTarget)) $('#vChat').classList.remove('dropping'); });
+  $('#vChat').addEventListener('drop', function (e) { $('#vChat').classList.remove('dropping'); var fs = Array.from((e.dataTransfer && e.dataTransfer.files) || []); if (fs.length) { e.preventDefault(); photoAsk(fs); } });
 
   // ------------------------------------------------------------ 꾹 누르기
   var pressT = null, pressX = 0, pressY = 0;
