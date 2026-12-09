@@ -2097,9 +2097,12 @@
     }
     log.addEventListener('touchend', end); log.addEventListener('touchcancel', end);
   })();
-  var lastTap = { id: '', t: 0 };
+  var lastTap = { id: '', t: 0 }, nvTap = { id: '', t: 0 };
   log.addEventListener('click', function (e) {
-    if (!PC && !capSel) { var nb = e.target.closest('.nvb[data-id]'); if (nb) { var sel = window.getSelection && String(getSelection()); if (!sel) msgMenu(nb.dataset.id, nb); return; } }
+    if (!PC && !capSel) { var nb = e.target.closest('.nvb[data-id]'); if (nb) {      // 현실방 글: 두 번 톡 하면 메뉴 (한 번은 아무것도 안 함, 꾹은 글자 선택)
+      var sel = window.getSelection && String(getSelection()), now = Date.now();
+      if (!sel && nvTap.id === nb.dataset.id && now - nvTap.t < 350) { nvTap = { id: '', t: 0 }; msgMenu(nb.dataset.id, nb); } else nvTap = { id: nb.dataset.id, t: now };
+      return; } }
     var tb = e.target.closest('.b[data-id],.pcard[data-id]');
     if (tb && !tb.closest('.typing')) {         // 두 번 톡톡 → 하트
       var now2 = Date.now(), tid = tb.dataset.id;
