@@ -47,6 +47,7 @@
     return out;
   }
   // 멀티프로필(다른 나): pid가 'me:아이디'
+  var DEV = (function () { try { var v = localStorage.getItem('cherry_dev'); if (!v) { v = Math.random().toString(36).slice(2, 10); localStorage.setItem('cherry_dev', v); } return v; } catch (e) { return ''; } })();   // 이 브라우저 표시
   function isMe(pid) { return pid === 'me' || String(pid).indexOf('me:') === 0; }
   function persona(pid) { return String(pid).indexOf('me:') === 0 ? ((cfg.personas || {})[pid.slice(3)] || {}) : null; }
   function roomMe(r) { var g = (cfg.rooms || []).find(function (x) { return x.id === r; }); var p = (cfg.room_persona || {})[r] || (g && g.persona) || ''; return p && (cfg.personas || {})[p] && !(cfg.personas[p] || {}).removed ? 'me:' + p : 'me'; }
@@ -239,7 +240,7 @@
   };
 
   async function start(tab) {
-    $('#setup').hidden = true; $('#tabs').hidden = false; ready = true;
+    $('#setup').hidden = true; $('#tabs').hidden = false; ready = true; setTimeout(tagPush, 4000);
     go(SOLO ? 'vChat' : (tab || 'vRooms'));
     await load();
     if (SOLO) {
@@ -506,7 +507,7 @@
       step = '구독';
       var old = await reg.pushManager.getSubscription(); if (old) { try { await old.unsubscribe(); } catch (e) {} }
       var sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Core.unb64(vapid.pub) });
-      var sj = sub.toJSON(); step = '저장';
+      var sj = sub.toJSON(); sj.dev = DEV; step = '저장';
       await Core.modifyJSON(PUSH, {}, function (d) {
         d.vapid = (d.vapid && d.vapid.priv) ? d.vapid : vapid;
         d.subs = (d.subs || []).filter(function (x) { return x.endpoint !== sj.endpoint; }).slice(-4).concat([sj]);
@@ -515,6 +516,17 @@
       toast('알림 켰어요');
     } catch (e) { toast('알림을 못 켰어요 (' + step + '): ' + (e.message || e.name || '')); }
     finally { if (b) b.disabled = false; pushInfo(); }
+  }
+  async function tagPush() {      // 전에 켠 알림 구독에도 이 기기 표시 붙이기 (한 번)
+    try {
+      if (!canPush() || Notification.permission !== 'granted' || localStorage.getItem('cherry_pushdev') === DEV) return;
+      var reg = await navigator.serviceWorker.getRegistration(); var sub = reg && await reg.pushManager.getSubscription(); if (!sub) return;
+      var ep = sub.endpoint, box = (await Core.readJSON(PUSH, {})).data || {};
+      if ((box.subs || []).some(function (x) { return x.endpoint === ep && x.dev === DEV; })) { localStorage.setItem('cherry_pushdev', DEV); return; }
+      if (!(box.subs || []).some(function (x) { return x.endpoint === ep; })) return;
+      await Core.modifyJSON(PUSH, {}, function (d) { (d.subs || []).forEach(function (x) { if (x.endpoint === ep) x.dev = DEV; }); return d; }, '알림 기기');
+      localStorage.setItem('cherry_pushdev', DEV);
+    } catch (e) {}
   }
   function routeHash() {
     var h = location.hash || '';
@@ -923,7 +935,7 @@
     function done(how) {
       clearTimeout(to); SND.stop(); ov.classList.add('out'); setTimeout(function () { ov.remove(); }, 250);
       if (how === 'ok') { openRoom(r).then(function () { setTimeout(function () { startCall(m.ring); }, 200); }); return; }
-      var rec = { id: uid('m'), from: 'me', text: '', at: stamp(), call: m.ring, callEnd: { id: m.ring, sec: 0, missed: true } };
+      var rec = { id: uid('m'), from: 'me', text: '', at: stamp(), dev: DEV, call: m.ring, callEnd: { id: m.ring, sec: 0, missed: true } };
       if (room === r && curTab === 'vChat') send(rec);
       else { localAdd(r, rec); }
       if (SOLO) setTimeout(function () { window.close(); }, 400);
@@ -1841,7 +1853,7 @@
   }
   function send(extra) {
     var r = room, st = store;
-    var m = Object.assign({ id: uid('m'), from: 'me', text: '', at: stamp() }, extra);
+    var m = Object.assign({ id: uid('m'), from: 'me', text: '', at: stamp(), dev: DEV }, extra);
     st.chat.push(m); (localR[r] = localR[r] || {})[m.id] = m; renderChat(true);
     var job = Core.modifyJSON(RP(r), EMPTY(), function (d) { norm(d); if (!d.chat.some(function (x) { return x.id === m.id; })) d.chat.push(m); }, '메시지')
       .then(function (d) { delete localR[r][m.id]; return d; }, function (e) {
@@ -1957,6 +1969,11 @@
           if (room === r) renderChat(true); renderRooms(); badges();
           var looking = document.hasFocus() && room === r && curTab === 'vChat';
           if (looking || mu[r]) continue;
+          fresh = fresh.filter(function (m) {
+            if (m.first) return true;
+            var lastMe = null; (d.chat || []).forEach(function (q) { if (q.from === 'me' && q.at <= m.at) lastMe = q; });
+            return !(lastMe && lastMe.dev && lastMe.dev !== DEV);      // 다른 브라우저에서 대화 중이면 여기선 조용히
+          });
           fresh.slice(0, 4).forEach(function (m) {
             var body = m.ring ? '음성통화' : vis(m.text) || (m.img ? '사진' : m.money ? '송금' : m.sticker ? '이모티콘' : '');
             if (!body) return;
@@ -2492,7 +2509,7 @@
   async function regen(k, note) {
     var r = room, lr = lastReply(); if (!lr) { toast('다시 할 답장이 없어요'); return; }
     if (busyR[r]) { toast('답장 쓰는 중이에요'); return; }
-    var ids = lr.ai.map(function (m) { return m.id; }), mk = { id: uid('m'), from: 'me', text: '', at: stamp(), regen: k, regenNote: note || '' };
+    var ids = lr.ai.map(function (m) { return m.id; }), mk = { id: uid('m'), from: 'me', text: '', at: stamp(), dev: DEV, regen: k, regenNote: note || '' };
     store.chat = store.chat.filter(function (m) { return ids.indexOf(m.id) < 0; }).concat([mk]); store.answered_upto = lr.upto; renderChat(true);
     try {
       await Core.modifyJSON(RP(r), EMPTY(), function (d) { norm(d); d.chat = d.chat.filter(function (m) { return ids.indexOf(m.id) < 0; }); d.chat.push(mk); d.answered_upto = lr.upto; }, '다시 답하기');

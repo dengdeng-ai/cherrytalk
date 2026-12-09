@@ -1414,6 +1414,18 @@ def push(cfg, patch):
         msgs.append({'title': C(cfg, 'ai_name'), 'body': '편지가 왔어', 'room': 'main', 'letter': True})
     if patch.get('reply'):
         msgs.append({'title': C(cfg, 'ai_name'), 'body': clip(patch['reply']['item'].get('text'), 120), 'room': 'main', 'letter': True})
+    # 내가 어떤 브라우저에서 말 걸어서 온 답이면 그 브라우저로만 (다른 데서 켜져 있어도 조용히)
+    if patch.get('chat') and not any(r.get('first') for r in patch['chat']):
+        try:
+            t0 = min(r['at'] for r in patch['chat'])
+            mine = [r for r in (load_store().get('chat') or []) if r.get('from') == 'me' and r.get('at', '') <= t0]
+            dev = mine[-1].get('dev') if mine else ''
+        except Exception:
+            dev = ''
+        if dev:
+            subs = [x for x in subs if x.get('dev') == dev]
+            print(f'[알림] 대화 중인 기기로만 ({len(subs)})')
+    subs = [{k: x[k] for k in ('endpoint', 'keys', 'expirationTime') if k in x} for x in subs]
     for n, m in enumerate(msgs):
         if n:
             time.sleep(0.6)                 # 순서대로 도착하게
