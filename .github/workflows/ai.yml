@@ -14,7 +14,7 @@ on:
         required: true
         default: chat
         type: choice
-        options: [chat, letter, reply, memory, first, suggest, daily]
+        options: [chat, letter, reply, memory, first, suggest, daily, insta]
       room:
         description: '방 (main · 사람 id · 단톡 id)'
         required: false
@@ -93,12 +93,23 @@ jobs:
           done
           exit 1
 
-      - name: 하루 결산 (한 시간마다 돌 때, 새벽 4시 지나면 어제 것)
+      - name: 인스타 · 하루 결산 (한 시간마다 돌 때)
         if: ${{ always() && github.event_name == 'schedule' }}
         run: |
           git config user.name 'ai-bot'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git fetch -q origin "$GITHUB_REF_NAME" && git reset -q --hard FETCH_HEAD
+          rm -f "$RUNNER_TEMP/insta.json"
+          python .github/scripts/ai.py insta --room main --date auto --out "$RUNNER_TEMP/insta.json" || true
+          if [ -f "$RUNNER_TEMP/insta.json" ]; then
+            for i in 1 2 3 4 5; do
+              git fetch -q origin "$GITHUB_REF_NAME"; git reset -q --hard FETCH_HEAD
+              python .github/scripts/ai.py apply "$RUNNER_TEMP/insta.json" --room main
+              git add data; git diff --cached --quiet && break
+              git commit -q -m "AI: 인스타"; git push -q origin "HEAD:$GITHUB_REF_NAME" && { python .github/scripts/ai.py push "$RUNNER_TEMP/insta.json" --room main || true; break; }
+              sleep $((i * 3))
+            done
+          fi
           rooms="main $(ls data/rooms 2>/dev/null | sed -n 's/\.json$//p' | tr '\n' ' ')"
           for r in $rooms; do
             rm -f "$RUNNER_TEMP/daily.json"

@@ -545,12 +545,14 @@
   }
   function routeHash() {
     var h = location.hash || '';
-    if (h.indexOf('#room-') === 0) { openRoom(decodeURIComponent(h.slice(6))); history.replaceState(null, '', location.pathname); }
+    if (h === '#room-insta') { go('vInsta'); history.replaceState(null, '', location.pathname); }
+    else if (h.indexOf('#room-') === 0) { openRoom(decodeURIComponent(h.slice(6))); history.replaceState(null, '', location.pathname); }
     else if (h === '#letter') { go('vLetter'); history.replaceState(null, '', location.pathname); }
   }
   if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function (e) {
     var d = e.data || {}; if (!ready) return;
     if (d.push) { if (d.data) mergePush(d.data); else peek(d.push, true); return; }
+    if (d.push === 'insta' || d.open === 'insta') { if (d.open) { closeLayer(); go('vInsta'); } loadInsta(); return; }
     if (d.letter) { closeLayer(); go('vLetter'); reloadRoom('main'); } else if (d.open) { closeLayer(); openRoom(d.open); }
   });
 
@@ -636,10 +638,11 @@
     if (tab !== 'vLetter') letterFrom = '';
     curTab = tab; setTimeout(syncBar, 0);
     if (wide() && tab !== 'vChat') leftTab = tab;
-    ['vFriends', 'vRooms', 'vChat', 'vCall', 'vFace', 'vLetter', 'vSet'].forEach(function (t) { $('#' + t).hidden = wide() ? !(t === 'vChat' || t === leftTab) : t !== tab; });
+    ['vFriends', 'vRooms', 'vChat', 'vCall', 'vFace', 'vInsta', 'vLetter', 'vSet'].forEach(function (t) { $('#' + t).hidden = wide() ? !(t === 'vChat' || t === leftTab) : t !== tab; });
     if (wide() && tab === 'vChat' && leftTab === 'vRooms') renderRooms();
     if (tab === 'vFriends') renderFriends();
     if (tab === 'vCall') { renderCalls(); loadPreviews(); }
+    if (tab === 'vInsta') { renderInsta(); loadInsta(); }
     if (tab === 'vRooms' || tab === 'vFace') { renderRooms(); loadPreviews(); }
     $('#tabs').hidden = tab === 'vChat' && !wide() && !pcNarrow();
     var v = $('#' + tab); v.classList.remove('enter-r', 'enter-l', 'enter-f'); void v.offsetWidth;
@@ -661,6 +664,133 @@
   // ------------------------------------------------------------ 친구
   function friendIds() { return ['main'].concat(Object.keys(people())); }
   function pstatus(pid) { var pp = persona(pid); if (pp) return pp.status || ''; return pid === 'me' ? (cfg.user_status || '') : pid === 'main' ? (cfg.status || '') : ((people()[pid] || {}).status || ''); }
+
+  // ------------------------------------------------------------ 인스타
+  var INSTA = 'data/insta.json', insta = { posts: [] }, igBusy = false, igImg = {};
+  async function loadInsta() {
+    try { insta = (await Core.readJSON(INSTA, { posts: [] })).data || { posts: [] }; insta.posts = insta.posts || []; } catch (e) { return; }
+    if (curTab === 'vInsta' || wide()) renderInsta();
+    var pd = $('.igdet'); if (pd) igDetail(pd.dataset.id, true);
+  }
+  function igLive(x) { return !x.story || Date.now() - Date.parse(x.at) < 864e5; }
+  function igAgo(at) {
+    var m = Math.max(0, Math.round((Date.now() - Date.parse(at)) / 6e4));
+    return m < 1 ? '방금' : m < 60 ? m + '분' : m < 1440 ? Math.floor(m / 60) + '시간' : m < 10080 ? Math.floor(m / 1440) + '일' : dayLabel(dayOf(at)).replace(/^\d+년 /, '');
+  }
+  function igWho(pid) { return pid === 'me' ? pname(roomMe('main')) : pname(pid); }
+  function igAvPid(pid) { return pid === 'me' ? 'me' : pid; }
+  function igPhoto(x) {
+    if (x.img) return '<div class="igph" data-igimg="' + esc(x.img) + '"></div>';
+    return '<div class="igph igdesc"><svg viewBox="0 0 24 24"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.8l1.2-2h5l1.2 2h1.8A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.3"/></svg><span>' + esc(x.desc || '') + '</span></div>';
+  }
+  function igFill(root) {
+    root.querySelectorAll('[data-igimg]').forEach(function (el) {
+      var k = el.dataset.igimg; if (el.firstChild) return;
+      (igImg[k] ? Promise.resolve(igImg[k]) : Core.imageURL(k).then(function (u) { igImg[k] = u; return u; })).then(function (u) { if (u && !el.firstChild) { var i = new Image(); i.src = u; i.alt = ''; el.appendChild(i); } }).catch(function () {});
+    });
+    root.querySelectorAll('.av[data-pid]').forEach(function (el) { if (!el.firstChild) avatarHTML(el, el.dataset.pid); });
+  }
+  function igLikes(x) {
+    var n = (x.likes || []).length; if (!n) return '';
+    return '<div class="iglk">' + esc(igWho(x.likes[0])) + (n > 1 ? ' 외 ' + (n - 1) + '명' : '') + '이 좋아해요</div>';
+  }
+  function igPostHTML(x, full) {
+    var cs = x.comments || [], me = (x.likes || []).indexOf('me') >= 0;
+    var show = full ? cs : cs.slice(-2);
+    return '<article class="igp" data-igp="' + esc(x.id) + '"><div class="igh"><div class="av" data-pid="' + esc(igAvPid(x.by)) + '"></div><b>' + esc(igWho(x.by)) + '</b><span>' + igAgo(x.at) + '</span>' + (x.by === 'me' ? '<button type="button" class="ic igdel" data-igdel="' + esc(x.id) + '" aria-label="삭제"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="18" cy="12" r="1.2" fill="currentColor" stroke="none"/></svg></button>' : '') + '</div>'
+      + igPhoto(x)
+      + '<div class="igact"><button type="button" class="ic' + (me ? ' on' : '') + '" data-iglike="' + esc(x.id) + '" aria-label="좋아요"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button><button type="button" class="ic" data-igopen="' + esc(x.id) + '" aria-label="댓글"><svg viewBox="0 0 24 24"><path d="M4 7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-6l-3.5 3v-3H7a3 3 0 0 1-3-3z"/></svg></button></div>'
+      + igLikes(x)
+      + (x.caption ? '<div class="igcap"><b>' + esc(igWho(x.by)) + '</b> ' + esc(x.caption) + '</div>' : '')
+      + (!full && cs.length > 2 ? '<button type="button" class="igmore" data-igopen="' + esc(x.id) + '">댓글 ' + cs.length + '개 모두 보기</button>' : '')
+      + '<div class="igcs">' + show.map(function (c) { return '<div class="igc' + (c.to ? ' rep' : '') + '"><b>' + esc(igWho(c.by)) + '</b> ' + esc(c.text) + (full ? '<div class="igcm"><span>' + igAgo(c.at) + '</span><button type="button" data-igrep="' + esc(c.id) + '">답글</button>' + (c.by === 'me' ? '<button type="button" data-igcdel="' + esc(c.id) + '">삭제</button>' : '') + '</div>' : '') + '</div>'; }).join('') + '</div></article>';
+  }
+  function renderInsta() {
+    var L = $('#igFeed'); if (!L) return;
+    var posts = insta.posts.filter(igLive), feed = posts.filter(function (x) { return !x.story; }).slice().reverse();
+    var who = [], seen = {}; posts.filter(function (x) { return x.story; }).slice().reverse().forEach(function (x) { if (!seen[x.by]) { seen[x.by] = 1; who.push(x.by); } });
+    var mine = seen.me;
+    var st = '<div class="igst"><button type="button" class="igsti me" data-igstory="me"><div class="av' + (mine ? ' ring' : '') + '" data-pid="me"></div>' + (mine ? '' : '<i>+</i>') + '<span>내 스토리</span></button>'
+      + who.filter(function (p) { return p !== 'me'; }).map(function (p) { return '<button type="button" class="igsti" data-igstory="' + esc(p) + '"><div class="av ring" data-pid="' + esc(p) + '"></div><span>' + esc(igWho(p)) + '</span></button>'; }).join('') + '</div>';
+    L.innerHTML = st + (feed.length ? feed.map(function (x) { return igPostHTML(x, false); }).join('') : '');
+    igFill(L);
+  }
+  async function igSave(fn, then) {
+    fn(insta); renderInsta();
+    try { insta = await Core.modifyJSON(INSTA, { posts: [] }, function (d) { d.posts = d.posts || []; fn(d); return d; }, '인스타'); insta.posts = insta.posts || []; renderInsta(); } catch (e) { fail(e); return; }
+    if (then) then();
+  }
+  function igPing() {        // 캐릭터들이 보고 반응하게
+    if (igBusy) return; igBusy = true;
+    var old = insta.updated_at;
+    Core.runAI('insta', { room: 'main', date: 'sync' }).then(function (r) { igBusy = false; if (r === 'success') Core.reloadUntilChanged(INSTA, { posts: [] }, old).then(function () { loadInsta(); }).catch(function () { loadInsta(); }); }).catch(function () { igBusy = false; });
+  }
+  function igFind(id) { return insta.posts.filter(function (x) { return x.id === id; })[0]; }
+  function igDetail(id, refresh) {
+    var x = igFind(id); if (!x) return;
+    var box = refresh ? $('.igdet') : null;
+    if (!box) { var sc = full('게시물'); sc.innerHTML = '<div class="igdet" data-id="' + esc(id) + '"></div><form class="igcin"><div class="igto" hidden><span></span><button type="button" aria-label="답글 취소">×</button></div><input placeholder="" enterkeyhint="send"><button type="submit">게시</button></form>'; box = $('.igdet'); igWire(sc.parentNode, id); }
+    box.innerHTML = igPostHTML(x, true); igFill(box);
+  }
+  function igWire(root, id) {
+    var form = root.querySelector('.igcin'), inp = form.querySelector('input'), to = form.querySelector('.igto'), toId = '';
+    root.addEventListener('click', function (e) {
+      var r = e.target.closest('[data-igrep]'); if (r) { var c = (igFind(id).comments || []).filter(function (y) { return y.id === r.dataset.igrep; })[0]; toId = r.dataset.igrep; to.hidden = false; to.firstChild.textContent = igWho(c.by) + '에게 답글'; inp.focus(); return; }
+      if (e.target.closest('.igto button')) { toId = ''; to.hidden = true; return; }
+      var cd = e.target.closest('[data-igcdel]'); if (cd) { igSave(function (d) { var p = d.posts.filter(function (y) { return y.id === id; })[0]; if (p) p.comments = (p.comments || []).filter(function (y) { return y.id !== cd.dataset.igcdel; }); }, function () { igDetail(id, true); }); return; }
+      igFeedClick(e);
+    });
+    form.onsubmit = function (e) {
+      e.preventDefault(); var t = inp.value.trim(); if (!t) return; inp.value = '';
+      var c = { id: uid('c'), by: 'me', text: t.slice(0, 500), at: stamp() }; if (toId) c.to = toId; toId = ''; to.hidden = true;
+      igSave(function (d) { var p = d.posts.filter(function (y) { return y.id === id; })[0]; if (p) (p.comments = p.comments || []).push(c); }, function () { igDetail(id, true); igPing(); });
+      igDetail(id, true);
+    };
+  }
+  function igFeedClick(e) {
+    var lk = e.target.closest('[data-iglike]'); if (lk) { haptic(); var id = lk.dataset.iglike; igSave(function (d) { var p = d.posts.filter(function (y) { return y.id === id; })[0]; if (!p) return; p.likes = p.likes || []; var i = p.likes.indexOf('me'); if (i >= 0) p.likes.splice(i, 1); else p.likes.push('me'); }, function () { if ($('.igdet')) igDetail(id, true); }); return true; }
+    var op = e.target.closest('[data-igopen]'); if (op) { igDetail(op.dataset.igopen); return true; }
+    var dl = e.target.closest('[data-igdel]'); if (dl) { ask('이 게시물을 지울까요?', '', '삭제', true).then(function (ok) { if (!ok) return; closeLayer(); igSave(function (d) { d.posts = d.posts.filter(function (y) { return y.id !== dl.dataset.igdel; }); }); }); return true; }
+    var ph = e.target.closest('.igph[data-igimg] img'); if (ph) { var v = document.createElement('div'); v.className = 'viewer'; v.innerHTML = '<img alt="">'; v.firstChild.src = ph.src; v.onclick = function () { v.remove(); }; document.body.appendChild(v); return true; }
+    return false;
+  }
+  $('#igFeed').addEventListener('click', function (e) {
+    if (igFeedClick(e)) return;
+    var sb = e.target.closest('[data-igstory]'); if (sb) { var who = sb.dataset.igstory, has = insta.posts.some(function (x) { return x.story && x.by === who && igLive(x); }); if (who === 'me' && !has) igCompose(true); else igStory(who); }
+  });
+  $('#igNew').onclick = function () { igCompose(false); };
+  function igCompose(story) {
+    var file = null;
+    layer.className = 'layer mid'; layer.hidden = false;
+    layer.innerHTML = '<div class="box igcomp"><h3>' + (story ? '스토리' : '새 게시물') + '</h3><button type="button" class="igpick"><span>사진 고르기</span></button><input type="file" accept="image/*" hidden><textarea class="igdsc" rows="2" placeholder="사진 설명"></textarea><textarea class="igtx" rows="3" placeholder="' + (story ? '한마디' : '문구') + '"></textarea><div class="acts"><button class="btn" type="button" data-x>취소</button><button class="btn pri" type="button" data-ok>올리기</button></div></div>';
+    var bx = layer.querySelector('.igcomp'), fi = bx.querySelector('input[type=file]'), pk = bx.querySelector('.igpick');
+    pk.onclick = function () { fi.click(); };
+    fi.onchange = function () { file = fi.files[0] || null; if (file) { pk.innerHTML = '<img alt="">'; pk.firstChild.src = URL.createObjectURL(file); bx.querySelector('.igdsc').hidden = true; } };
+    bx.querySelector('[data-x]').onclick = closeLayer;
+    bx.querySelector('[data-ok]').onclick = async function () {
+      var dsc = bx.querySelector('.igdsc').value.trim(), tx = bx.querySelector('.igtx').value.trim();
+      if (!file && !dsc) { toast('사진이나 설명을 넣어 주세요'); return; }
+      var b = this; b.disabled = true; b.textContent = '올리는 중';
+      var post = { id: uid('g'), by: 'me', at: stamp(), caption: tx.slice(0, 1000), likes: [], comments: [] };
+      if (story) post.story = true;
+      try { if (file) { var up = await Core.uploadImage(file, 'insta'); post.img = up.path; igImg[up.path] = up.url; } else post.desc = dsc.slice(0, 300); }
+      catch (e) { fail(e); b.disabled = false; b.textContent = '올리기'; return; }
+      closeLayer(); igSave(function (d) { d.posts.push(post); }, story ? null : igPing);
+    };
+    layer.onclick = function (e) { if (e.target === layer) closeLayer(); };
+  }
+  function igStory(who) {
+    var list = insta.posts.filter(function (x) { return x.story && x.by === who && igLive(x); }); if (!list.length) return;
+    var i = 0, v = document.createElement('div'); v.className = 'viewer igsv'; document.body.appendChild(v);
+    var draw = function () {
+      var x = list[i];
+      v.innerHTML = '<div class="igsbar">' + list.map(function (_, k) { return '<i' + (k <= i ? ' class="on"' : '') + '></i>'; }).join('') + '</div><div class="igsh"><div class="av" data-pid="' + esc(igAvPid(who)) + '"></div><b>' + esc(igWho(who)) + '</b><span>' + igAgo(x.at) + '</span>' + (who === 'me' ? '<button type="button" class="igsadd">추가</button>' : '') + '</div>' + igPhoto(x) + (x.caption ? '<div class="igstx">' + esc(x.caption) + '</div>' : '');
+      igFill(v);
+    };
+    draw();
+    v.onclick = function (e) { if (e.target.closest('.igsadd')) { v.remove(); igCompose(true); return; } if (e.clientX < innerWidth / 3 && i > 0) { i--; draw(); } else if (i < list.length - 1) { i++; draw(); } else v.remove(); };
+  }
+
   // ------------------------------------------------------------ 내 일정 · 루틴 · 할 일 (캐릭터도 앎)
   var PLAN = 'data/plan.json', plan = { items: [] }, WDN = '일월화수목금토';
   function ymd(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }

@@ -1372,6 +1372,176 @@ def make_memory(store, cfg, extra_chat=(), letter=None, force=False):
     return out
 
 
+
+# ---------------------------------------------------------------- 인스타 (캐릭터가 올리고, 내 게시물에 반응하고, 댓글에 답함)
+INSTA = 'data/insta.json'
+
+
+def ig_people(cfg):
+    people = cfg.get('people') or {}
+    return ['main'] + [k for k in dict.fromkeys(list(PEOPLE_DEF) + list(people)) if not (people.get(k) or {}).get('removed')]
+
+
+def ig_name(cfg, pid):
+    if pid == 'me':
+        return C(cfg, 'user_name')
+    return C(person_cfg(cfg, pid), 'ai_name')
+
+
+def ig_ctx(cfg, pid):
+    """그 캐릭터가 현대에서 나랑 나눈 기억 (있으면)"""
+    st = load(f'data/rooms/{pid}-now.json', None) or {}
+    return ((st.get('memory') or {}).get('summary') or '').strip()
+
+
+def ig_img(post):
+    if not post.get('img'):
+        return None
+    try:
+        with open(path(post['img']), encoding='utf-8') as f:
+            return [('image/jpeg', base64.b64encode(unseal(f.read())).decode())]
+    except OSError:
+        return None
+
+
+def ig_ask(cfg, pid, task, images=None):
+    pc = person_cfg(cfg, pid)
+    u = C(cfg, 'user_name')
+    ctx = ig_ctx(cfg, pid)
+    prompt = (fix_josa(f"# 상황\n지금은 {now().strftime('%Y년 %m월 %d일 %H:%M')}, 요즘 시대야. 너({C(pc, 'ai_name')})는 인스타그램을 해. {u}이(가) 맞팔 친구야.\n") +
+              (f"\n# {u}와(과) 요즘 있었던 일\n{ctx}\n" if ctx else '') + '\n' + task +
+              "\n- 캐릭터 말투 그대로. 인스타 말투(짧게, 줄임, 이모지는 캐릭터가 쓸 법할 때만). 형식 밖의 말은 쓰지 마.")
+    global ERA
+    old, ERA = ERA, 'now'
+    try:
+        text, model = gemini(models(pc, 'light'), system_prompt(pc), fix_josa(prompt), temperature=float(C(cfg, 'temperature')), think_level='low', images=images)
+    finally:
+        ERA = old
+    return text.strip(), model
+
+
+def ig_field(text, key):
+    m = re.search(rf'^{key}\s*[:：]\s*(.*)$', text, re.M)
+    return (m.group(1).strip() if m else '').strip('"\' ')
+
+
+def ig_post(cfg, pid, data, story=False):
+    mine = [x for x in data.get('posts') or [] if x.get('by') == pid][-5:]
+    recent = '\n'.join(f"- {x.get('caption') or ''} ({x.get('desc') or '사진'})" for x in mine) or '(없음)'
+    kind = '스토리(24시간 뒤 사라지는 가벼운 순간)' if story else '게시물'
+    text, model = ig_ask(cfg, pid, f"# 할 일\n인스타에 {kind} 하나 올려. 요즘 네 일상에서 있을 법한 걸로.\n"
+                         f"# 네가 최근 올린 것 (겹치지 않게)\n{recent}\n\n# 형식\n사진: (무엇을 찍은 사진인지 한 줄)\n글: ({'짧게, 없으면 비워도 돼' if story else '캡션 한두 줄, 해시태그 0~3개'})")
+    desc, cap = ig_field(text, '사진'), ig_field(text, '글')
+    if not desc:
+        return None
+    post = {'id': new_id('g'), 'by': pid, 'at': stamp(), 'desc': desc, 'caption': cap, 'likes': [], 'comments': [], 'model': model}
+    if story:
+        post['story'] = True
+    pc = person_cfg(cfg, pid)
+    if pc.get('nai_on'):
+        got = nai_draw(pc, desc)
+        if got and got.get('img'):
+            post['img'] = got['img']
+    return post
+
+
+def ig_react(cfg, pid, post):
+    cm = '\n'.join(f"- {ig_name(cfg, c.get('by'))}: {c.get('text')}" for c in post.get('comments') or []) or '(없음)'
+    u = C(cfg, 'user_name')
+    text, _ = ig_ask(cfg, pid, fix_josa(f"# 할 일\n{u}이(가) 인스타에 올린 게시물이야. 너라면 어떻게 반응할지.\n"
+                     f"- 사진: {post.get('desc') or '(첨부)'}\n- 글: {post.get('caption') or '(없음)'}\n- 달린 댓글:\n{cm}\n\n"
+                     "# 형식\n좋아요: 예 또는 아니오\n댓글: (달 거면 한 줄, 안 달면 비워)"), images=ig_img(post))
+    like = ig_field(text, '좋아요').startswith('예')
+    c = ig_field(text, '댓글')
+    return like, (c if c and c not in ('비워', '없음', '(없음)') else '')
+
+
+def ig_reply(cfg, pid, post, cmt):
+    thread = '\n'.join(f"- {ig_name(cfg, c.get('by'))}: {c.get('text')}" for c in post.get('comments') or [])
+    text, _ = ig_ask(cfg, pid, f"# 할 일\n{ig_name(cfg, post.get('by'))}의 게시물 댓글창이야. {ig_name(cfg, cmt.get('by'))}의 마지막 댓글에 답글을 달아.\n"
+                     f"- 사진: {post.get('desc') or '(첨부)'}\n- 글: {post.get('caption') or '(없음)'}\n- 댓글:\n{thread}\n\n# 형식\n답글: (한 줄)", images=ig_img(post))
+    return ig_field(text, '답글') or text.split('\n')[0].strip()
+
+
+def make_insta(cfg, act='sync'):
+    data = load(INSTA, None) or {'posts': []}
+    posts = data.get('posts') or []
+    ops, t, pp = [], now(), ig_people(cfg)
+    if act == 'auto':
+        try:
+            q0, q1 = int(cfg.get('quiet_from', 1)), int(cfg.get('quiet_to', 9))
+        except (TypeError, ValueError):
+            q0, q1 = 1, 9
+        h = t.hour
+        quiet = (q0 <= h < q1) if q0 < q1 else (h >= q0 or h < q1)
+        if not quiet and cfg.get('insta_auto', True):
+            for pid in pp:
+                last = max([x['at'] for x in posts if x.get('by') == pid and not x.get('story')] or [''])
+                lasts = max([x['at'] for x in posts if x.get('by') == pid and x.get('story')] or [''])
+                if (not last or mins(last, stamp()) > 12 * 60) and random.random() < 1 / 18:
+                    p = ig_post(cfg, pid, data)
+                    if p:
+                        ops.append({'op': 'post', 'post': p}); print(f'[인스타] {pid} 게시물')
+                elif (not lasts or mins(lasts, stamp()) > 8 * 60) and random.random() < 1 / 12:
+                    p = ig_post(cfg, pid, data, story=True)
+                    if p:
+                        ops.append({'op': 'post', 'post': p}); print(f'[인스타] {pid} 스토리')
+    for post in posts[-30:]:
+        if post.get('story') and mins(post['at'], stamp()) > 24 * 60:
+            continue
+        if post.get('by') == 'me' and not post.get('story'):
+            for pid in pp:
+                if pid in (post.get('handled') or []):
+                    continue
+                like, c = ig_react(cfg, pid, post)
+                ops.append({'op': 'handled', 'id': post['id'], 'by': pid})
+                if like:
+                    ops.append({'op': 'like', 'id': post['id'], 'by': pid})
+                if c:
+                    ops.append({'op': 'comment', 'id': post['id'], 'comment': {'id': new_id('c'), 'by': pid, 'text': c, 'at': stamp()}})
+        cs = post.get('comments') or []
+        for c in cs:
+            if c.get('by') != 'me' or c.get('answered'):
+                continue
+            to = next((x for x in cs if x.get('id') == c.get('to')), None)
+            pid = to.get('by') if to and to.get('by') != 'me' else (post.get('by') if post.get('by') != 'me' else next((x.get('by') for x in reversed(cs) if x.get('by') not in ('me', None)), 'main'))
+            if pid not in pp:
+                pid = 'main'
+            r = ig_reply(cfg, pid, post, c)
+            ops.append({'op': 'answered', 'id': post['id'], 'cid': c['id']})
+            if r:
+                ops.append({'op': 'comment', 'id': post['id'], 'comment': {'id': new_id('c'), 'by': pid, 'text': r, 'at': stamp(), 'to': c['id']}})
+    return {'insta': ops} if ops else None
+
+
+def apply_insta(ops):
+    data = load(INSTA, None) or {'posts': []}
+    posts = data.setdefault('posts', [])
+    by = {x.get('id'): x for x in posts}
+    for o in ops:
+        if o['op'] == 'post':
+            if o['post']['id'] not in by:
+                posts.append(o['post']); by[o['post']['id']] = o['post']
+            continue
+        x = by.get(o.get('id'))
+        if not x:
+            continue
+        if o['op'] == 'handled':
+            x.setdefault('handled', []).append(o['by'])
+        elif o['op'] == 'like' and o['by'] not in x.setdefault('likes', []):
+            x['likes'].append(o['by'])
+        elif o['op'] == 'comment':
+            x.setdefault('comments', []).append(o['comment'])
+        elif o['op'] == 'answered':
+            for c in x.get('comments') or []:
+                if c.get('id') == o['cid']:
+                    c['answered'] = True
+    cut = (now() - timedelta(days=2)).isoformat()
+    data['posts'] = [x for x in posts if not (x.get('story') and x.get('at', '') < cut)][-300:]
+    data['updated_at'] = stamp()
+    write(INSTA, data)
+
+
 # ---------------------------------------------------------------- 하루 결산 (그날 대화를 시간순으로)
 def make_daily(store, cfg, day='', force=False):
     t = now()
@@ -1519,6 +1689,11 @@ def push(cfg, patch):
                 m1 = dict(m0, **extra)
                 m0 = m1 if len(json.dumps(m1, ensure_ascii=False).encode()) < 3300 else m0
             msgs.append(m0)
+    for o in (patch.get('insta') or [])[:6]:       # 인스타: 게시물·댓글
+        if o['op'] == 'post' and not o['post'].get('story'):
+            msgs.append({'title': ig_name(cfg, o['post']['by']), 'body': '새 게시물: ' + clip(o['post'].get('caption') or o['post'].get('desc') or '', 80), 'room': 'insta', 'tag': o['post']['id']})
+        elif o['op'] == 'comment':
+            msgs.append({'title': ig_name(cfg, o['comment']['by']), 'body': '댓글: ' + clip(o['comment'].get('text') or '', 100), 'room': 'insta', 'tag': o['comment']['id']})
     if patch.get('letter'):
         msgs.append({'title': C(cfg, 'ai_name'), 'body': '편지가 왔어', 'room': 'main', 'letter': True})
     if patch.get('reply'):
@@ -1588,7 +1763,7 @@ def refresh():
 def main():
     global TZ, ERA, ROOM
     ap = argparse.ArgumentParser()
-    ap.add_argument('mode', choices=['chat', 'letter', 'reply', 'memory', 'apply', 'push', 'first', 'suggest', 'daily'])
+    ap.add_argument('mode', choices=['chat', 'letter', 'reply', 'memory', 'apply', 'push', 'first', 'suggest', 'daily', 'insta'])
     ap.add_argument('patch', nargs='?')
     ap.add_argument('--date', default='')
     ap.add_argument('--force', action='store_true')
@@ -1631,7 +1806,9 @@ def main():
         except (OSError, TypeError):
             print('덧붙일 결과가 없어요.')
             return
-        if any(k not in ('usage', 'status') for k in patch):
+        if patch.get('insta'):
+            apply_insta(patch['insta'])
+        if any(k not in ('usage', 'status', 'insta') for k in patch):
             write(STORE, apply(load_store(), patch))
         if patch.get('status'):            # 캐릭터가 바꾼 상메 → 설정 파일
             c0 = load(CONFIG, None)
@@ -1671,6 +1848,8 @@ def main():
         patch = make_letter(store, cfg, a.date or letter_day(), a.force)
     elif a.mode == 'reply':
         patch = make_reply(store, cfg, a.date or letter_day())
+    elif a.mode == 'insta':
+        patch = make_insta(cfg, a.date or 'sync')
     elif a.mode == 'daily':
         patch = make_daily(store, cfg, a.date, a.force)
     else:
