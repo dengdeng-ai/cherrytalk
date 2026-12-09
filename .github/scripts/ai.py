@@ -635,6 +635,9 @@ def one_rooms(cfg, pid):
     return out
 
 
+PAIR_LAST = ['']
+
+
 def paired_recent(cfg, n=14):
     """짝인 방(문자방 ↔ 현실방)의 최근 대화: 같은 이야기로 이어지게"""
     if GROUP:
@@ -651,7 +654,9 @@ def paired_recent(cfg, n=14):
         if rows and (not best or rows[-1]['at'] > best[-1]['at']):
             best = rows
     if not best:
+        PAIR_LAST[0] = ''
         return ''
+    PAIR_LAST[0] = best[-1]['at']
     lines = []
     for r in best[-n:]:
         t = re.sub(r'\s+', ' ', r['text']).strip()
@@ -1109,6 +1114,7 @@ def make_chat(store, cfg):
               f"# 기억 (지금까지 알게 된 것)\n{memory(store)}\n\n"
               + (f"# 다른 방에서 있었던 일\n{other_memory(cfg)}\n\n" if other_memory(cfg) else '')
               + ((f"# {'바로 전까지 주고받은 문자' if FACE else '최근에 직접 만나서 있었던 장면'} (같은 이야기의 앞뒤야. 시각 보고 이어서)\n{paired_recent(cfg)}\n\n") if paired_recent(cfg) else '') +
+              shift_note(store, cfg) +
               f"# 최근 편지\n{clip((store['letters'].get(max(store['letters'] or [''])) or {}).get('body'), 400) or '(없음)'}\n\n"
               f"# 대화 (마지막이 방금 온 메시지)\n{history(store, cfg)}\n\n" +
               how +
@@ -1332,6 +1338,20 @@ def first_room(cfg):
         print('보낼 방 없음' if cands == [] else '오늘 선톡 다 씀')
         return None
     return random.choice(cands)
+
+
+def shift_note(store, cfg):
+    """짝 방에서 넘어온 직후: 이 방 예전 장면보다 짝 방의 최근 흐름을 따름"""
+    pl = PAIR_LAST[0]
+    if not pl:
+        return ''
+    mine = [r['at'] for r in store['view'] if r.get('from') == 'ai']
+    if mine and max(mine) >= pl:
+        return ''
+    u = C(cfg, 'user_name')
+    if FACE:
+        return fix_josa(f"# 장면 전환\n이 방의 예전 장면은 이미 지난 일이야. 위의 '바로 전까지 주고받은 문자'가 가장 최근이니까, 그 문자 흐름 다음 순간에서 시작해(어디서 만나기로 했는지, 몇 시인지). 예전 장면의 장소나 자세를 그대로 이어붙이지 마. {u}이(가) 방금 쓴 상황이 있으면 그게 먼저.\n\n")
+    return fix_josa(f"# 상황 전환\n바로 전까지는 {u}이랑(랑) 직접 만나 있었어(위 장면). 지금은 헤어진 뒤 문자야. 그 장면 다음 흐름으로 이어서 문자해.\n\n")
 
 
 def make_first(store, cfg):
