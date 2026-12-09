@@ -678,6 +678,54 @@
   // ------------------------------------------------------------ 전화 (목소리 없이 대사로)
   function mmss(sec) { sec = Math.max(0, Math.round(sec)); return String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0'); }
   var CALL = null;
+  // ---------------------------------------------------------------- 통화 소리 (연결음, 받은 뒤 주변 소음)
+  var SND = {
+    ctx: null, nodes: [], timers: [],
+    start: function () {
+      try { if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)(); if (this.ctx.state === 'suspended') this.ctx.resume(); } catch (e) { this.ctx = null; }
+      return this.ctx;
+    },
+    stop: function () {
+      this.timers.forEach(clearInterval); this.timers.forEach(clearTimeout); this.timers = [];
+      var c = this.ctx; this.nodes.forEach(function (n) { try { if (n.gain) { n.gain.cancelScheduledValues(c.currentTime); n.gain.setTargetAtTime(0, c.currentTime, .08); } else n.stop(c.currentTime + .4); } catch (e) {} });
+      var old = this.nodes; this.nodes = []; setTimeout(function () { old.forEach(function (n) { try { n.disconnect(); } catch (e) {} }); }, 700);
+    },
+    keep: function (n) { this.nodes.push(n); return n; },
+    noise: function (kind) {          // white / brown 노이즈 반복 버퍼
+      var c = this.ctx, len = c.sampleRate * 4, buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0), last = 0;
+      for (var i = 0; i < len; i++) { var w = Math.random() * 2 - 1; if (kind === 'brown') { last = (last + .02 * w) / 1.02; d[i] = last * 3.5; } else d[i] = w; }
+      var src = c.createBufferSource(); src.buffer = buf; src.loop = true; src.start(); return this.keep(src);
+    },
+    out: function (vol) { var g = this.ctx.createGain(); g.gain.value = 0; g.gain.setTargetAtTime(vol, this.ctx.currentTime, .6); g.connect(this.ctx.destination); return this.keep(g); },
+    filt: function (type, f, q) { var b = this.ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; if (q) b.Q.value = q; return b; },
+    ring: function () {             // 뚜르르: 440+480Hz, 1초 울리고 2초 쉼
+      if (!this.start()) return; this.stop();
+      var c = this.ctx, g = c.createGain(); g.gain.value = 0; g.connect(c.destination); this.keep(g);
+      [440, 480].forEach(function (f) { var o = c.createOscillator(); o.frequency.value = f; o.connect(g); o.start(); SND.keep(o); });
+      var beep = function () { var t = c.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.06, t + .03); g.gain.setValueAtTime(.06, t + 1); g.gain.linearRampToValueAtTime(0, t + 1.04); };
+      this.timers.push(setTimeout(beep, 500)); this.timers.push(setInterval(beep, 3000));
+    },
+    amb: function (kind) {
+      if (!this.start()) return; this.stop();
+      var c = this.ctx, S = this, k = kind || '실내';
+      // 전화선 잡음 (아주 작게)
+      S.noise('white').connect(S.filt('bandpass', 2400, .7)).connect(S.out(.006));
+      var room = function (v) { S.noise('brown').connect(S.filt('lowpass', 260)).connect(S.out(v)); };
+      var blips = function (every, fn) { S.timers.push(setInterval(function () { if (Math.random() < .5) fn(); }, every)); };
+      var ping = function (f, v, d) { var o = c.createOscillator(), g = c.createGain(), t = c.currentTime; o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(c.destination); o.start(t); o.stop(t + d + .05); };
+      var swell = function (src, f, base, depth, sec) { var g = S.out(base); src.connect(S.filt('lowpass', f)).connect(g); var up = true; S.timers.push(setInterval(function () { g.gain.setTargetAtTime(up ? base + depth * Math.random() : base, c.currentTime, sec / 3); up = !up; }, sec * 1000)); };
+      if (k === '방 안 조용') room(.03);
+      else if (k === '실내') { room(.05); S.noise('white').connect(S.filt('bandpass', 120, 8)).connect(S.out(.01)); }
+      else if (k === '길거리') { swell(S.noise('brown'), 500, .08, .1, 4); S.noise('white').connect(S.filt('bandpass', 900, .5)).connect(S.out(.008)); blips(5000, function () { ping(1600 + Math.random() * 1200, .012, .5); }); }
+      else if (k === '차 안') { S.noise('brown').connect(S.filt('lowpass', 140)).connect(S.out(.14)); swell(S.noise('white'), 700, .006, .01, 3); }
+      else if (k === '옥상 바람') { swell(S.noise('white'), 400, .01, .05, 2.5); room(.03); }
+      else if (k === '비 오는 밖') { S.noise('white').connect(S.filt('highpass', 1800)).connect(S.out(.03)); S.noise('brown').connect(S.filt('lowpass', 300)).connect(S.out(.05)); blips(300, function () { ping(3000 + Math.random() * 3000, .006, .04); }); }
+      else if (k === '카페') { swell(S.noise('brown'), 900, .05, .04, 2); S.noise('white').connect(S.filt('bandpass', 600, 1.2)).connect(S.out(.012)); blips(2600, function () { ping(2400 + Math.random() * 1800, .02, .25); }); }
+      else if (k === '시끄러운 술자리') { swell(S.noise('brown'), 1200, .1, .08, 1.2); S.noise('white').connect(S.filt('bandpass', 700, 1)).connect(S.out(.03)); blips(1500, function () { ping(2000 + Math.random() * 2500, .03, .3); }); }
+      else if (k === '편의점') { room(.04); S.noise('white').connect(S.filt('bandpass', 180, 10)).connect(S.out(.012)); blips(7000, function () { ping(1318, .02, .25); setTimeout(function () { ping(1046, .02, .4); }, 260); }); }
+      else room(.04);
+    }
+  };
   function callLines(id) { return store.chat.filter(function (m) { return m.call === id && !m.callEnd && (vis(m.text) || m.callStart); }); }
   function scriptHTML(id) {
     var info = roomInfo(room);
@@ -724,6 +772,7 @@
     CALL = { id: id, room: r, ov: ov, t0: 0, tick: null };
     haptic();
     send({ call: id, callStart: true, text: '' });
+    SND.ring();
     var tick = function () { var t = $('#cTime'); if (!t) return; t.textContent = CALL.t0 ? mmss((Date.now() - CALL.t0) / 1000) : '거는 중'; };
     CALL.tick = setInterval(tick, 1000);
     var inp = ov.querySelector('#cIn');
@@ -743,14 +792,14 @@
   function renderCall() {
     if (!CALL || room !== CALL.room) return;
     var sc = $('#cScript'); if (!sc) return;
-    if (!CALL.t0 && store.chat.some(function (m) { return m.call === CALL.id && m.from === 'ai'; })) { CALL.t0 = Date.now(); haptic(); }
+    if (!CALL.t0 && store.chat.some(function (m) { return m.call === CALL.id && m.from === 'ai'; })) { CALL.t0 = Date.now(); haptic(); var a0 = store.chat.filter(function (m) { return m.call === CALL.id && m.amb; })[0]; SND.amb(a0 ? a0.amb : '실내'); }
     var near = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 80;
     sc.innerHTML = scriptHTML(CALL.id) + (busyR[CALL.room] ? '<div class="cl him wait"><span>…</span></div>' : '');
     if (near) sc.scrollTop = sc.scrollHeight;
   }
   function endCall() {
     if (!CALL) return;
-    var c = CALL; CALL = null; clearInterval(c.tick); try { c.rec && c.rec.stop(); } catch (e) {}
+    var c = CALL; CALL = null; clearInterval(c.tick); SND.stop(); try { c.rec && c.rec.stop(); } catch (e) {}
     c.ov.classList.add('out'); setTimeout(function () { c.ov.remove(); }, 250); haptic();
     var sec = c.t0 ? (Date.now() - c.t0) / 1000 : 0;
     if (room === c.room) send({ callEnd: { id: c.id, sec: Math.round(sec) }, call: c.id, text: '' });
