@@ -2098,10 +2098,10 @@
     { k: 'letter', label: '오늘 편지', bg: '#d65b5b', svg: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M4 7l8 6 8-6"/>' }
   ];
   $('#bPhoto').onclick = function () {
-    var FACEK = ['album', 'pcard', 'cont', 'suggest', 'ooc'];
+    var FACEK = ['album', 'pcard', 'cont', 'ooc'];
     var items = PLUS.filter(function (it) {
       if (roomInfo(room).face) return FACEK.indexOf(it.k) >= 0 && !(PC && it.k === 'camera');
-      if (it.k === 'skip') return false;      // 대면 방: 이어서 진행, 자동 답변, OOC 지시만
+      if (it.k === 'skip' || it.k === 'suggest') return false;      // 대면 방: 이어서 진행, 자동 답변, OOC 지시만
       return (it.k !== 'letter' || (room === 'main' && !ms().letters[letterDay()])) && !(PC && it.k === 'camera');
     });
     layer.className = 'layer'; layer.innerHTML = '<div class="sheet plussheet"><i class="grab"></i><div class="plgrid"></div></div>'; layer.hidden = false;
