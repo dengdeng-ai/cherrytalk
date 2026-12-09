@@ -931,7 +931,8 @@ def nai_draw(cfg, desc):
     for model in dict.fromkeys([body['model'], 'nai-diffusion-5-full', 'nai-diffusion-4-5-full']):   # 모델 이름이 안 맞으면 다음 걸로
         body['model'] = model
         req = urllib.request.Request('https://image.novelai.net/ai/generate-image', data=json.dumps(body).encode(), method='POST',
-                                     headers={'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token})
+                                     headers={'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token,
+                                              'User-Agent': 'CherryTalk/1.0 (personal app; github.com/dengdeng-ai/cherrytalk)'})      # 기본 Python-urllib 이름표는 막힘(1010)
         try:
             with urllib.request.urlopen(req, timeout=150) as r:
                 raw = r.read()
