@@ -1048,3 +1048,4 @@ html.pc #vChat.novel .mp3{max-width:560px}
 .bmrow .bmt+.hit{padding-top:4px!important}
 .bmrow .bmed{position:absolute;right:10px;top:12px;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:var(--sub)}
 .bmrow .bmed svg{width:16px;height:16px}
+html.boot .scroll,html.boot #log,html.boot #vChat .top>*{visibility:hidden}

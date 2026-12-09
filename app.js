@@ -251,8 +251,9 @@
 
   async function start(tab) {
     $('#setup').hidden = true; $('#tabs').hidden = false; ready = true; setTimeout(tagPush, 4000);
+    document.documentElement.classList.add('boot');      // 불러오기 전엔 목록 안 보이게 (이름이 'AI'로 뜨는 거 막기)
     go(SOLO ? 'vChat' : (tab || 'vRooms'));
-    await load();
+    try { await load(); } finally { document.documentElement.classList.remove('boot'); }
     if (SOLO) {
       await openRoom(SOLO);
       if (RINGQ) { var rm = (store.chat || []).filter(function (x) { return x.ring === RINGQ; })[0]; if (rm) ringIn(SOLO, rm); }
