@@ -1194,7 +1194,7 @@
         + '<button type="button" data-ra="mute" class="' + (muteOn ? 'on' : '') + '" aria-label="알림"><svg viewBox="0 0 24 24">' + (muteOn ? RICON.bell : RICON.belloff) + '</svg></button>'
         + '<button type="button" data-ra="pin" class="' + (pinOn ? 'on' : '') + '" aria-label="고정"><svg viewBox="0 0 24 24">' + RICON.pin + '</svg></button></div>'
         + '<div class="racts r"><button type="button" data-ra="read" class="rd">읽음</button>' + (x.custom ? '<button type="button" data-ra="leave" class="lv">나가기</button>' : '') + '</div>';
-      return '<div class="rwrap" data-rw="' + esc(x.id) + '">' + acts + '<button class="room' + (pinOn ? ' pinned' : '') + (x.id === room ? ' cur' : '') + '" type="button" data-room="' + esc(x.id) + '">' + pics + '<div class="rt"><b>' + esc(x.name) + (x.group ? '<small>' + (x.members.length + 1) + '</small>' : '') + (x.era === 'now' ? '<em class="etag">현대</em>' : '') + (x.face ? '<em class="etag">대면</em>' : '')
+      return '<div class="rwrap" data-rw="' + esc(x.id) + '">' + acts + '<button class="room' + (pinOn ? ' pinned' : '') + (x.id === room ? ' cur' : '') + '" type="button" data-room="' + esc(x.id) + '">' + pics + '<div class="rt"><b>' + esc(x.name) + (x.group ? '<small>' + (x.members.length + 1) + '</small>' : '') + (x.era === 'now' ? '<em class="etag">현대</em>' : '') + (x.face ? '<em class="etag">현실</em>' : '')
         + (favOn ? '<svg class="rmark" viewBox="0 0 24 24">' + RICON.star + '</svg>' : '') + (muteOn ? '<svg class="rmark" viewBox="0 0 24 24">' + RICON.belloff + '</svg>' : '') + (pinOn ? '<svg class="rmark" viewBox="0 0 24 24">' + RICON.pin + '</svg>' : '') + '</b><span>' + esc(t) + '</span></div>'
         + '<div class="rside">' + (m ? '<time>' + (dayOf(m.at) === stamp().slice(0, 10) ? timeLabel(m.at) : (+m.at.slice(5, 7)) + '월 ' + (+m.at.slice(8, 10)) + '일') + '</time>' : '')
         + (function () { var n = unreadOf(x.id); return n ? '<i class="ucnt' + (muteOn ? ' mute' : '') + '">' + (n > 99 ? '99+' : n) + '</i>' : ''; })() + '</div>' + (busyR[x.id] ? '<i class="rdot"></i>' : '') + '</button></div>';
@@ -1293,7 +1293,7 @@
     var h = '<div class="fedit"><div class="fld"><label for="erName">방 이름</label><input id="erName" maxlength="24"></div>';
     if (g) {
       h += '<div class="fld"><label>시대</label></div><div class="seg3 two2" id="erEra"><button type="button" data-e="2004">2004년</button><button type="button" data-e="now">현대</button></div>'
-        + '<div class="fld"><label>방식</label></div><div class="seg3 two2" id="erFace"><button type="button" data-f="">문자</button><button type="button" data-f="1">대면 (소설)</button></div>'
+        + '<div class="fld"><label>방식</label></div><div class="seg3 two2" id="erFace"><button type="button" data-f="">문자</button><button type="button" data-f="1">현실</button></div>'
         + '<div class="fld"><label>누구랑</label></div><div class="picks">' + friendIds().map(function (pid) {
           return '<label class="pk"><input type="checkbox" value="' + esc(pid) + '"' + (mem.indexOf(pid) >= 0 ? ' checked' : '') + '><span class="av" data-pid="' + esc(pid) + '"></span><b></b></label>';
         }).join('') + '</div>';
@@ -1354,7 +1354,7 @@
     var era = (preset && preset.era) || '2004';
     box.innerHTML = '<div class="fedit"><div class="fld"><label for="ncName">방 이름</label><input id="ncName" maxlength="24"></div>'
       + '<div class="fld"><label>시대</label></div><div class="seg3 two2" id="ncEra"><button type="button" data-e="2004">2004년</button><button type="button" data-e="now">현대</button></div>'
-      + '<div class="fld"><label>방식</label></div><div class="seg3 two2" id="ncFace"><button type="button" data-f="">문자</button><button type="button" data-f="1">대면 (소설)</button></div>'
+      + '<div class="fld"><label>방식</label></div><div class="seg3 two2" id="ncFace"><button type="button" data-f="">문자</button><button type="button" data-f="1">현실</button></div>'
       + '<div class="fld"><label>누구랑</label></div><div class="picks">' + friendIds().map(function (pid) {
         return '<label class="pk"><input type="checkbox" value="' + esc(pid) + '"><span class="av" data-pid="' + esc(pid) + '"></span><b></b></label>';
       }).join('') + '</div>'
@@ -1574,9 +1574,9 @@
     var x = roomInfo(room), A = $('#topAv');
     $('#vChat').classList.toggle('novel', !!x.face);
     if (PC) {         // PC: 카톡처럼 왼쪽 위에 프사 + 이름, 아래 인원
-      $('#topName').innerHTML = '<span class="tn"></span><small class="ts"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.6"/><path d="M5 19.5c1-3.6 3.8-5.4 7-5.4s6 1.8 7 5.4"/></svg>' + (x.group ? x.members.length + 1 : 2) + (x.era === 'now' ? ' · 현대' : '') + (x.face ? ' · 대면' : '') + '</small>';
+      $('#topName').innerHTML = '<span class="tn"></span><small class="ts"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.6"/><path d="M5 19.5c1-3.6 3.8-5.4 7-5.4s6 1.8 7 5.4"/></svg>' + (x.group ? x.members.length + 1 : 2) + (x.era === 'now' ? ' · 현대' : '') + (x.face ? ' · 현실' : '') + '</small>';
       $('#topName .tn').textContent = x.name; A.hidden = false;
-    } else $('#topName').textContent = x.name + (x.group ? ' ' + (x.members.length + 1) : '') + (x.era === 'now' ? ' · 현대' : '') + (x.face ? ' · 대면' : '');
+    } else $('#topName').textContent = x.name + (x.group ? ' ' + (x.members.length + 1) : '') + (x.era === 'now' ? ' · 현대' : '') + (x.face ? ' · 현실' : '');
     A.innerHTML = ''; A.className = x.group ? 'gav' : 'av';
     if (x.group) x.members.slice(0, 2).forEach(function (pid) { var d = document.createElement('div'); d.className = 'av'; A.appendChild(d); avatarHTML(d, pid); });
     else avatarHTML(A, x.pid);

@@ -534,6 +534,30 @@ def one_rooms(cfg, pid):
     return out
 
 
+def paired_recent(cfg, n=14):
+    """짝인 방(문자방 ↔ 현실방)의 최근 대화: 같은 이야기로 이어지게"""
+    if GROUP:
+        return ''
+    me, pid, best = persona_of(cfg, ROOM), room_pid(cfg), None
+    for rid, era, face in one_rooms(cfg, pid):
+        if rid == (ROOM or 'main') or era != ERA or face == FACE or persona_of(cfg, rid) != me:
+            continue
+        try:
+            st = load('data/chat.json' if rid == 'main' else f'data/rooms/{rid}.json', None) or {}
+        except Exception:
+            continue
+        rows = [r for r in (st.get('chat') or []) if r.get('from') in ('me', 'ai') and (r.get('text') or '').strip() and not r.get('call') and not r.get('regen')]
+        if rows and (not best or rows[-1]['at'] > best[-1]['at']):
+            best = rows
+    if not best:
+        return ''
+    lines = []
+    for r in best[-n:]:
+        t = re.sub(r'\s+', ' ', r['text']).strip()
+        lines.append(f"[{r['at'][5:16].replace('T', ' ')}] {who(cfg, r)}: {clip(t, 260)}")
+    return '\n'.join(lines)
+
+
 def other_memory(cfg):
     """다른 방에서 쌓인 기억: 단톡에선 각자 갠톡 기억, 갠톡에선 같이 있는 단톡 기억"""
     u = C(cfg, 'user_name')
@@ -955,7 +979,8 @@ def make_chat(store, cfg):
                f"- 말풍선마다 줄을 바꿔. 메시지 본문만, 최대 {C(cfg, 'max_bubbles')}줄.\n")
     prompt = (fix_josa(f"지금은 {date_label(day)} {t.strftime('%H:%M')}. {u}이(가) 메시지를 보냈어. 이어서 답장해.\n\n") +
               f"# 기억 (지금까지 알게 된 것)\n{memory(store)}\n\n"
-              + (f"# 다른 방에서 있었던 일\n{other_memory(cfg)}\n\n" if other_memory(cfg) else '') +
+              + (f"# 다른 방에서 있었던 일\n{other_memory(cfg)}\n\n" if other_memory(cfg) else '')
+              + ((f"# {'바로 전까지 주고받은 문자' if FACE else '최근에 직접 만나서 있었던 장면'} (같은 이야기의 앞뒤야. 시각 보고 이어서)\n{paired_recent(cfg)}\n\n") if paired_recent(cfg) else '') +
               f"# 최근 편지\n{clip((store['letters'].get(max(store['letters'] or [''])) or {}).get('body'), 400) or '(없음)'}\n\n"
               f"# 대화 (마지막이 방금 온 메시지)\n{history(store, cfg)}\n\n" +
               how +
