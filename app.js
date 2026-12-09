@@ -642,7 +642,7 @@
     popMenu(el, items);
   }
   $('#fAdd').onclick = function () { editFriend(null); };
-  var MEKEY = { name: 'user_name', photo: 'user_photo', status: 'user_status', character: 'prompt.user', cover: 'user_cover' };
+  var MEKEY = { real: 'user_real', name: 'user_name', photo: 'user_photo', status: 'user_status', character: 'prompt.user', cover: 'user_cover' };
   function pcover(pid) { var pp = persona(pid); if (pp) return pp.cover; return pid === 'me' ? cfg.user_cover : pid === 'main' ? cfg.ai_cover : (people()[pid] || {}).cover; }
   function fkey(pid, k) { if (pid === 'me') return MEKEY[k]; if (String(pid).indexOf('me:') === 0) return 'personas.' + pid.slice(3) + '.' + ({ character: 'info' }[k] || k); return pid === 'main' ? ({ name: 'ai_name', photo: 'ai_photo', status: 'status', nick: 'ai_nick', look: 'nai_look', cover: 'ai_cover' }[k] || 'prompt.' + k) : 'people.' + pid + '.' + ({ name: 'ai_name', photo: 'ai_photo', status: 'status', nick: 'nick', look: 'nai_look', cover: 'cover' }[k] || 'prompt.' + k); }
   function swipeDown(el, scroller, onClose) {
@@ -1088,13 +1088,14 @@
     var isNew = !pid || !!newMe, id = newMe ? 'me:' + Date.now().toString(36) : (pid || ('f' + Date.now().toString(36)));
     if (newMe) pid = id;
     var pp0 = persona(pid);
-    var src = isNew ? {} : pp0 ? { name: pp0.name, photo: pp0.photo, status: pp0.status, prompt: { character: pp0.info } } : pid === 'me' ? { name: cfg.user_name, photo: cfg.user_photo, status: cfg.user_status, prompt: { character: (cfg.prompt || {}).user } } : (pid === 'main' ? { name: cfg.ai_name, photo: cfg.ai_photo, status: cfg.status, prompt: cfg.prompt || {} }
+    var src = isNew ? {} : pp0 ? { name: pp0.name, real: pp0.real, photo: pp0.photo, status: pp0.status, prompt: { character: pp0.info } } : pid === 'me' ? { name: cfg.user_name, real: cfg.user_real, photo: cfg.user_photo, status: cfg.user_status, prompt: { character: (cfg.prompt || {}).user } } : (pid === 'main' ? { name: cfg.ai_name, photo: cfg.ai_photo, status: cfg.status, prompt: cfg.prompt || {} }
       : (function (p) { return { name: p.ai_name, photo: p.ai_photo, status: p.status, prompt: p.prompt || {} }; })(people()[pid] || {}));
     src.prompt = src.prompt || {};
     var box = full(newMe ? '멀티프로필 추가' : isNew ? '친구 추가' : '프로필 편집');
     var hd = $('.full .top', layer), sv = document.createElement('button'); sv.type = 'button'; sv.className = 'btn pri small'; sv.textContent = '저장'; hd.appendChild(sv);
     box.innerHTML = '<div class="fedit"><div class="pfrow"><div class="av big" id="feAv"></div><button class="btn" type="button" id="fePick">프사 바꾸기</button><button class="btn" type="button" id="feClear" hidden>기본 프사</button><button class="btn" type="button" id="feCover">배경 사진</button><input type="file" id="feCvIn" accept="image/*" hidden><input type="file" id="feIn" accept="image/*" hidden></div>'
       + '<div class="fld"><label for="feName">이름</label><input id="feName" maxlength="20"></div>'
+      + (isMe(pid) ? '<div class="fld"><label for="feReal">실제 이름</label><input id="feReal" maxlength="20"></div>' : '')
       + (isMe(pid) ? '' : '<div class="fld"><label for="feNick">저장 이름</label><input id="feNick" maxlength="20"></div>')
       + '<div class="fld"><label for="feStat">상태메시지</label><input id="feStat" maxlength="60"></div>'
       + (isMe(pid) ? '<div class="fld"><label for="feChar">내 프로필</label><p>' + (pid === 'me' ? '캐릭터들이 알고 있을 나에 대한 정보 · 다른 프로필을 안 고른 방에 들어가' : '이 프로필로 대화하는 방에만 들어가') + '</p><textarea id="feChar" class="big"></textarea></div>'
@@ -1104,7 +1105,7 @@
         + '<div class="fld"><label for="feFace">현실방 문체 지침</label><textarea id="feFace"></textarea></div>'
         + '<div class="fld"><label for="feLook">외모 태그</label><p>사진을 그림으로 그릴 때 본인이 나오면 들어가는 NovelAI 태그</p><textarea id="feLook"></textarea></div>')
       + (!isNew && pid !== 'main' && pid !== 'me' ? '<div class="btns"><button class="btn del" type="button" id="feDel">' + (persona(pid) ? '멀티프로필 삭제' : '친구 삭제') + '</button></div>' : '') + '</div>';
-    $('#feName').value = src.name || ''; if ($('#feNick')) $('#feNick').value = isNew ? '' : pnick(pid); $('#feStat').value = src.status || '';
+    $('#feName').value = src.name || ''; if ($('#feReal')) $('#feReal').value = src.real || ''; if ($('#feNick')) $('#feNick').value = isNew ? '' : pnick(pid); $('#feStat').value = src.status || '';
     $('#feChar').value = src.prompt.character || ''; if ($('#feEx')) { $('#feEx').value = src.prompt.examples || ''; $('#feRule').value = src.prompt.rules || ''; $('#feFace').value = src.prompt.face || ''; }
     if ($('#feLook')) $('#feLook').value = isNew ? '' : (pid === 'main' ? cfg.nai_look : (people()[pid] || {}).nai_look) || '';
     var photo = src.photo || '', av = $('#feAv'), clr = $('#feClear');
@@ -1143,6 +1144,7 @@
       var name = $('#feName').value.trim(); if (!name) { toast('이름을 넣어 주세요'); $('#feName').focus(); return; }
       var vals = { name: name, status: $('#feStat').value.trim(), photo: photo, character: $('#feChar').value };
       if ($('#feNick')) vals.nick = $('#feNick').value.trim();
+      if ($('#feReal')) vals.real = $('#feReal').value.trim();
       vals.cover = cover;
       if ($('#feLook')) vals.look = $('#feLook').value.trim();
       if ($('#feEx')) { vals.examples = $('#feEx').value; vals.rules = $('#feRule').value; vals.face = $('#feFace').value; }
@@ -1685,7 +1687,7 @@
       if (m.skip || m.cont) { h.push('<div class="day skipline" data-id="' + esc(m.id) + '" id="m-' + esc(m.id) + '"><svg viewBox="0 0 24 24">' + (m.skip ? '<circle cx="12" cy="12.5" r="7.5"/><path d="M12 8.5v4l2.5 2M10 3h4"/>' : '<path d="M6 6l6 6-6 6M13 6l6 6-6 6"/>') + '</svg>' + esc(m.skip || ('이어서 · ' + (m.contLabel || ''))) + '</div>'); return; }
       if (info.face && !m.img) {          // 대면 방: 소설처럼
         var nt = vis(m.text); if (!nt) return;
-        var stH = (m.state && m.state.length) ? '<div class="nvst">' + m.state.filter(function (kv) { return kv[0] !== '분위기'; }).map(function (kv) { return '<div><b>' + esc(kv[0]) + '</b><span>' + esc(kv[1]) + '</span></div>'; }).join('') + '</div>' : '';
+        var stH = (m.state && m.state.length) ? '<div class="nvst" data-stedit="' + esc(m.id) + '">' + m.state.filter(function (kv) { return kv[0] !== '분위기'; }).map(function (kv) { return '<div><b>' + esc(kv[0]) + '</b><span>' + esc(kv[1]) + '</span></div>'; }).join('') + '</div>' : '';
         var actH = (m === lastAiN && !busyR[room]) ? '<div class="nvact"><button type="button" data-nva="regen"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4v4h-4"/></svg>리롤</button><button type="button" data-nva="cont"><svg viewBox="0 0 24 24"><path d="M6 6l6 6-6 6M13 6l6 6-6 6"/></svg>이어서 진행</button></div>' : '';
         h.push('<div class="row nvrow ' + (m.from === 'me' ? 'me' : 'him') + '" id="m-' + esc(m.id) + '"><div class="b nvb" data-id="' + esc(m.id) + '">' + novelHTML(nt) + ((m.react || m.fav) ? '<i class="fav">' + esc(m.react || '❤️') + '</i>' : '') + (m.bm ? '<i class="bmk"></i>' : '') + '</div>' + stH + actH + '</div>');
         return;
@@ -1988,6 +1990,16 @@
     var qg = e.target.closest('[data-qgo]'); if (qg) { jumpTo(qg.dataset.qgo); return; }
     var cv = e.target.closest('[data-callv]'); if (cv) { callScript(cv.dataset.callv); return; }
     var cb = e.target.closest('[data-callback]'); if (cb) { SND.start(); callFrom(room); return; }
+    var ste = e.target.closest('[data-stedit]');
+    if (ste && !(window.getSelection && String(window.getSelection()).length)) {      // 상태 칸 눌러서 고치기
+      var sm = find(ste.dataset.stedit); if (!sm) return;
+      editBox('상태 고치기', (sm.state || []).map(function (kv) { return kv[0] + ': ' + kv[1]; }).join('\n')).then(function (v) {
+        if (v == null) return;
+        var ns = v.split('\n').map(function (ln) { var i = ln.indexOf(':'); return i > 0 ? [ln.slice(0, i).trim(), ln.slice(i + 1).trim()] : null; }).filter(function (kv) { return kv && kv[0] && kv[1]; });
+        change(sm.id, function (x) { if (ns.length) x.state = ns; else delete x.state; });
+      });
+      return;
+    }
     var nva = e.target.closest('[data-nva]'); if (nva) { haptic(); if (nva.dataset.nva === 'regen') regen('basic', ''); else if (!busyR[room]) send({ cont: 'basic', contLabel: '계속' }); return; }
     var mg = e.target.closest('[data-get]');
     if (mg) { haptic(); change(mg.dataset.get, function (x) { x.money = Object.assign({}, x.money, { got: true }); }); toast('받았어요'); return; }

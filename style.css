@@ -876,3 +876,4 @@ html.pc #fChat.busy .send::before{border-color:var(--sub);border-right-color:tra
 .bmk{position:absolute;top:-3px;width:10px;height:14px;background:var(--acc);clip-path:polygon(0 0,100% 0,100% 100%,50% 72%,0 100%);right:10px}
 .row.me .bmk{right:auto;left:10px}
 #vChat.novel .bmk{position:absolute;top:-2px;right:-6px;left:auto}
+.nvst[data-stedit]{cursor:pointer}

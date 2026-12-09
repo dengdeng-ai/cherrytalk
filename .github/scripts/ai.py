@@ -242,7 +242,7 @@ def wear_persona(c, pid, base):
     if not pid or not p:
         return c
     c = json.loads(json.dumps(c))
-    c['user_name'] = p.get('name') or c.get('user_name')
+    c['user_name'] = p.get('real') or p.get('name') or c.get('user_name')
     c.setdefault('prompt', {})['user'] = p.get('info') or ''
     c['_persona'] = pid
     return c
@@ -1444,6 +1444,8 @@ def main():
     ap.add_argument('--room', default='main')
     a = ap.parse_args()
     cfg = load(CONFIG, None) or {}
+    if cfg.get('user_real'):
+        cfg['user_name'] = cfg['user_real']          # 캐릭터들이 부르는 실제 이름 (화면 이름과 따로)
     ERA = '2004'
     if a.mode == 'first':                # 선톡: 방은 여기서 고름
         try:
