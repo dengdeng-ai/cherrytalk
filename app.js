@@ -781,6 +781,7 @@
   });
   $('#igNew').onclick = function () { igCompose(false); };
   function igCompose(story) {
+    if (story) { igStoryNew(); return; }
     var file = null;
     layer.className = 'layer mid'; layer.hidden = false;
     layer.innerHTML = '<div class="box igcomp"><h3>' + (story ? '스토리' : '새 게시물') + '</h3><button type="button" class="igpick"><span>사진 고르기</span></button><input type="file" accept="image/*" hidden><textarea class="igdsc" rows="2" placeholder="사진 설명"></textarea><textarea class="igtx" rows="3" placeholder="' + (story ? '한마디' : '문구') + '"></textarea><div class="acts"><button class="btn" type="button" data-x>취소</button><button class="btn pri" type="button" data-ok>올리기</button></div></div>';
@@ -799,6 +800,30 @@
       closeLayer(); igSave(function (d) { d.posts.push(post); }, story ? null : igPing);
     };
     layer.onclick = function (e) { if (e.target === layer) closeLayer(); };
+  }
+  function igStoryNew() {
+    var file = null, w = document.createElement('div'); w.className = 'igsn';
+    w.innerHTML = '<div class="igsnt"><button type="button" class="igsnx" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><b>스토리에 추가</b><i></i></div>'
+      + '<div class="igsnb"><button type="button" class="igsnp"><svg viewBox="0 0 24 24"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.8l1.4-2h4.6l1.4 2h1.8A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.4" r="3.4"/></svg></button><textarea class="igsnd" rows="3" placeholder="사진 설명"></textarea>'
+      + '<input class="igsnc" placeholder="캡션 추가" maxlength="200"></div>'
+      + '<div class="igsnf"><button type="button" class="igsnme" data-go><div class="av" data-pid="me"></div><span>내 스토리</span></button><button type="button" class="igsngo" data-go aria-label="올리기"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button></div>'
+      + '<input type="file" accept="image/*" hidden>';
+    document.body.appendChild(w); igFill(w);
+    var fi = $('input[type=file]', w), pk = $('.igsnp', w), body = $('.igsnb', w);
+    var close = function () { w.remove(); };
+    $('.igsnx', w).onclick = close;
+    pk.onclick = function () { fi.click(); };
+    fi.onchange = function () { file = fi.files[0] || null; if (!file) return; body.classList.add('has'); var im = document.createElement('img'); im.alt = ''; im.src = URL.createObjectURL(file); pk.innerHTML = ''; pk.appendChild(im); };
+    w.querySelectorAll('[data-go]').forEach(function (b) { b.onclick = async function () {
+      var dsc = $('.igsnd', w).value.trim(), tx = $('.igsnc', w).value.trim();
+      if (!file && !dsc) { pk.click(); return; }
+      if (w.classList.contains('busy')) return; w.classList.add('busy');
+      var post = { id: uid('g'), by: 'me', at: stamp(), caption: tx, likes: [], comments: [], story: true };
+      try { if (file) { var up = await Core.uploadImage(file, 'insta'); post.img = up.path; igImg[up.path] = up.url; } else post.desc = dsc.slice(0, 300); }
+      catch (e) { fail(e); w.classList.remove('busy'); return; }
+      close(); igSave(function (d) { d.posts.push(post); });
+    }; });
+    setTimeout(function () { fi.click(); }, 0);
   }
   function igStory(who) {
     var list = insta.posts.filter(function (x) { return x.story && x.by === who && igLive(x); }); if (!list.length) return;
