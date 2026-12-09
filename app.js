@@ -1285,7 +1285,7 @@
       return a.i - b.i;
     });
     L.innerHTML = list.map(function (o) { return o.x; }).map(function (x) {
-      var m = lastOf(x.id), t = m ? (m.callEnd ? '음성통화' + (m.callEnd.sec ? ' ' + mmss(m.callEnd.sec) : '') : vis(m.text) || (m.money ? '송금 ' + won(m.money.amt) : m.sticker ? '이모티콘' : '사진')) : '';
+      var m = lastOf(x.id), t = m ? (m.callEnd ? '음성통화' + (m.callEnd.sec ? ' ' + mmss(m.callEnd.sec) : '') : vis(m.text).replace(/\*/g, '').replace(/\s+/g, ' ').trim() || (m.money ? '송금 ' + won(m.money.amt) : m.sticker ? '이모티콘' : '사진')) : '';
       if (m && x.group && m.from === 'ai' && m.who) t = pname(m.who) + ': ' + t;
       var pics = x.group ? '<div class="gav">' + x.members.slice(0, 2).map(function (pid) { return '<div class="av" data-pid="' + esc(pid) + '"></div>'; }).join('') + '</div>' : '<div class="av" data-pid="' + esc(x.pid) + '"></div>';
       var pinOn = pins.indexOf(x.id) >= 0, favOn = !!favs[x.id], muteOn = !!mutes[x.id];
