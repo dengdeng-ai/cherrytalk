@@ -675,3 +675,12 @@ html.kb .callov{padding-top:calc(env(safe-area-inset-top) + 8px)}html.kb .callov
   html.wide.fold #bFold{color:var(--acc)}
 }
 html.solo #tabs{display:none!important}
+.lgrip{display:none}
+@media (min-width:900px){
+  html.wide .app{grid-template-columns:76px var(--lw,360px) 1fr}
+  html.wide.fold .app{grid-template-columns:76px 0 1fr}
+  html.wide:not(.fold) .lgrip{display:block;position:absolute;top:0;bottom:0;left:calc(76px + var(--lw,360px) - 4px);width:8px;cursor:col-resize;z-index:5;touch-action:none}
+  html.wide .lgrip:hover,html.resizing .lgrip{background:color-mix(in srgb,var(--acc) 25%,transparent)}
+  html.resizing,html.resizing *{cursor:col-resize!important;user-select:none!important}
+  html.resizing .app{transition:none}
+}

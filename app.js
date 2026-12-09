@@ -1265,6 +1265,20 @@
   }
   $('#bBack').onclick = function () { keepDraft(); if (SOLO) { window.close(); return; } closeSearch(); if (capSel) endCap(); go('vRooms'); };
   $('#bFold') && ($('#bFold').onclick = function () { var on = document.documentElement.classList.toggle('fold'); try { localStorage.setItem('cherry_fold', on ? '1' : '0'); } catch (e) {} });
+  // PC: 목록 칸 너비 끌어서 조절
+  (function () {
+    var app = document.querySelector('.app'), h = document.createElement('div'); h.className = 'lgrip'; app.appendChild(h);
+    var set = function (w) { w = Math.max(260, Math.min(640, Math.round(w))); app.style.setProperty('--lw', w + 'px'); return w; };
+    try { var sv = +localStorage.getItem('cherry_lw'); if (sv) set(sv); } catch (e) {}
+    h.addEventListener('pointerdown', function (e) {
+      if (!wide()) return; e.preventDefault(); h.setPointerCapture(e.pointerId); document.documentElement.classList.add('resizing');
+      var x0 = app.getBoundingClientRect().left + 76, w = 0;
+      var mv = function (ev) { w = set(ev.clientX - x0); };
+      var up = function () { h.removeEventListener('pointermove', mv); h.removeEventListener('pointerup', up); h.removeEventListener('pointercancel', up); document.documentElement.classList.remove('resizing'); if (w) try { localStorage.setItem('cherry_lw', w); } catch (e) {} };
+      h.addEventListener('pointermove', mv); h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up);
+    });
+    h.addEventListener('dblclick', function () { app.style.removeProperty('--lw'); try { localStorage.removeItem('cherry_lw'); } catch (e) {} });
+  })();
   document.addEventListener('dblclick', function (e) { var b = wide() && e.target.closest('.room[data-room]'); if (b) { e.preventDefault(); popRoom(b.dataset.room); } });
   $('#bPop') && ($('#bPop').onclick = function () { keepDraft(); popRoom(room); });
   var RI = {
