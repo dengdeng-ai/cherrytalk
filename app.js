@@ -548,6 +548,7 @@
     if (z) R.setProperty('--nvfs', z + 'px'); else R.removeProperty('--nvfs');
     if (n) R.setProperty('--nvn', n); else R.removeProperty('--nvn');
     if (d) R.setProperty('--nvd', d); else R.removeProperty('--nvd');
+    var sl = nvGet('sel'); if (sl) R.setProperty('--selc', sl + '66'); else R.removeProperty('--selc');
   }
   try { applyNv(); } catch (e) {}
   // 맞춤법 검사 밑줄 끄기 (윈도우 프로그램에서 '걍' 같은 말에 줄 그음)
@@ -2171,6 +2172,7 @@
     layer.onclick = function (e) { if (e.target === layer) closeLayer(); };
   }
   // 현실방 글자 크기, 지문/대사 색 (기기마다)
+  function selDef() { var a = getComputedStyle(document.documentElement).getPropertyValue('--acc').trim(); return /^#[0-9a-f]{6}$/i.test(a) ? a : '#8a6f5c'; }
   function nvText() {
     var base = PC ? 17.5 : 15.5, cur = parseFloat(nvGet('size')) || base;
     var ink = getComputedStyle(document.documentElement).getPropertyValue('--ink').trim() || '#222';
@@ -2180,11 +2182,13 @@
       + '<div class="rcr"><span>크기</span><b id="nvzV">' + cur + '</b></div><input type="range" id="nvz" min="13" max="24" step="0.5" value="' + cur + '">'
       + '<label class="rcr"><span>지문 색</span><input type="color" id="nvcN" value="' + hex(nvGet('narr') || ink) + '"></label>'
       + '<label class="rcr"><span>대사 색</span><input type="color" id="nvcD" value="' + hex(nvGet('dial') || ink) + '"></label>'
+      + '<label class="rcr"><span>드래그 색</span><input type="color" id="nvcS" value="' + hex(nvGet('sel') || selDef()) + '"></label>'
       + '<button type="button" class="nvrst">기본으로</button></div>';
     $('#nvz').oninput = function () { $('#nvzV').textContent = this.value; nvSet('size', this.value == base ? '' : this.value); };
     $('#nvcN').oninput = function () { nvSet('narr', this.value); };
     $('#nvcD').oninput = function () { nvSet('dial', this.value); };
-    layer.querySelector('.nvrst').onclick = function () { ['size', 'narr', 'dial'].forEach(function (k) { nvSet(k, ''); }); closeLayer(); };
+    $('#nvcS').oninput = function () { nvSet('sel', this.value); };
+    layer.querySelector('.nvrst').onclick = function () { ['size', 'narr', 'dial', 'sel'].forEach(function (k) { nvSet(k, ''); }); closeLayer(); };
     layer.onclick = function (e) { if (e.target === layer) closeLayer(); };
   }
   // 여기서 분기: 이 메시지까지 복사한 새 방
@@ -2841,6 +2845,7 @@
       + (PC ? '<div class="fld"><label>전체 크기</label></div><div class="szrow"><input type="range" id="szUi" min="60" max="120" step="2" value="' + Math.round(uz * 100) + '"><output id="szUiV">' + Math.round(uz * 100) + '%</output></div>' : '')
       + '<div class="fld"><label for="fontApp">글씨체</label><select id="fontApp">' + FONTS.map(function (f) { return '<option value="' + esc(f[0]) + '"' + (f[0] === curFont('app') ? ' selected' : '') + '>' + esc(f[1]) + '</option>'; }).join('') + '</select></div>'
       + '<div class="fld"><label for="fontNovel">현실방 글씨체</label><select id="fontNovel">' + FONTS.map(function (f) { return '<option value="' + esc(f[0]) + '"' + (f[0] === curFont('novel') ? ' selected' : '') + '>' + esc(f[1]) + '</option>'; }).join('') + '</select></div>'
+      + '<div class="fld"><label for="selC">드래그 색</label><div class="selrow"><input type="color" id="selC" value="' + (nvGet('sel') || selDef()) + '"><button type="button" id="selR">기본</button></div></div>'
       + '<div class="fld"><label>글씨 크기</label></div><div class="szrow"><input type="range" id="szFs" min="12" max="24" step="0.5" value="' + bf + '"><output id="szFsV">' + bf + '</output></div>'
       + '<div class="fld"><label>모드</label></div><div class="seg3" id="modeSeg">'
       + [['auto', '자동'], ['light', '라이트'], ['dark', '다크']].map(function (o) { return '<button type="button" data-mode="' + o[0] + '" aria-pressed="' + (md === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>'
@@ -2975,6 +2980,7 @@
     }
   });
   $('#setBody').addEventListener('click', async function (e) {
+    if (e.target.id === 'selR') { nvSet('sel', ''); var ci = $('#selC'); if (ci) ci.value = selDef(); return; }
     var b = e.target.closest('[data-mr]'); if (!b) return;
     memRoom = b.dataset.mr; document.querySelectorAll('#memRoom [data-mr]').forEach(function (x) { x.setAttribute('aria-pressed', x === b); });
     var t = $('#memTa'); if (t) delete t.dataset.touched; $('#memSave').disabled = true;
@@ -2983,6 +2989,7 @@
   });
   $('#setBody').addEventListener('input', function (e) {
     if (e.target.id === 'szUi') { var z = +e.target.value / 100; localStorage.setItem('cherry_uiz', z); $('#szUiV').textContent = e.target.value + '%'; applySize(); }
+    if (e.target.id === 'selC') { nvSet('sel', e.target.value); return; }
     if (e.target.id === 'szFs') { localStorage.setItem('cherry_bfs', e.target.value); $('#szFsV').textContent = e.target.value; applySize(); }
   });
   $('#setBody').addEventListener('change', async function (e) {

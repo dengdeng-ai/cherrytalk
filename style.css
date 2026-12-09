@@ -914,3 +914,9 @@ html.pc #vChat.novel .row.nvrow .b.nvb{font-size:var(--nvfs,17.5px)!important}
 .nvtx label.rcr{cursor:pointer}
 .nvtx input[type=color]{width:34px;height:24px;border:0;padding:0;background:none;cursor:pointer;border-radius:6px}
 .nvtx .nvrst{margin-top:4px;padding:10px;border:0;border-radius:10px;background:var(--chip);color:var(--sub);font:inherit;font-size:13.5px;cursor:pointer}
+
+/* 드래그 색 */
+::selection{background:var(--selc,color-mix(in srgb,var(--acc) 30%,transparent))}
+.selrow{display:flex;gap:8px;align-items:center}
+.selrow input[type=color]{width:44px;height:32px;border:0;padding:0;background:none;cursor:pointer;border-radius:8px}
+.selrow button{padding:7px 12px;border:0;border-radius:9px;background:var(--chip);color:var(--sub);font:inherit;font-size:13px;cursor:pointer}
