@@ -5,6 +5,7 @@ const path = require('path');
 const URL_BASE = 'https://dengdeng-ai.github.io/cherrytalk/';
 const BAR_H = 32;
 let win = null, tray = null, quitting = false;
+const OPEN = new Map();      // 창 이름 → 열린 창 (채팅방, 통화)
 
 if (!app.requestSingleInstanceLock()) { app.quit(); }
 app.setAppUserModelId('com.dengdeng.cherrytalk');
@@ -40,8 +41,15 @@ function wire(w) {
   });
   w.webContents.on('did-finish-load', () => { w.webContents.insertCSS(BAR_CSS).catch(() => {}); });
   // 체리톡 안의 새 창(채팅방, 통화)은 같은 모양 창으로, 바깥 링크는 브라우저로
-  w.webContents.setWindowOpenHandler(({ url, features }) => {
+  w.webContents.setWindowOpenHandler(({ url, features, frameName }) => {
     if (url.startsWith(URL_BASE)) {
+      const old = frameName && OPEN.get(frameName);
+      if (old && !old.isDestroyed()) {          // 이미 열린 방이면 새로 안 열고 앞으로
+        if (old.isMinimized()) old.restore();
+        old.show(); old.moveTop(); old.focus();
+        if (/[?&](ring|call)=/.test(url)) old.loadURL(url);
+        return { action: 'deny' };
+      }
       const f = (k) => { const m = new RegExp('(?:^|,)\\s*' + k + '=(-?\\d+)').exec(features || ''); return m ? +m[1] : null; };
       const o = { width: f('width') || 430, height: f('height') || 760, minWidth: 320, minHeight: 420, useContentSize: true };
       if (f('left') !== null && f('top') !== null) { o.x = f('left'); o.y = f('top'); }
@@ -49,7 +57,10 @@ function wire(w) {
     }
     shell.openExternal(url); return { action: 'deny' };
   });
-  w.webContents.on('did-create-window', (child) => wire(child));
+  w.webContents.on('did-create-window', (child, d) => {
+    wire(child);
+    if (d && d.frameName) { OPEN.set(d.frameName, child); child.on('closed', () => OPEN.delete(d.frameName)); }
+  });
   w.webContents.on('will-navigate', (e, url) => { if (!url.startsWith(URL_BASE)) { e.preventDefault(); shell.openExternal(url); } });
 }
 

@@ -566,8 +566,11 @@
     var wsave = function () { var v = JSON.stringify({ x: window.screenX, y: window.screenY, w: window.innerWidth, h: window.innerHeight }); if (v !== wlast) { wlast = v; try { localStorage.setItem('cherry_win_' + wkey, v); } catch (e) {} } };
     setInterval(wsave, 1500); window.addEventListener('resize', wsave); window.addEventListener('beforeunload', wsave);
   }
-  function popRoom(r) {      // 채팅방을 따로 창으로
+  var popWins = {};
+  function popRoom(r) {      // 채팅방을 따로 창으로 (이미 열려 있으면 앞으로)
+    var ow = popWins[r]; if (ow && !ow.closed && !window.cherryDesktop) { try { ow.focus(); return; } catch (e) {} }
     var w = window.open(location.pathname + '?room=' + encodeURIComponent(r), 'cherry-' + r, winFeat('room:' + r, 430, 780));
+    popWins[r] = w;
     if (w) w.focus(); else toast('팝업이 막혔어요');
   }
   function applyWide() { document.documentElement.classList.toggle('wide', wide()); if (ready) go(wide() ? (curTab === 'vChat' ? leftTab : curTab) : curTab); }
