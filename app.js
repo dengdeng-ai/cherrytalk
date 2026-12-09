@@ -1716,6 +1716,37 @@
       if (d && ((d.answered_upto || '') > (st.answered_upto || '') || newAI(d, st))) { setStore(r, d); waitR[r] = false; if (room === r) renderChat(true); if (curTab === 'vRooms') renderRooms(); }
     } catch (e) {} finally { peeking[r] = false; }
   }
+  // ---------------------------------------------------------------- PC 프로그램: 직접 새 메시지 확인해서 알림
+  if (window.cherryDesktop && !SOLO) {
+    var dskBusy = false;
+    setInterval(async function () {
+      if (!ready || dskBusy) return; dskBusy = true;
+      try {
+        var mu = cfg.room_mute || {};
+        for (var x of roomList()) {
+          var r = x.id, old = stores[r];
+          if (!old && r !== 'main' && !(readAt[r] !== undefined)) continue;      // 한 번도 안 연 방은 건너뜀
+          var d; try { d = (await Core.readJSON(RP(r), EMPTY())).data; } catch (e) { continue; }
+          if (!d || !old) { if (d) setStore(r, d); continue; }
+          var have = {}; (old.chat || []).forEach(function (m) { have[m.id] = 1; });
+          var fresh = (d.chat || []).filter(function (m) { return m.from === 'ai' && !have[m.id] && !(m.call && !m.ring); });
+          if (!fresh.length && (d.answered_upto || '') <= (old.answered_upto || '')) continue;
+          setStore(r, d); waitR[r] = false;
+          if (room === r) renderChat(true); renderRooms(); badges();
+          var looking = document.hasFocus() && room === r && curTab === 'vChat';
+          if (looking || mu[r]) continue;
+          fresh.slice(0, 4).forEach(function (m) {
+            var body = m.ring ? '음성통화' : vis(m.text) || (m.img ? '사진' : m.money ? '송금' : m.sticker ? '이모티콘' : '');
+            if (!body) return;
+            try {
+              var n = new Notification(x.group ? (pname(m.who || '') + ' · ' + x.name) : x.name, { body: body, icon: 'icon-180.png', tag: 'm-' + m.id, silent: false });
+              n.onclick = function () { window.cherryDesktop.focus(); if (pcNarrow()) { markRead(r); popRoom(r); } else openRoom(r); };
+            } catch (e) {}
+          });
+        }
+      } finally { dskBusy = false; }
+    }, 40000);
+  }
   // 답장: 말풍선을 왼쪽으로 밀면 그 말에 답장
   var replyTo = null;
   function setReply(m) {

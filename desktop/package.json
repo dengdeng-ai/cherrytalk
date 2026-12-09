@@ -1,0 +1,33 @@
+{
+  "name": "cherrytalk",
+  "productName": "체리톡",
+  "version": "1.0.0",
+  "description": "체리톡 PC",
+  "main": "main.js",
+  "author": "deng",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win --publish never"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.dengdeng.cherrytalk",
+    "productName": "체리톡",
+    "artifactName": "CherryTalk-Setup.${ext}",
+    "files": ["main.js", "preload.js", "tray.png", "build/icon.png"],
+    "directories": { "buildResources": "build", "output": "dist" },
+    "win": { "target": "nsis", "icon": "build/icon.ico" },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "shortcutName": "체리톡",
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "runAfterFinish": true
+    }
+  }
+}

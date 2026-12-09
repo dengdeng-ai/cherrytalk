@@ -1,0 +1,39 @@
+name: desktop
+# 체리톡 PC 프로그램(.exe) 만들어서 Releases의 'desktop'에 올림
+on:
+  push:
+    branches: [main]
+    paths: ['desktop/**', '.github/workflows/desktop.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: desktop
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: 설치
+        run: npm install --no-audit --no-fund
+      - name: 만들기
+        run: npm run dist
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: 올리기
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view desktop >/dev/null 2>&1 || gh release create desktop --title "체리톡 PC" --notes "CherryTalk-Setup.exe 받아서 실행하면 설치돼요."
+          gh release upload desktop "dist/CherryTalk-Setup.exe" --clobber
