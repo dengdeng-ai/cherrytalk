@@ -964,6 +964,7 @@ NAI_STYLE = 'photo (medium), realistic lighting, smartphone photo, candid, no hu
 
 EXPR = ('외모 태그엔 표정이 없을 수 있어. 사람이 나오면 그 순간 상황과 그 사람 성격에 맞는 표정·눈 태그를 1~3개 직접 골라 넣어'
         '(예: expressionless, light smile, smirk, annoyed, frown, sleepy, half-closed eyes, embarrassed, blush, laughing, surprised). '
+        '옷: 외모 태그에 옷이 없으면 그 순간 시간·장소·상황(집, 잠옷, 외출, 날씨)과 그 사람 스타일에 맞게 직접 넣어. 옷 태그가 있으면 그건 평소 옷이고, 상황이 확실히 다르면(자기 전, 씻은 뒤, 차려입는 자리) 바꿔. '
         '외모 태그 안에 있는 표정 태그(smile, mischievous, blush 같은)는 그 사람이 웃을 때 짓는 표정이야. 웃거나 기분 좋은 장면이면 그대로 쓰고, 아닌 장면이면 빼고 상황에 맞는 걸로 바꿔. 늘 웃는 얼굴로 그리지 마. ')
 
 
@@ -1314,7 +1315,8 @@ def make_chat(store, cfg):
         items = [{'id': new_id('a'), 'from': 'ai', 'text': body, 'at': at, 'model': model, **({'state': state[:8]} if state else {}), **({'who': GROUP[0][0]} if GROUP else {})}] if body else []
         recent_illu = any(r.get('illu') for r in store['view'][-24:])
         if illu and items and cfg.get('nai_on') and not call_id and not recent_illu:        # 장면 삽화: 글 위에 그림
-            got = nai_draw(cfg, illu, mine='scene')
+            wear = next((v for k, v in (state or []) if '의상' in k or '옷' in k), '') or next((v for r in reversed(store['view']) for k, v in (r.get('state') or []) if '의상' in k or '옷' in k), '')
+            got = nai_draw(cfg, illu + (f' (지금 {C(cfg, "ai_name")} 옷: {wear})' if wear else ''), mine='scene')
             if got and got.get('img'):
                 items.insert(0, dict({'id': new_id('a'), 'from': 'ai', 'text': '', 'at': at, 'model': model, 'illu': True, 'caption': illu}, **got))
     elif GROUP:
