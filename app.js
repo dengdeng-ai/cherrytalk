@@ -521,6 +521,14 @@
   if (SOLO) document.documentElement.classList.add('solo');
   var PC = matchMedia('(pointer:fine)').matches && !matchMedia('(pointer:coarse)').matches;
   if (PC) document.documentElement.classList.add('pc');
+  // 화면 크기·글씨 크기 (이 기기에만)
+  function applySize() {
+    var R = document.documentElement, z = +localStorage.getItem('cherry_uiz') || 0, f = +localStorage.getItem('cherry_bfs') || 0;
+    if (PC && z) R.style.setProperty('--uiz', z); else R.style.removeProperty('--uiz');
+    if (f) { R.style.setProperty('--bfs', f + 'px'); R.classList.add('fs'); } else { R.style.removeProperty('--bfs'); R.classList.remove('fs'); }
+  }
+  try { applySize(); } catch (e) {}
+  window.addEventListener('storage', function (e) { if (e.key === 'cherry_uiz' || e.key === 'cherry_bfs') applySize(); });
   function pcNarrow() { return PC && !SOLO && !wide(); }
   // 설치한 PC 앱 처음 켤 때 카톡처럼 세로로 길쭉하게
   try { if (PC && !SOLO && matchMedia('(display-mode: standalone)').matches && !localStorage.getItem('cherry_pc_sized3')) { localStorage.setItem('cherry_pc_sized3', '1'); window.resizeTo(420, Math.min(screen.availHeight - 40, 760)); } } catch (e) {}
@@ -2619,7 +2627,11 @@
     h += secOpen('profile', '기본') + '<div class="pfrow"><div class="av" data-pf="main"></div><button class="btn" type="button" data-pick="main">프사 바꾸기</button><input type="file" id="pfIn" accept="image/*" hidden></div>'
       + fld('ai_name', 'AI 이름') + fld('user_name', '나를 부를 이름') + fld('timezone', '시간대', { ph: DEF.timezone }) + '</details>';
     var md = mode();
-    h += secOpen('look', '화면') + '<div class="fld"><label>모드</label></div><div class="seg3" id="modeSeg">'
+    var uz = +localStorage.getItem('cherry_uiz') || (PC ? .8 : 1), bf = +localStorage.getItem('cherry_bfs') || (PC ? 17.5 : 15.5);
+    h += secOpen('look', '화면')
+      + (PC ? '<div class="fld"><label>전체 크기</label></div><div class="szrow"><input type="range" id="szUi" min="60" max="120" step="2" value="' + Math.round(uz * 100) + '"><output id="szUiV">' + Math.round(uz * 100) + '%</output></div>' : '')
+      + '<div class="fld"><label>글씨 크기</label></div><div class="szrow"><input type="range" id="szFs" min="12" max="24" step="0.5" value="' + bf + '"><output id="szFsV">' + bf + '</output></div>'
+      + '<div class="fld"><label>모드</label></div><div class="seg3" id="modeSeg">'
       + [['auto', '자동'], ['light', '라이트'], ['dark', '다크']].map(function (o) { return '<button type="button" data-mode="' + o[0] + '" aria-pressed="' + (md === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>'
       + '<div class="fld"><label>카톡 테마</label></div><div class="ktrow" id="ktInfo"></div>'
       + '<div class="btns"><button class="btn" type="button" id="ktPick">.ktheme 불러오기</button><button class="btn del" type="button" id="ktDel"' + (ktData ? '' : ' hidden') + '>테마 끄기</button><input type="file" id="ktIn" hidden></div>'
@@ -2757,6 +2769,10 @@
     var t = $('#memTa'); if (t) delete t.dataset.touched; $('#memSave').disabled = true;
     if (!stores[memRoom]) { try { setStore(memRoom, (await Core.readJSON(RP(memRoom), EMPTY())).data); } catch (err) { fail(err); } }
     fillMemory();
+  });
+  $('#setBody').addEventListener('input', function (e) {
+    if (e.target.id === 'szUi') { var z = +e.target.value / 100; localStorage.setItem('cherry_uiz', z); $('#szUiV').textContent = e.target.value + '%'; applySize(); }
+    if (e.target.id === 'szFs') { localStorage.setItem('cherry_bfs', e.target.value); $('#szFsV').textContent = e.target.value; applySize(); }
   });
   $('#setBody').addEventListener('change', async function (e) {
     if (e.target.id === 'ktHere') { try { localStorage.setItem('cherry_kt_off', e.target.checked ? '1' : '0'); } catch (er) {} ktheme = e.target.checked ? null : ktData; applyKT(); ktInfo(); return; }

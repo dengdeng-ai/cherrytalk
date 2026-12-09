@@ -697,8 +697,9 @@ html.solo #tabs{display:none!important}
 .chat-top .ic{position:relative;z-index:2}
 @media (min-width:900px){html.wide .chat-top .ttl{left:150px;right:150px}}
 /* ---------- PC(마우스) 전체 작게 */
-html.pc .app{zoom:.8;height:calc(100dvh / .8);max-width:none}
-html.pc .layer,html.pc .callov,html.pc .cpick,html.pc .toast{zoom:.8}
+html.pc{--uiz:.8}
+html.pc .app{zoom:var(--uiz);height:calc(100dvh / var(--uiz));max-width:none}
+html.pc .layer,html.pc .callov,html.pc .cpick,html.pc .toast{zoom:var(--uiz)}
 /* PC 좁은 창: 카톡 PC처럼 왼쪽 세로 탭 + 목록, 채팅은 따로 창 */
 @media (max-width:899px){
   html.pc:not(.solo) .app{display:grid;grid-template-columns:64px minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
@@ -711,7 +712,7 @@ html.pc .layer,html.pc .callov,html.pc .cpick,html.pc .toast{zoom:.8}
 @media (display-mode: window-controls-overlay){
   .tbar{display:block;position:fixed;left:env(titlebar-area-x,0);top:env(titlebar-area-y,0);width:env(titlebar-area-width,100%);height:env(titlebar-area-height,32px);-webkit-app-region:drag;app-region:drag;z-index:50}
   body{padding-top:env(titlebar-area-height,32px);background:var(--bar)}
-  html.pc .app{height:calc((100dvh - env(titlebar-area-height,32px)) / .8)}
+  html.pc .app{height:calc((100dvh - env(titlebar-area-height,32px)) / var(--uiz))}
 }
 /* PC 스크롤바: 얇고 심플하게, 화살표 없이 */
 html.pc *{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--ink) 22%,transparent) transparent}
@@ -795,3 +796,9 @@ html.pc .log{padding-left:22px!important;padding-right:16px!important}html.pc .b
 .callov .cbg{position:absolute!important;inset:-40px;z-index:0!important;background-size:cover;background-position:center;filter:blur(36px) brightness(.45) saturate(.8);pointer-events:none}
 .cbar{background:rgba(255,255,255,.12)}
 html.pc .b{font-size:17.5px}html.pc .meta{font-size:12.5px}html.pc .bar .pill textarea{font-size:17.5px!important}html.pc #vChat.novel .row.nvrow .b.nvb{font-size:17.5px}
+html.desktop.pc .app{height:calc((100dvh - 32px) / var(--uiz))!important}
+/* 글씨 크기 설정 */
+html.fs .b,html.fs #vChat.novel .row.nvrow .b.nvb,html.fs .bar .pill textarea{font-size:var(--bfs)!important}
+.szrow{display:flex;align-items:center;gap:10px;margin:2px 0 12px}
+.szrow input{flex:1;accent-color:var(--acc)}
+.szrow output{width:44px;text-align:right;font-size:13px;color:var(--sub);font-variant-numeric:tabular-nums}
