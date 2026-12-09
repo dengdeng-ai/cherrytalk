@@ -46,7 +46,7 @@ function wire(w) {
       const old = frameName && OPEN.get(frameName);
       if (old && !old.isDestroyed()) {          // 이미 열린 방이면 새로 안 열고 앞으로
         if (old.isMinimized()) old.restore();
-        old.show(); old.moveTop(); old.focus();
+        old.show(); old.setAlwaysOnTop(true); old.moveTop(); old.focus(); setTimeout(() => { if (!old.isDestroyed()) old.setAlwaysOnTop(false); }, 150);   // 윈도우가 앞으로 못 오게 막을 때가 있어서
         if (/[?&](ring|call)=/.test(url)) old.loadURL(url);
         return { action: 'deny' };
       }
