@@ -1695,13 +1695,13 @@
       + (isMe(pid) ? '<div class="fld"><label for="feReal">실제 이름</label><input id="feReal" maxlength="20"></div>' : '')
       + (isMe(pid) ? '' : '<div class="fld"><label for="feNick">저장 이름</label><input id="feNick" maxlength="20"></div>')
       + '<div class="fld"><label for="feStat">상태메시지</label><input id="feStat" maxlength="60"></div>'
-      + (isMe(pid) ? '<div class="fld"><label for="feLook">외모 태그</label><p>캐릭터가 나를 찍은 사진이나 내 사진을 그림으로 그릴 때 들어가는 NovelAI 태그</p><textarea id="feLook"></textarea></div><div class="fld"><label for="feLookX">웃을 때 태그</label><textarea id="feLookX" class="sm"></textarea></div>' : '')
+      + (isMe(pid) ? '<div class="fld"><label for="feLook">외모 태그</label><p>캐릭터가 나를 찍은 사진이나 내 사진을 그림으로 그릴 때 들어가는 NovelAI 태그</p><textarea id="feLook"></textarea></div>' : '')
       + (isMe(pid) ? '<div class="fld"><label for="feChar">내 프로필</label><p>' + (pid === 'me' ? '캐릭터들이 알고 있을 나에 대한 정보 · 다른 프로필을 안 고른 방에 들어가' : '이 프로필로 대화하는 방에만 들어가') + '</p><textarea id="feChar" class="big"></textarea></div>'
         : '<div class="fld"><label for="feChar">캐릭터 프롬프트</label><p>{ai} {user}는 이름으로 바뀜</p><textarea id="feChar" class="big"></textarea></div>'
         + '<div class="fld"><label for="feEx">말투 예시</label><textarea id="feEx"></textarea></div>'
         + '<div class="fld"><label for="feRule">절대 규칙</label><textarea id="feRule"></textarea></div>'
         + '<div class="fld"><label for="feFace">현실방 문체 지침</label><textarea id="feFace"></textarea></div>'
-        + '<div class="fld"><label for="feLook">외모 태그</label><p>사진을 그림으로 그릴 때 본인이 나오면 들어가는 NovelAI 태그</p><textarea id="feLook"></textarea></div><div class="fld"><label for="feLookX">웃을 때 태그</label><textarea id="feLookX" class="sm"></textarea></div>')
+        + '<div class="fld"><label for="feLook">외모 태그</label><p>사진을 그림으로 그릴 때 본인이 나오면 들어가는 NovelAI 태그</p><textarea id="feLook"></textarea></div>')
       + (!isNew && pid !== 'main' && pid !== 'me' ? '<div class="btns"><button class="btn del" type="button" id="feDel">' + (persona(pid) ? '멀티프로필 삭제' : '친구 삭제') + '</button></div>' : '') + '</div>';
     $('#feName').value = src.name || ''; if ($('#feReal')) $('#feReal').value = src.real || ''; if ($('#feNick')) $('#feNick').value = isNew ? '' : pnick(pid); $('#feStat').value = src.status || '';
     $('#feChar').value = src.prompt.character || ''; if ($('#feEx')) { $('#feEx').value = src.prompt.examples || ''; $('#feRule').value = src.prompt.rules || ''; $('#feFace').value = src.prompt.face || ''; }

@@ -964,7 +964,7 @@ NAI_STYLE = 'photo (medium), realistic lighting, smartphone photo, candid, no hu
 
 EXPR = ('외모 태그엔 표정이 없을 수 있어. 사람이 나오면 그 순간 상황과 그 사람 성격에 맞는 표정·눈 태그를 1~3개 직접 골라 넣어'
         '(예: expressionless, light smile, smirk, annoyed, frown, sleepy, half-closed eyes, embarrassed, blush, laughing, surprised). '
-        '외모 태그에 표정이 들어 있는데 상황과 안 맞으면 빼고 맞는 걸로 바꿔. 늘 웃는 얼굴로 그리지 마. ')
+        '외모 태그 안에 있는 표정 태그(smile, mischievous, blush 같은)는 그 사람이 웃을 때 짓는 표정이야. 웃거나 기분 좋은 장면이면 그대로 쓰고, 아닌 장면이면 빼고 상황에 맞는 걸로 바꿔. 늘 웃는 얼굴로 그리지 마. ')
 
 
 def smile_note(cfg):
