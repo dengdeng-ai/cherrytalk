@@ -980,29 +980,28 @@ html:not(.pc) #vChat:not(.novel) #log{padding-right:13px}
 #vChat.novel .row.nvrow .b.nvb{-webkit-user-select:text!important;user-select:text!important;-webkit-touch-callout:default}
 #vChat.capmode.novel .row.nvrow .b.nvb{-webkit-user-select:none!important;user-select:none!important}
 
-/* 현실방 상태 카드: 기본 접힘 */
-#vChat.novel .nvst{display:block;margin:14px 0 2px!important;padding:0!important;border:0!important;background:none!important;font-family:Pretendard,system-ui,sans-serif;font-size:12.5px;line-height:1.55;color:var(--sub);-webkit-user-select:none;user-select:none}
-#vChat.novel .nvst summary{list-style:none;display:inline-flex;align-items:center;gap:10px;max-width:100%;padding:6px 10px 6px 12px!important;margin:0!important;border-radius:99px;background:var(--chip)!important;font-size:12px!important;font-weight:500!important;color:var(--sub)!important;min-height:0!important;cursor:pointer}
-#vChat.novel .nvst summary::-webkit-details-marker{display:none}
-#vChat.novel .nvst .sc{display:inline-flex;align-items:center;gap:4px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#vChat.novel .nvst .sc:last-of-type{flex:1 1 auto}
-#vChat.novel .nvst summary svg{width:13px;height:13px;flex:none;stroke-width:1.9}
-#vChat.novel .nvst .chev{opacity:.7;transition:transform .2s}
-#vChat.novel .nvst[open] .chev{transform:rotate(180deg)}
-#vChat.novel .nvst .nvbody{position:relative;margin-top:8px;padding:14px;border-radius:20px;background:var(--card);border:1px solid var(--line);box-shadow:0 6px 18px rgba(40,25,20,.06);display:grid;gap:12px;animation:nvin .18s ease-out}
-@keyframes nvin{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
-#vChat.novel .nvst .nvtop{padding:2px 30px 0 2px}
-#vChat.novel .nvst .nvclock{font-size:22px;font-weight:700;letter-spacing:-.02em;color:var(--ink);line-height:1.2}
-#vChat.novel .nvst .nvdate{font-size:12px;color:var(--sub);margin-top:2px}
-#vChat.novel .nvst .nvplace{display:inline-flex;align-items:center;gap:4px;margin-top:8px;padding:4px 10px 4px 8px;border-radius:99px;background:var(--chip);font-size:12px;color:var(--ink)}
-#vChat.novel .nvst .nvplace svg{width:13px;height:13px;stroke-width:1.9;color:var(--acc)}
-#vChat.novel .nvst .nvtiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
-#vChat.novel .nvst .nvwho{display:flex;flex-direction:column;gap:6px;padding:11px 12px;border-radius:14px;background:var(--chip)}
-#vChat.novel .nvst .nvwho i{font-style:normal;font-weight:700;font-size:12.5px;color:var(--acc)}
-#vChat.novel .nvst .nvwho div{display:flex;flex-direction:column;gap:0}
-#vChat.novel .nvst .nvwho b{font-weight:500;font-size:11px;color:var(--sub)}
-#vChat.novel .nvst .nvwho span{font-size:12.5px;color:var(--ink);line-height:1.45}
-#vChat.novel .nvst .nved{position:absolute;right:8px;top:8px;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;color:var(--sub)}
-#vChat.novel .nvst .nved svg{width:14px;height:14px}
-#vChat.novel .nvst .nvbody{word-break:keep-all;overflow-wrap:anywhere}
-#vChat.novel .nvst .nvnow{margin-top:10px;padding-left:10px;border-left:2px solid var(--acc);font-size:13px;line-height:1.5;color:var(--ink)}
+/* 현실방 상태: MP3 플레이어 위젯 */
+#vChat.novel .mp3{position:relative;display:flex;align-items:center;gap:10px;margin:16px 0 2px;padding:10px 12px;border-radius:26px;background:linear-gradient(180deg,#fff 0%,#f0f8ff 35%,#d6e8f7 65%,#f4faff 100%);border:1px solid #a9c6e0;box-shadow:0 3px 8px rgba(0,0,0,.18),inset 0 1px 0 #fff,inset 0 -2px 5px rgba(0,0,0,.12);font-family:Pretendard,system-ui,sans-serif;-webkit-user-select:none;user-select:none;word-break:keep-all;overflow-wrap:anywhere}
+#vChat.novel .mpplay{flex:none;width:40px;height:40px;border-radius:50%;padding:0;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#fff 0%,#eaf4ff 40%,#bcd6ee 100%);border:1px solid #a9c6e0;box-shadow:0 2px 3px rgba(0,0,0,.25),inset 0 -2px 3px rgba(0,0,0,.15)}
+#vChat.novel .mpplay i{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-style:normal;background:linear-gradient(180deg,#fff,#d6e8f7);border:1px solid #b4cde4;color:#3f5f80;font-size:10px;font-weight:900}
+#vChat.novel .mpbody{flex:1;min-width:0;display:flex;flex-direction:column;padding:5px 9px;border-radius:18px;background:linear-gradient(180deg,#1b1b1f,#050506);border:1px solid #3a3a40;box-shadow:inset 0 1px 3px rgba(255,255,255,.12)}
+#vChat.novel .mplab{text-align:center;color:#e5e7eb;font-size:8px;font-weight:800;letter-spacing:.18em;white-space:nowrap}
+#vChat.novel .mpscr{margin:4px 0;padding:6px 9px;border-radius:6px;background:linear-gradient(180deg,#e6f2ff 0%,#cfe3f7 100%);border:1px solid #9fbfdc;box-shadow:inset 0 0 10px rgba(60,100,150,.3);color:#1f3a58;min-height:74px;display:flex;flex-direction:column}
+#vChat.novel .mprow{display:flex;justify-content:space-between;gap:8px;font-size:10px;font-weight:700;color:#3f6585}
+#vChat.novel .mprow span:first-child{flex:none}
+#vChat.novel .mpplace{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#vChat.novel .mptitle{margin-top:3px;font-size:14.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#vChat.novel .mpsum{margin-top:4px;padding-top:4px;border-top:1px dashed rgba(40,80,120,.35);font-size:10.5px;font-weight:600;color:#2a4a68;line-height:1.4}
+#vChat.novel .mpdet{display:none}
+#vChat.novel .mp3.on .mpmain{display:none}
+#vChat.novel .mp3.on .mpdet{display:block}
+#vChat.novel .mplist{margin-top:3px}
+#vChat.novel .mplist div{padding:3px 0;border-top:1px dashed rgba(40,80,120,.35)}
+#vChat.novel .mplist b{display:block;font-size:8.5px;color:#4a6f94;font-weight:800;letter-spacing:.06em}
+#vChat.novel .mplist span{display:block;font-size:11.5px;color:#1f3a58;font-weight:600;line-height:1.35}
+#vChat.novel .mpside{flex:none;width:54px;padding:0;display:flex;flex-direction:column;align-items:center;gap:4px;background:none}
+#vChat.novel .mpdia{font-size:19px;line-height:1;color:#6a8aa8;text-shadow:0 1px 0 #fff}
+#vChat.novel .mpdate{white-space:nowrap;padding:2px 7px;border-radius:99px;background:linear-gradient(180deg,#2a2c31,#0e0f11);color:#e5e7eb;font-size:9.5px;font-weight:800;font-family:ui-monospace,Menlo,monospace;letter-spacing:.04em}
+#vChat.novel .mpdate:empty{display:none}
+#vChat.novel .mpusb{font-size:7.5px;font-weight:900;letter-spacing:.12em;color:#4a6f94}
+html.pc #vChat.novel .mp3{max-width:560px}
