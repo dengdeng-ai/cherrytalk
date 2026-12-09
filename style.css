@@ -1089,3 +1089,9 @@ html.pc .tabs button span{display:none}html.pc .tabs button{gap:0}
 .mi.rmi{padding:7px 22px!important}
 .sheet.rich{overscroll-behavior:contain}
 .mi.rmi small{display:none!important}.mi.rmi{padding:6px 22px!important}.mi.rmi b{font-size:16px!important;font-weight:500!important}
+.dlyhd{margin-top:18px}
+.dly{margin-top:10px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--field)}
+.dly .dlh{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.dly .dlh b{font-size:13px;color:var(--acc);font-variant-numeric:tabular-nums;margin-right:auto}
+.dly .dlh button{font-size:12.5px;color:var(--sub);text-decoration:underline;text-underline-offset:3px}
+.dly .dlt{white-space:pre-wrap;font-size:13.5px;line-height:1.6;color:var(--ink);max-height:240px;overflow-y:auto}

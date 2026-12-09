@@ -14,7 +14,7 @@ on:
         required: true
         default: chat
         type: choice
-        options: [chat, letter, reply, memory, first, suggest]
+        options: [chat, letter, reply, memory, first, suggest, daily]
       room:
         description: '방 (main · 사람 id · 단톡 id)'
         required: false
@@ -92,3 +92,25 @@ jobs:
             sleep $((i * 3))
           done
           exit 1
+
+      - name: 하루 결산 (한 시간마다 돌 때, 새벽 4시 지나면 어제 것)
+        if: ${{ always() && github.event_name == 'schedule' }}
+        run: |
+          git config user.name 'ai-bot'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch -q origin "$GITHUB_REF_NAME" && git reset -q --hard FETCH_HEAD
+          rooms="main $(ls data/rooms 2>/dev/null | sed -n 's/\.json$//p' | tr '\n' ' ')"
+          for r in $rooms; do
+            rm -f "$RUNNER_TEMP/daily.json"
+            python .github/scripts/ai.py daily --room "$r" --out "$RUNNER_TEMP/daily.json" || continue
+            [ -f "$RUNNER_TEMP/daily.json" ] || continue
+            for i in 1 2 3 4 5; do
+              git fetch -q origin "$GITHUB_REF_NAME"; git reset -q --hard FETCH_HEAD
+              python .github/scripts/ai.py apply "$RUNNER_TEMP/daily.json" --room "$r"
+              git add data
+              git diff --cached --quiet && break
+              git commit -q -m "AI: 하루 결산 $r"
+              git push -q origin "HEAD:$GITHUB_REF_NAME" && break
+              sleep $((i * 3))
+            done
+          done

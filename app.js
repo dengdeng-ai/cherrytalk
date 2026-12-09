@@ -3108,7 +3108,8 @@
       + '<div class="two">' + fld('history', '읽을 대화 (개)', { num: 1, min: 4, max: 200 }) + fld('history_days', '읽을 대화 (일)', { num: 1, step: 0.5, min: 0.5, max: 60 }) + '</div></details>';
     h += secOpen('memory', '기억') + '<select class="memsel" id="memRoom">' + roomList().filter(function (x) { return x.id === 'main' || (stores[x.id] && stores[x.id].chat.length) || readAt[x.id] !== undefined; }).map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === memRoom ? ' selected' : '') + '>' + esc(x.name + (x.era === 'now' ? ' · 현대' : '') + (x.face ? ' · 현실' : '')) + '</option>'; }).join('') + '</select>'
       + '<div class="fld"><label for="memTa">지금 기억<small id="memLeft"></small></label><textarea id="memTa"></textarea></div>'
-      + '<div class="btns"><button class="btn" type="button" id="memSave" disabled>기억 저장</button><button class="btn" type="button" id="memRun">지금 다시 정리</button></div><div id="memLog"></div></details>';
+      + '<div class="btns"><button class="btn" type="button" id="memSave" disabled>기억 저장</button><button class="btn" type="button" id="memRun">지금 다시 정리</button></div><div id="memLog"></div>'
+      + '<div class="fld dlyhd"><label>하루 결산</label></div><div class="btns"><button class="btn" type="button" id="dlyRun">어제 결산 다시 만들기</button><button class="btn" type="button" id="dlyCopy">최근 7일 복사</button></div><div id="dlyList"></div></details>';
     var NAI_NEG_DEF = 'nsfw, nude, lowres, bad anatomy, bad hands, missing fingers, extra digits, fewer digits, text, logo, signature, watermark, username, error, cropped, worst quality, low quality, jpeg artifacts, blurry';
     h += secOpen('nai', '그림 (NovelAI)')
       + '<label class="sw">사진을 그림으로 그리기<input type="checkbox" data-k="nai_on"' + (draft.nai_on ? ' checked' : '') + '></label>'
@@ -3143,7 +3144,23 @@
   function count(t) { var c = $('[data-cnt="' + t.dataset.k + '"]'); if (c) c.textContent = t.value.length ? t.value.length.toLocaleString() + '자' : ''; }
   var memRoom = 'main';
   function mst() { return stores[memRoom] || EMPTY(); }
+  function dayDots(d) { return d.replace(/-/g, '.'); }
+  function fillDaily() {
+    var L = $('#dlyList'); if (!L) return;
+    var dl = mst().daily || {}, ks = Object.keys(dl).sort().reverse();
+    L.innerHTML = ks.length ? ks.map(function (k) { return '<div class="dly"><div class="dlh"><b>' + dayDots(k) + '</b><button type="button" data-dcopy="' + k + '">복사</button><button type="button" data-dre="' + k + '">다시</button></div><div class="dlt">' + esc(dl[k]) + '</div></div>'; }).join('') : '<p class="note">아직 없어요</p>';
+  }
+  async function runDaily(day, btn) {
+    var mr = memRoom, old = mst().updated_at, r, lab = btn ? btn.textContent : '';
+    if (btn) { btn.disabled = true; btn.textContent = '만드는 중'; }
+    try { r = await Core.runAI('daily', { room: mr, date: day, force: true }); } catch (err) { r = 'failure'; fail(err); }
+    if (r === 'success') { try { setStore(mr, await Core.reloadUntilChanged(RP(mr), EMPTY(), old)); } catch (err) { fail(err); } }
+    else toast('결산을 못 만들었어요');
+    if (btn && btn.isConnected) { btn.disabled = false; btn.textContent = lab; }
+    fillDaily();
+  }
   function fillMemory() {
+    fillDaily();
     var ta = $('#memTa'); if (!ta) return;
     var mm = mst().memory || {};
     if (!ta.dataset.touched) { ta.value = mm.summary || ''; grow(ta); }
@@ -3192,6 +3209,8 @@
         if (stores[memRoom]) stores[memRoom].memory = Object.assign({}, stores[memRoom].memory, { summary: v, edited: true }); delete $('#memTa').dataset.touched; $('#memSave').disabled = true; toast('기억 저장했어요');
       } catch (err) { fail(err); }
     }
+    else if (id === 'dlyRun') { var y = new Date(Date.now() - 864e5 - 4 * 36e5), yd = y.getFullYear() + '-' + ('0' + (y.getMonth() + 1)).slice(-2) + '-' + ('0' + y.getDate()).slice(-2); runDaily(yd, $('#dlyRun')); }
+    else if (id === 'dlyCopy') { var dl = mst().daily || {}, ks = Object.keys(dl).sort().slice(-7); if (!ks.length) { toast('아직 결산이 없어요'); return; } navigator.clipboard.writeText(ks.map(function (k) { return dl[k]; }).join('\n\n')).then(function () { toast('최근 ' + ks.length + '일 복사했어요'); }, function () { toast('복사를 못 했어요'); }); }
     else if (id === 'memRun') {
       var b = $('#memRun'); b.disabled = true; b.textContent = '정리하는 중';
       var old = mst().updated_at, r, mr = memRoom;
@@ -3214,6 +3233,8 @@
     }
   });
   $('#setBody').addEventListener('click', async function (e) {
+    var dc = e.target.closest('[data-dcopy]'); if (dc) { navigator.clipboard.writeText((mst().daily || {})[dc.dataset.dcopy] || '').then(function () { toast('복사했어요'); }, function () { toast('복사를 못 했어요'); }); return; }
+    var dr = e.target.closest('[data-dre]'); if (dr) { runDaily(dr.dataset.dre, dr); return; }
     if (e.target.id === 'selR') { nvSet('sel', ''); var ci = $('#selC'); if (ci) ci.value = selDef(); return; }
   });
   $('#setBody').addEventListener('input', function (e) {

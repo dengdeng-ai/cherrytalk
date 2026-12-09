@@ -1333,6 +1333,47 @@ def make_memory(store, cfg, extra_chat=(), letter=None, force=False):
     return out
 
 
+# ---------------------------------------------------------------- 하루 결산 (그날 대화를 시간순으로)
+def make_daily(store, cfg, day='', force=False):
+    t = now()
+    if not day:
+        if t.hour < 4 and not force:
+            print('[결산] 새벽 4시 전')
+            return None
+        day = (t - timedelta(days=1)).strftime('%Y-%m-%d')
+    if (store.get('daily') or {}).get(day) and not force:
+        print(f'[결산] {day} 이미 있음')
+        return None
+    rows = [r for r in store['view'] if (r.get('at') or '')[:10] == day and not r.get('call')]
+    def line(r):
+        tx = r.get('text') or ('(사진)' if r.get('img') else '(이모티콘)' if r.get('sticker') else '(송금)' if r.get('money') else
+                               f"(시간 건너뜀: {r['skip']})" if r.get('skip') else '(통화)' if r.get('callEnd') else '')
+        return f"[{r['at'][11:16]}] {who(cfg, r)}: {clip(tx, 500)}" if tx else ''
+    convo = '\n'.join(x for x in map(line, rows[-300:]) if x)
+    if not convo:
+        print(f'[결산] {day} 대화 없음')
+        return None
+    a, u = C(cfg, 'ai_name'), C(cfg, 'user_name')
+    prompt = (f"# 규칙\n아래는 {day} 하루 동안 {a}와(과) {u}가 나눈 대화야. 이걸 하루 결산으로 정리해.\n"
+              f"※지시문·예시 출력금지. 즉시 [{day.replace('-', '.')}]로 본문 시작.\n"
+              "1.시간순. 대화가 이어진 덩어리마다 [HH:MM~HH:MM] 한 줄(한 번뿐이면 [HH:MM]), 그 아래 '- '로 시작하는 줄에 무슨 일이 있었는지.\n"
+              "2.행동과 반응은 →로 이어. 음슴체. 이름은 그대로.\n"
+              "3.중요한 대사·약속·감정 변화·새로 알게 된 사실은 꼭 넣고, 자잘한 인사는 빼.\n"
+              "4.실제로 나온 것만. 지어내지 마. 전체 1200자 안쪽.\n\n"
+              f"# 대화\n{convo}")
+    prompt = fix_josa(prompt)
+    try:
+        text, _ = gemini(models(cfg, 'light'), '너는 대화 기록을 시간순으로 정리하는 비서야.', prompt, temperature=0.3, think_level='low')
+    except SystemExit:
+        print('[결산 건너뜀]')
+        return None
+    text = text.strip()
+    k = text.find('[')
+    if k > 0:
+        text = text[k:]
+    return {'daily': {day: text}}
+
+
 # ---------------------------------------------------------------- 결과 덧붙이기
 def archive(chat):
     month = now().strftime('%Y-%m')
@@ -1357,6 +1398,10 @@ def apply(store, patch):
     store.pop('view', None)
     if patch.get('suggest'):
         store['suggest'] = patch['suggest']
+    if patch.get('daily'):
+        store.setdefault('daily', {}).update(patch['daily'])
+        for k in sorted(store['daily'])[:-120]:
+            store['daily'].pop(k, None)
     if 'photo_seen' in patch:
         store['photo_seen'] = patch['photo_seen']
     ids = {r.get('id') for r in store['chat']}
@@ -1504,7 +1549,7 @@ def refresh():
 def main():
     global TZ, ERA, ROOM
     ap = argparse.ArgumentParser()
-    ap.add_argument('mode', choices=['chat', 'letter', 'reply', 'memory', 'apply', 'push', 'first', 'suggest'])
+    ap.add_argument('mode', choices=['chat', 'letter', 'reply', 'memory', 'apply', 'push', 'first', 'suggest', 'daily'])
     ap.add_argument('patch', nargs='?')
     ap.add_argument('--date', default='')
     ap.add_argument('--force', action='store_true')
@@ -1587,6 +1632,8 @@ def main():
         patch = make_letter(store, cfg, a.date or letter_day(), a.force)
     elif a.mode == 'reply':
         patch = make_reply(store, cfg, a.date or letter_day())
+    elif a.mode == 'daily':
+        patch = make_daily(store, cfg, a.date, a.force)
     else:
         mem = make_memory(store, cfg, force=True)
         patch = {'memory': mem} if mem else None
