@@ -803,3 +803,8 @@ html.fs .b,html.fs #vChat.novel .row.nvrow .b.nvb,html.fs .bar .pill textarea{fo
 .szrow input{flex:1;accent-color:var(--acc)}
 .szrow output{width:44px;text-align:right;font-size:13px;color:var(--sub);font-variant-numeric:tabular-nums}
 html.pc #topName{cursor:default}
+/* 캡처·삭제 고르기: 동그라미 없이 고른 줄만 표시 */
+#vChat.capmode .row{padding-left:0!important}
+#vChat.capmode .row::before{display:none!important}
+#vChat.capmode .row{border-radius:10px;cursor:pointer}
+#vChat.capmode .row.capon{background:color-mix(in srgb,var(--acc) 11%,transparent)!important;box-shadow:inset 3px 0 0 var(--acc)}
