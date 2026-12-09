@@ -1304,6 +1304,16 @@
       var old = this.nodes; this.nodes = []; setTimeout(function () { old.forEach(function (n) { try { n.disconnect(); } catch (e) {} }); }, 700);
     },
     keep: function (n) { this.nodes.push(n); return n; },
+    loud: function () {             // 무음 모드여도 들리게 (아이폰: 소리 재생 세션으로)
+      try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+      try {
+        if (!this.sil) { var n = 8000, b = new ArrayBuffer(44 + n * 2), v = new DataView(b), w = function (o, t) { for (var i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+          w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 16000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+          this.sil = new Audio(URL.createObjectURL(new Blob([b], { type: 'audio/wav' }))); this.sil.loop = true; this.sil.setAttribute('playsinline', ''); }
+        var pr = this.sil.play(); if (pr && pr.catch) pr.catch(function () {});
+      } catch (e) {}
+    },
+    quiet: function () { try { if (this.sil) this.sil.pause(); } catch (e) {} try { if (navigator.audioSession) navigator.audioSession.type = 'auto'; } catch (e) {} },
     noise: function (kind) {          // white / brown 노이즈 반복 버퍼
       var c = this.ctx, len = c.sampleRate * 4, buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0), last = 0;
       for (var i = 0; i < len; i++) { var w = Math.random() * 2 - 1; if (kind === 'brown') { last = (last + .02 * w) / 1.02; d[i] = last * 3.5; } else d[i] = w; }
@@ -1338,21 +1348,21 @@
       })();
     },
     bell: function () {             // 걸려 올 때 벨소리
-      if (!this.start()) return; this.stop();
+      if (!this.start()) return; this.stop(); this.loud();
       var c = this.ctx, S = this, notes = [659, 784, 988, 784, 659, 523];
       var play = function () { notes.forEach(function (f, i) { var o = c.createOscillator(), g = c.createGain(), t = c.currentTime + i * .17; o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.07, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .3); o.connect(g).connect(c.destination); o.start(t); o.stop(t + .35); }); };
       play(); this.timers.push(setInterval(play, 2200));
       if (navigator.vibrate) { navigator.vibrate([400, 300, 400]); this.timers.push(setInterval(function () { navigator.vibrate([400, 300, 400]); }, 2200)); }
     },
     ring: function () {             // 뚜르르: 440+480Hz, 1초 울리고 2초 쉼
-      if (!this.start()) return; this.stop();
+      if (!this.start()) return; this.stop(); this.loud();
       var c = this.ctx, g = c.createGain(); g.gain.value = 0; g.connect(c.destination); this.keep(g);
       [440, 480].forEach(function (f) { var o = c.createOscillator(); o.frequency.value = f; o.connect(g); o.start(); SND.keep(o); });
       var beep = function () { var t = c.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.06, t + .03); g.gain.setValueAtTime(.06, t + 1); g.gain.linearRampToValueAtTime(0, t + 1.04); };
       this.timers.push(setTimeout(beep, 500)); this.timers.push(setInterval(beep, 3000));
     },
     amb: function (kind) {
-      if (!this.start()) return; this.stop();
+      if (!this.start()) return; this.stop(); this.loud();
       var c = this.ctx, S = this, k = kind || '실내';
       S.master();
       var room = function (v) { S.noise('brown').connect(S.filt('lowpass', 260)).connect(S.out(v)); };
@@ -1435,7 +1445,7 @@
     SND.start(); SND.bell(); haptic();
     var to = setTimeout(function () { done('miss'); }, 40000);
     function done(how) {
-      clearTimeout(to); SND.stop(); ov.classList.add('out'); setTimeout(function () { ov.remove(); }, 250);
+      clearTimeout(to); SND.stop(); SND.quiet(); ov.classList.add('out'); setTimeout(function () { ov.remove(); }, 250);
       if (how === 'ok') { openRoom(r).then(function () { setTimeout(function () { startCall(m.ring); }, 200); }); return; }
       var rec = { id: uid('m'), from: 'me', text: '', at: stamp(), dev: DEV, call: m.ring, callEnd: { id: m.ring, sec: 0, missed: true } };
       if (room === r && curTab === 'vChat') send(rec);
@@ -1520,7 +1530,7 @@
   function endCall(them) {
     if (!CALL) return;
     if (them === true && CALL.ov) { var ct = CALL.ov.querySelector('#cTime'); if (ct) ct.textContent = '통화 종료'; }
-    var c = CALL; CALL = null; clearInterval(c.tick); SND.stop(); try { c.rec && c.rec.stop(); } catch (e) {}
+    var c = CALL; CALL = null; clearInterval(c.tick); SND.stop(); SND.quiet(); try { c.rec && c.rec.stop(); } catch (e) {}
     var dl = them === true ? 900 : 0; setTimeout(function () { c.ov.classList.add('out'); setTimeout(function () { c.ov.remove(); }, 250); }, dl); haptic();
     var sec = c.t0 ? (Date.now() - c.t0) / 1000 : 0;
     if (room === c.room) send({ callEnd: { id: c.id, sec: Math.round(sec) }, call: c.id, text: '' });
