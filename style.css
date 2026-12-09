@@ -771,3 +771,4 @@ html.pc .chat-top #topAv{width:48px;height:48px;border-radius:18px}
 html.pc .chat-top .ttl{font-size:16.5px;gap:4px}
 html.pc .chat-top .ttl .ts{font-size:12.5px}
 html.pc .chat-top .ttl .ts svg{width:13px;height:13px}
+html.pc .chat-top{padding-left:20px!important}
