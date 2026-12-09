@@ -1005,3 +1005,4 @@ html:not(.pc) #vChat:not(.novel) #log{padding-right:13px}
 #vChat.novel .mpdate:empty{display:none}
 #vChat.novel .mpusb{font-size:7.5px;font-weight:900;letter-spacing:.12em;color:#4a6f94}
 html.pc #vChat.novel .mp3{max-width:560px}
+.bmk{display:none!important}
