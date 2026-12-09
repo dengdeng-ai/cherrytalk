@@ -2933,8 +2933,8 @@
     var keep = holdPos(id);
     $('#vChat').classList.add('capmode'); keep();
     var bar = document.createElement('div'); bar.className = 'capbar';
-    bar.innerHTML = '<button type="button" class="cx">취소</button><span class="cn"></span><button type="button" class="cok' + (capMode === 'del' ? ' del' : '') + '">' + (capMode === 'del' ? '삭제' : '캡처') + '</button>';
-    if (capMode !== 'del') { var cb = document.createElement('button'); cb.type = 'button'; cb.className = 'cok ccp'; cb.textContent = '복사'; cb.onclick = doCopy; bar.insertBefore(cb, bar.querySelector('.cok')); var gp = document.createElement('span'); gp.className = 'cbtns'; bar.insertBefore(gp, cb); gp.appendChild(cb); gp.appendChild(bar.querySelector('.cok:not(.ccp)')); }
+    bar.innerHTML = '<button type="button" class="cx">취소</button><span class="cn"></span><button type="button" class="cok' + (capMode === 'del' ? ' del' : '') + '">' + (capMode === 'del' ? '삭제' : PC ? '캡처' : '저장') + '</button>';
+    if (capMode !== 'del' && PC) { var cb = document.createElement('button'); cb.type = 'button'; cb.className = 'cok ccp'; cb.textContent = '복사'; cb.onclick = doCopy; bar.insertBefore(cb, bar.querySelector('.cok')); var gp = document.createElement('span'); gp.className = 'cbtns'; bar.insertBefore(gp, cb); gp.appendChild(cb); gp.appendChild(bar.querySelector('.cok:not(.ccp)')); }
     $('#vChat').appendChild(bar);
     bar.querySelector('.cx').onclick = endCap;
     bar.querySelector('.cok').onclick = capMode === 'del' ? doDel : doCap;
