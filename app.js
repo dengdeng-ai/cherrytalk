@@ -2173,7 +2173,7 @@
     var el = target(e); if (!el || el.closest('.typing') || capSel || PC) return;      // PC는 꾹 누르기 없이 우클릭만
     pressX = e.clientX; pressY = e.clientY;
     el.classList.add('pressing');
-    pressT = setTimeout(function () { pressT = null; el.classList.remove('pressing'); haptic(); msgMenu(el.dataset.id, el); }, 450);
+    pressT = setTimeout(function () { pressT = null; el.classList.remove('pressing'); msgMenu(el.dataset.id, el); }, 450);
   });
   log.addEventListener('pointermove', function (e) { if (pressT && (Math.abs(e.clientX - pressX) > 8 || Math.abs(e.clientY - pressY) > 8)) { clearTimeout(pressT); pressT = null; } });
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { log.addEventListener(ev, function () { clearTimeout(pressT); pressT = null; log.querySelectorAll('.pressing').forEach(function (x) { x.classList.remove('pressing'); }); }); });

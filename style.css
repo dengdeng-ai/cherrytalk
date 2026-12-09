@@ -982,3 +982,4 @@ html:not(.pc) #vChat:not(.novel) #log{padding-right:13px}
 .av .cherry,.cherry{display:block;position:absolute;inset:0;width:100%;height:100%;fill:var(--mine);stroke:var(--mine);stroke-width:0}
 .cherry path[fill=none]{stroke-width:7.5}
 #vChat.capmode .row,#vChat .row{transition:none!important}
+.sheet,.popcard,.layer .mi,.plgrid{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
