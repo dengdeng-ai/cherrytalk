@@ -3744,8 +3744,8 @@
       }
       var ly = document.getElementById('layer') || document.querySelector('.layer');      // 뜬 창(상태 고치기 등)도 키보드 위로
       if (ly) {
-        if (kb && vv && act && ly.contains(act)) { if (window.scrollY) window.scrollTo(0, 0); ly.style.bottom = 'auto'; ly.style.height = Math.round(vv.height) + 'px'; ly.style.transform = vv.offsetTop ? 'translateY(' + Math.round(vv.offsetTop) + 'px)' : ''; ly.classList.add('kbup'); }
-        else if (ly.classList.contains('kbup') || ly.style.height) { ly.style.bottom = ''; ly.style.height = ''; ly.style.transform = ''; ly.classList.remove('kbup'); }
+        if (kb && vv && act && ly.contains(act)) { if (window.scrollY) window.scrollTo(0, 0); ly.style.bottom = 'auto'; ly.style.height = Math.round(vv.height) + 'px'; ly.style.transform = vv.offsetTop ? 'translateY(' + Math.round(vv.offsetTop) + 'px)' : ''; ly.classList.add('kbup'); if (ly.querySelector('.full')) { ly.style.background = 'var(--bg)'; var sc = act.closest('.scroll'); if (sc) { var r = act.getBoundingClientRect(), rs = sc.getBoundingClientRect(); if (r.bottom > rs.bottom - 8 || r.top < rs.top) sc.scrollTop += r.top - rs.top - 60; } } }
+        else if (ly.classList.contains('kbup') || ly.style.height) { ly.style.bottom = ''; ly.style.height = ''; ly.style.background = ''; ly.style.transform = ''; ly.classList.remove('kbup'); }
       }
       if (atEnd) log.scrollTop = log.scrollHeight;
     }

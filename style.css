@@ -1313,3 +1313,4 @@ html.veil-dark:not(.nvme) #vChat.novel.hasbg .row.nvrow.me .b.nvb,html.veil-dark
 .igar p span{color:var(--sub);font-size:12.5px}
 .igar .igph{width:44px;height:44px;aspect-ratio:auto;flex:none;border-radius:4px}
 .igttl{font-size:21px!important;letter-spacing:-.01em}
+.layer.kbup>.full{height:100%}
