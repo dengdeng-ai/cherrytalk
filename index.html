@@ -14,7 +14,7 @@
 <link rel="icon" href="icon-180.png?v=7">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600&display=swap">
-<link rel="stylesheet" href="style.css">
+<script>var V=Date.now();document.write('<link rel="stylesheet" href="style.css?v='+V+'">')</script>
 <style id="ktStyle"></style>
 <script>try{var md=localStorage.getItem("cherry_mode");if(md==="light"||md==="dark")document.documentElement.dataset.mode=md;var pl=localStorage.getItem("cherry_pal");if(pl)document.documentElement.dataset.pal=pl}catch(e){}</script>
 </head>
@@ -125,7 +125,6 @@
 <div class="layer" id="layer" hidden></div>
 <div class="toast" id="toast" hidden></div>
 
-<script src="core.js"></script>
-<script src="app.js"></script>
+<script>document.write('<script src="core.js?v='+V+'"><\/script><script src="app.js?v='+V+'"><\/script>')</script>
 </body>
 </html>
