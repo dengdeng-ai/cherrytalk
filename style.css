@@ -775,3 +775,4 @@ html.pc .chat-top{padding-left:20px!important}
 html.pc .chat-top #topAv{width:54px!important;height:54px!important;border-radius:20px!important;flex:none}html.pc .chat-top{min-height:74px}
 html.pc .chat-top .ttl{font-size:18px!important}
 .memroom{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}.memroom button{flex:none;padding:6px 12px}
+html.pc .row .pic{width:46px}html.pc .row .pic .av{width:46px!important;height:46px!important}html.pc .nm{font-size:14px}
