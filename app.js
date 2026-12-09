@@ -550,6 +550,9 @@
     if (d) R.setProperty('--nvd', d); else R.removeProperty('--nvd');
   }
   try { applyNv(); } catch (e) {}
+  // 맞춤법 검사 밑줄 끄기 (윈도우 프로그램에서 '걍' 같은 말에 줄 그음)
+  document.querySelectorAll('textarea,input').forEach(function (el) { el.spellcheck = false; });
+  document.addEventListener('focusin', function (e) { var t = e.target; if (t && /^(TEXTAREA|INPUT)$/.test(t.tagName) || (t && t.isContentEditable)) t.spellcheck = false; }, true);
   function setFont(k, f) { try { localStorage.setItem('cherry_font_' + k, f); } catch (e) {} applyFonts(); }
   try { applyFonts(); } catch (e) {}
   window.addEventListener('storage', function (e) { if (/^cherry_font_/.test(e.key || '')) applyFonts(); });

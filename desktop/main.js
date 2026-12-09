@@ -30,7 +30,7 @@ function opts(extra) {
     titleBarStyle: 'hidden',
     titleBarOverlay: { color: '#fff8e6', symbolColor: '#3a2a22', height: BAR_H },
     autoHideMenuBar: true,
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), backgroundThrottling: false, spellcheck: false }
+    webPreferences: { spellcheck: false, preload: path.join(__dirname, 'preload.js'), backgroundThrottling: false, spellcheck: false }
   }, extra || {});
 }
 
