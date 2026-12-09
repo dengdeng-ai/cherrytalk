@@ -204,7 +204,7 @@
   // ------------------------------------------------------------ 시작 · 설치
   function showSetup() {
     ready = false;
-    ['#vFriends', '#vRooms', '#vChat', '#vCall', '#vLetter', '#vSet', '#tabs'].forEach(function (s) { $(s).hidden = true; });
+    ['#vFriends', '#vRooms', '#vChat', '#vCall', '#vFace', '#vLetter', '#vSet', '#tabs'].forEach(function (s) { $(s).hidden = true; });
     $('#setup').hidden = false;
         $('#tokIn').value = Core.token();
     $('#stepNewKey').hidden = $('#stepOldKey').hidden = true;
@@ -432,7 +432,7 @@
     if (mm.section) c += '.fsub{color:' + mm.section + '}';
     if (mm.sel) c += '.frow:active,.room:active,.lrow:active{background:' + mm.sel + '}';
     if (mm.tabBg || mm.tabImg) c += '.tabs{' + (mm.tabBg ? 'background-color:' + mm.tabBg + ';' : '') + (mm.tabImg ? 'background-image:url("' + mm.tabImg + '");background-size:cover;background-position:center top;' : '') + 'border-top-color:transparent}';
-    var tmap = { vFriends: 'friends', vRooms: 'chats', vCall: 'call', vLetter: 'now', vSet: 'more' }, anyTab = false;
+    var tmap = { vFriends: 'friends', vRooms: 'chats', vCall: 'call', vFace: 'now', vSet: 'more' }, anyTab = false;
     Object.keys(tmap).forEach(function (tab) {
       var pair = (mm.tabs || {})[tmap[tab]] || []; if (!pair[0]) return; anyTab = true;
       c += '.tabs button[data-tab=' + tab + ']{background-image:url("' + pair[0] + '")}';
@@ -544,14 +544,16 @@
   function applyWide() { document.documentElement.classList.toggle('wide', wide()); if (ready) go(wide() ? (curTab === 'vChat' ? leftTab : curTab) : curTab); }
   WIDE.addEventListener ? WIDE.addEventListener('change', applyWide) : WIDE.addListener(applyWide);
   document.documentElement.classList.toggle('wide', wide());
+  var letterFrom = '';
   function go(tab) {
+    if (tab !== 'vLetter') letterFrom = '';
     curTab = tab; setTimeout(syncBar, 0);
     if (wide() && tab !== 'vChat') leftTab = tab;
-    ['vFriends', 'vRooms', 'vChat', 'vCall', 'vLetter', 'vSet'].forEach(function (t) { $('#' + t).hidden = wide() ? !(t === 'vChat' || t === leftTab) : t !== tab; });
+    ['vFriends', 'vRooms', 'vChat', 'vCall', 'vFace', 'vLetter', 'vSet'].forEach(function (t) { $('#' + t).hidden = wide() ? !(t === 'vChat' || t === leftTab) : t !== tab; });
     if (wide() && tab === 'vChat' && leftTab === 'vRooms') renderRooms();
     if (tab === 'vFriends') renderFriends();
     if (tab === 'vCall') { renderCalls(); loadPreviews(); }
-    if (tab === 'vRooms') renderRooms();
+    if (tab === 'vRooms' || tab === 'vFace') { renderRooms(); loadPreviews(); }
     $('#tabs').hidden = tab === 'vChat' && !wide() && !pcNarrow();
     var v = $('#' + tab); v.classList.remove('enter-r', 'enter-l', 'enter-f'); void v.offsetWidth;
     if (!swiped) v.classList.add(tab === 'vChat' ? 'enter-r' : (prevTab === 'vChat' && tab === 'vRooms' ? 'enter-l' : 'enter-f'));
@@ -1163,11 +1165,13 @@
     if (bd) { bd.textContent = tot > 99 ? '99+' : tot; bd.hidden = !tot; }
     try { if (navigator.setAppBadge) { if (tot) navigator.setAppBadge(tot); else navigator.clearAppBadge(); } } catch (e) {}
   }
-  function renderRooms() {
-    var L = $('#roomList'); if (!L) return;
+  function renderRooms() { fillRooms($('#roomList'), false); fillRooms($('#faceList'), true); }
+  function fillRooms(L, face) {
+    if (!L) return;
     var pins = cfg.room_pin || [], favs = cfg.room_fav || {}, mutes = cfg.room_mute || {};
     var made = function (id) { var m = /^r([0-9a-z]+)$/.exec(id); var n = m ? parseInt(m[1], 36) : 0; return n > 1.5e12 && n < 4e12 ? n : 0; };   // 만든 시각 (새 채팅 방)
     var list = roomList().filter(function (x) {        // 대화한 적 없는 기본 방은 숨김 (만든 방, 고정한 방, 메인은 항상)
+      if (!!x.face !== face) return false;            // 대면 방은 대면 탭에만
       if (x.id === 'main' || (x.custom && made(x.id)) || pins.indexOf(x.id) >= 0) return true;
       var st = stores[x.id]; return !!(st && (st.chat || []).length);
     }).map(function (x, i) { var l = lastOf(x.id), t = l ? Date.parse(l.at) || 0 : 0; return { x: x, i: i, t: Math.max(t, made(x.id)), pin: pins.indexOf(x.id) }; });
@@ -1190,10 +1194,19 @@
         + (favOn ? '<svg class="rmark" viewBox="0 0 24 24">' + RICON.star + '</svg>' : '') + (muteOn ? '<svg class="rmark" viewBox="0 0 24 24">' + RICON.belloff + '</svg>' : '') + (pinOn ? '<svg class="rmark" viewBox="0 0 24 24">' + RICON.pin + '</svg>' : '') + '</b><span>' + esc(t) + '</span></div>'
         + '<div class="rside">' + (m ? '<time>' + (dayOf(m.at) === stamp().slice(0, 10) ? timeLabel(m.at) : (+m.at.slice(5, 7)) + '월 ' + (+m.at.slice(8, 10)) + '일') + '</time>' : '')
         + (function () { var n = unreadOf(x.id); return n ? '<i class="ucnt' + (muteOn ? ' mute' : '') + '">' + (n > 99 ? '99+' : n) + '</i>' : ''; })() + '</div>' + (busyR[x.id] ? '<i class="rdot"></i>' : '') + '</button></div>';
-    }).join('');
+    }).join('') || (face ? '<div class="empty" style="margin:40px auto"></div>' : '');
     badges();
     L.querySelectorAll('.av[data-pid]').forEach(function (el) { avatarHTML(el, el.dataset.pid); });
   }
+  // 대면 탭: 누르면 열기, 꾹 누르거나 우클릭하면 방 메뉴
+  (function () {
+    var F = $('#faceList'); if (!F) return; var fp = null, fl = false;
+    F.addEventListener('click', function (e) { var b = e.target.closest('[data-room]'); if (!b) return; if (fl) { fl = false; return; } if (pcNarrow()) { markRead(b.dataset.room); popRoom(b.dataset.room); renderRooms(); return; } openRoom(b.dataset.room); });
+    F.addEventListener('pointerdown', function (e) { var b = e.target.closest('[data-room]'); if (!b) return; fl = false; fp = setTimeout(function () { fp = null; fl = true; haptic(); roomMenu(b.dataset.room, b); }, 450); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { F.addEventListener(ev, function () { clearTimeout(fp); fp = null; }); });
+    F.addEventListener('contextmenu', function (e) { var b = e.target.closest('[data-room]'); if (b) { e.preventDefault(); clearTimeout(fp); fl = true; roomMenu(b.dataset.room, b); } });
+    $('#bFaceNew') && ($('#bFaceNew').onclick = function () { newChat({ face: true }); });
+  })();
   var RICON = {
     star: '<path d="M12 4.5l2.3 4.7 5.2.8-3.8 3.6.9 5.1L12 16.3l-4.6 2.4.9-5.1-3.8-3.6 5.2-.8z"/>',
     bell: '<path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 1.5H5z"/><path d="M10 20.5h4"/>',
@@ -1408,6 +1421,7 @@
   var RI = {
     photo: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M6.5 16l3.5-4 3 3 2-2 2.5 3"/><circle cx="15" cy="9" r="1.3"/>',
     search: '<circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/>',
+    letter: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M4 7l8 6 8-6"/>',
     heart: '<path d="M12 19.5s-7-4.3-7-9.3A4 4 0 0 1 12 8a4 4 0 0 1 7 2.2c0 5-7 9.3-7 9.3z"/>',
     reload: '<path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4.5V8h-3.5"/>',
     name: '<path d="M4.5 19.5l1-4L15 6a2 2 0 0 1 3 3l-9.5 9.5z"/>',
@@ -1447,7 +1461,7 @@
     var photos = store.chat.filter(function (m) { return m.img; }).slice(-15).reverse();
     var h = '<div class="rihead"><div class="' + (x.group ? 'gav big' : 'av huge') + '" id="riAv"></div><b></b></div>';
     h += '<div class="ricard">' + riRow('photo', '사진') + (photos.length ? '<div class="ristrip"></div>' : '') + '</div>';
-    h += '<div class="ricard">' + riRow('search', '대화 검색') + riRow('cap', '대화 캡처') + riRow('heart', '반응 모아 보기') + riRow('reload', '새로고침') + riRow('bg', '배경 사진') + '</div>';
+    h += '<div class="ricard">' + riRow('search', '대화 검색') + riRow('cap', '대화 캡처') + riRow('heart', '반응 모아 보기') + riRow('reload', '새로고침') + riRow('bg', '배경 사진') + riRow('letter', '편지') + '</div>';
     h += '<div class="ricard"><h4>대화상대</h4><div class="rimem"></div></div>';
     h += '<div class="ricard">' + riRow('name', '채팅방 수정') + riRow('clear', '대화 내용 모두 지우기', 'del') + (x.custom ? riRow('leave', '채팅방 나가기', 'del') : '') + '</div>';
     box.innerHTML = h;
@@ -1479,6 +1493,7 @@
       else if (k === 'reload') { closeLayer(); if (!busyR[r]) reloadChat(); }
       else if (k === 'name') editRoom(r);
       else if (k === 'bg') bgMenu(r);
+      else if (k === 'letter') { closeLayer(); if (pcNarrow() || wide()) go('vLetter'); else { letterFrom = 'vChat'; go('vLetter'); } }
       else if (k === 'cap') { closeLayer(); var last = store.chat[store.chat.length - 1]; startCap(last && last.id); }
       else if (k === 'clear') { closeLayer(); clearChat(r); }
       else if (k === 'leave') {
@@ -1892,7 +1907,11 @@
     { k: 'letter', label: '오늘 편지', bg: '#d65b5b', svg: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M4 7l8 6 8-6"/>' }
   ];
   $('#bPhoto').onclick = function () {
-    var items = PLUS.filter(function (it) { return it.k !== 'letter' || (room === 'main' && !ms().letters[letterDay()]); });
+    var FACEK = ['cont', 'suggest', 'ooc'];
+    var items = PLUS.filter(function (it) {
+      if (roomInfo(room).face) return FACEK.indexOf(it.k) >= 0;      // 대면 방: 이어서 진행, 자동 답변, OOC 지시만
+      return (it.k !== 'letter' || (room === 'main' && !ms().letters[letterDay()])) && !(PC && it.k === 'camera');
+    });
     layer.className = 'layer'; layer.innerHTML = '<div class="sheet plussheet"><i class="grab"></i><div class="plgrid"></div></div>'; layer.hidden = false;
     var sh = $('.sheet', layer), gd = $('.plgrid', sh);
     swipeDown(sh, null, closeLayer);
@@ -2432,6 +2451,10 @@
   });
 
   // ------------------------------------------------------------ 편지
+  $('#bLetBack').onclick = function () {
+    if (openDay) { openDay = null; renderLetters(); return; }
+    if (letterFrom) go(letterFrom); else go(wide() || pcNarrow() ? 'vRooms' : 'vRooms');
+  };
   function renderLetters() {
     if (openDay && ms().letters[openDay]) { renderLetter(openDay); return; }
     openDay = null; $('#letterOne').hidden = true; var L = $('#letterList'); L.hidden = false;

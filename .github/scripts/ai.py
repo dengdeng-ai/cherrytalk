@@ -923,9 +923,14 @@ def make_suggest(store, cfg):
               f"# 쓰는 법\n- 지금은 {t.strftime('%H:%M')}. 바로 앞 흐름에 맞게 {u}이(가) 보낼 법한 말을 1~2줄로.\n"
               f"- {u}의 말투(대화 기록 속 {u} 메시지)를 그대로 따라 해. 오타, 줄임말, ㅋㅋ 같은 습관까지.\n"
               "- 메시지 본문만. 따옴표, 설명, 이름 붙이지 마. 줄이 여러 개면 줄바꿈으로.")
-    text, model = gemini(models(cfg, 'light'), '메시지 본문만 출력해.', prompt, max_tokens=300, temperature=0.9, think_level='off')
-    text = re.sub(r'^["“”\']|["“”\']$', '', text.strip()).strip()
-    return {'suggest': {'text': text[:400], 'at': stamp()}}
+    if FACE:
+        prompt += fix_josa(f"\n\n# 이 방은 카톡이 아니라 직접 만나 있는 장면을 소설처럼 주고받는 방이야\n"
+                           f"- {u}이(가) 쓸 다음 차례를 써. 대화 기록 속 {u}의 쓰는 방식(행동은 *별표*, 대사, 서술 시점)을 그대로 따라.\n"
+                           f"- {ai_name}의 말이나 행동은 쓰지 마. 2~5줄.")
+    text, model = gemini(models(cfg, 'light'), '본문만 출력해.', prompt, max_tokens=700 if FACE else 300, temperature=0.9, think_level='off')
+    if not FACE:
+        text = re.sub(r'^["“”\']|["“”\']$', '', text.strip()).strip()
+    return {'suggest': {'text': text.strip()[:1500 if FACE else 400], 'at': stamp()}}
 
 
 def make_chat(store, cfg):
