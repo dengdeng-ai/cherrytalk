@@ -3853,13 +3853,16 @@
       var act = document.activeElement, inApp = act && app.contains(act), ov = document.querySelector('.callov');
       if (kb && vv && (inApp || (ov && ov.contains(act)))) {
         if (window.scrollY) window.scrollTo(0, 0);
-        var el = inApp ? app : ov;
-        el.style.height = Math.round(vv.height) + 'px';
-        el.style.transform = vv.offsetTop ? 'translateY(' + Math.round(vv.offsetTop) + 'px)' : '';
-        if (!inApp) { el.style.bottom = 'auto'; el.style.paddingBottom = '10px'; var cs = el.querySelector('.cscript'); if (cs) cs.scrollTop = cs.scrollHeight; }
+        if (inApp) { app.style.height = Math.round(vv.height) + 'px'; app.style.transform = vv.offsetTop ? 'translateY(' + Math.round(vv.offsetTop) + 'px)' : ''; }
+        else {        // 통화 화면은 화면 전체를 덮은 채로, 보이는 칸 안에 내용만 맞춤 (뒤 채팅이 안 비치게)
+          var top0 = Math.max(0, Math.round(vv.offsetTop)), bot0 = Math.max(0, Math.round(innerHeight - vv.offsetTop - vv.height));
+          ov.style.height = ''; ov.style.transform = ''; ov.style.bottom = '';
+          ov.style.paddingTop = top0 ? 'calc(env(safe-area-inset-top) + ' + (top0 + 20) + 'px)' : ''; ov.style.paddingBottom = (bot0 + 10) + 'px';
+          var cs = ov.querySelector('.cscript'); if (cs) cs.scrollTop = cs.scrollHeight;
+        }
       } else {
         app.style.height = ''; app.style.transform = '';
-        if (ov) { ov.style.height = ''; ov.style.transform = ''; ov.style.bottom = ''; ov.style.paddingBottom = ''; }
+        if (ov) { ov.style.height = ''; ov.style.transform = ''; ov.style.bottom = ''; ov.style.paddingBottom = ''; ov.style.paddingTop = ''; }
       }
       var ly = document.getElementById('layer') || document.querySelector('.layer');      // 뜬 창(상태 고치기 등)도 키보드 위로
       if (ly) {
