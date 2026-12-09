@@ -653,6 +653,7 @@
     if (tab === 'vChat') { var l = $('#log'); l.scrollTop = l.scrollHeight; }
     if (tab === 'vSet' && !dirty) renderSettings();
   }
+  (function () { var o = document.querySelector('#tabs button[data-tab=vCall]'); if (o) o.remove(); })();   // 예전 화면이 남아 있을 때
   $('#tabs').onclick = function (e) {
     var b = e.target.closest('button'); if (!b) return;
     if (curTab === 'vSet' && dirty && b.dataset.tab !== 'vSet') { toast('저장하거나 되돌려 주세요'); return; }
