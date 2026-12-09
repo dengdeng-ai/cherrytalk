@@ -432,6 +432,7 @@
     var el = $('#ktStyle'), t = ktheme; if (!el) return;
     if (t && t.main) document.documentElement.dataset.mode = 'light'; else setMode(mode());
     if (ready) setTimeout(function () { renderHead(); renderChat(); renderRooms(); renderFriends(); }, 0);
+    document.documentElement.classList.toggle('kt', !!(t && t.send));
     if (!t) { el.textContent = ''; syncBar(); return; }
     var c = '';
     if (t.bg || t.bgImg) c += '#log{' + (t.bg ? 'background-color:' + t.bg + ';' : '') + (t.bgImg ? 'background-image:url("' + t.bgImg.url + '");background-size:cover;background-position:center;' : '') + '}';
