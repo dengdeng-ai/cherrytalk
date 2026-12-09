@@ -808,3 +808,5 @@ html.pc #topName{cursor:default}
 #vChat.capmode .row::before{display:none!important}
 #vChat.capmode .row{border-radius:10px;cursor:pointer}
 #vChat.capmode .row.capon{background:color-mix(in srgb,var(--acc) 11%,transparent)!important;box-shadow:inset 3px 0 0 var(--acc)}
+.bar .pill .ast{display:none;font-size:17px;font-weight:700;letter-spacing:1px;color:var(--sub);padding-top:5px}
+#vChat.novel .bar .pill .ast{display:grid}
