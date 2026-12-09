@@ -56,8 +56,8 @@
   function groups() { return (cfg.rooms && cfg.rooms.length) ? cfg.rooms : ROOMS_DEF; }
   function roomInfo(r) {
     var g = groups().find(function (x) { return x.id === r; });
-    if (g && (g.members || []).length === 1) return { id: r, group: false, name: g.name || pname(g.members[0]), pid: g.members[0], era: g.era || '', custom: true };
-    if (g) return { id: r, group: true, name: g.name || r, members: g.members || [], era: g.era || '', custom: true };
+    if (g && (g.members || []).length === 1) return { id: r, group: false, name: g.name || pname(g.members[0]), pid: g.members[0], era: g.era || '', custom: true, face: !!g.face };
+    if (g) return { id: r, group: true, name: g.name || r, members: g.members || [], era: g.era || '', custom: true, face: !!g.face };
     return { id: r, group: false, name: (cfg.room_names || {})[r] || pname(r), pid: r };
   }
   function roomList() { return [roomInfo('main')].concat(groups().map(function (g) { return roomInfo(g.id); })).concat(Object.keys(people()).map(roomInfo)); }
@@ -1186,7 +1186,7 @@
         + '<button type="button" data-ra="mute" class="' + (muteOn ? 'on' : '') + '" aria-label="알림"><svg viewBox="0 0 24 24">' + (muteOn ? RICON.bell : RICON.belloff) + '</svg></button>'
         + '<button type="button" data-ra="pin" class="' + (pinOn ? 'on' : '') + '" aria-label="고정"><svg viewBox="0 0 24 24">' + RICON.pin + '</svg></button></div>'
         + '<div class="racts r"><button type="button" data-ra="read" class="rd">읽음</button>' + (x.custom ? '<button type="button" data-ra="leave" class="lv">나가기</button>' : '') + '</div>';
-      return '<div class="rwrap" data-rw="' + esc(x.id) + '">' + acts + '<button class="room' + (pinOn ? ' pinned' : '') + (x.id === room ? ' cur' : '') + '" type="button" data-room="' + esc(x.id) + '">' + pics + '<div class="rt"><b>' + esc(x.name) + (x.group ? '<small>' + (x.members.length + 1) + '</small>' : '') + (x.era === 'now' ? '<em class="etag">현대</em>' : '')
+      return '<div class="rwrap" data-rw="' + esc(x.id) + '">' + acts + '<button class="room' + (pinOn ? ' pinned' : '') + (x.id === room ? ' cur' : '') + '" type="button" data-room="' + esc(x.id) + '">' + pics + '<div class="rt"><b>' + esc(x.name) + (x.group ? '<small>' + (x.members.length + 1) + '</small>' : '') + (x.era === 'now' ? '<em class="etag">현대</em>' : '') + (x.face ? '<em class="etag">대면</em>' : '')
         + (favOn ? '<svg class="rmark" viewBox="0 0 24 24">' + RICON.star + '</svg>' : '') + (muteOn ? '<svg class="rmark" viewBox="0 0 24 24">' + RICON.belloff + '</svg>' : '') + (pinOn ? '<svg class="rmark" viewBox="0 0 24 24">' + RICON.pin + '</svg>' : '') + '</b><span>' + esc(t) + '</span></div>'
         + '<div class="rside">' + (m ? '<time>' + (dayOf(m.at) === stamp().slice(0, 10) ? timeLabel(m.at) : (+m.at.slice(5, 7)) + '월 ' + (+m.at.slice(8, 10)) + '일') + '</time>' : '')
         + (function () { var n = unreadOf(x.id); return n ? '<i class="ucnt' + (muteOn ? ' mute' : '') + '">' + (n > 99 ? '99+' : n) + '</i>' : ''; })() + '</div>' + (busyR[x.id] ? '<i class="rdot"></i>' : '') + '</button></div>';
@@ -1276,6 +1276,7 @@
     var h = '<div class="fedit"><div class="fld"><label for="erName">방 이름</label><input id="erName" maxlength="24"></div>';
     if (g) {
       h += '<div class="fld"><label>시대</label></div><div class="seg3 two2" id="erEra"><button type="button" data-e="2004">2004년</button><button type="button" data-e="now">현대</button></div>'
+        + '<div class="fld"><label>방식</label></div><div class="seg3 two2" id="erFace"><button type="button" data-f="">문자</button><button type="button" data-f="1">대면 (소설)</button></div>'
         + '<div class="fld"><label>누구랑</label></div><div class="picks">' + friendIds().map(function (pid) {
           return '<label class="pk"><input type="checkbox" value="' + esc(pid) + '"' + (mem.indexOf(pid) >= 0 ? ' checked' : '') + '><span class="av" data-pid="' + esc(pid) + '"></span><b></b></label>';
         }).join('') + '</div>';
@@ -1287,14 +1288,15 @@
     $('#erName').placeholder = g ? mem.map(pname).join('·') : pname(r);
     box.querySelectorAll('.picks:not(.mepick) .pk').forEach(function (l) { var pid = l.querySelector('input').value; l.querySelector('b').textContent = pname(pid); avatarHTML(l.querySelector('.av'), pid); });
     var paint = function () { box.querySelectorAll('#erEra button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.e === era); }); };
-    if (g) { paint(); $('#erEra').onclick = function (e) { var b = e.target.closest('[data-e]'); if (b) { era = b.dataset.e; paint(); } }; }
+    var face = !!(g && g.face), pf = function () { box.querySelectorAll('#erFace button').forEach(function (b) { b.setAttribute('aria-pressed', !!b.dataset.f === face); }); };
+    if (g) { paint(); $('#erEra').onclick = function (e) { var b = e.target.closest('[data-e]'); if (b) { era = b.dataset.e; paint(); } }; pf(); $('#erFace').onclick = function (e) { var b = e.target.closest('[data-f]'); if (b) { face = !!b.dataset.f; pf(); } }; }
     sv.onclick = async function () {
       var nm = $('#erName').value.trim();
       sv.disabled = true;
       if (g) {
         var pick = Array.from(box.querySelectorAll('.picks:not(.mepick) .pk input:checked')).map(function (i) { return i.value; });
         if (!pick.length) { toast('누구랑 할지 골라 주세요'); sv.disabled = false; return; }
-        await saveRooms(function (rs) { rs.forEach(function (y) { if (y.id === r) { y.name = nm || pick.map(pname).join('·'); y.members = pick; y.era = era === 'now' ? 'now' : ''; } }); });
+        await saveRooms(function (rs) { rs.forEach(function (y) { if (y.id === r) { y.name = nm || pick.map(pname).join('·'); y.members = pick; y.era = era === 'now' ? 'now' : ''; if (face) y.face = true; else delete y.face; } }); });
       } else {
         try {
           cfg = await Core.modifyJSON(CFG, {}, function (d) { d.room_names = d.room_names || {}; if (nm) d.room_names[r] = nm; else delete d.room_names[r]; return d; }, '방 이름');
@@ -1335,6 +1337,7 @@
     var era = (preset && preset.era) || '2004';
     box.innerHTML = '<div class="fedit"><div class="fld"><label for="ncName">방 이름</label><input id="ncName" maxlength="24"></div>'
       + '<div class="fld"><label>시대</label></div><div class="seg3 two2" id="ncEra"><button type="button" data-e="2004">2004년</button><button type="button" data-e="now">현대</button></div>'
+      + '<div class="fld"><label>방식</label></div><div class="seg3 two2" id="ncFace"><button type="button" data-f="">문자</button><button type="button" data-f="1">대면 (소설)</button></div>'
       + '<div class="fld"><label>누구랑</label></div><div class="picks">' + friendIds().map(function (pid) {
         return '<label class="pk"><input type="checkbox" value="' + esc(pid) + '"><span class="av" data-pid="' + esc(pid) + '"></span><b></b></label>';
       }).join('') + '</div>'
@@ -1344,6 +1347,8 @@
     box.querySelectorAll('.picks:not(.mepick) .pk').forEach(function (l) { var pid = l.querySelector('input').value; l.querySelector('b').textContent = pname(pid); avatarHTML(l.querySelector('.av'), pid); });
     var paint = function () { box.querySelectorAll('#ncEra button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.e === era); }); };
     paint(); $('#ncEra').onclick = function (e) { var b = e.target.closest('[data-e]'); if (b) { era = b.dataset.e; paint(); } };
+    var face = !!(preset && preset.face), pf = function () { box.querySelectorAll('#ncFace button').forEach(function (b) { b.setAttribute('aria-pressed', !!b.dataset.f === face); }); };
+    pf(); $('#ncFace').onclick = function (e) { var b = e.target.closest('[data-f]'); if (b) { face = !!b.dataset.f; pf(); } };
     var nameIn = $('#ncName');
     sv.onclick = async function () {
       var mem = Array.from(box.querySelectorAll('.picks:not(.mepick) .pk input:checked')).map(function (i) { return i.value; });
@@ -1351,7 +1356,7 @@
       var id = 'r' + Date.now().toString(36), nm = nameIn.value.trim() || mem.map(pname).join('·');
       sv.disabled = true;
       var pv = mePickVal('ncMe') || '';
-      await saveRooms(function (rs) { rs.push({ id: id, name: nm, members: mem, era: era === 'now' ? 'now' : '', persona: pv || undefined }); });
+      await saveRooms(function (rs) { rs.push({ id: id, name: nm, members: mem, era: era === 'now' ? 'now' : '', persona: pv || undefined, face: face || undefined }); });
       closeLayer(); openRoom(id);
     };
   }
@@ -1542,13 +1547,17 @@
       try { var u = await Core.imageURL(ph); if (u) { el.classList.remove('cdef'); el.textContent = ''; var i = new Image(); i.src = u; i.alt = ''; el.appendChild(i); } } catch (e) {}
     }
   }
+  function novelHTML(t) {
+    return String(t).trim().split(/\n{2,}/).map(function (p) { return '<p>' + esc(p).replace(/\*([^*\n]+)\*/g, '<em>$1</em>').replace(/\n/g, '<br>') + '</p>'; }).join('');
+  }
   function renderHead() {
     applyRoomBg();
     var x = roomInfo(room), A = $('#topAv');
+    $('#vChat').classList.toggle('novel', !!x.face);
     if (PC) {         // PC: 카톡처럼 왼쪽 위에 프사 + 이름, 아래 인원
-      $('#topName').innerHTML = '<span class="tn"></span><small class="ts"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.6"/><path d="M5 19.5c1-3.6 3.8-5.4 7-5.4s6 1.8 7 5.4"/></svg>' + (x.group ? x.members.length + 1 : 2) + (x.era === 'now' ? ' · 현대' : '') + '</small>';
+      $('#topName').innerHTML = '<span class="tn"></span><small class="ts"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.6"/><path d="M5 19.5c1-3.6 3.8-5.4 7-5.4s6 1.8 7 5.4"/></svg>' + (x.group ? x.members.length + 1 : 2) + (x.era === 'now' ? ' · 현대' : '') + (x.face ? ' · 대면' : '') + '</small>';
       $('#topName .tn').textContent = x.name; A.hidden = false;
-    } else $('#topName').textContent = x.name + (x.group ? ' ' + (x.members.length + 1) : '') + (x.era === 'now' ? ' · 현대' : '');
+    } else $('#topName').textContent = x.name + (x.group ? ' ' + (x.members.length + 1) : '') + (x.era === 'now' ? ' · 현대' : '') + (x.face ? ' · 대면' : '');
     A.innerHTML = ''; A.className = x.group ? 'gav' : 'av';
     if (x.group) x.members.slice(0, 2).forEach(function (pid) { var d = document.createElement('div'); d.className = 'av'; A.appendChild(d); avatarHTML(d, pid); });
     else avatarHTML(A, x.pid);
@@ -1574,6 +1583,11 @@
       if (m.callEnd && (m.callEnd.missed || all.some(function (x) { return x.incoming && x.call === m.callEnd.id; }))) { h.push('<div class="row him callrow" id="m-' + esc(m.id) + '"><div class="col"><div class="b callb"><button type="button" class="callcard" ' + (m.callEnd.missed ? 'data-callback="1"' : 'data-callv="' + esc(m.callEnd.id) + '"') + '><svg viewBox="0 0 24 24"><path d="M5 4.5h3l1.5 4-2 1.3a11 11 0 0 0 6.7 6.7l1.3-2 4 1.5v3a1.5 1.5 0 0 1-1.6 1.5A16 16 0 0 1 3.5 6.1 1.5 1.5 0 0 1 5 4.5z"/></svg><span><b>음성통화</b><small' + (m.callEnd.missed ? ' class="miss"' : '') + '>' + (m.callEnd.missed ? '부재중' : mmss(m.callEnd.sec || 0)) + '</small></span></button></div></div><div class="meta"><span>' + timeLabel(m.at) + '</span></div></div>'); return; }
       if (m.callEnd) { h.push('<div class="row ' + (m.from === 'me' ? 'me' : 'him') + ' callrow" id="m-' + esc(m.id) + '"><div class="col"><div class="b callb"><button type="button" class="callcard" data-callv="' + esc(m.callEnd.id) + '"><svg viewBox="0 0 24 24"><path d="M5 4.5h3l1.5 4-2 1.3a11 11 0 0 0 6.7 6.7l1.3-2 4 1.5v3a1.5 1.5 0 0 1-1.6 1.5A16 16 0 0 1 3.5 6.1 1.5 1.5 0 0 1 5 4.5z"/></svg><span><b>음성통화</b><small>' + (m.callEnd.sec ? mmss(m.callEnd.sec) : '취소') + '</small></span></button></div></div><div class="meta"><span>' + timeLabel(m.at) + '</span></div></div>'); return; }
       if (m.skip || m.cont) { h.push('<div class="day skipline" data-id="' + esc(m.id) + '" id="m-' + esc(m.id) + '"><svg viewBox="0 0 24 24">' + (m.skip ? '<circle cx="12" cy="12.5" r="7.5"/><path d="M12 8.5v4l2.5 2M10 3h4"/>' : '<path d="M6 6l6 6-6 6M13 6l6 6-6 6"/>') + '</svg>' + esc(m.skip || ('이어서 · ' + (m.contLabel || ''))) + '</div>'); return; }
+      if (info.face && !m.img) {          // 대면 방: 소설처럼
+        var nt = vis(m.text); if (!nt) return;
+        h.push('<div class="row nvrow ' + (m.from === 'me' ? 'me' : 'him') + '" id="m-' + esc(m.id) + '"><div class="b nvb" data-id="' + esc(m.id) + '">' + novelHTML(nt) + ((m.react || m.fav) ? '<i class="fav">' + esc(m.react || '❤️') + '</i>' : '') + '</div></div>');
+        return;
+      }
       var first = !prev || prev.from !== m.from || (prev.who || '') !== (m.who || '') || dayOf(prev.at) !== d;
       var showT = !next || next.from !== m.from || (next.who || '') !== (m.who || '') || next.at.slice(0, 16) !== m.at.slice(0, 16);
       var spk = info.group ? (m.who || info.members[0]) : (info.pid || 'main');

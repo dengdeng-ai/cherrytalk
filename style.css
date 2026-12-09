@@ -776,3 +776,16 @@ html.pc .chat-top #topAv{width:54px!important;height:54px!important;border-radiu
 html.pc .chat-top .ttl{font-size:18px!important}
 .memroom{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}.memroom button{flex:none;padding:6px 12px}
 html.pc .row .pic{width:46px}html.pc .row .pic .av{width:46px!important;height:46px!important}html.pc .nm{font-size:14px}
+/* 대면 방: 소설처럼 */
+#vChat.novel .log{padding:18px 22px 10px;gap:0}
+#vChat.novel .day{margin:14px auto}
+#vChat.novel .row.nvrow{display:block;margin:0 0 14px}
+#vChat.novel .row.nvrow .b.nvb{all:unset;display:block;position:relative;font-family:'Noto Serif KR','Nanum Myeongjo',serif;font-size:15.5px;line-height:1.85;color:var(--ink);white-space:normal;word-break:keep-all;overflow-wrap:anywhere;-webkit-user-select:none;user-select:none}
+#vChat.novel .row.nvrow .b.nvb p{margin:0 0 .7em;text-indent:.6em}
+#vChat.novel .row.nvrow .b.nvb p:last-child{margin-bottom:0}
+#vChat.novel .row.nvrow .b.nvb em{font-style:normal;color:var(--sub)}
+#vChat.novel .row.nvrow.me .b.nvb{padding:2px 0 2px 14px!important;border-left:2px solid var(--acc)!important;color:color-mix(in srgb,var(--ink) 82%,transparent)}
+#vChat.novel .row.nvrow .b.nvb::before,#vChat.novel .row.nvrow .b.nvb::after{display:none!important}
+#vChat.novel .row.nvrow .fav{position:static;display:inline-block;margin-left:6px}
+#vChat.novel .row.typing{margin-top:6px}
+#vChat.novel #bStk{display:none}

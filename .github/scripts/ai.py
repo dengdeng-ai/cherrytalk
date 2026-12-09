@@ -205,6 +205,7 @@ def names(cfg, s):
 PEOPLE_DEF = {'chanhee': '임찬희', 'bomin': '류보민'}
 ROOMS_DEF = [{'id': 'house', 'name': '천사하우스', 'members': ['main', 'bomin']},
              {'id': 'haedam', 'name': '해담고', 'members': ['main', 'chanhee']}]
+FACE = False        # 대면 방(직접 만나서 같이 있는 장면)이면 True
 GROUP = []          # 단톡이면 [(인물 id, 그 인물 설정), ...]
 ROOM_NAME = ''
 
@@ -262,7 +263,7 @@ def setup_room(cfg, room):
 
 
 def _setup_room(cfg, room):
-    global STORE, ROOM_NAME, ARCHIVE, ERA
+    global STORE, ROOM_NAME, ARCHIVE, ERA, FACE
     room = (room or 'main').strip()
     if room == 'main':
         return cfg
@@ -278,6 +279,8 @@ def _setup_room(cfg, room):
         return person_cfg(cfg, room)
     if g.get('era') == 'now':
         ERA = 'now'
+    if g.get('face'):
+        FACE = True
     if len(g.get('members') or []) == 1:   # 따로 만든 1:1 방
         return person_cfg(cfg, g['members'][0])
     GROUP[:] = [(m, person_cfg(cfg, m)) for m in g.get('members') or []]
@@ -522,6 +525,15 @@ def room_pid(cfg):
     return (g.get('members') or [r])[0] if g else r
 
 
+def one_rooms(cfg, pid):
+    """그 사람과의 1:1 방들: (방 id, 시대, 대면인지)"""
+    out = [('main' if pid == 'main' else pid, '2004', False), (f'{pid}-now', 'now', False)]
+    for g in (cfg.get('rooms') or ROOMS_DEF):
+        if (g.get('members') or []) == [pid]:
+            out.append((g['id'], 'now' if g.get('era') == 'now' else '2004', bool(g.get('face'))))
+    return out
+
+
 def other_memory(cfg):
     """다른 방에서 쌓인 기억: 단톡에선 각자 갠톡 기억, 갠톡에선 같이 있는 단톡 기억"""
     u = C(cfg, 'user_name')
@@ -542,6 +554,13 @@ def other_memory(cfg):
                 out.append(fix_josa(f"## {C(pc, 'ai_name')}이(가) {u}이랑(랑) 따로 나눈 것 ({C(pc, 'ai_name')}만 알아. 다른 사람은 모르니까 함부로 꺼내지 마)\n{clip(t, 700)}"))
     else:
         pid = room_pid(cfg)
+        # 같은 사람·같은 프로필·같은 시대의 문자방 ↔ 대면방은 서로 기억을 나눔
+        for rid, era, face in one_rooms(cfg, pid):
+            if rid == ROOM or (rid == 'main' and not ROOM) or era != ERA or face == FACE or persona_of(cfg, rid) != me:
+                continue
+            t = summ('data/chat.json' if rid == 'main' else f'data/rooms/{rid}.json')
+            if t:
+                out.append(fix_josa(f"## {'문자로 나눈 것' if FACE else '직접 만나서 있었던 일'}\n{clip(t, 700)}"))
         for g in (cfg.get('rooms') or ROOMS_DEF):
             mem = g.get('members') or []
             if len(mem) > 1 and pid in mem and g.get('id') != ROOM and persona_of(cfg, g.get('id')) == me:
@@ -978,10 +997,18 @@ def make_chat(store, cfg):
     sent = [r for r in pending if r.get('money')]
     if sent:
         prompt += fix_josa(f"\n- {u}이(가) 너한테 돈을 보냈어 ({', '.join(format(int(r['money'].get('amt') or 0), ',') + '원' for r in sent)}). 캐릭터답게 반응해.")
-    prompt += fix_josa(f"\n- 아주 드물게, 상황상 진짜 그럴 만하면 {u}에게 돈을 보낼 수 있어. 그때는 말풍선 하나를 통째로 (송금: 10000원, 메모) 형식으로. 메모는 짧게, 없어도 돼.")
-    prompt += sticker_rule()
+    if not FACE:
+        prompt += fix_josa(f"\n- 아주 드물게, 상황상 진짜 그럴 만하면 {u}에게 돈을 보낼 수 있어. 그때는 말풍선 하나를 통째로 (송금: 10000원, 메모) 형식으로. 메모는 짧게, 없어도 돼.")
+    if FACE:
+        prompt += fix_josa(f"\n\n# 이 방은 문자방이 아니라 소설이야\n"
+                           f"- 지금 {u}이랑(랑) 직접 만나서 같이 있는 장면을 소설처럼 이어 써. 위에 있는 문자 규칙(말풍선, 짧게, 지문 금지, 띄어쓰기 대충, ~다 줄이기, 말줄임표 금지)은 이 방엔 안 맞으니 무시해.\n"
+                           f"- 서술은 3인칭 과거형(~했다)으로 담백하게, 대사는 큰따옴표. 캐릭터 말투는 대사 안에서 그대로 살려.\n"
+                           f"- {u}이(가) 방금 쓴 장면에서 바로 이어서. {u}의 말, 행동, 속마음은 대신 쓰지 말고 {u}이(가) 반응할 여지를 남기고 끝내.\n"
+                           f"- 문단 2~5개, 400~900자. 사진, 이모티콘, 송금, 전화, 반응, 상메는 없어.")
+    else:
+        prompt += sticker_rule()
     prompt += persona_note(cfg)
-    if not call_id and not GROUP and cfg.get('ai_call', True):
+    if not call_id and not GROUP and not FACE and cfg.get('ai_call', True):
         prompt += fix_josa(f"\n- 너도 {u}에게 전화를 걸 수 있어. 건다고 했으면 말로만 하지 말고 진짜 걸어: 마지막 줄에 (전화) 한 줄. "
                            "(전화)를 안 썼으면 걸었다, 전화했다고 하지 마. 전화 거는 건 가끔만.")
     stk = [r for r in pending if r.get('sticker')]
@@ -1019,7 +1046,7 @@ def make_chat(store, cfg):
         return out
     amb, hang = None, False
     ring = False
-    if not call_id and not GROUP and cfg.get('ai_call', True) and RING_RE.search(text):
+    if not call_id and not GROUP and not FACE and cfg.get('ai_call', True) and RING_RE.search(text):
         ring = True
         text = RING_RE.sub('', text).strip()
     if call_id:
@@ -1029,7 +1056,10 @@ def make_chat(store, cfg):
         text = AMB_RE.sub('', text).strip()
         hang = bool(HANG_RE.search(text))
         text = HANG_RE.sub('', text).strip()
-    if GROUP:
+    if FACE:
+        body = re.sub(r'\n{3,}', '\n\n', (text or '').strip())
+        items = [{'id': new_id('a'), 'from': 'ai', 'text': body, 'at': at, 'model': model, **({'who': GROUP[0][0]} if GROUP else {})}] if body else []
+    elif GROUP:
         items = [sticker_item(money_item({'id': new_id('a'), 'from': 'ai', 'who': w, 'text': b, 'at': at, 'model': model})) for w, b in group_bubbles(cfg, text)]
     else:
         items = [sticker_item(money_item({'id': new_id('a'), 'from': 'ai', 'text': b, 'at': at, 'model': model})) for b in bubbles(cfg, text)]
@@ -1044,7 +1074,7 @@ def make_chat(store, cfg):
             if not items:
                 items = [{'id': new_id('a'), 'from': 'ai', 'text': '', 'at': at, 'model': model, 'call': call_id}]
             items[-1]['hang'] = True
-    else:
+    elif not FACE:
         draw_photos(cfg, items)
     patch = {'chat': items,
              'answered_upto': max(r['at'] for r in pending)}
