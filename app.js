@@ -2204,10 +2204,20 @@
       toast('분기했어요'); openRoom(nid);
     } catch (e) { fail(e); }
   }
+  // 지운 대화가 이미 기억에 들어갔으면 기억에서도 빼기 (뒤에서 기억 다시 정리)
+  function forgetMark(d, gone) {
+    var up = (d.memory && d.memory.upto) || '';
+    var f = gone.filter(function (x) { return x && x.at && up && x.at <= up && (x.text || '').trim(); })
+      .map(function (x) { return { id: x.id, at: x.at, from: x.from, text: String(x.text).slice(0, 600) }; });
+    if (f.length) d.forget = (d.forget || []).concat(f).slice(-200);
+    return f.length;
+  }
+  function forgetRun(r) { Core.runAI('memory', { room: r }).then(function (res) { if (res === 'success') Core.reloadUntilChanged(RP(r), EMPTY(), (stores[r] || {}).updated_at).then(function (d) { setStore(r, d); }).catch(function () {}); }).catch(function () {}); }
   async function delMsg(id) {
     if (!(await ask(roomInfo(room).face ? '이 글을 지울까?' : '이 말풍선을 지울까?', '', '삭제', true))) return;
     store.chat = store.chat.filter(function (x) { return x.id !== id; }); renderChat();
-    Core.modifyJSON(RP(), EMPTY(), function (d) { norm(d); d.chat = d.chat.filter(function (x) { return x.id !== id; }); }, '삭제').catch(function (e) { fail(e); reloadChat(); });
+    var r = room, fg = 0;
+    Core.modifyJSON(RP(), EMPTY(), function (d) { norm(d); fg = forgetMark(d, d.chat.filter(function (x) { return x.id === id; })); d.chat = d.chat.filter(function (x) { return x.id !== id; }); }, '삭제').then(function () { if (fg) forgetRun(r); }).catch(function (e) { fail(e); reloadChat(); });
   }
   // 대화 캡처: 말풍선을 골라서 한 장 그림으로
   var capSel = null, capMode = 'cap';
@@ -2310,14 +2320,19 @@
     if (!(await ask(ids.length + '개를 지울까?', '', '삭제', true))) return;
     var set = {}; ids.forEach(function (i) { set[i] = 1; }); endCap();
     store.chat = store.chat.filter(function (x) { return !set[x.id]; }); renderChat();
-    Core.modifyJSON(RP(), EMPTY(), function (d) { norm(d); d.chat = d.chat.filter(function (x) { return !set[x.id]; }); }, '삭제').catch(function (e) { fail(e); reloadChat(); });
+    var r = room, fg = 0;
+    Core.modifyJSON(RP(), EMPTY(), function (d) { norm(d); fg = forgetMark(d, d.chat.filter(function (x) { return set[x.id]; })); d.chat = d.chat.filter(function (x) { return !set[x.id]; }); }, '삭제').then(function () { if (fg) forgetRun(r); }).catch(function (e) { fail(e); reloadChat(); });
     toast('지웠어요');
   }
   async function clearChat(r) {
     var x = roomInfo(r);
-    if (!(await ask(x.name + ' 대화를 모두 지울까?', '기억은 남아요. 지운 대화는 되돌릴 수 없어요.', '모두 지우기', true))) return;
+    if (!(await ask(x.name + ' 대화를 모두 지울까?', '기억도 같이 지워져요. 되돌릴 수 없어요.', '모두 지우기', true))) return;
     try {
-      setStore(r, await Core.modifyJSON(RP(r), EMPTY(), function (d) { norm(d); d.chat = []; d.answered_upto = ''; }, '대화 지우기'));
+      setStore(r, await Core.modifyJSON(RP(r), EMPTY(), function (d) {
+        norm(d); d.chat = []; d.answered_upto = ''; delete d.forget;
+        if (d.memory && d.memory.summary) { d.memory_log = (d.memory_log || []).concat([d.memory]).slice(-40); }
+        d.memory = { summary: '', upto: '', at: new Date().toISOString() };
+      }, '대화 지우기'));
       readAt[r] = ''; saveRead(); if (room === r) renderChat(true); renderRooms(); toast('지웠어요');
     } catch (e) { fail(e); }
   }

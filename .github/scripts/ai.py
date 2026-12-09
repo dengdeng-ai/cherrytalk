@@ -1279,7 +1279,8 @@ def make_memory(store, cfg, extra_chat=(), letter=None, force=False):
     rows = [r for r in store['view'] if r['at'] > upto] + list(extra_chat)
     if not force and len(rows) < int(C(cfg, 'memory_every')) and not letter:
         return None
-    if not rows and not letter:
+    forget = [f for f in (store.get('forget') or []) if isinstance(f, dict) and f.get('text')]
+    if not rows and not letter and not forget:
         return None
     convo = '\n'.join(f"[{r['at'][5:16].replace('T', ' ')}] {who(cfg, r)}: {r.get('text') or '(사진)'}" for r in rows[-200:])
     lt = f"\n\n# 오늘 쓴 편지\n{letter[1]}" if letter else ''
@@ -1289,6 +1290,10 @@ def make_memory(store, cfg, extra_chat=(), letter=None, force=False):
     prompt = (f"# 규칙\n{rule}{grp}\n\n"
               f"# 직전 전체서사요약\n{m.get('summary') or '(없음)'}\n\n"
               f"# 새 대화 (N={a}, P={u})\n{convo or '(없음)'}{lt}")
+    if forget:                           # 사용자가 지운 대화: 요약에서도 빼기
+        gone = '\n'.join(f"[{f.get('at', '')[5:16].replace('T', ' ')}] {a if f.get('from') == 'ai' else u}: {f['text']}" for f in forget[-80:])
+        prompt += ("\n\n# 지워진 대화\n" + gone +
+                   "\n※위 대화는 사용자가 지웠음. 직전 요약에서 이 대화로만 생긴 사건·대사·정보·약속·★은 흔적 없이 빼고 나머지 규칙대로 다시 작성. 다른 대화에서도 나온 건 남김.")
     try:
         summary, _ = gemini(models(cfg, 'light'), '너는 대화 기록을 간결하게 정리하는 비서야.', prompt, temperature=0.3, think_level='low')
     except SystemExit:
@@ -1299,7 +1304,10 @@ def make_memory(store, cfg, extra_chat=(), letter=None, force=False):
     if k > 0:
         summary = summary[k:]                # 앞에 붙은 군말 자르기
     last = max([r['at'] for r in rows] or [upto])
-    return {'summary': summary.strip(), 'upto': last, 'at': stamp()}
+    out = {'summary': summary.strip(), 'upto': last, 'at': stamp()}
+    if forget:
+        out['forgot'] = [f.get('id') or f.get('at') for f in forget]
+    return out
 
 
 # ---------------------------------------------------------------- 결과 덧붙이기
@@ -1355,7 +1363,13 @@ def apply(store, patch):
             if not any(x.get('summary') == old['summary'] for x in log):
                 log.append(old)
             store['memory_log'] = log[-40:]
-        store['memory'] = patch['memory']
+        mem = dict(patch['memory'])
+        gone = set(mem.pop('forgot', None) or [])
+        if gone:
+            store['forget'] = [f for f in (store.get('forget') or []) if (f.get('id') or f.get('at')) not in gone]
+            if not store['forget']:
+                store.pop('forget')
+        store['memory'] = mem
     archive(store['chat'])                       # 지난달까지 대화는 월별 기록으로 (지워지기 전에)
     cut = (now() - timedelta(days=KEEP_DAYS)).strftime('%Y-%m-%d')
     store['chat'] = sorted((r for r in store['chat'] if r['at'][:10] >= cut), key=lambda r: r['at'])
