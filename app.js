@@ -119,7 +119,8 @@
   var REACTS = ['❤️', '😂', '😮', '😢', '👍', '🔥'], reactFor = null;
   function popMenu(src, items) {
     var rb = src.getBoundingClientRect(), W = src.offsetWidth, H = src.offsetHeight;
-    var r = { left: rb.left + rb.width / 2 - W / 2, top: rb.top + rb.height / 2 - H / 2, width: W, height: H };
+    var Z = parseFloat(getComputedStyle(layer).zoom) || 1, IW = innerWidth / Z, IH = innerHeight / Z;   // PC는 화면을 줄여놔서 좌표도 맞춰줌
+    var r = { left: (rb.left + rb.width / 2) / Z - W / 2, top: (rb.top + rb.height / 2) / Z - H / 2, width: W, height: H };
     r.right = r.left + W; r.bottom = r.top + H;
     layer.className = 'layer pop'; layer.innerHTML = ''; layer.hidden = false;
     var ghost = src.cloneNode(true); ghost.classList.add('ghost'); ghost.classList.remove('pressing');
@@ -147,10 +148,10 @@
       b.onclick = function () { closePop(it.run); }; card.appendChild(b);
     });
     layer.appendChild(ghost); layer.appendChild(card);
-    var ch = items.length * 48 + 8 + (rf ? 56 : 0), below = r.bottom + 10 + ch < innerHeight - 20;
+    var ch = items.length * 48 + 8 + (rf ? 56 : 0), below = r.bottom + 10 + ch < IH - 20;
     var top = below ? r.bottom + 10 : Math.max(20, r.top - 10 - ch);
     card.style.top = top + 'px';
-    if (mine) card.style.right = Math.max(12, innerWidth - r.right) + 'px'; else card.style.left = Math.max(12, r.left) + 'px';
+    if (mine) card.style.right = Math.max(12, IW - r.right) + 'px'; else card.style.left = Math.max(12, r.left) + 'px';
     card.style.transformOrigin = (below ? 'top ' : 'bottom ') + (mine ? 'right' : 'left');
     requestAnimationFrame(function () { layer.classList.add('in'); });
   }
