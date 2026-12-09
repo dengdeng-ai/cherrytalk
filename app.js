@@ -517,6 +517,11 @@
   var WIDE = matchMedia('(min-width: 900px)'), leftTab = 'vRooms';
   var SOLO = (location.search.match(/[?&]room=([^&]+)/) || [])[1]; SOLO = SOLO ? decodeURIComponent(SOLO) : '';
   if (SOLO) document.documentElement.classList.add('solo');
+  var PC = matchMedia('(pointer:fine)').matches && !matchMedia('(pointer:coarse)').matches;
+  if (PC) document.documentElement.classList.add('pc');
+  function pcNarrow() { return PC && !SOLO && !wide(); }
+  // 설치한 PC 앱 처음 켤 때 카톡처럼 세로로 길쭉하게
+  try { if (PC && !SOLO && matchMedia('(display-mode: standalone)').matches && !localStorage.getItem('cherry_pc_sized')) { localStorage.setItem('cherry_pc_sized', '1'); window.resizeTo(400, Math.min(screen.availHeight - 40, 760)); } } catch (e) {}
   function wide() { return WIDE.matches && !SOLO; }
   try { if (localStorage.getItem('cherry_fold') === '1') document.documentElement.classList.add('fold'); } catch (e) {}
   function popRoom(r) {      // 채팅방을 따로 창으로
@@ -534,7 +539,7 @@
     if (tab === 'vFriends') renderFriends();
     if (tab === 'vCall') { renderCalls(); loadPreviews(); }
     if (tab === 'vRooms') renderRooms();
-    $('#tabs').hidden = tab === 'vChat' && !wide();
+    $('#tabs').hidden = tab === 'vChat' && !wide() && !pcNarrow();
     var v = $('#' + tab); v.classList.remove('enter-r', 'enter-l', 'enter-f'); void v.offsetWidth;
     if (!swiped) v.classList.add(tab === 'vChat' ? 'enter-r' : (prevTab === 'vChat' && tab === 'vRooms' ? 'enter-l' : 'enter-f'));
     prevTab = tab;
@@ -1198,7 +1203,7 @@
     }, true);
   })();
   var roomPress = null, roomLong = false;
-  $('#roomList').addEventListener('click', function (e) { var b = e.target.closest('[data-room]'); if (!b) return; if (roomLong) { roomLong = false; return; } if (rwSwiped) return; if (openRw) { closeRw(); return; } openRoom(b.dataset.room); });
+  $('#roomList').addEventListener('click', function (e) { var b = e.target.closest('[data-room]'); if (!b) return; if (roomLong) { roomLong = false; return; } if (rwSwiped) return; if (openRw) { closeRw(); return; } if (pcNarrow()) { markRead(b.dataset.room); popRoom(b.dataset.room); renderRooms(); return; } openRoom(b.dataset.room); });
   $('#roomList').addEventListener('pointerdown', function (e) {
     var b = e.target.closest('[data-room]'); if (!b) return; roomLong = false;
     b.classList.add('pressing');
