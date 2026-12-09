@@ -647,7 +647,7 @@ html.kb .callov{padding-top:calc(env(safe-area-inset-top) + 8px)}html.kb .callov
 @media (min-width:900px){
   html.wide body{background:var(--line)}
   html.wide .app{max-width:none;display:grid;grid-template-columns:76px minmax(320px,380px) 1fr;grid-template-rows:minmax(0,1fr)}
-  html.wide #tabs{grid-column:1;grid-row:1;display:flex!important;flex-direction:column;gap:6px;padding:18px 6px;border-top:0;border-right:1px solid var(--line);background:var(--bar);order:-1}
+  html.wide #tabs:not([hidden]){grid-column:1;grid-row:1;display:flex!important;flex-direction:column;gap:6px;padding:18px 6px;border-top:0;border-right:1px solid var(--line);background:var(--bar);order:-1}
   html.wide #tabs button{padding:10px 0}
   html.wide .view{grid-row:1;min-width:0;min-height:0}
   html.wide .view:not(#vChat){grid-column:2;border-right:1px solid var(--line)}
@@ -702,7 +702,7 @@ html.pc .layer,html.pc .callov,html.pc .cpick,html.pc .toast{zoom:.8}
 /* PC 좁은 창: 카톡 PC처럼 왼쪽 세로 탭 + 목록, 채팅은 따로 창 */
 @media (max-width:899px){
   html.pc:not(.solo) .app{display:grid;grid-template-columns:64px minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
-  html.pc:not(.solo) #tabs{grid-column:1;grid-row:1;display:flex!important;flex-direction:column;gap:6px;padding:16px 4px;border-top:0;border-right:1px solid var(--line);background:var(--bar)}
+  html.pc:not(.solo) #tabs:not([hidden]){grid-column:1;grid-row:1;display:flex!important;flex-direction:column;gap:6px;padding:16px 4px;border-top:0;border-right:1px solid var(--line);background:var(--bar)}
   html.pc:not(.solo) #tabs button{padding:10px 0}
   html.pc:not(.solo) .view{grid-column:2;grid-row:1;min-width:0;min-height:0}
 }
@@ -736,3 +736,6 @@ html.pc .log{padding-left:12px;padding-right:12px}
 .pasteb .pimgs img:not(:only-child){width:calc(50% - 3px);height:140px;object-fit:cover}
 .pasteb .btns{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
 #vChat.dropping .log{outline:2px dashed var(--acc);outline-offset:-8px}
+/* 처음 설정 화면은 칸 나누지 말고 전체로 */
+html.pc #setup:not([hidden]),html.wide #setup:not([hidden]){grid-column:1 / -1;grid-row:1}
+html.pc #tabs[hidden],html.wide #tabs[hidden]{display:none!important}

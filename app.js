@@ -204,7 +204,7 @@
   // ------------------------------------------------------------ 시작 · 설치
   function showSetup() {
     ready = false;
-    ['#vFriends', '#vRooms', '#vChat', '#vLetter', '#vSet', '#tabs'].forEach(function (s) { $(s).hidden = true; });
+    ['#vFriends', '#vRooms', '#vChat', '#vCall', '#vLetter', '#vSet', '#tabs'].forEach(function (s) { $(s).hidden = true; });
     $('#setup').hidden = false;
         $('#tokIn').value = Core.token();
     $('#stepNewKey').hidden = $('#stepOldKey').hidden = true;
