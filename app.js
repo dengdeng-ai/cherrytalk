@@ -1361,6 +1361,36 @@
       var beep = function () { var t = c.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.06, t + .03); g.gain.setValueAtTime(.06, t + 1); g.gain.linearRampToValueAtTime(0, t + 1.04); };
       this.timers.push(setTimeout(beep, 500)); this.timers.push(setInterval(beep, 3000));
     },
+    puff: function (dur, f, vol, up) {     // 숨 한 번: 걸러낸 바람소리 (up: 들이쉬기)
+      var c = this.ctx; if (!c) return; var t = c.currentTime;
+      var len = Math.ceil(c.sampleRate * (dur + .2)), buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0), last = 0;
+      for (var i = 0; i < len; i++) { var w = Math.random() * 2 - 1; last = (last + .08 * w) / 1.08; d[i] = (w * .35 + last * 2.2); }
+      var src = c.createBufferSource(); src.buffer = buf;
+      var bp = this.filt('bandpass', f, .7), lp = this.filt('lowpass', f * 2.2), g = c.createGain();
+      g.gain.setValueAtTime(0, t);
+      if (up) { g.gain.linearRampToValueAtTime(vol, t + dur * .75); g.gain.linearRampToValueAtTime(0, t + dur); }
+      else { g.gain.linearRampToValueAtTime(vol, t + dur * .15); g.gain.exponentialRampToValueAtTime(.0005, t + dur); }
+      bp.frequency.setValueAtTime(f * (up ? .85 : 1.1), t); bp.frequency.linearRampToValueAtTime(f * (up ? 1.15 : .8), t + dur);
+      src.connect(bp); bp.connect(lp); lp.connect(g); g.connect(this.bus || c.destination); src.start(t); src.stop(t + dur + .2);
+    },
+    click: function (vol) { var c = this.ctx; if (!c) return; var t = c.currentTime, o = c.createOscillator(), g = c.createGain(); o.type = 'square'; o.frequency.setValueAtTime(2400, t); o.frequency.exponentialRampToValueAtTime(600, t + .03); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + .05); o.connect(g); g.connect(this.bus || c.destination); o.start(t); o.stop(t + .06); },
+    rustle: function (vol) { var c = this.ctx; if (!c) return; var S = this, n = 3 + Math.floor(Math.random() * 4); for (var i = 0; i < n; i++) (function (k) { setTimeout(function () { if (S.ctx) S.puff(.12 + Math.random() * .2, 2600 + Math.random() * 1800, vol * (.5 + Math.random() * .5), false); }, k * (70 + Math.random() * 120)); })(i); },
+    life: function () {             // 저쪽 사람 기척: 숨소리, 가끔 부스럭
+      var S = this; if (!S.ctx) return;
+      var breathe = function () { if (!S.bus || Math.random() < .55) return; S.puff(1.2, 620, .018, true); S.timers.push(setTimeout(function () { if (S.bus) S.puff(1.8, 460, .022, false); }, 1350)); };      // 아주 작게, 가끔만
+      S.timers.push(setInterval(breathe, 7000 + Math.random() * 3000));
+      S.timers.push(setInterval(function () { if (S.bus && Math.random() < .25) S.rustle(.03); }, 11000));
+    },
+    cue: function (text) {          // 대사 속 행동에 맞는 소리
+      if (!this.bus || !text) return; var S = this, t = String(text);
+      if (/한숨|후우|하아/.test(t)) S.puff(2.2, 420, .14, false);
+      if (/하품/.test(t)) { S.puff(1.4, 700, .1, true); setTimeout(function () { S.puff(1.8, 380, .1, false); }, 1500); }
+      if (/라이터|불을 붙|불 붙/.test(t)) { S.click(.06); setTimeout(function () { S.click(.05); S.puff(.5, 1600, .05, false); }, 260); }
+      if (/연기|담배.*(빨|피)|빨아들/.test(t)) S.puff(1.6, 520, .09, true);
+      if (/웃|피식|큭|ㅋ|하하/.test(t)) { [0, 160, 320].forEach(function (d, i) { setTimeout(function () { S.puff(.13, 900, .07 - i * .015, false); }, d); }); }
+      if (/뒤척|이불|부스럭|몸을 돌|돌아눕/.test(t)) S.rustle(.08);
+      if (/걷|걸음|발소리|계단/.test(t)) { for (var i = 0; i < 5; i++) setTimeout(function () { S.puff(.09, 180, .12, false); }, i * 480); }
+    },
     amb: function (kind) {
       if (!this.start()) return; this.stop(); this.loud();
       var c = this.ctx, S = this, k = kind || '실내';
@@ -1522,7 +1552,8 @@
     if (!CALL || room !== CALL.room) return;
     var sc = $('#cScript'); if (!sc) return;
     if (!CALL.hung && store.chat.some(function (m) { return m.call === CALL.id && m.hang; })) { CALL.hung = 1; var hc = CALL; setTimeout(function () { if (CALL === hc) endCall(true); }, 1800); }
-    if (!CALL.ambOn && store.chat.some(function (m) { return m.call === CALL.id && m.from === 'ai'; })) { if (!CALL.t0) CALL.t0 = Date.now(); CALL.ambOn = 1; haptic(); var a0 = store.chat.filter(function (m) { return m.call === CALL.id && m.amb; })[0]; SND.amb(a0 ? a0.amb : '실내'); }
+    if (!CALL.ambOn && store.chat.some(function (m) { return m.call === CALL.id && m.from === 'ai'; })) { if (!CALL.t0) CALL.t0 = Date.now(); CALL.ambOn = 1; haptic(); var a0 = store.chat.filter(function (m) { return m.call === CALL.id && m.amb; })[0]; SND.amb(a0 ? a0.amb : '실내'); SND.life(); CALL.cued = {}; store.chat.forEach(function (m) { if (m.call === CALL.id) CALL.cued[m.id] = 1; }); }
+    if (CALL.ambOn && CALL.cued) store.chat.forEach(function (m) { if (m.call === CALL.id && m.from === 'ai' && !CALL.cued[m.id]) { CALL.cued[m.id] = 1; SND.cue(m.text); } });
     var near = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 80;
     sc.innerHTML = scriptHTML(CALL.id) + (busyR[CALL.room] ? '<div class="cl him wait"><span>…</span></div>' : '');
     if (near) sc.scrollTop = sc.scrollHeight;
