@@ -973,3 +973,5 @@ html:not(.pc) :is(#friendList,#roomList,#callList,#faceList,#letterList,#setBody
 .memx .mxb{display:flex;gap:8px;justify-content:flex-end}
 .memx .mxb button{padding:9px 16px;border-radius:10px;background:var(--chip);font-size:14px}
 .memx .mxs{background:var(--acc)!important;color:var(--mineInk)}.memx .mxs:disabled{opacity:.35}
+/* 폰: 내 말풍선 오른쪽 끝에서 좀 띄우기 */
+html:not(.pc) #vChat:not(.novel) #log{padding-right:13px}

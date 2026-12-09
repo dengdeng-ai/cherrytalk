@@ -1024,6 +1024,21 @@ def make_chat(store, cfg):
         prompt += gap_note(store, pending, u, t)
     if imgs:
         prompt += fix_josa(f'\n- {u}이(가) 사진을 보냈어 (첨부). 사진을 직접 보고 그 내용에 맞게 반응해.')
+    pic_now = pic_seen = None
+    if not FACE:                         # 내 프사가 바뀌었으면 알아보게
+        pc = (cfg.get('personas') or {}).get(cfg.get('_persona') or '', {}) if cfg.get('_persona') else None
+        pic_now = (pc.get('photo') if pc is not None else cfg.get('user_photo')) or ''
+        pic_seen = store.get('photo_seen')
+        if pic_seen is not None and pic_now != pic_seen:
+            if pic_now:
+                try:
+                    with open(path(pic_now), encoding='utf-8') as f:
+                        imgs = list(imgs or []) + [('image/jpeg', base64.b64encode(unseal(f.read())).decode())]
+                    prompt += fix_josa(f"\n- {u}이(가) 카톡 프사를 새로 바꿨어 (첨부 중 맨 마지막 사진). 눈에 띄었으면 캐릭터답게 짧게 한마디 해도 되고, 관심 없으면 그냥 넘겨도 돼. 길게 말하진 마.")
+                except OSError:
+                    print('[프사 못 읽음]')
+            else:
+                prompt += fix_josa(f"\n- {u}이(가) 카톡 프사를 내려서 지금 기본 사진이야. 눈에 띄었으면 짧게 한마디 해도 되고 넘겨도 돼.")
     target = next((r for r in reversed(pending) if r.get('text') or r.get('img') or r.get('sticker')), None)
     if target and cfg.get('ai_react', True):
         prompt += fix_josa(f"\n- 가끔 {u}의 마지막 메시지에 카톡처럼 이모지 반응을 달 수 있어. 달고 싶으면 맨 첫 줄에 (반응: 😂) 처럼 이모지 하나만 써. "
@@ -1138,6 +1153,8 @@ def make_chat(store, cfg):
         patch['react'] = react
     if stat:
         patch['status'] = stat
+    if pic_now is not None and pic_now != pic_seen:
+        patch['photo_seen'] = pic_now                 # 이 방 캐릭터가 본 내 프사
     mem = make_memory(store, cfg, extra_chat=patch['chat'])
     if mem:
         patch['memory'] = mem
@@ -1334,6 +1351,8 @@ def apply(store, patch):
     store.pop('view', None)
     if patch.get('suggest'):
         store['suggest'] = patch['suggest']
+    if 'photo_seen' in patch:
+        store['photo_seen'] = patch['photo_seen']
     ids = {r.get('id') for r in store['chat']}
     for r in patch.get('chat') or []:
         if r['id'] not in ids:
