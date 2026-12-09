@@ -699,11 +699,10 @@
   function igPostHTML(x, full) {
     var cs = x.comments || [], me = (x.likes || []).indexOf('me') >= 0;
     var show = cs.slice(-2);
-    return '<article class="igp" data-igp="' + esc(x.id) + '"><div class="igh"><div class="av" data-pid="' + esc(igAvPid(x.by)) + '"></div><b>' + esc(igWho(x.by)) + '</b><span>' + igAgo(x.at) + '</span>' + (true ? '<button type="button" class="ic igdel" data-igdel="' + esc(x.id) + '" aria-label="삭제"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="18" cy="12" r="1.2" fill="currentColor" stroke="none"/></svg></button>' : '') + '</div>'
+    return '<article class="igp" data-igp="' + esc(x.id) + '"><div class="igh"><div class="av" data-pid="' + esc(igAvPid(x.by)) + '"></div><b>' + esc(igWho(x.by)) + '</b><span></span>' + (true ? '<button type="button" class="ic igdel" data-igdel="' + esc(x.id) + '" aria-label="삭제"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="18" cy="12" r="1.2" fill="currentColor" stroke="none"/></svg></button>' : '') + '</div>'
       + igPhoto(x)
-      + '<div class="igact"><button type="button" class="ic' + (me ? ' on' : '') + '" data-iglike="' + esc(x.id) + '" aria-label="좋아요"><svg viewBox="0 0 24 24"><path d="M12 20.3l-7.4-7.2a4.7 4.7 0 0 1 0-6.7 4.7 4.7 0 0 1 6.6 0l.8.8.8-.8a4.7 4.7 0 0 1 6.6 0 4.7 4.7 0 0 1 0 6.7z"/></svg></button><button type="button" class="ic" data-igcmt="' + esc(x.id) + '" aria-label="댓글"><svg viewBox="0 0 24 24"><path d="M20.5 11.6a8.4 8.4 0 0 1-12.2 7.5L3.6 20.4l1.3-4.5a8.4 8.4 0 1 1 15.6-4.3z"/></svg></button></div>'
-      + igLikes(x)
-      + (x.caption ? '<div class="igcap"><b>' + esc(igWho(x.by)) + '</b> ' + esc(x.caption) + '</div>' : '')
+      + '<div class="igact"><button type="button" class="ic' + (me ? ' on' : '') + '" data-iglike="' + esc(x.id) + '" aria-label="좋아요"><svg viewBox="0 0 24 24"><path d="M12 20.3l-7.4-7.2a4.7 4.7 0 0 1 0-6.7 4.7 4.7 0 0 1 6.6 0l.8.8.8-.8a4.7 4.7 0 0 1 6.6 0 4.7 4.7 0 0 1 0 6.7z"/></svg>' + ((x.likes || []).length ? '<em>' + x.likes.length + '</em>' : '') + '</button><button type="button" class="ic" data-igcmt="' + esc(x.id) + '" aria-label="댓글"><svg viewBox="0 0 24 24"><path d="M20.5 11.6a8.4 8.4 0 0 1-12.2 7.5L3.6 20.4l1.3-4.5a8.4 8.4 0 1 1 15.6-4.3z"/></svg>' + (cs.length ? '<em>' + cs.length + '</em>' : '') + '</button></div>'
+      + (x.caption ? '<div class="igcap' + (full ? '' : ' cut') + '"><b>' + esc(igWho(x.by)) + '</b> ' + esc(x.caption) + '</div>' : '')
       + (cs.length > 2 ? '<button type="button" class="igmore" data-igcmt="' + esc(x.id) + '">댓글 ' + cs.length + '개 모두 보기</button>' : '')
       + '<div class="igcs">' + show.map(function (c) { return '<div class="igc' + (c.to ? ' rep' : '') + '"><b>' + esc(igWho(c.by)) + '</b> ' + esc(c.text) + (full ? '<div class="igcm"><span>' + igAgo(c.at) + '</span><button type="button" data-igrep="' + esc(c.id) + '">답글</button>' + '<button type="button" data-igcdel="' + esc(c.id) + '">삭제</button>' + '</div>' : '') + '</div>'; }).join('') + '</div><div class="igdt">' + igDate(x.at) + '</div></article>';
   }
@@ -769,6 +768,7 @@
   }
   function igFeedClick(e) {
     var lk = e.target.closest('[data-iglike]'); if (lk) { haptic(); var id = lk.dataset.iglike; igSave(function (d) { var p = d.posts.filter(function (y) { return y.id === id; })[0]; if (!p) return; p.likes = p.likes || []; var i = p.likes.indexOf('me'); if (i >= 0) p.likes.splice(i, 1); else p.likes.push('me'); }, function () { if ($('.igdet')) igDetail(id, true); }); return true; }
+    var cp = e.target.closest('.igcap.cut'); if (cp) { cp.classList.remove('cut'); return true; }
     var cm = e.target.closest('[data-igcmt]'); if (cm) { igSheet(cm.dataset.igcmt); return true; }
     var op = e.target.closest('[data-igopen]'); if (op) { igDetail(op.dataset.igopen); return true; }
     var dl = e.target.closest('[data-igdel]'); if (dl) { ask('이 게시물을 지울까요?', '', '삭제', true).then(function (ok) { if (!ok) return; closeLayer(); igSave(function (d) { d.posts = d.posts.filter(function (y) { return y.id !== dl.dataset.igdel; }); }); }); return true; }
