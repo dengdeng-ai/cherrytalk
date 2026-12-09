@@ -686,6 +686,11 @@
     var pd = $('.igdet'); if (pd) igDetail(pd.dataset.id, true);
   }
   function igDate(at) { var d = new Date(at), n = new Date(); return (d.getFullYear() !== n.getFullYear() ? d.getFullYear() + '년 ' : '') + (d.getMonth() + 1) + '월 ' + d.getDate() + '일'; }
+  function igLikeN(x) {        // 내 친구들 하트 + 모르는 사람들 하트(시간 지나며 늘어남)
+    var n = x.likeN || 0; if (n) { var h = Math.max(0, (Date.now() - Date.parse(x.at)) / 36e5); n = Math.round(n * Math.min(1, 0.12 + 0.88 * Math.sqrt(h / 24))); }
+    return (x.likes || []).length + n;
+  }
+  function igNum(n) { return n >= 10000 ? (Math.round(n / 1000) / 10 + '').replace(/\.0$/, '') + '만' : n.toLocaleString(); }
   function igLive(x) { return !x.story || Date.now() - Date.parse(x.at) < 864e5; }
   function igAgo(at) {
     var m = Math.max(0, Math.round((Date.now() - Date.parse(at)) / 6e4));
@@ -713,7 +718,7 @@
     var show = cs.slice(-2);
     return '<article class="igp" data-igp="' + esc(x.id) + '"><div class="igh"><div class="av" data-pid="' + esc(igAvPid(x.by)) + '"></div><b>' + esc(igWho(x.by)) + '</b><span></span>' + (true ? '<button type="button" class="ic igdel" data-igdel="' + esc(x.id) + '" aria-label="삭제"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="18" cy="12" r="1.2" fill="currentColor" stroke="none"/></svg></button>' : '') + '</div>'
       + igPhoto(x)
-      + '<div class="igact"><button type="button" class="ic' + (me ? ' on' : '') + '" data-iglike="' + esc(x.id) + '" aria-label="좋아요"><svg viewBox="0 0 24 24"><path d="M12 20.3l-7.4-7.2a4.7 4.7 0 0 1 0-6.7 4.7 4.7 0 0 1 6.6 0l.8.8.8-.8a4.7 4.7 0 0 1 6.6 0 4.7 4.7 0 0 1 0 6.7z"/></svg>' + ((x.likes || []).length ? '<em>' + x.likes.length + '</em>' : '') + '</button><button type="button" class="ic" data-igcmt="' + esc(x.id) + '" aria-label="댓글"><svg viewBox="0 0 24 24"><path d="M20.5 11.6a8.4 8.4 0 0 1-12.2 7.5L3.6 20.4l1.3-4.5a8.4 8.4 0 1 1 15.6-4.3z"/></svg>' + (cs.length ? '<em>' + cs.length + '</em>' : '') + '</button></div>'
+      + '<div class="igact"><button type="button" class="ic' + (me ? ' on' : '') + '" data-iglike="' + esc(x.id) + '" aria-label="좋아요"><svg viewBox="0 0 24 24"><path d="M12 20.3l-7.4-7.2a4.7 4.7 0 0 1 0-6.7 4.7 4.7 0 0 1 6.6 0l.8.8.8-.8a4.7 4.7 0 0 1 6.6 0 4.7 4.7 0 0 1 0 6.7z"/></svg>' + (igLikeN(x) ? '<em>' + igNum(igLikeN(x)) + '</em>' : '') + '</button><button type="button" class="ic" data-igcmt="' + esc(x.id) + '" aria-label="댓글"><svg viewBox="0 0 24 24"><path d="M20.5 11.6a8.4 8.4 0 0 1-12.2 7.5L3.6 20.4l1.3-4.5a8.4 8.4 0 1 1 15.6-4.3z"/></svg>' + (cs.length ? '<em>' + cs.length + '</em>' : '') + '</button></div>'
       + (x.caption ? '<div class="igcap' + (full ? '' : ' cut') + '"><b>' + esc(igWho(x.by)) + '</b> ' + esc(x.caption) + '</div>' : '')
       + (cs.length > 2 ? '<button type="button" class="igmore" data-igcmt="' + esc(x.id) + '">댓글 ' + cs.length + '개 모두 보기</button>' : '')
       + '<div class="igcs">' + show.map(function (c) { return '<div class="igc' + (c.to ? ' rep' : '') + '"><b>' + esc(igWho(c.by)) + '</b> ' + esc(c.text) + (full ? '<div class="igcm"><span>' + igAgo(c.at) + '</span><button type="button" data-igrep="' + esc(c.id) + '">답글</button>' + '<button type="button" data-igcdel="' + esc(c.id) + '">삭제</button>' + '</div>' : '') + '</div>'; }).join('') + '</div><div class="igdt">' + igDate(x.at) + '</div></article>';

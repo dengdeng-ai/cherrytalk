@@ -1435,11 +1435,18 @@ def ig_post(cfg, pid, data, story=False):
     recent = '\n'.join(f"- {x.get('caption') or ''} ({x.get('desc') or '사진'})" for x in mine) or '(없음)'
     kind = '스토리(24시간 뒤 사라지는 가벼운 순간)' if story else '게시물'
     text, model = ig_ask(cfg, pid, f"# 할 일\n인스타에 {kind} 하나 올려. 요즘 네 일상에서 있을 법한 걸로.\n"
-                         f"# 네가 최근 올린 것 (겹치지 않게)\n{recent}\n\n# 형식\n사진: (무엇을 찍은 사진인지 한 줄)\n글: ({'짧게, 없으면 비워도 돼' if story else '캡션 한두 줄, 해시태그 0~3개'})")
+                         f"# 네가 최근 올린 것 (겹치지 않게)\n{recent}\n\n# 형식\n사진: (무엇을 찍은 사진인지 한 줄)\n글: ({'짧게, 없으면 비워도 돼' if story else '캡션 한두 줄, 해시태그 0~3개'})"
+                         + ('' if story else "\n좋아요: (네 설정상 인기·인맥·팔로워 규모로 봤을 때 이 게시물이 하루 동안 받을 좋아요 수. 숫자만)"))
     desc, cap = ig_field(text, '사진'), ig_field(text, '글')
     if not desc:
         return None
     post = {'id': new_id('g'), 'by': pid, 'at': stamp(), 'desc': desc, 'caption': cap, 'likes': [], 'comments': [], 'model': model}
+    try:
+        n = int(re.sub(r'[^0-9]', '', ig_field(text, '좋아요')) or 0)
+        if n > 0 and not story:
+            post['likeN'] = min(n, 5000000)
+    except ValueError:
+        pass
     if story:
         post['story'] = True
     pc = person_cfg(cfg, pid)
