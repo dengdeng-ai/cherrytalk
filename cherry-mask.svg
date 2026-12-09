@@ -1,10 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
-<defs><mask id="h"><rect width="240" height="240" fill="#fff"/><path d="M150 141c-9-6-14-10-14-15.5a6.2 6.2 0 0 1 14-3.8 6.2 6.2 0 0 1 14 3.8c0 5.5-5 9.5-14 15.5z" fill="#000"/></mask></defs>
-<g fill="#8c1c20">
-<path d="M127 70c-7 12-15 28-21 50" fill="none" stroke="#8c1c20" stroke-width="7.5" stroke-linecap="round"/>
-<path d="M127 70c2 14 6 26 12 40" fill="none" stroke="#8c1c20" stroke-width="7.5" stroke-linecap="round"/>
+<g fill="#000">
+<path d="M127 70c-7 12-15 28-21 50" fill="none" stroke="#000" stroke-width="7.5" stroke-linecap="round"/>
+<path d="M127 70c2 14 6 26 12 40" fill="none" stroke="#000" stroke-width="7.5" stroke-linecap="round"/>
 <path d="M126 69c-6-16-20-24-40-25 8 15 22 25 40 25z"/>
 <circle cx="127" cy="69" r="5"/>
 <circle cx="96" cy="146" r="36"/>
-<circle cx="146" cy="132" r="28" mask="url(#h)"/>
+<path fill-rule="evenodd" d="M118 132a28 28 0 1 0 56 0a28 28 0 1 0-56 0zM150 141c-9-6-14-10-14-15.5a6.2 6.2 0 0 1 14-3.8 6.2 6.2 0 0 1 14 3.8c0 5.5-5 9.5-14 15.5z"/>
 </g></svg>
