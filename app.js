@@ -1070,7 +1070,7 @@
   function igDetail(id) { var x = igFind(id); if (!x) return; if (!layer.hidden) closeLayer(); if (curTab !== 'vInsta' && !wide()) go('vInsta'); cyGo(x.by, 'photo', id); }
   function igProfile(who) { if (!layer.hidden) closeLayer(); cyGo(who, 'home'); }
   function cyPhotoHTML(x, feed) {
-    var own = !x.ext, cs = x.comments || [], me = (x.likes || []).indexOf('me') >= 0, ln = igNum(igLikeN(x));
+    var own = !x.ext, cs = x.comments || [], me = (x.likes || []).indexOf('me') >= 0, ln = igLikeN(x) ? igNum(igLikeN(x)) : 0;
     return '<article class="cyp igp" id="cyp-' + esc(x.id) + '" data-igp="' + esc(x.id) + '"><div class="cypt">' + (feed ? '<button type="button" class="cyby" data-cyhome="' + esc(x.by) + '"><span class="av" data-pid="' + esc(igAvPid(x.by)) + '"></span>' + esc(cyNm(x.by)) + '</button>' : '') + '<b>' + esc(cyTitle(x)) + '</b><span>' + cyDT(x.at, x.caption) + '</span>'
       + (own ? '<button type="button" class="cymo" data-igdel="' + esc(x.id) + '" aria-label="더 보기"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="18" cy="12" r="1.2" fill="currentColor" stroke="none"/></svg></button>' : '') + '</div>'
       + igPhoto(x) + '<p class="cypc"></p>'
@@ -1079,7 +1079,7 @@
       + '<form class="cyci" data-cypost="' + esc(x.id) + '"><div class="cyto" hidden></div><input placeholder="댓글" maxlength="300" enterkeyhint="send"><button type="submit">확인</button></form></article>';
   }
   function cyFeedCard(x) {        // 피드: 싸이 사진첩 글 모양 (누구 홈피 글인지 위에)
-    var cs = x.comments || [], me = (x.likes || []).indexOf('me') >= 0, ln = igNum(igLikeN(x)), d = cyWhen(x.at, x.caption), all = cyPosts(x.by), no = all.length - all.map(function (y) { return y.id; }).indexOf(x.id);
+    var cs = x.comments || [], me = (x.likes || []).indexOf('me') >= 0, ln = igLikeN(x) ? igNum(igLikeN(x)) : 0, d = cyWhen(x.at, x.caption), all = cyPosts(x.by), no = all.length - all.map(function (y) { return y.id; }).indexOf(x.id);
     return '<article class="fdc" id="cyp-' + esc(x.id) + '" data-igp="' + esc(x.id) + '">'
       + '<div class="fdh"><button type="button" data-cyhome="' + esc(x.by) + '"><span class="av" data-pid="' + esc(igAvPid(x.by)) + '"></span><b>' + esc(cyNm(x.by)) + '</b> 님의 미니홈피</button>'
       + (!x.ext ? '<button type="button" class="cymo" data-igdel="' + esc(x.id) + '" aria-label="더 보기"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="18" cy="12" r="1.2" fill="currentColor" stroke="none"/></svg></button>' : '') + '</div>'
@@ -1222,7 +1222,7 @@
       var list = cyS.tab === 'feed' ? cyFeed() : (cyS.folder ? posts.filter(function (x) { return x.folder === cyS.folder; }) : posts);
       body += '<div class="h"><span>' + (cyS.tab === 'feed' ? '새 글' : '사진첩 &gt; ' + esc(cyS.folder || '전체')) + '</span><small>' + list.length + '개</small></div>'
         + (list.map(function (x) {
-          var me = (x.likes || []).indexOf('me') >= 0, ln = igNum(igLikeN(x)), cs = x.comments || [];
+          var me = (x.likes || []).indexOf('me') >= 0, ln = igLikeN(x) ? igNum(igLikeN(x)) : 0, cs = x.comments || [];
           return '<div class="album" id="cyp-' + esc(x.id) + '"><div>' + (cyS.tab === 'feed' ? '<a class="gray" data-cyhome="' + esc(x.by) + '">[' + esc(cyNm(x.by)) + ']</a> ' : '') + '<b>' + esc(cyTitle(x)) + '</b> <span class="gray small">' + cyDT(x.at, x.caption) + '</span>'
             + (!x.ext ? ' <a class="gray small" style="float:right" data-igdel="' + esc(x.id) + '">관리</a>' : '') + '</div>'
             + (x.imgUrl ? '<img class="picimg" src="' + esc(x.imgUrl) + '" alt="">' : x.img ? '<img class="picimg" data-cyimg="' + esc(x.img) + '" alt="">' : '<div class="pic"></div>')
