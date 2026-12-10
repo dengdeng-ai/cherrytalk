@@ -244,6 +244,7 @@ def person_cfg(cfg, pid):
     c['prompt'] = pr
     c['nai_look'] = p.get('nai_look') or ''
     c['nai_lookx'] = p.get('nai_lookx') or ''
+    c['nai_wear'] = p.get('nai_wear') or ''
     return c
 
 
@@ -265,6 +266,7 @@ def wear_persona(c, pid, base):
     c.setdefault('prompt', {})['user'] = p.get('info') or ''
     c['user_look'] = p.get('look') or ''
     c['user_lookx'] = p.get('lookx') or ''
+    c['user_wear'] = p.get('wear') or ''
     c['_persona'] = pid
     c['_rel'] = p.get('rel') or ''
     return c
@@ -1156,6 +1158,10 @@ def smile_note(cfg):
         out.append(f"{C(cfg, 'ai_name')}이(가) 웃는 얼굴이면 이 태그로: {cfg['nai_lookx'].strip()}")
     if (cfg.get('user_lookx') or '').strip():
         out.append(f"{C(cfg, 'user_name')}이(가) 웃는 얼굴이면 이 태그로: {cfg['user_lookx'].strip()}")
+    if (cfg.get('nai_wear') or '').strip():
+        out.append(f"{C(cfg, 'ai_name')}이(가) 나오면 옷은 이 의상 태그로(설명에 다른 옷이 나오거나 장소상 안 맞으면 그 옷으로 바꿔): {cfg['nai_wear'].strip()}")
+    if (cfg.get('user_wear') or '').strip():
+        out.append(f"{C(cfg, 'user_name')}이(가) 나오면 옷은 이 의상 태그로(설명에 다른 옷이 나오거나 장소상 안 맞으면 그 옷으로 바꿔): {cfg['user_wear'].strip()}")
     return ''.join(f"- {x}\n" for x in out)
 
 
