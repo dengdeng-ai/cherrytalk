@@ -3084,7 +3084,7 @@
     if (v.trim()) drafts[room] = v; else delete drafts[room];
     try { localStorage.setItem('cherry_draft', JSON.stringify(drafts)); } catch (e) {}
   }
-  var SEND_IC = { send: '<path d="M12 18.5V6M6.5 11.5 12 6l5.5 5.5"/>', reply: '<path d="M4.5 7.5a3 3 0 0 1 3-3h9a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3h-5.5l-3.5 3v-3h0a3 3 0 0 1-3-3z"/><circle cx="8.5" cy="10.5" r="1.15" fill="currentColor" stroke="none"/><circle cx="12" cy="10.5" r="1.15" fill="currentColor" stroke="none"/><circle cx="15.5" cy="10.5" r="1.15" fill="currentColor" stroke="none"/>', cont: '<path d="M7 6.5l5.5 5.5L7 17.5M13 6.5l5.5 5.5-5.5 5.5"/>' };
+  var SEND_IC = { send: '<path d="M12 18.5V6M6.5 11.5 12 6l5.5 5.5"/>', reply: '<circle cx="6.5" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="17.5" cy="12" r="1.7" fill="currentColor" stroke="none"/>', cont: '<path d="M7 6.5l5.5 5.5L7 17.5M13 6.5l5.5 5.5-5.5 5.5"/>' };
   function updSend() {      // 현실방은 비어 있어도 전송: 내가 보낸 게 남아 있으면 '답 받기', 아니면 '이어서 진행' (아이콘으로 구분)
     var fc = roomInfo(room).face && curTab === 'vChat', empty = !tIn.value.trim() && !stkPick;
     bSend.disabled = empty && !fc;
