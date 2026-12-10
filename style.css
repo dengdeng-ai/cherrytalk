@@ -1695,3 +1695,5 @@ html.pc .cy{--cyf:var(--appfont,Pretendard),Pretendard,"Malgun Gothic",sans-seri
 .frrb{width:100%;text-align:left}
 .frmng{display:block;margin:16px auto 0;padding:8px 16px;border:1px solid var(--line);border-radius:10px;font-size:13.5px;color:var(--sub)}
 .c2pf .cyav{cursor:zoom-in}
+.igpeavb{display:flex;flex-direction:column;align-items:center;gap:6px;padding:0}
+.igpeavb span{font-size:12.5px;color:var(--acc)}

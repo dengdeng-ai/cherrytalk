@@ -1175,6 +1175,7 @@
         if (e.target.closest('[data-cynew]')) { igPostNew(); return; }
         if (e.target.closest('[data-cyback]')) { cyBack(); return; }
         if (e.target.closest('[data-admsave]')) { cyAdmSave(cyS.who); return; }
+        if (e.target.closest('[data-admphoto]')) { cyPhotoPick(cyS.who); return; }
         var sa = e.target.closest('[data-sact]'); if (sa) {
           if (sa.dataset.sact === 'note') { cyNote(cyS.who); return; }
           if (sa.dataset.sact === 'fr') { cyFrPage(); return; }
@@ -1244,6 +1245,7 @@
     } else if (cyS.tab === 'admin') {
       var cc0 = igCfg(who), thm0 = cyTheme(who), inp = function (k, v, ph, ml) { return '<input data-adm="' + k + '" value="' + esc(v || '') + '" placeholder="' + esc(ph || '') + '" maxlength="' + (ml || 40) + '" style="width:100%">'; };
       body += '<div class="h">관리</div><table class="ptable cyadm">'
+        + '<tr><th>프사</th><td><a class="btn" data-admphoto>바꾸기</a></td></tr>'
         + '<tr><th>이름</th><td>' + inp('name', cc0.name, pid0n(who), 30) + '</td></tr>'
         + '<tr><th>홈피 제목</th><td>' + inp('title', cc0.title, (cc0.name || pid0n(who)) + '의 미니홈피') + '</td></tr>'
         + '<tr><th>소개</th><td><textarea data-adm="intro" rows="4" maxlength="200" style="width:100%;resize:vertical" placeholder="' + esc(inf.intro || '') + '"></textarea></td></tr>'
@@ -1465,7 +1467,7 @@
   function cyEdit(who) {
     var c = igCfg(who), inf = cyInfo(who), w = document.createElement('div'); w.className = 'igpe';
     w.innerHTML = '<div class="igpet"><button type="button" class="ic" data-x aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><b>홈피 관리</b><button type="button" class="igpeok" data-ok>완료</button></div>'
-      + '<div class="igpeav"><div class="av" data-pid="' + esc(igAvPid(who)) + '"></div></div>'
+      + '<div class="igpeav"><button type="button" class="igpeavb" aria-label="프사 바꾸기"><div class="av" data-pid="' + esc(igAvPid(who)) + '"></div><span>프사 바꾸기</span></button></div>'
       + '<label class="igpef"><span>이름</span><input id="igeName" maxlength="30"></label>'
       + '<label class="igpef"><span>홈피 제목</span><input id="igeTitle" maxlength="40"></label>'
       + '<label class="igpef"><span>소개</span><textarea id="igeIntro" rows="3" maxlength="200"></textarea></label>'
@@ -1479,6 +1481,7 @@
     document.body.appendChild(w); igFill(w);
     $('#igeName', w).value = c.name || ''; $('#igeName', w).placeholder = pid0n(who); $('#igeTitle', w).value = c.title || ''; $('#igeTitle', w).placeholder = (c.name || pid0n(who)) + '의 미니홈피';
     $('#igeIntro', w).value = c.intro != null ? c.intro : ''; if ($('#igeLines', w)) $('#igeLines', w).value = c.lines || ''; $('#igeIntro', w).placeholder = inf.intro || ''; $('#igeBirth', w).value = c.birth || ''; $('#igeNick', w).value = c.nick || ''; $('#igeId', w).value = c.id || '';
+    $('.igpeavb', w).onclick = function () { cyPhotoPick(who, function () { var a = $('.igpeav .av', w); a.innerHTML = ''; igFill(w); }); };
     var sx = c.sex || '', thm = cyTheme(who), cs = { skin: c.skin || '', point: c.point || '' };
     $('#igeSkin', w).value = cs.skin || '#95bbea'; $('#igePoint', w).value = cs.point || '#930501';
     $('#igeSkin', w).oninput = function () { cs.skin = this.value; }; $('#igePoint', w).oninput = function () { cs.point = this.value; };
@@ -1506,6 +1509,19 @@
       + (cyOn() ? '<button type="button" class="frmng" data-frmng>일촌 관리</button>' : '') + '</div>';
     igFill(box);
     box.onclick = function (e) { var g = e.target.closest('[data-frgo]'); if (g) { closeLayer(); cyGo(g.dataset.frgo, 'home'); return; } if (e.target.closest('[data-frmng]')) cyFrPage(); };
+  }
+  function cyPhotoPick(who, after) {        // 홈피에서 프사 바꾸기 (카톡 프사랑 같은 것)
+    var fi = document.createElement('input'); fi.type = 'file'; fi.accept = 'image/*';
+    fi.onchange = async function () {
+      var f = fi.files[0]; if (!f) return; toast('프사를 바꾸는 중이에요');
+      try {
+        var up = await Core.uploadImage(f, 'profile'), key = fkey(who === 'me' ? roomMe('main') : who, 'photo');
+        cfg = await Core.modifyJSON(CFG, {}, function (d) { set(d, key, up.path); return d; }, '프사');
+        try { localStorage.removeItem('cherry_cyav_' + who); } catch (e) {}
+      } catch (e) { fail(e); return; }
+      toast('프사를 바꿨어요'); if (after) after(); renderInsta(); cySyncHomes(who);
+    };
+    fi.click();
   }
   function cyView(src) { if (!src) return; var v = document.createElement('div'); v.className = 'viewer'; v.innerHTML = '<img alt="">'; v.firstChild.src = src; v.onclick = function () { v.remove(); }; document.body.appendChild(v); }
   function cyClick(e) {
