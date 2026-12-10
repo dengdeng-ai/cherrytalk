@@ -1069,6 +1069,10 @@
       cySR.addEventListener('click', function (e) {
         var pi = e.target.closest('.picimg'); if (pi && pi.src) { var v = document.createElement('div'); v.className = 'viewer'; v.innerHTML = '<img alt="">'; v.firstChild.src = pi.src; v.onclick = function () { v.remove(); }; document.body.appendChild(v); return; }
         var mm = e.target.closest('.gb-write .mm'); if (mm && window.CYMM) { var k = 0; try { k = ((+localStorage.getItem('cherry_mm') || 0) + 1) % window.CYMM.mmCount(); localStorage.setItem('cherry_mm', String(k)); } catch (er) {} renderInsta(); return; }
+        var sa = e.target.closest('[data-sact]'); if (sa) {
+          if (sa.dataset.sact === 'note') { cyNote(cyS.who); return; }
+          if (sa.dataset.sact === 'ilchon') { cyGo(cyS.who, 'home'); setTimeout(function () { var i = cySR.querySelector('.cyit0'); if (i) i.focus(); }, 60); return; }
+        }
         if (cyClick(e)) return; igFeedClick(e);
       });
       cySR.addEventListener('submit', cySubmit);
@@ -1137,6 +1141,7 @@
     }
     W.innerHTML = '<div id="deco"><img src="cy/deco1.png" style="right:-30px; top:170px; width:320px" alt=""><img src="cy/deco2.png" style="left:10px; bottom:40px; width:170px" alt=""><img src="cy/deco3.png" style="left:-50px; top:-40px; width:420px" alt=""><img src="cy/deco4.png" style="right:-30px; top:30px; width:150px" alt=""><img src="cy/deco5.png" style="left:-20px; top:40%; width:140px" alt=""><img src="cy/deco6.png" style="right:-30px; bottom:-30px; width:180px" alt=""><img src="cy/deco7.png" style="left:calc(50% + 220px); bottom:4px; width:96px" alt=""></div>'
       + '<div class="hompy"><img class="wingimg" src="cy/deco8.png" alt=""><div class="skin"><div class="dotline"><div class="cornerpic"></div><svg class="coversvg"></svg>'
+      + cySideHTML(who, isX, posts)
       + '<div class="heads"><div class="lh" id="counter">TODAY <b>' + c.td.t + '</b> | TOTAL ' + c.td.total.toLocaleString() + '</div><div class="rh"><span class="title"></span><span class="url"></span></div></div>'
       + '<div class="cols"><div class="tabs">' + tabs.map(function (t) { return '<div class="tab' + (t[0] === cyS.tab ? ' on' : '') + '" ' + (t[0] === 'edit' ? 'data-cyedit' : 'data-cytab="' + t[0] + '"') + '><span class="tx">' + t[1] + '</span></div>'; }).join('') + '</div>'
       + '<div class="rings">' + ring + ring + ring + ring + '</div><div class="panel left">' + left + '</div>'
@@ -1156,6 +1161,35 @@
       if (pid.indexOf('x:') === 0) set(extAv[pid]); else if (pphoto(pid)) Core.imageURL(pphoto(pid)).then(set).catch(function () {});
     }
     requestAnimationFrame(cyFit); setTimeout(cyFit, 400);
+  }
+  function cySideHTML(who, isX, posts) {
+    var st = cyStats(who, posts), other = who !== 'me' && !isX;
+    return '<div class="sidew"><div class="sbox"><div class="shead">싸이월드 홈</div><div class="sbody">'
+      + '<div class="stat"><span>액티브</span><i><b style="width:' + st.a + '%"></b></i></div><div class="stat"><span>페이머스</span><i><b style="width:' + st.f + '%"></b></i></div><div class="stat"><span>프렌들리</span><i><b style="width:' + st.r + '%"></b></i></div>'
+      + '<div class="sline">자랑 중인 심볼이 없습니다</div>'
+      + '<div class="sline"><a data-cytab="feed">스크랩</a> <b>' + st.scrap + '</b> <span class="gray">|</span> <a data-cytab="home">즐겨찾기</a> <b>' + st.fav + '</b></div>'
+      + (other ? '<div class="sbtns"><button type="button" data-sact="ilchon">일촌평</button><button type="button" data-sact="note">쪽지</button><button type="button" data-cytab="guest">방명록</button></div>' : '')
+      + '</div></div></div>';
+  }
+  function cyStats(who, posts) {        // 싸이월드 홈 상자: 실제 활동으로 셈
+    var d14 = Date.now() - 14 * 864e5, all = insta.posts.concat(ext.posts).map(extView), cl = function (n) { return Math.max(4, Math.min(96, Math.round(n))); };
+    var gIn = cyGuest(who).length, gOut = cyAllGuest().filter(function (g) { return g.by === who && g.host !== who; }).length;
+    var likesIn = posts.reduce(function (n, x) { return n + (x.likes || []).length; }, 0) + posts.reduce(function (m, x) { return Math.max(m, x.likeN || 0); }, 0) / 40;
+    var cOut = all.reduce(function (n, x) { return n + (x.comments || []).filter(function (c) { return c.by === who && x.by !== who; }).length; }, 0);
+    var ilOut = cyAllIl().filter(function (i) { return i.by === who; }).length;
+    return {
+      a: cl(8 + posts.filter(function (x) { return Date.parse(x.at) > d14; }).length * 14 + gOut * 4),
+      f: cl(8 + likesIn * 3 + gIn * 4 + cyIlchon(who).length * 6),
+      r: cl(8 + cOut * 5 + gOut * 6 + ilOut * 10),
+      scrap: all.filter(function (x) { return x.by !== who && (x.likes || []).indexOf(who) >= 0; }).length,
+      fav: cyIlchon(who).length
+    };
+  }
+  function cyNote(pid) {        // 쪽지 → 그 사람이랑 현대 문자방
+    var ex = groups().find(function (g) { return g.era === 'now' && (g.members || []).length === 1 && g.members[0] === pid; });
+    if (ex) { openRoom(ex.id); return; }
+    var nid = pid + '-now';
+    saveRooms(function (rs) { if (!rs.some(function (g) { return g.id === nid; })) rs.push({ id: nid, name: pname(pid), members: [pid], era: 'now' }); }).then(function () { openRoom(nid); });
   }
   function cyFit() {
     if (!cySR) return; var W = $('.cyw', cySR), H = $('.hompy', W), L = $('#igFeed'); if (!H || !L) return;
