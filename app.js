@@ -3879,12 +3879,25 @@
     reactFor = m; if (el && !el.classList.contains('nvb')) popMenu(el, items); else menu(items); reactFor = null;   // 현실방 글은 말풍선처럼 띄우지 않고 메뉴만
   }
   // 그림 다시 뽑기 · 프롬 고쳐서 다시 그리기 (NovelAI)
+  function naiFixed() {        // 내가 정해 둔 태그 (그림체 · 외모 · 시대 · 품질): 고치기 창에선 숨기고 그대로 둠
+    var src = [cfg.nai_style, cfg.nai_look, cfg.user_look, '2000s (style), y2k', 'masterpiece, best quality'];
+    Object.keys(cfg.people || {}).forEach(function (k) { src.push((cfg.people[k] || {}).nai_look); });
+    Object.keys(cfg.personas || {}).forEach(function (k) { src.push((cfg.personas[k] || {}).look); });
+    var set = {}; src.forEach(function (t) { String(t || '').split(',').forEach(function (x) { x = x.trim().toLowerCase(); if (x) set[x] = 1; }); });
+    return set;
+  }
   async function nai2(m, edit) {
     if (!edit) return '';
-    var v = await editBox('그림 프롬프트', m.nai || '');
+    var fx = naiFixed(), toks = String(m.nai || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean);
+    var mine = toks.filter(function (t) { return !fx[t.toLowerCase()]; });
+    var v = await editBox('그림 태그', mine.join(', '));
     if (v == null) return null; v = v.trim();
-    if (!v) { toast('프롬프트를 넣어 주세요'); return null; }
-    return v;
+    if (!v) { toast('태그를 넣어 주세요'); return null; }
+    var at = -1, out = [];
+    toks.forEach(function (t, i) { if (fx[t.toLowerCase()]) out.push(t); else if (at < 0) { at = out.length; } });
+    if (at < 0) at = out.length;
+    out.splice.apply(out, [at, 0].concat(v.split(',').map(function (x) { return x.trim(); }).filter(Boolean)));
+    return out.join(', ');
   }
   async function redrawMsg(m, edit) {
     var pr = await nai2(m, edit); if (pr == null) return;
