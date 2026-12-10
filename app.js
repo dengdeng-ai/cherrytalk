@@ -3084,8 +3084,13 @@
     if (v.trim()) drafts[room] = v; else delete drafts[room];
     try { localStorage.setItem('cherry_draft', JSON.stringify(drafts)); } catch (e) {}
   }
-  function updSend() {      // 현실방은 비어 있어도 전송 = 이어서 진행
-    bSend.disabled = !tIn.value.trim() && !stkPick && !(roomInfo(room).face && curTab === 'vChat');
+  var SEND_IC = { send: '<path d="M12 18.5V6M6.5 11.5 12 6l5.5 5.5"/>', reply: '<path d="M4.5 7.5a3 3 0 0 1 3-3h9a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3h-5.5l-3.5 3v-3h0a3 3 0 0 1-3-3z"/><circle cx="8.5" cy="10.5" r="1.15" fill="currentColor" stroke="none"/><circle cx="12" cy="10.5" r="1.15" fill="currentColor" stroke="none"/><circle cx="15.5" cy="10.5" r="1.15" fill="currentColor" stroke="none"/>', cont: '<path d="M7 6.5l5.5 5.5L7 17.5M13 6.5l5.5 5.5-5.5 5.5"/>' };
+  function updSend() {      // 현실방은 비어 있어도 전송: 내가 보낸 게 남아 있으면 '답 받기', 아니면 '이어서 진행' (아이콘으로 구분)
+    var fc = roomInfo(room).face && curTab === 'vChat', empty = !tIn.value.trim() && !stkPick;
+    bSend.disabled = empty && !fc;
+    var mode = 'send';
+    if (fc && empty) { var lm = (store.chat || []).filter(function (m) { return !m.hid; }).slice(-1)[0]; mode = lm && lm.from === 'me' && !lm.sceneEnd && !lm.sceneStart && !lm.cont ? 'reply' : 'cont'; }
+    if (bSend.dataset.mode !== mode) { bSend.dataset.mode = mode; var sv = bSend.querySelector('svg'); if (sv) sv.innerHTML = SEND_IC[mode]; bSend.setAttribute('aria-label', mode === 'reply' ? '답 받기' : mode === 'cont' ? '이어서 진행' : '보내기'); }
   }
   function loadDraft(r) { tIn.value = drafts[r] || ''; grow(tIn, 130); updSend(); }
   document.addEventListener('input', function (e) { if (e.target && e.target.id === 'tIn') { clearTimeout(keepDraft.t); keepDraft.t = setTimeout(keepDraft, 400); } });
@@ -3424,7 +3429,7 @@
   }
   function renderChat(jump) {
     if (curTab === 'vChat' && document.visibilityState === 'visible') markRead(room);
-    try { renderState(); } catch (e) {}
+    try { renderState(); } catch (e) {} setTimeout(updSend, 0);
     var near = log.scrollHeight - log.scrollTop - log.clientHeight < 140;
     var all = store.chat.filter(function (x) { return !x.hid; }), from = Math.max(0, all.length - shown), rows = all.slice(from), info = roomInfo(room), busy = busyR[room] && !waitR[room] && pendingIn(room);
     $('#fChat').classList.toggle('busy', !!busyR[room]);      // 답 쓰는 동안 전송 버튼에 로딩

@@ -1913,3 +1913,7 @@ html.pc .pl2 .plr:hover,html.pc .pl2 .pltile:hover{background:var(--chip)}
 .ricard.riaff{display:flex;flex-direction:column;gap:4px;padding:14px 18px}
 .ricard.riaff b{font-size:12.5px;font-weight:500;color:var(--sub)}
 .ricard.riaff span{font-size:15px;color:var(--ink)}
+html.pc .bar .pill .send[data-mode=reply]::after{content:'답 받기'}
+html.pc .bar .pill .send[data-mode=cont]::after{content:'이어서'}
+.bar .pill .send[data-mode=cont]{background:color-mix(in srgb,var(--acc) 55%,var(--card))}
+.bar .pill .send[data-mode=reply] svg,.bar .pill .send[data-mode=cont] svg{width:22px;height:22px}
