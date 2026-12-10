@@ -1212,7 +1212,7 @@
     return '<article class="fdc" id="cyp-' + esc(x.id) + '" data-igp="' + esc(x.id) + '">'
       + '<div class="fdh"><button type="button" data-cyhome="' + esc(x.by) + '"><span class="av" data-pid="' + esc(igAvPid(x.by)) + '"></span><b>' + esc(cyNm(x.by)) + '</b> 님의 미니홈피</button>'
       + (!x.ext ? '<button type="button" class="cymo" data-igdel="' + esc(x.id) + '" aria-label="더 보기"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="18" cy="12" r="1.2" fill="currentColor" stroke="none"/></svg></button>' : '') + '</div>'
-      + '<div class="fdd"><span><b>' + cyDate(x.at, x.caption) + '</b> ' + ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()] + '.</span><span>사진첩 · ' + no + '/' + all.length + '</span></div>'
+      + '<div class="fdd"><span><b>' + cyDate(x.at, x.caption) + '</b> ' + ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()] + '. <i class="fdt">' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + '</i></span><span>사진첩 · ' + no + '/' + all.length + '</span></div>'
       + '<div class="fdt">' + esc(cyTitle(x)) + '</div>'
       + '<div class="fdp">' + igPhoto(x) + '</div><p class="cypc"></p>'
       + '<div class="fdf"><button type="button" data-iglike="' + esc(x.id) + '"' + (me ? ' class="on"' : '') + '>공감 ' + ln + '</button><span>·</span><span>댓글 ' + cs.length + '</span></div>'
