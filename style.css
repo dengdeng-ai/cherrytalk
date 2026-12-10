@@ -1762,3 +1762,9 @@ html.cyskinon #igFeed{scrollbar-gutter:auto!important}
 #vInsta:has(.cy2) #igFeed{scrollbar-gutter:stable both-edges!important}
 .gbic{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;padding:0;border:0;background:none;color:var(--sub);margin-left:2px}
 .gbic svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+/* 폰 홈피 댓글도 테마 색 */
+.cy2 .cycs{background:color-mix(in srgb,var(--acc) 6%,var(--card));border-radius:10px;padding:6px 10px}
+.cy2 .cycm b{color:var(--acc)}
+.cy2 .cycm em{color:color-mix(in srgb,var(--acc) 45%,var(--sub))}
+.cy2 .cycm.rep::before{color:color-mix(in srgb,var(--acc) 50%,var(--sub))}
+.cy2 .fdf button.on,.cy2 .fdf button{color:color-mix(in srgb,var(--acc) 70%,var(--sub))}
