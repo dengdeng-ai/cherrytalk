@@ -4890,7 +4890,7 @@
   };
   function renderLetters() {
     if (openDay && ms().letters[openDay]) { renderLetter(openDay); return; }
-    openDay = null; $('#letterOne').hidden = true; var L = $('#letterList'); L.hidden = false;
+    openDay = null; $('#vLetter > .top').hidden = false; $('#letterOne').hidden = true; var L = $('#letterList'); L.hidden = false;
     var today = letterDay(), days = Object.keys(ms().letters).sort().reverse();
     var h = '';
     if (!ms().letters[today]) h += '<div class="lhead"><button class="btn pri wide" type="button" id="bLetter"' + (letterBusy ? ' disabled' : '') + '>' + (letterBusy ? '편지 쓰는 중' : '오늘 편지 받기') + '</button></div>';
@@ -4914,7 +4914,7 @@
   }
   function renderLetter(day) {
     var lt = ms().letters[day]; if (!lt) { openDay = null; renderLetters(); return; }
-    $('#letterList').hidden = true; var O = $('#letterOne'); O.hidden = false;
+    $('#letterList').hidden = true; var O = $('#letterOne'); O.hidden = false; $('#vLetter > .top').hidden = true;      // 위 메뉴 두 줄 안 되게 (편지 안에서는 편지 머리만)
     var rs = lt.replies || [], aiN = rs.filter(function (x) { return x.from === 'ai'; }).length;
     var max = +C('max_letter_replies'), waiting = rs.length && rs[rs.length - 1].from === 'me';
     var h = '<header class="top" style="position:sticky;top:0;z-index:1"><button class="ic back" type="button" id="lBack" aria-label="목록"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><b class="ttl"></b><button class="ic" type="button" id="lMenu" aria-label="더보기"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg></button></header>';
@@ -4924,7 +4924,7 @@
     if (aiN >= max) h += '<div class="endline">답글은 여기까지</div>';
     else h += '<form class="rbox" id="rForm"><textarea rows="1" aria-label="답장"' + (letterBusy ? ' disabled' : '') + '></textarea><button class="send" type="submit" aria-label="보내기"' + (letterBusy ? ' disabled' : '') + '><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></form>';
     O.innerHTML = h; $('.ttl', O).textContent = '편지';
-    $('#lBack').onclick = function () { openDay = null; renderLetters(); };
+    $('#lBack').onclick = function () { openDay = null; $('#vLetter > .top').hidden = false; renderLetters(); };
     $('#lMenu').onclick = function () {
       menu([
         { label: '다시 쓰기', run: async function () {        // 지침을 적으면 이번 편지에만 반영
