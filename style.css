@@ -1720,3 +1720,9 @@ html.pc .cy{--cyf:var(--appfont,Pretendard),Pretendard,"Malgun Gothic",sans-seri
 .ilpop .av{width:32px;height:32px;border-radius:12px;font-size:13px}
 .ilpop .frn b{font-size:14px}.ilpop .frn span{font-size:12px}
 .ilpm{margin-top:8px;padding:7px;border-top:1px solid var(--line);font-size:13px;color:var(--sub)}
+/* 새 글 · 사진첩 카드: 홈 카드랑 같은 둥근 모양 */
+.fdc{border:1px solid var(--line);border-radius:14px;padding:13px 14px}
+.fdh{border-bottom-color:var(--line)}
+.fdh .av{width:26px;height:26px;border-radius:10px}
+.fdp{padding:0;border:0;border-radius:10px;overflow:hidden;background:var(--soft)}
+.fdc .cyci input{border-radius:8px}
