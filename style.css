@@ -1944,11 +1944,13 @@ html.pc .bar .pill .send[data-mode=cont]::after{content:'이어서'}
 .stkpanel .stkgrid{grid-template-columns:repeat(5,1fr);gap:2px}
 .stkpanel .stkgrid button{padding:4px}
 .cy2{--cyf:var(--appfont,Pretendard),Pretendard,-apple-system,"Apple SD Gothic Neo",system-ui,sans-serif}      /* 폰 홈피: 글꼴 하나로 (TODAY 숫자 같은 도트 글씨만 따로) */
-/* 채팅 · 현실 목록 위 2004 / 현대 */
-.erabar{flex:none;display:flex;gap:6px;padding:8px 16px;border-bottom:1px solid var(--line);background:var(--bar)}
-.erabar button{position:relative;padding:5px 14px;border-radius:99px;border:1px solid var(--line);background:none;color:var(--sub);font-size:13px;font-weight:500;cursor:pointer}
-.erabar button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
-.erabar button.dot::after{content:'';position:absolute;top:2px;right:2px;width:6px;height:6px;border-radius:50%;background:#e0453a}
+/* 채팅 · 현실 목록 위 2004 / 현대: 밑줄 탭 */
+.erabar{flex:none;display:flex;padding:0 16px;border-bottom:1px solid var(--line);background:var(--bar)}
+.erabar button{position:relative;flex:1;padding:9px 0 8px;border:0;background:none;color:var(--sub);font-size:13.5px;font-weight:500;cursor:pointer}
+.erabar button.on{color:var(--ink);font-weight:600}
+.erabar button.on::before{content:'';position:absolute;left:30%;right:30%;bottom:-1px;height:2px;border-radius:2px;background:var(--acc)}
+.erabar button.dot::after{content:'';position:absolute;top:9px;margin-left:3px;width:5px;height:5px;border-radius:50%;background:#e0453a}
+#vRooms>.top,#vFace>.top{border-bottom-color:transparent}
 /* 앱 안 알림 띠 */
 .inban{position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top) + 8px);z-index:9000;display:flex;align-items:center;gap:11px;padding:10px 14px;border:0;border-radius:18px;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 6px 24px rgba(0,0,0,.16);text-align:left;font:inherit;color:var(--ink);cursor:pointer;transform:translateY(calc(-100% - 30px));transition:transform .28s cubic-bezier(.2,.8,.3,1)}
 .inban.on{transform:none}
