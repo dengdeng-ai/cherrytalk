@@ -1730,3 +1730,11 @@ html.pc .cy{--cyf:var(--appfont,Pretendard),Pretendard,"Malgun Gothic",sans-seri
 .cysx button[data-sx=m],.cysx button[data-sx=f]{font-size:17px;font-family:system-ui,sans-serif}
 .igpeoff{display:block;margin:24px auto 30px;padding:10px 18px;font-size:14px;color:#c0392b;border:1px solid var(--line);border-radius:10px}
 body:has(.igpe) .layer.mid{z-index:70}
+/* 폰 홈피: 일촌평 · 댓글 입력줄 */
+.cy2 .cyil,.cy2 .cyci{display:flex;flex-wrap:nowrap;gap:6px;align-items:center;margin:4px 0 8px}
+.cy2 .cyil input,.cy2 .cyci input{height:36px;min-width:0;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:14px Pretendard,-apple-system,"Apple SD Gothic Neo",system-ui,sans-serif;outline:0;-webkit-appearance:none;appearance:none}
+.cy2 .cyil .cynk{width:76px;flex:none}
+.cy2 .cyil .cyit0,.cy2 .cyci input{flex:1}
+.cy2 .cyil button,.cy2 .cyci button[type=submit]{flex:none;height:36px;padding:0 14px;border:0;border-radius:10px;background:var(--acc);color:#fff;font:600 13px Pretendard,-apple-system,"Apple SD Gothic Neo",system-ui,sans-serif;white-space:nowrap}
+.cy2 .cyci .cyto{flex-basis:100%}
+.cy2 .cyci:has(.cyto:not([hidden])){flex-wrap:wrap}
