@@ -905,7 +905,9 @@
       if (g.host === 'me' && g.by !== 'me') out.push({ id: 'g:' + g.id, by: g.by, at: g.at, kind: 'guest', text: g.text, host: 'me' });
       if (g.by === 'me' && g.reply && g.reply.text) out.push({ id: 'gr:' + g.id, by: g.host, at: g.reply.at, kind: 'greply', text: g.reply.text, host: g.host });
     });
+    var meH = cyHid('me');        // 내 홈피 일만 (캐릭터 홈피 일촌은 캐릭터 몫)
     (cyx.friends || []).forEach(function (f) {
+      if (f.to_home !== meH && f.from_home !== meH) return;
       if (f.status === 'wait' && f.to_app === SB.app && f.from_app !== SB.app) out.push({ id: 'f:' + f.id, by: 'x:' + f.from_home, at: f.at, kind: 'fr', text: f.msg || '', host: 'me' });
       else if (f.status === 'ok' && f.to_app === SB.app && f.from_app !== SB.app) out.push({ id: 'fo:' + f.id, by: 'x:' + f.from_home, at: f.at, kind: 'frok', text: cyNm(cyPid(f.to_home)), host: 'me' });      // 친구 쪽에서 신청해서 일촌이 됨
       else if (f.status === 'ok' && f.from_app === SB.app && f.to_app !== SB.app) out.push({ id: 'fo:' + f.id, by: 'x:' + f.to_home, at: f.at, kind: 'frok', text: cyNm(cyPid(f.from_home)), host: 'me' });      // 우리가 보낸 신청을 받아 줌
