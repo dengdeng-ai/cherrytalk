@@ -3442,7 +3442,7 @@
       if (m.callEnd && (m.callEnd.missed || all.some(function (x) { return x.incoming && x.call === m.callEnd.id; }))) { h.push('<div class="row him callrow" id="m-' + esc(m.id) + '"><div class="col"><div class="b callb"><button type="button" class="callcard" ' + (m.callEnd.missed ? 'data-callback="1"' : 'data-callv="' + esc(m.callEnd.id) + '"') + '><svg viewBox="0 0 24 24"><path d="M5 4.5h3l1.5 4-2 1.3a11 11 0 0 0 6.7 6.7l1.3-2 4 1.5v3a1.5 1.5 0 0 1-1.6 1.5A16 16 0 0 1 3.5 6.1 1.5 1.5 0 0 1 5 4.5z"/></svg><span><b>음성통화</b><small' + (m.callEnd.missed ? ' class="miss"' : '') + '>' + (m.callEnd.missed ? '부재중' : mmss(m.callEnd.sec || 0)) + '</small></span></button></div></div><div class="meta"><span>' + timeLabel(m.at) + '</span></div></div>'); return; }
       if (m.callEnd) { h.push('<div class="row ' + (m.from === 'me' ? 'me' : 'him') + ' callrow" id="m-' + esc(m.id) + '"><div class="col"><div class="b callb"><button type="button" class="callcard" data-callv="' + esc(m.callEnd.id) + '"><svg viewBox="0 0 24 24"><path d="M5 4.5h3l1.5 4-2 1.3a11 11 0 0 0 6.7 6.7l1.3-2 4 1.5v3a1.5 1.5 0 0 1-1.6 1.5A16 16 0 0 1 3.5 6.1 1.5 1.5 0 0 1 5 4.5z"/></svg><span><b>음성통화</b><small>' + (m.callEnd.sec ? mmss(m.callEnd.sec) : '취소') + '</small></span></button></div></div><div class="meta"><span>' + timeLabel(m.at) + '</span></div></div>'); return; }
       if (m.cont && info.face) return;
-      if (m.sceneStart) { h.push('<div class="day skipline scend scstart" data-id="' + esc(m.id) + '" data-scnote="' + esc(m.id) + '" id="m-' + esc(m.id) + '">장면 시작' + (m.note ? '<em class="scnote">' + esc(m.note) + '</em>' : '') + '</div>'); return; }
+      if (m.sceneStart) { h.push('<div class="day skipline scend scstart" data-id="' + esc(m.id) + '" data-scnote="' + esc(m.id) + '" id="m-' + esc(m.id) + '">장면 시작' + (m.place ? '<em class="scnote scpln">' + esc(m.place) + '</em>' : '') + (m.note ? '<em class="scnote">' + esc(m.note) + '</em>' : '') + '</div>'); return; }
       if (m.sceneEnd) { h.push('<div class="day skipline scend" data-id="' + esc(m.id) + '" data-scnote="' + esc(m.id) + '" id="m-' + esc(m.id) + '">장면 끝' + (m.note ? '<em class="scnote">' + esc(m.note) + '</em>' : '') + '</div>'); return; }
       if (m.skip || m.cont) { h.push('<div class="day skipline" data-id="' + esc(m.id) + '" id="m-' + esc(m.id) + '"><svg viewBox="0 0 24 24">' + (m.skip ? '<circle cx="12" cy="12.5" r="7.5"/><path d="M12 8.5v4l2.5 2M10 3h4"/>' : '<path d="M6 6l6 6-6 6M13 6l6 6-6 6"/>') + '</svg>' + esc(m.skip || ('이어서 · ' + (m.contLabel || ''))) + '</div>'); return; }
       if (info.novel && m.illu && m.img) { h.push('<div class="row nvrow illurow" id="m-' + esc(m.id) + '"><div class="photo nvill' + (m.land ? ' land' : '') + '" data-img="' + esc(m.img) + '" data-id="' + esc(m.id) + '"></div></div>'); return; }      // 장면 삽화
@@ -4039,11 +4039,22 @@
     });
   };
   async function endScene() { var lm = store.chat[store.chat.length - 1]; if (lm && lm.sceneEnd) { toast('이미 끝났어요'); return; } var nt = await editBox('다음 장면 지침', '', true); if (nt == null) return; var sm = { sceneEnd: true }; if (nt.trim()) sm.note = nt.trim().slice(0, 500); send(sm); toast('장면을 끝냈어요'); }
-  async function startScene() {        // 장면 시작: 앞 장면이 안 끝났으면 끝내고, 이번 장면 지침을 붙여 새로 시작
-    var nt = await editBox('이번 장면 지침', '', true); if (nt == null) return;
+  function sceneBox(place) {        // 장면 시작: 장소 + 지침
+    return new Promise(function (res) {
+      layer.className = 'layer mid';
+      layer.innerHTML = '<div class="box ebs scbox"><h3>장면 시작</h3><input class="eline scpl" placeholder="장소" maxlength="40"><textarea placeholder="이번 장면 지침"></textarea><div class="acts"><button class="btn" type="button">취소</button><button class="btn pri" type="button">시작</button></div></div>';
+      var pl = $('.scpl', layer), ta = $('textarea', layer); pl.value = place || ''; layer.hidden = false; grow(ta, 140); ta.oninput = function () { grow(ta, 140); }; (place ? ta : pl).focus();
+      var bs = layer.querySelectorAll('.acts button');
+      bs[0].onclick = function () { closeLayer(); res(null); };
+      bs[1].onclick = function () { var v = { place: pl.value.trim(), note: ta.value.trim() }; closeLayer(); res(v); };
+    });
+  }
+  async function startScene() {        // 장면 시작: 앞 장면이 안 끝났으면 끝내고, 장소 · 이번 장면 지침을 붙여 새로 시작
+    var lastPl = ''; store.chat.slice().reverse().some(function (m) { var f = (m.state || []).filter(function (p) { return p[0] === '장소'; })[0]; if (f) { lastPl = f[1]; return true; } return false; });
+    var sc = await sceneBox(lastPl); if (sc == null) return; var nt = sc.note;
     var lm = store.chat[store.chat.length - 1];
     if (store.chat.length && !(lm && (lm.sceneEnd || lm.sceneStart))) send({ sceneEnd: true });
-    var sm = { sceneStart: true }; if (nt.trim()) sm.note = nt.trim().slice(0, 500);
+    var sm = { sceneStart: true }; if (nt.trim()) sm.note = nt.trim().slice(0, 500); if (sc.place) { sm.place = sc.place.slice(0, 40); sm.state = [['장소', sm.place]]; }
     send(sm);
   }
   function plusAct(k) {

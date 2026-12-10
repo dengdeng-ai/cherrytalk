@@ -1706,12 +1706,13 @@ def scene_note(store, cfg):
     ends = [i for i, r in enumerate(v) if r.get('sceneEnd')]
     cur = v[ends[-1] + 1:] if ends else v
     note = next((str(r.get('note') or '').strip() for r in reversed(cur) if r.get('sceneStart') and str(r.get('note') or '').strip()), '')
+    place = next((str(r.get('place') or '').strip() for r in reversed(cur) if r.get('sceneStart') and str(r.get('place') or '').strip()), '')
     if not note and ends and len(cur):
         note = str(v[ends[-1]].get('note') or '').strip()
-    if not note:
+    if not note and not place:
         return ''
     u = C(cfg, 'user_name')
-    return fix_josa(f"# 이번 장면 지침 ({u}이(가) 정함, 장면 끝까지 꼭 따라)\n{note}\n\n")
+    return fix_josa(f"# 이번 장면 ({u}이(가) 정함, 장면 끝까지 꼭 따라)\n" + (f"장소: {place} (따로 옮겨 가는 흐름이 없으면 여기서)\n" if place else '') + (f"지침: {note}\n" if note else '') + "\n")
 
 
 def shift_note(store, cfg):

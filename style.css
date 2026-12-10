@@ -1909,3 +1909,4 @@ html.pc .pl2 .plr:hover,html.pc .pl2 .pltile:hover{background:var(--chip)}
 .fst .fstb div{display:flex;gap:10px;line-height:1.45}
 .fst .fstb b{flex:none;min-width:70px;font-weight:500;color:var(--sub)}
 .fst .fstb span{color:var(--ink)}
+.scbox .scpl{margin-bottom:8px}#vChat .scend .scpln{font-weight:600;opacity:.95}
