@@ -51,10 +51,10 @@
     function newKey() { return b64(g.crypto.getRandomValues(new Uint8Array(32))); }   // 처음 한 번: 열쇠 만들기
     async function key() {
         var k = keyText().replace(/\s+/g, '');
-        if (!k) throw Object.assign(new Error('이 기기에 열쇠가 없어요. 설정에서 열쇠를 넣어 주세요.'), { code: 'nokey' });
+        if (!k) throw Object.assign(new Error('이 기기에 열쇠가 없습니다. 설정에서 열쇠를 넣어 주세요.'), { code: 'nokey' });
         if (aesKey && aesFor === k) return aesKey;
         var raw = unb64(k);
-        if (raw.length !== 32) throw Object.assign(new Error('열쇠 모양이 틀려요.'), { code: 'badkey' });
+        if (raw.length !== 32) throw Object.assign(new Error('열쇠 모양이 틀립니다.'), { code: 'badkey' });
         aesKey = await g.crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
         aesFor = k;
         return aesKey;
@@ -73,7 +73,7 @@
             return new Uint8Array(await g.crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.subarray(0, 12) }, await key(), raw.subarray(12)));
         } catch (e) {
             if (e.code) throw e;
-            throw Object.assign(new Error('열쇠가 맞지 않아요.'), { code: 'badkey' });
+            throw Object.assign(new Error('열쇠가 맞지 않습니다.'), { code: 'badkey' });
         }
     }
 
@@ -131,7 +131,7 @@
                     await new Promise(function (r) { setTimeout(r, 800 * (i + 1)); });
                 }
             }
-            throw new Error('저장이 계속 겹쳐요. 잠시 뒤 다시 해 주세요.');
+            throw new Error('저장이 계속 겹칩니다. 잠시 뒤 다시 해 주세요.');
         });
         queue = job.catch(function () {});
         return job;

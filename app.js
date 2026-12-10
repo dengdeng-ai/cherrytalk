@@ -21,7 +21,7 @@
   var SHARE_RE = /^\(\s*(선물|위치|일정)\s*[:：]\s*([^()]+?)\s*\)$/;      // 선물 · 위치 · 일정 카드
   var SHARE_IC = { '선물': '<rect x="4" y="9" width="16" height="11" rx="2"/><path d="M3 9h18v-3H3zM12 6v14M12 6c-1.5-3-5-3-5-.5S12 6 12 6zm0 0c1.5-3 5-3 5-.5S12 6 12 6z"/>', '위치': '<path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>', '일정': '<rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4M8.5 14l2 2 4-4"/>' };
   function shareCard(kind, body, m, heart) {
-    var sub = kind === '선물' ? '선물이 도착했어요' : kind === '위치' ? '위치를 보냈어요' : '일정을 공유했어요', parts = String(body).split(/\s*[·|]\s*/);
+    var sub = kind === '선물' ? '선물이 도착했습니다' : kind === '위치' ? '위치를 보냈습니다' : '일정을 공유했습니다', parts = String(body).split(/\s*[·|]\s*/);
     return '<div class="shc shc-' + ({ '선물': 'g', '위치': 'l', '일정': 'p' }[kind]) + '" data-id="' + esc(m.id) + '">' + heart + '<div class="shch"><svg viewBox="0 0 24 24">' + SHARE_IC[kind] + '</svg><span>' + esc(sub) + '</span></div><div class="shcb"><b>' + esc(parts[0]) + '</b>' + (parts[1] ? '<span>' + esc(parts.slice(1).join(' · ')) + '</span>' : '') + '</div></div>';
   }
 
@@ -255,7 +255,7 @@
     var c = e && e.code, s = e && e.status;
     if (c === 'notoken' || c === 'nokey' || c === 'badkey') { toast(e.message); showSetup(); return; }
     if (s === 401 || s === 403 || s === 404) { toast('토큰 권한(Contents·Actions 읽기/쓰기)을 확인해 주세요'); return; }
-    toast((e && e.message) || '문제가 생겼어요');
+    toast((e && e.message) || '문제가 생겼습니다');
   }
 
   // ------------------------------------------------------------ 시작 · 설치
@@ -270,7 +270,7 @@
   $('#tokOk').onclick = async function () {
     var v = $('#tokIn').value.trim(); if (!v) return;
     Core.token(v);
-    try { await Core.api(''); } catch (e) { Core.token(''); toast('저장소에 접근을 못 해요. 토큰을 확인해 주세요'); return; }
+    try { await Core.api(''); } catch (e) { Core.token(''); toast('저장소에 접근을 못 합니다. 토큰을 확인해 주세요'); return; }
     checkRepo();
   };
   async function checkRepo() {
@@ -282,12 +282,12 @@
   var madeKey = '';
   $('#mkKey').onclick = function () { madeKey = Core.newKey(); $('#keyShow').textContent = madeKey; $('#keyBox').hidden = false; $('#mkKey').hidden = $('#haveKey').hidden = true; $('#keyDone').scrollIntoView({ block: 'center' }); };
   $('#haveKey').onclick = function () { $('#stepNewKey').hidden = true; $('#stepOldKey').hidden = false; $('#keyIn').focus(); };
-  $('#keyCopy').onclick = function () { navigator.clipboard.writeText(madeKey).then(function () { toast('복사했어요'); }, function () { toast('길게 눌러 직접 복사해 주세요'); }); };
+  $('#keyCopy').onclick = function () { navigator.clipboard.writeText(madeKey).then(function () { toast('복사했습니다'); }, function () { toast('길게 눌러 직접 복사해 주세요'); }); };
   $('#keyDone').addEventListener('click', function () { if (!madeKey) return; Core.keyText(madeKey); start('vSet'); });
   $('#keyOk').onclick = async function () {
     var v = $('#keyIn').value.trim(); if (!v) return;
     Core.keyText(v);
-    try { await Core.readJSON(CFG, {}); } catch (e) { Core.keyText(''); toast(e.code === 'badkey' ? '열쇠가 맞지 않아요' : (e.message || '확인 실패')); return; }
+    try { await Core.readJSON(CFG, {}); } catch (e) { Core.keyText(''); toast(e.code === 'badkey' ? '열쇠가 맞지 않습니다' : (e.message || '확인 실패')); return; }
     start('vRooms');
   };
 
@@ -384,7 +384,7 @@
     var zip = await JSZip.loadAsync(file);
     var names = Object.keys(zip.files);
     var cssName = names.find(function (n) { return /(^|\/)KakaoTalkTheme\.css$/i.test(n); }) || names.find(function (n) { return /\.css$/i.test(n); });
-    if (!cssName) throw new Error('KakaoTalkTheme.css가 없어요. iOS용 .ktheme인지 확인해 주세요');
+    if (!cssName) throw new Error('KakaoTalkTheme.css가 없습니다. iOS용 .ktheme인지 확인해 주세요');
     var css = await zip.file(cssName).async('string');
     var base = cssName.slice(0, cssName.lastIndexOf('/') + 1);
     var st = {};
@@ -443,7 +443,7 @@
       feature: cssColor(ft['-ios-text-color']), tabBg: cssColor(tb['background-color']), tabImg: await u(tb['-ios-background-image']),
       tabs: tabs, addFriend: await u(af['-ios-image']), profiles: profs
     };
-    if (!t.send.first && !t.recv.first && !t.bg && !t.bgImg) throw new Error('이 테마에서 채팅방 꾸밈을 못 찾았어요');
+    if (!t.send.first && !t.recv.first && !t.bg && !t.bgImg) throw new Error('이 테마에서 채팅방 꾸밈을 못 찾았습니다');
     return t;
   }
   function bubbleCSS(sel, b, im, ins) {
@@ -543,9 +543,9 @@
   function standalone() { return (window.navigator.standalone === true) || matchMedia('(display-mode: standalone)').matches; }
   function pushInfo() {
     var n = $('#pushNote'), b = $('#pushOn'); if (!n) return;
-    if (!canPush()) { n.textContent = standalone() ? '이 기기는 웹 알림을 지원하지 않아요' : '홈 화면에 추가한 앱에서 켤 수 있어요'; b.hidden = true; return; }
+    if (!canPush()) { n.textContent = standalone() ? '이 기기는 웹 알림을 지원하지 않습니다' : '홈 화면에 추가한 앱에서 켤 수 있습니다'; b.hidden = true; return; }
     var p = Notification.permission;
-    n.textContent = p === 'granted' ? '켜져 있어요' : p === 'denied' ? '아이폰 설정 → 알림 → 체리톡에서 허용해 주세요' : '꺼져 있어요';
+    n.textContent = p === 'granted' ? '켜져 있습니다' : p === 'denied' ? '아이폰 설정 → 알림 → 체리톡에서 허용해 주세요' : '꺼져 있습니다';
     b.hidden = p === 'denied'; b.textContent = p === 'granted' ? '다시 연결' : '알림 켜기';
   }
   function b64u(u8) { return Core.b64(u8).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
@@ -557,13 +557,13 @@
       var perm = Notification.permission === 'granted' ? 'granted' : await new Promise(function (res) {
         var r = Notification.requestPermission(function (x) { res(x); }); if (r && r.then) r.then(res);
       });
-      if (perm !== 'granted') { toast('알림이 허용되지 않았어요'); return; }
+      if (perm !== 'granted') { toast('알림이 허용되지 않았습니다'); return; }
       if (b) b.disabled = true;
       step = '서비스 워커'; note('연결하는 중');
       var reg = await navigator.serviceWorker.register('sw.js', { scope: './' });
       if (!reg.active) {
         await new Promise(function (res, rej) {
-          var w = reg.installing || reg.waiting, to = setTimeout(function () { rej(new Error('서비스 워커가 켜지지 않아요')); }, 15000);
+          var w = reg.installing || reg.waiting, to = setTimeout(function () { rej(new Error('서비스 워커가 켜지지 않습니다')); }, 15000);
           if (!w) { clearTimeout(to); res(); return; }
           w.addEventListener('statechange', function () { if (w.state === 'activated') { clearTimeout(to); res(); } if (w.state === 'redundant') { clearTimeout(to); rej(new Error('서비스 워커 설치 실패')); } });
         });
@@ -583,8 +583,8 @@
         d.subs = (d.subs || []).filter(function (x) { return x.endpoint !== sj.endpoint; }).slice(-4).concat([sj]);
         return d;
       }, '알림');
-      toast('알림 켰어요');
-    } catch (e) { toast('알림을 못 켰어요 (' + step + '): ' + (e.message || e.name || '')); }
+      toast('알림 켰습니다');
+    } catch (e) { toast('알림을 못 켰습니다 (' + step + '): ' + (e.message || e.name || '')); }
     finally { if (b) b.disabled = false; pushInfo(); }
   }
   async function tagPush() {      // 전에 켠 알림 구독에도 이 기기 표시 붙이기 (한 번)
@@ -703,13 +703,13 @@
   function popHompy() {
     var ow = popWins.hompy; if (ow && !ow.closed) { try { ow.focus(); return; } catch (e) {} }
     var w = window.open(location.pathname + '?hompy=1', 'cherry-hompy', winFeat('hompy', 1280, 820));
-    popWins.hompy = w; if (w) w.focus(); else toast('팝업이 막혔어요');
+    popWins.hompy = w; if (w) w.focus(); else toast('팝업이 막혔습니다');
   }
   function popRoom(r) {      // 채팅방을 따로 창으로 (이미 열려 있으면 앞으로)
     var ow = popWins[r]; if (ow && !ow.closed && !window.cherryDesktop) { try { ow.focus(); return; } catch (e) {} }
     var w = window.open(location.pathname + '?room=' + encodeURIComponent(r), 'cherry-' + r, winFeat('room:' + r, 430, 780));
     popWins[r] = w;
-    if (w) w.focus(); else toast('팝업이 막혔어요');
+    if (w) w.focus(); else toast('팝업이 막혔습니다');
   }
   function applyWide() { document.documentElement.classList.toggle('wide', wide()); if (ready) go(wide() ? (curTab === 'vChat' ? leftTab : curTab) : curTab); }
   WIDE.addEventListener ? WIDE.addEventListener('change', applyWide) : WIDE.addListener(applyWide);
@@ -811,7 +811,7 @@
     $('[data-ok]', w).onclick = async function () {
       var nm = $('#igeName', w).value.trim(), id = $('#igeId', w).value.trim().replace(/^@/, '').replace(/\s+/g, '_');
       try { cfg = await Core.modifyJSON(CFG, {}, function (d) { d.ig = d.ig || {}; var v = d.ig[who] = d.ig[who] || {}; if (nm) v.name = nm; else delete v.name; if (id) v.id = id; else delete v.id; if (!Object.keys(v).length) delete d.ig[who]; return d; }, '홈피 프로필'); } catch (e) { fail(e); return; }
-      w.remove(); renderInsta(); if ($('.igpf')) igProfile(who); toast('저장했어요');
+      w.remove(); renderInsta(); if ($('.igpf')) igProfile(who); toast('저장했습니다');
     };
   }
   function pid0n(who) { return who === 'me' ? pname(roomMe('main')) : pname(who); }
@@ -842,7 +842,7 @@
   async function igShare(id, quiet) {
     if (!sbSpace()) { if (!quiet) toast('설정에서 공유 암호를 먼저 넣어 주세요'); return; }
     var x = igFind(id); if (!x || x.sbId) return;
-    if (!quiet) toast('공유하는 중이에요');
+    if (!quiet) toast('공유하는 중입니다');
     try {
       var img = x.img ? await sbUpload(x.id + '.jpg', await blobOf(x.img)) : '';
       var row = { id: SB.app + '_' + x.id, space: sbSpace(), app: SB.app, author: sbWho(x.by), author_name: igWho(x.by), avatar_url: await sbAvatar(x.by), at: x.at, caption: x.caption || '', descr: x.desc || '', img_url: img, story: !!x.story };
@@ -850,7 +850,7 @@
       try { await sb('ig_posts', { method: 'POST', body: row, prefer: 'resolution=merge-duplicates' }); }
       catch (e1) { if (!row.title || !/ 400$/.test(String(e1 && e1.message || e1))) throw e1; SB_NOTITLE = true; delete row.title; await sb('ig_posts', { method: 'POST', body: row, prefer: 'resolution=merge-duplicates' }); }      // title 칸이 아직 없으면 빼고
       igSave(function (d) { var y = d.posts.filter(function (z) { return z.id === id; })[0]; if (y) y.sbId = row.id; });
-      if (!quiet) toast('친구랑 공유했어요');
+      if (!quiet) toast('친구랑 공유했습니다');
     } catch (e) { if (!quiet) fail(e); else console.warn(e); }
   }
   var cyShareBusy = false;
@@ -927,7 +927,7 @@
   }
   function igLikes(x) {
     var n = (x.likes || []).length; if (!n) return '';
-    return '<div class="iglk">' + esc(igWho(x.likes[0])) + (n > 1 ? ' 외 ' + (n - 1) + '명' : '') + '이 좋아해요</div>';
+    return '<div class="iglk">' + esc(igWho(x.likes[0])) + (n > 1 ? ' 외 ' + (n - 1) + '명' : '') + '이 좋아합니다</div>';
   }
   function igPostHTML(x, full) {
     var cs = cyThread(x.comments), me = (x.likes || []).indexOf('me') >= 0;
@@ -979,11 +979,11 @@
         if (d > 90) { busy0 = true; haptic(); Promise.all([loadInsta(), loadCy()]).catch(function () {}).then(function () { busy0 = false; if (layer.querySelector('.igactbox')) igActOpen(true); }); }
       });
     }
-    var W = { like: '님이 사진에 공감했어요', cmt: '님이 댓글을 남겼어요: ', rep: '님이 답글을 남겼어요: ', guest: '님이 방명록을 남겼어요: ', greply: '님이 방명록에 답글을 달았어요: ', ilchon: '님이 일촌평을 남겼어요: ', fr: '님이 일촌신청을 보냈어요', frok: '님과 일촌이 됐어요: ' };
+    var W = { like: '님이 사진에 공감했습니다', cmt: '님이 댓글을 남겼습니다: ', rep: '님이 답글을 남겼습니다: ', guest: '님이 방명록을 남겼습니다: ', greply: '님이 방명록에 답글을 달았습니다: ', ilchon: '님이 일촌평을 남겼습니다: ', fr: '님이 일촌신청을 보냈습니다', frok: '님과 일촌이 됐습니다: ' };
     box.innerHTML = '<div class="igal">' + (list.length ? list.map(function (a) {
       var pic = a.post ? (a.post.img ? '<div class="igph" data-igimg="' + esc(a.post.img) + '"></div>' : '<div class="igph igdesc"></div>') : '';
       return '<button type="button" class="igar' + (igSeen[a.id] ? '' : ' new') + '"' + (a.post ? ' data-igaid="' + esc(a.post.id) + '"' : ' data-cyah="' + esc(a.host) + '" data-cyak="' + a.kind + '"') + '><div class="av" data-pid="' + esc(igAvPid(a.by)) + '"></div><p><b>' + esc(cyNm(a.by)) + '</b>' + W[a.kind] + (a.text ? esc(a.text) : '') + ' <span>' + igAgo(a.at) + '</span></p>' + pic + (a.kind === 'fr' && a.id.indexOf('f:') === 0 ? '<span class="igfrok" data-cyfrok="' + esc(a.id.slice(2)) + '">받기</span>' : '') + '</button>';
-    }).join('') : '<div class="igshe">아직 알림이 없어요</div>') + '</div>';
+    }).join('') : '<div class="igshe">아직 알림이 없습니다</div>') + '</div>';
     igFill(box);
     list.forEach(function (a) { igSeen[a.id] = 1; }); var ks = Object.keys(igSeen); if (ks.length > 600) ks.slice(0, ks.length - 600).forEach(function (k) { delete igSeen[k]; });
     try { localStorage.setItem('cherry_igseen', JSON.stringify(igSeen)); } catch (e) {} igActDot();
@@ -1056,12 +1056,12 @@
   async function cyAccept(fid) {
     var nk2 = await editLine('일촌명', ''); if (nk2 == null) return false;
     await sb('ig_friends?id=eq.' + encodeURIComponent(fid), { method: 'PATCH', body: { status: 'ok', to_nick: nk2.trim().slice(0, 12), to_name: cyNm('me') } });
-    toast('일촌이 됐어요'); await loadCy(); return true;
+    toast('일촌이 됐습니다'); await loadCy(); return true;
   }
   async function cyAsk(h) {
     var nk = await editLine((cyx.homes['x:' + h] || {}).name ? cyx.homes['x:' + h].name + ' 님 일촌명' : '일촌명', ''); if (nk == null) return false;
     await sb('ig_friends', { method: 'POST', body: { id: SB.app + '_' + uid('f'), space: sbSpace(), from_home: cyHid('me'), from_app: SB.app, from_name: cyNm('me'), from_nick: nk.trim().slice(0, 12), to_home: h, to_app: cyApp(h), to_name: (cyx.homes['x:' + h] || {}).name || '', status: 'wait', at: stamp() } });
-    toast('일촌신청을 보냈어요'); await loadCy(); return true;
+    toast('일촌신청을 보냈습니다'); await loadCy(); return true;
   }
   document.addEventListener('click', async function (e) {        // 홈피 위 일촌신청 · 일촌 받기
     var b = e.target.closest('[data-cyfrask],[data-cyfrok]'); if (!b) return; e.stopPropagation();
@@ -1084,11 +1084,11 @@
     };
     var offs = friendIds().filter(function (p) { return !(people()[p] || {}).removed && cyOff(p); });
     box.innerHTML = '<div class="frp"><form class="fradd"><input placeholder="홈피 주소" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="40"><button type="submit" class="pri">일촌신청</button></form>'
-      + (cyx.friends ? '' : '<div class="cye">Supabase에 일촌 표가 아직 없어요</div>')
-      + (SB_NOADDR ? '<div class="cye">홈피 주소가 친구한테 안 보여요. Supabase에서 hompy-all.sql을 실행해 주세요</div>' : '')
+      + (cyx.friends ? '' : '<div class="cye">Supabase에 일촌 표가 아직 없습니다</div>')
+      + (SB_NOADDR ? '<div class="cye">홈피 주소가 친구한테 안 보입니다. Supabase에서 hompy-all.sql을 실행해 주세요</div>' : '')
       + (inq.length ? '<h4>받은 신청</h4>' + inq.map(function (f) { return row(avx(f.from_home), f.from_name || '친구', (f.from_nick ? '일촌명 ' + f.from_nick : '') + (f.msg ? ' · ' + f.msg : ''), '<button type="button" class="pri" data-frok="' + esc(f.id) + '">수락</button><button type="button" data-frdel="' + esc(f.id) + '">거절</button>'); }).join('') : '')
       + (outq.length ? '<h4>보낸 신청</h4>' + outq.map(function (f) { var nh = cyMoved(f); return row(avx(f.to_home), f.to_name || '친구', (nh ? '주소가 바뀜 · ' + nh : '기다리는 중 · ' + f.to_home), (nh ? '<button type="button" class="pri" data-frre="' + esc(f.id + '|' + nh) + '">다시 보내기</button>' : '') + '<button type="button" data-frdel="' + esc(f.id) + '">취소</button>'); }).join('') : '')
-      + '<h4>일촌</h4>' + (ok.length ? ok.map(function (f) { var o = other(f); return row(avx(o.h), o.n || '친구', o.k ? '일촌명 ' + o.k : '', '<button type="button" data-frgo="x:' + esc(o.h) + '">홈피</button><button type="button" data-frdel="' + esc(f.id) + '">끊기</button>'); }).join('') : '<div class="cye">아직 일촌이 없어요</div>')
+      + '<h4>일촌</h4>' + (ok.length ? ok.map(function (f) { var o = other(f); return row(avx(o.h), o.n || '친구', o.k ? '일촌명 ' + o.k : '', '<button type="button" data-frgo="x:' + esc(o.h) + '">홈피</button><button type="button" data-frdel="' + esc(f.id) + '">끊기</button>'); }).join('') : '<div class="cye">아직 일촌이 없습니다</div>')
       + (cand.length ? '<h4>같은 공간의 홈피</h4>' + cand.map(function (p) { var h = cyx.homes[p]; return row(avx(p.slice(2)), h.name || '친구', h.title || '', '<button type="button" class="pri" data-frreq="' + esc(p.slice(2)) + '">일촌신청</button>'); }).join('') : '')
       + (offs.length ? '<h4>숨긴 홈피</h4>' + offs.map(function (p) { return row('<div class="av" data-pid="' + esc(igAvPid(p)) + '"></div>', cyNm(p), '', '<button type="button" data-fron="' + esc(p) + '">다시 보이기</button>'); }).join('') : '')
       + '</div>';
@@ -1097,15 +1097,15 @@
       e.preventDefault();
       var v = $('input', this).value.trim().replace(/^@/, '').toLowerCase(); if (!v) return;
       var hit = Object.keys(cyx.homes).filter(function (p) { if (p.indexOf('x:') !== 0) return false; var h = cyx.homes[p], id = p.slice(2).toLowerCase(); return (h.addr || '').toLowerCase() === v || id === v || id.split(':')[1] === v || (h.name || '').toLowerCase() === v; })[0];      // 주소 · 아이디 · 이름 아무거나
-      if (!hit) { var nx = Object.keys(cyx.homes).filter(function (p) { return p.indexOf('x:') === 0; }).length; toast(nx ? '그 주소의 홈피를 못 찾았어요 (같은 공간 친구 홈피 ' + nx + '개)' : '같은 공간에 친구 홈피가 하나도 없어요. 공유 암호가 같은지 확인해 주세요'); return; }
-      if (rel[hit.slice(2)]) { toast('이미 일촌이거나 신청한 홈피예요'); return; }
+      if (!hit) { var nx = Object.keys(cyx.homes).filter(function (p) { return p.indexOf('x:') === 0; }).length; toast(nx ? '그 주소의 홈피를 못 찾았습니다 (같은 공간 친구 홈피 ' + nx + '개)' : '같은 공간에 친구 홈피가 하나도 없습니다. 공유 암호가 같은지 확인해 주세요'); return; }
+      if (rel[hit.slice(2)]) { toast('이미 일촌이거나 신청한 홈피입니다'); return; }
       try { await cyFrReq(hit.slice(2)); } catch (er) { fail(er); return; }
       await loadCy(); cyFrPage();
     };
     async function cyFrReq(h) {
       var nk = await editLine((cyx.homes['x:' + h] || {}).name ? cyx.homes['x:' + h].name + ' 님 일촌명' : '일촌명', ''); if (nk == null) return;
       await sb('ig_friends', { method: 'POST', body: { id: SB.app + '_' + uid('f'), space: sbSpace(), from_home: me, from_app: SB.app, from_name: cyNm('me'), from_nick: nk.trim().slice(0, 12), to_home: h, to_app: cyApp(h), to_name: (cyx.homes['x:' + h] || {}).name || '', status: 'wait', at: stamp() } });
-      toast('일촌신청을 보냈어요');
+      toast('일촌신청을 보냈습니다');
     }
     box.onclick = async function (e) {
       var b = e.target.closest('button'); if (!b || b.type === 'submit') return;
@@ -1116,16 +1116,16 @@
           var pr = b.dataset.frre.split('|'), of = F.filter(function (x) { return x.id === pr[0]; })[0] || {};
           await sb('ig_friends', { method: 'POST', body: { id: SB.app + '_' + uid('f'), space: sbSpace(), from_home: me, from_app: SB.app, from_name: cyNm('me'), from_nick: of.from_nick || '', to_home: pr[1], to_app: cyApp(pr[1]), to_name: (cyx.homes['x:' + pr[1]] || {}).name || '', status: 'wait', at: stamp() } });
           await sb('ig_friends?id=eq.' + encodeURIComponent(pr[0]), { method: 'DELETE' });
-          toast('새 주소로 다시 보냈어요');
+          toast('새 주소로 다시 보냈습니다');
         } else if (b.dataset.frok) {
           var nk2 = await editLine('일촌명', ''); if (nk2 == null) return;
           await sb('ig_friends?id=eq.' + encodeURIComponent(b.dataset.frok), { method: 'PATCH', body: { status: 'ok', to_nick: nk2.trim().slice(0, 12), to_name: cyNm('me') } });
-          toast('일촌이 됐어요');
+          toast('일촌이 됐습니다');
         } else if (b.dataset.frdel) {
-          if (!(await ask('정말 할까요?', '', '확인', true))) return;
+          if (!(await ask('정말 하시겠습니까?', '', '확인', true))) return;
           await sb('ig_friends?id=eq.' + encodeURIComponent(b.dataset.frdel), { method: 'DELETE' });
         } else if (b.dataset.frgo) { closeLayer(); cyGo(b.dataset.frgo, 'home'); return; }
-        else if (b.dataset.fron) { var pp = b.dataset.fron; cfg = await Core.modifyJSON(CFG, {}, function (d) { if (d.ig && d.ig[pp]) delete d.ig[pp].off; return d; }, '홈피 보이기'); toast('다시 보여요'); }
+        else if (b.dataset.fron) { var pp = b.dataset.fron; cfg = await Core.modifyJSON(CFG, {}, function (d) { if (d.ig && d.ig[pp]) delete d.ig[pp].off; return d; }, '홈피 보이기'); toast('다시 보입니다'); }
       } catch (er) { fail(er); return; }
       await loadCy(); cyFrPage();
     };
@@ -1440,7 +1440,7 @@
             + '<div class="cap"></div><div class="meta"><a data-iglike="' + esc(x.id) + '"' + (me ? ' class="on"' : '') + '>공감 ' + ln + '</a>' + (x.folder ? ' · 폴더 : ' + esc(x.folder) : '') + (x.sbId && !x.ext ? ' · 친구 공유' : '') + '</div>'
             + '<div class="cmts">' + cs.map(function (cm) { return '<div data-cyc="' + esc(x.id) + '|' + esc(cm.id) + '"' + (cm.to ? ' class="rep"' : '') + '><span class="who">' + esc(cyNm(cm.by)) + '</span> : <span class="t"></span> <span class="gray">(' + cyDT(cm.at, cm.text).slice(2) + ')</span></div>'; }).join('')
             + '<form class="cmt-form" data-cyf="ci" data-cypost="' + esc(x.id) + '"><span class="cyto" hidden></span><input placeholder="댓글" maxlength="300"><button class="btn">확인</button></form></div></div>';
-        }).join('') || '<div class="gray">사진이 없어요.</div>');
+        }).join('') || '<div class="gray">사진이 없습니다.</div>');
     } else if (cyS.tab === 'admin') {
       var cc0 = igCfg(who), thm0 = cyTheme(who), inp = function (k, v, ph, ml) { return '<input data-adm="' + k + '" value="' + esc(v || '') + '" placeholder="' + esc(ph || '') + '" maxlength="' + (ml || 40) + '" style="width:100%">'; };
       body += '<div class="h">관리</div><table class="ptable cyadm">'
@@ -1532,14 +1532,14 @@
     saveRooms(function (rs) { if (!rs.some(function (g) { return g.id === nid; })) rs.push({ id: nid, name: pname(pid), members: [pid], era: 'now' }); }).then(function () { openRoom(nid); });
   }
   async function cyAdmSave(who) {        // PC 관리 탭 저장
-    var Wr = $('.cyw', cySR).querySelector('[data-adm="room"]'); if (Wr && Wr.value.trim() && !cyRoomDec(Wr.value)) { toast('미니룸 코드를 못 읽었어요'); return; }
+    var Wr = $('.cyw', cySR).querySelector('[data-adm="room"]'); if (Wr && Wr.value.trim() && !cyRoomDec(Wr.value)) { toast('미니룸 코드를 못 읽었습니다'); return; }
     var W = $('.cyw', cySR), g = function (k) { var el = W.querySelector('[data-adm="' + k + '"]'); return el ? el.value.trim() : ''; };
     var rs = W.querySelector('[data-adm="colreset"]'), sx = W.querySelector('input[name=admsx]:checked'), th = W.querySelector('[data-adm="theme"]');
     var v = { name: g('name'), title: g('title'), intro: g('intro'), sex: sx ? sx.value : '', birth: g('birth'), nick: g('nick'), lines: W.querySelector('[data-adm="lines"]') ? g('lines') : (igCfg(who).lines || ''), room: W.querySelector('[data-adm="room"]') ? g('room').replace(/\s+/g, '') : (igCfg(who).room || ''), freq: igCfg(who).freq || '', id: g('id').replace(/^@/, '').replace(/\s+/g, '_'), theme: th && th.value !== 'app' ? th.value : '' };
     if (!(rs && rs.checked)) { v.skin = g('skin'); v.point = g('point'); var cvI = W.querySelector('[data-adm="cover"]'); if (cvI && (cvI._set || igCfg(who).cover)) v.cover = g('cover'); }
     Object.keys(v).forEach(function (k) { if (!v[k]) delete v[k]; });
     try { cfg = await Core.modifyJSON(CFG, {}, function (d) { d.ig = d.ig || {}; if ((d.ig[who] || {}).off) v.off = true; if (Object.keys(v).length) d.ig[who] = v; else delete d.ig[who]; return d; }, '홈피 관리'); } catch (e) { fail(e); return; }
-    toast('저장했어요'); cySyncHomes(who); renderInsta();
+    toast('저장했습니다'); cySyncHomes(who); renderInsta();
   }
   function cyFit() {
     if (!cySR) return; var W = $('.cyw', cySR), H = $('.hompy', W), L = $('#igFeed'); if (!H || !L) return;
@@ -1603,23 +1603,23 @@
         .sort(function (a, b) { return b.k - a.k; }).slice(0, 4);
       var nNew = posts.filter(function (x) { return dayOf(x.at) === d0; }).length, gNew = gl.filter(function (g) { return dayOf(g.at) === d0; }).length;
       h += '<section class="c2c c2cnt"><button type="button" data-cytab="photo"><em>사진첩</em> <b>' + nNew + '</b>/' + posts.length + '</button>' + (shared ? '<button type="button" data-cytab="guest"><em>방명록</em> <b>' + gNew + '</b>/' + gl.length + '</button>' : '') + '</section>';
-      h += '<section class="c2c"><h4 class="c2h">Updated news</h4><div class="cyls">' + (news.length ? news.map(function (n) { return n.html; }).join('') : '<div class="cye">아직 새 글이 없어요</div>') + '</div></section>';
+      h += '<section class="c2c"><h4 class="c2h">Updated news</h4><div class="cyls">' + (news.length ? news.map(function (n) { return n.html; }).join('') : '<div class="cye">아직 새 글이 없습니다</div>') + '</div></section>';
       if (cyRoomOf(who)) h += '<section class="c2c"><h4 class="c2h">Mini Room <span>' + esc(cyRoomOf(who).name) + '</span></h4><div class="c2room" id="room"></div></section>';
       if (who === 'me') {
         var nw = insta.posts.concat(ext.posts).filter(function (x) { return x.by !== 'me' && !x.story; }).map(extView).sort(function (a, b) { return a.at < b.at ? 1 : -1; }).slice(0, 6);
-        h += '<section class="c2c"><h4 class="c2h">일촌 새 글 <button type="button" class="cymore" data-cytab="feed">더 보기 ▸</button></h4><div class="cyls">' + (nw.length ? nw.map(function (x) { return '<button type="button" data-cyopen="' + esc(x.id) + '"><i>' + esc(cyNm(x.by)) + '</i><span>' + esc(cyTitle(x)) + '</span><em>' + cyDate(x.at, x.caption).slice(5) + '</em></button>'; }).join('') : '<div class="cye">새 글이 없어요</div>') + '</div></section>';
+        h += '<section class="c2c"><h4 class="c2h">일촌 새 글 <button type="button" class="cymore" data-cytab="feed">더 보기 ▸</button></h4><div class="cyls">' + (nw.length ? nw.map(function (x) { return '<button type="button" data-cyopen="' + esc(x.id) + '"><i>' + esc(cyNm(x.by)) + '</i><span>' + esc(cyTitle(x)) + '</span><em>' + cyDate(x.at, x.caption).slice(5) + '</em></button>'; }).join('') : '<div class="cye">새 글이 없습니다</div>') + '</div></section>';
       }
       if (shared) {
         var il = cyIlchon(who);
         h += '<section class="c2c"><h4 class="c2h">What Friends Say</h4>' + (who !== 'me' ? '<form class="cyil"><input class="cynk" placeholder="일촌명" maxlength="12"><input class="cyit0" placeholder="일촌평" maxlength="45" enterkeyhint="send"><button type="submit">확인</button></form>' : '')
-          + '<div class="cyils">' + (il.length ? il.map(function (i) { return '<button type="button" class="cyi" data-cyil="' + esc(i.id) + '"><span class="cyit"></span><b>(' + esc((i.nick ? i.nick + ' ' : '') + cyNm(i.by)) + ')</b><em>' + cyDate(i.at, i.text) + '</em></button>'; }).join('') : '<div class="cye">아직 일촌평이 없어요</div>') + '</div></section>';
+          + '<div class="cyils">' + (il.length ? il.map(function (i) { return '<button type="button" class="cyi" data-cyil="' + esc(i.id) + '"><span class="cyit"></span><b>(' + esc((i.nick ? i.nick + ' ' : '') + cyNm(i.by)) + ')</b><em>' + cyDate(i.at, i.text) + '</em></button>'; }).join('') : '<div class="cye">아직 일촌평이 없습니다</div>') + '</div></section>';
       }
     } else if (cyS.tab === 'feed') {
       var fl = cyFeed();
-      h += fl.length ? '<div class="c2feed">' + fl.map(cyFeedCard).join('') + '</div>' : '<section class="c2c"><div class="cye">일촌들 새 글이 없어요</div></section>';
+      h += fl.length ? '<div class="c2feed">' + fl.map(cyFeedCard).join('') + '</div>' : '<section class="c2c"><div class="cye">일촌들 새 글이 없습니다</div></section>';
     } else if (cyS.tab === 'photo') {
       var shown = cyS.folder ? posts.filter(function (x) { return x.folder === cyS.folder; }) : posts;
-      h += shown.length ? '<div class="c2feed">' + shown.map(cyFeedCard).join('') + '</div>' : '<div class="cye">아직 올린 사진이 없어요</div>';
+      h += shown.length ? '<div class="c2feed">' + shown.map(cyFeedCard).join('') + '</div>' : '<div class="cye">아직 올린 사진이 없습니다</div>';
     } else {
       var gs = cyGuest(who), host = cyNm(who);
       h += '<div class="gbh"><b>방명록</b><span>' + gs.length + '</span></div>'
@@ -1631,7 +1631,7 @@
           + '<div class="cygb"><div class="av cyav" data-pid="' + esc(igAvPid(g.by)) + '" data-cywho="' + esc(g.by) + '"></div><div class="cygt"><p' + (g.hidden ? ' class="cysec"' : '') + '></p></div></div>'
           + (g.reply && g.reply.text ? '<div class="cygr"><b>ㄴ ' + esc(host) + '</b><span></span>' + (!isX ? '<button type="button" class="gbic" data-cygredit="' + esc(g.id) + '" aria-label="답글 수정"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button>' : '') + '</div>' : (who === 'me' && !mine && !g.hidden ? '<button type="button" class="cygrb" data-cygrep="' + esc(g.id) + '">답글</button>' : ''))
           + '</div>';
-      }).join('') : '<div class="cye">아직 방명록이 없어요</div>';
+      }).join('') : '<div class="cye">아직 방명록이 없습니다</div>';
     }
     h += (cyS.tab === 'home' || cyS.tab === 'feed' ? '' : '</section>') + '</div></div>';
     L.innerHTML = h;
@@ -1662,7 +1662,7 @@
   function cyDelComment(id, cid0) {
     var pq = igFind(id);
     if (pq && pq.sbId) {
-      if (cid0.indexOf('x:') === 0) { toast('친구 쪽 댓글은 지울 수 없어요'); return; }
+      if (cid0.indexOf('x:') === 0) { toast('친구 쪽 댓글은 지울 수 없습니다'); return; }
       ext.cmts[pq.sbId] = (ext.cmts[pq.sbId] || []).filter(function (c) { return c.id !== SB.app + '_' + cid0; });
       sb('ig_comments?id=eq.' + encodeURIComponent(SB.app + '_' + cid0), { method: 'DELETE' }).catch(fail);
       if (pq.ext) { renderInsta(); return; }
@@ -1734,7 +1734,7 @@
     $('#igeSkin', w).value = cs.skin || '#95bbea'; $('#igePoint', w).value = cs.point || '#930501'; $('#igeCover', w).value = cs.cover || '#e6e6e6'; $('#igeCover', w).oninput = function () { cs.cover = this.value; };
     $('#igeSkin', w).oninput = function () { cs.skin = this.value; }; $('#igePoint', w).oninput = function () { cs.point = this.value; };
     $('.cypre', w).onclick = function (e) { var b = e.target.closest('[data-pre]'); if (!b) return; var p = CYPRE[+b.dataset.pre]; cs = { skin: p[1], point: p[2], cover: p[3] || '' }; $('#igeCover', w).value = p[3] || '#e6e6e6'; if (p[4]) { thm = p[4]; $('#igeTh', w).value = p[4]; } $('#igeSkin', w).value = p[1] || '#95bbea'; $('#igePoint', w).value = p[2] || '#930501'; w.querySelectorAll('[data-pre]').forEach(function (x) { x.classList.toggle('on', x === b); }); };
-    $('[data-colreset]', w).onclick = function () { cs = { skin: '', point: '', cover: '' }; $('#igeSkin', w).value = '#95bbea'; $('#igePoint', w).value = '#930501'; $('#igeCover', w).value = '#e6e6e6'; toast('기본 색으로 돌려요'); };
+    $('[data-colreset]', w).onclick = function () { cs = { skin: '', point: '', cover: '' }; $('#igeSkin', w).value = '#95bbea'; $('#igePoint', w).value = '#930501'; $('#igeCover', w).value = '#e6e6e6'; toast('기본 색으로 돌립니다'); };
     $('#igeTh', w).onchange = function () { thm = this.value; };
     $('.cysx', w).onclick = function (e) { var b = e.target.closest('[data-sx]'); if (!b) return; sx = b.dataset.sx; w.querySelectorAll('[data-sx]').forEach(function (x) { x.classList.toggle('on', x === b); }); };
     $('[data-x]', w).onclick = function () { w.remove(); };
@@ -1743,13 +1743,13 @@
       if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = cyNm(who) + ' 홈피 숨기기'; clearTimeout(b._t); b._t = setTimeout(function () { b.classList.remove('sure'); b.textContent = '미니홈피 숨기기'; }, 4000); return; }
       clearTimeout(b._t); b.disabled = true;
       try { cfg = await Core.modifyJSON(CFG, {}, function (d) { d.ig = d.ig || {}; d.ig[who] = d.ig[who] || {}; d.ig[who].off = true; return d; }, '홈피 숨기기'); } catch (e) { b.disabled = false; fail(e); return; }
-      w.remove(); cyS.who = 'me'; cyS.tab = 'home'; renderInsta(); toast('숨겼어요. 일촌 관리에서 다시 보이게 할 수 있어요');
+      w.remove(); cyS.who = 'me'; cyS.tab = 'home'; renderInsta(); toast('숨겼습니다. 일촌 관리에서 다시 보이게 할 수 있습니다');
     };    $('[data-ok]', w).onclick = async function () {
-      if ($('#igeRoom', w) && $('#igeRoom', w).value.trim() && !cyRoomDec($('#igeRoom', w).value)) { toast('미니룸 코드를 못 읽었어요'); return; }
+      if ($('#igeRoom', w) && $('#igeRoom', w).value.trim() && !cyRoomDec($('#igeRoom', w).value)) { toast('미니룸 코드를 못 읽었습니다'); return; }
       var v = { name: $('#igeName', w).value.trim(), title: $('#igeTitle', w).value.trim(), intro: $('#igeIntro', w).value.trim(), sex: sx, birth: $('#igeBirth', w).value.trim(), nick: $('#igeNick', w).value.trim(), lines: $('#igeLines', w) ? $('#igeLines', w).value.trim() : (c.lines || ''), room: $('#igeRoom', w) ? $('#igeRoom', w).value.replace(/\s+/g, '') : (c.room || ''), freq: $('#igeFreq', w) ? $('#igeFreq', w).value : (c.freq || ''), theme: thm !== 'app' ? thm : '', skin: cs.skin, point: cs.point, cover: cs.cover, id: $('#igeId', w).value.trim().replace(/^@/, '').replace(/\s+/g, '_') };
       Object.keys(v).forEach(function (k) { if (!v[k]) delete v[k]; });
       try { cfg = await Core.modifyJSON(CFG, {}, function (d) { d.ig = d.ig || {}; if ((d.ig[who] || {}).off) v.off = true; if (Object.keys(v).length) d.ig[who] = v; else delete d.ig[who]; return d; }, '홈피 관리'); } catch (e) { fail(e); return; }
-      w.remove(); renderInsta(); toast('저장했어요'); cySyncHomes(who);
+      w.remove(); renderInsta(); toast('저장했습니다'); cySyncHomes(who);
     };
   }
   function cyWhoMenu(who) {        // 이름 · 프사 누르면: 홈피 가기 / 프로필
@@ -1762,7 +1762,7 @@
   function cyIlList(at) {        // 일촌 목록: 누른 자리에 말풍선으로
     var old = document.querySelector('.ilpop'); if (old) { old.remove(); return; }
     var ppl = cyPeople().filter(function (p) { return p !== 'me'; }), box = document.createElement('div'); box.className = 'ilpop'; cyPaint(box);
-    box.innerHTML = '<div class="ilph">일촌 <b>' + ppl.length + '</b></div><div class="ilpl">' + (ppl.length ? ppl.map(function (p) { var n = cyInfo(p).nick; return '<button type="button" class="frr frrb" data-frgo="' + esc(p) + '"><div class="av" data-pid="' + esc(igAvPid(p)) + '"></div><div class="frn"><b>' + esc(cyNm(p)) + '</b>' + (n ? '<span>' + esc(n) + '</span>' : '') + '</div></button>'; }).join('') : '<div class="cye">아직 일촌이 없어요</div>') + '</div>'
+    box.innerHTML = '<div class="ilph">일촌 <b>' + ppl.length + '</b></div><div class="ilpl">' + (ppl.length ? ppl.map(function (p) { var n = cyInfo(p).nick; return '<button type="button" class="frr frrb" data-frgo="' + esc(p) + '"><div class="av" data-pid="' + esc(igAvPid(p)) + '"></div><div class="frn"><b>' + esc(cyNm(p)) + '</b>' + (n ? '<span>' + esc(n) + '</span>' : '') + '</div></button>'; }).join('') : '<div class="cye">아직 일촌이 없습니다</div>') + '</div>'
       + '<button type="button" class="ilpm" data-frmng>일촌 관리</button>';
     document.body.appendChild(box); igFill(box);
     var r = at && at.getBoundingClientRect ? at.getBoundingClientRect() : { left: innerWidth / 2, right: innerWidth / 2, bottom: innerHeight / 3, top: innerHeight / 3 }, bw = box.offsetWidth, bh = box.offsetHeight;
@@ -1778,13 +1778,13 @@
   function cyPhotoPick(who, after) {        // 홈피에서 프사 바꾸기 (카톡 프사랑 같은 것)
     var fi = document.createElement('input'); fi.type = 'file'; fi.accept = 'image/*';
     fi.onchange = async function () {
-      var f = fi.files[0]; if (!f) return; toast('프사를 바꾸는 중이에요');
+      var f = fi.files[0]; if (!f) return; toast('프사를 바꾸는 중입니다');
       try {
         var up = await Core.uploadImage(f, 'profile'), key = fkey(who === 'me' ? roomMe('main') : who, 'photo');
         cfg = await Core.modifyJSON(CFG, {}, function (d) { set(d, key, up.path); return d; }, '프사');
         try { localStorage.removeItem('cherry_cyav_' + who); } catch (e) {}
       } catch (e) { fail(e); return; }
-      toast('프사를 바꿨어요'); if (after) after(); renderInsta(); cySyncHomes(who);
+      toast('프사를 바꿨습니다'); if (after) after(); renderInsta(); cySyncHomes(who);
     };
     fi.click();
   }
@@ -1813,7 +1813,7 @@
     }
     var to = e.target.closest('.cyto'); if (to) { var f0 = to.closest('form'); delete cyTo[f0.dataset.cypost]; to.hidden = true; return true; }
     var ge = e.target.closest('[data-cygedit]'); if (ge) { cyGuestEdit(ge.dataset.cygedit); return true; }
-    var gd = e.target.closest('[data-cygdel]'); if (gd) { var gid = gd.dataset.cygdel; ask('이 글을 지울까요?', '', '삭제', true).then(function (ok) { if (ok) cyGuestDel(gid); }); return true; }
+    var gd = e.target.closest('[data-cygdel]'); if (gd) { var gid = gd.dataset.cygdel; ask('이 글을 지우시겠습니까?', '', '삭제', true).then(function (ok) { if (ok) cyGuestDel(gid); }); return true; }
     var gre = e.target.closest('[data-cygredit]'); if (gre) { var gid3 = gre.dataset.cygredit, g3 = cyAllGuest().filter(function (x) { return x.id === gid3; })[0]; editBox('답글 수정', (g3 && g3.reply && g3.reply.text) || '', true).then(function (v) { v = (v || '').trim(); if (v) cyGuestReply(gid3, v.slice(0, 300)); }); return true; }
     var gr = e.target.closest('[data-cygrep]'); if (gr) { var gid2 = gr.dataset.cygrep; editLine('답글', '').then(function (v) { v = (v || '').trim(); if (v) cyGuestReply(gid2, v.slice(0, 300)); }); return true; }
     var ic = e.target.closest('[data-cyil]'); if (ic) { var iid = ic.dataset.cyil, it = cyAllIl().filter(function (i) { return i.id === iid; })[0]; if (it && (it.by === 'me' || it.host === 'me')) menu([{ label: '삭제', del: true, run: function () { cyIlDel(iid); } }]); return true; }
@@ -1854,7 +1854,7 @@
         var hl = (c.likes || []).indexOf('me') >= 0, hn = (c.likes || []).length;
         return '<div class="igsc' + (c.to ? ' rep' : '') + '"><div class="av" data-pid="' + esc(igAvPid(c.by)) + '"></div><div><div class="igsct"><b>' + esc(igWho(c.by)) + '</b><span>' + igAgo(c.at) + '</span></div><p>' + esc(c.text) + '</p><div class="igcm">' + (hn ? '<span>좋아요 ' + hn + '개</span>' : '') + '<button type="button" data-igrep="' + esc(c.id) + '">답글</button><button type="button" data-igcdel="' + esc(c.id) + '">삭제</button></div></div>'
           + '<button type="button" class="igch' + (hl ? ' on' : '') + '" data-igclk="' + esc(c.id) + '" aria-label="좋아요"><svg viewBox="0 0 24 24"><path d="M12 20.3l-7.4-7.2a4.7 4.7 0 0 1 0-6.7 4.7 4.7 0 0 1 6.6 0l.8.8.8-.8a4.7 4.7 0 0 1 6.6 0 4.7 4.7 0 0 1 0 6.7z"/></svg></button></div>';
-      }).join('') : '<div class="igshe">아직 댓글이 없어요</div>';
+      }).join('') : '<div class="igshe">아직 댓글이 없습니다</div>';
       igFill(w);
     }
     function close() { w.classList.remove('in'); setTimeout(function () { w.remove(); }, 220); }
@@ -1867,7 +1867,7 @@
       var cd = e.target.closest('[data-igcdel]'); if (cd) {
         var pq = igFind(id), cid0 = cd.dataset.igcdel;
         if (pq && pq.sbId) {
-          if (cid0.indexOf('x:') === 0) { toast('친구 쪽 댓글은 지울 수 없어요'); return; }
+          if (cid0.indexOf('x:') === 0) { toast('친구 쪽 댓글은 지울 수 없습니다'); return; }
           ext.cmts[pq.sbId] = (ext.cmts[pq.sbId] || []).filter(function (c) { return c.id !== SB.app + '_' + cid0; });
           sb('ig_comments?id=eq.' + encodeURIComponent(SB.app + '_' + cid0), { method: 'DELETE' }).catch(fail);
           if (pq.ext) { draw(); renderInsta(); return; }
@@ -1895,12 +1895,12 @@
     var cm = e.target.closest('[data-igcmt]'); if (cm) { igSheet(cm.dataset.igcmt); return true; }
     var op = e.target.closest('[data-igopen]'); if (op) { igDetail(op.dataset.igopen); return true; }
     var dl = e.target.closest('[data-igdel]'); if (dl) {
-      var pid0 = dl.dataset.igdel, px = igFind(pid0), del = function () { ask('이 게시물을 지울까요?', '', '삭제', true).then(function (ok) { if (!ok) return; closeLayer(); igSave(function (d) { d.posts = d.posts.filter(function (y) { return y.id !== pid0; }); }); }); };
+      var pid0 = dl.dataset.igdel, px = igFind(pid0), del = function () { ask('이 게시물을 지우시겠습니까?', '', '삭제', true).then(function (ok) { if (!ok) return; closeLayer(); igSave(function (d) { d.posts = d.posts.filter(function (y) { return y.id !== pid0; }); }); }); };
       var items = [];
       if (px && !px.ext) items.push({ label: '수정', run: function () { setTimeout(function () { igPostNew(px); }, 60); } });
       if (px && px.img && (px.desc || px.nai)) items.push({ label: '다시 그리기', run: function () { redrawPost(px, false); } }, { label: '태그 고쳐서 그리기', run: function () { setTimeout(function () { redrawPost(px, true); }, 60); } });
       if (px && !px.ext && px.img && px.desc) items.push({ label: '그림 빼기', run: function () { igSave(function (d) { var y = d.posts.filter(function (z) { return z.id === pid0; })[0]; if (!y) return; delete y.img; delete y.drawing; y.noDraw = true; }, function () { if ($('.igdet')) igDetail(pid0, true); toast('그림을 뺐습니다'); }); } });
-      else if (px && !px.ext && !px.img && px.desc && !px.drawing) items.push({ label: '그림 그리기', run: function () { igSave(function (d) { var y = d.posts.filter(function (z) { return z.id === pid0; })[0]; if (!y) return; delete y.noDraw; delete y.drawn; delete y.nai; delete y.naiReq; y.drawing = true; }, function () { toast('그리는 중입니다'); Core.runAI('draw', { room: 'main', date: 'ig:' + pid0 }).then(function (res) { if (res !== 'success') toast('그림을 못 그렸어요'); loadInsta(); }).catch(fail); }); } });
+      else if (px && !px.ext && !px.img && px.desc && !px.drawing) items.push({ label: '그림 그리기', run: function () { igSave(function (d) { var y = d.posts.filter(function (z) { return z.id === pid0; })[0]; if (!y) return; delete y.noDraw; delete y.drawn; delete y.nai; delete y.naiReq; y.drawing = true; }, function () { toast('그리는 중입니다'); Core.runAI('draw', { room: 'main', date: 'ig:' + pid0 }).then(function (res) { if (res !== 'success') toast('그림을 못 그렸습니다'); loadInsta(); }).catch(fail); }); } });
       if (px && sbSpace()) items.push(px.sbId ? { label: '친구 공유 끄기', run: function () { igUnshare(pid0); } } : { label: '친구랑 공유', run: function () { igShare(pid0); } });
       items.push({ label: '삭제', del: true, run: function () { setTimeout(function () { if (px && px.sbId) igUnshare(pid0); del(); }, 60); } });
       menu(items); return true;
@@ -2080,7 +2080,7 @@
       igFill(v);
     };
     draw();
-    v.onclick = function (e) { if (e.target.closest('.igsdel')) { var id = list[i].id; v.remove(); igSave(function (d) { d.posts = d.posts.filter(function (y) { return y.id !== id; }); }); toast('지웠어요'); return; }
+    v.onclick = function (e) { if (e.target.closest('.igsdel')) { var id = list[i].id; v.remove(); igSave(function (d) { d.posts = d.posts.filter(function (y) { return y.id !== id; }); }); toast('지웠습니다'); return; }
       if (e.target.closest('.igsadd')) { v.remove(); igCompose(true); return; } if (e.clientX < innerWidth / 3 && i > 0) { i--; draw(); } else if (i < list.length - 1) { i++; draw(); } else v.remove(); };
   }
 
@@ -2234,7 +2234,7 @@
   async function toggleHide(pid) {
     try {
       cfg = await Core.modifyJSON(CFG, {}, function (d) { d.friend_hide = d.friend_hide || {}; if (d.friend_hide[pid]) delete d.friend_hide[pid]; else { d.friend_hide[pid] = true; if (d.friend_fav) delete d.friend_fav[pid]; } return d; }, '친구 숨기기');
-      renderFriends(); haptic(); toast((cfg.friend_hide || {})[pid] ? '숨겼어요' : '다시 보여요');
+      renderFriends(); haptic(); toast((cfg.friend_hide || {})[pid] ? '숨겼습니다' : '다시 보입니다');
     } catch (e) { fail(e); }
   }
   function renderFriends() {
@@ -2271,7 +2271,7 @@
   async function toggleFav(pid) {
     try {
       cfg = await Core.modifyJSON(CFG, {}, function (d) { d.friend_fav = d.friend_fav || {}; if (d.friend_fav[pid]) delete d.friend_fav[pid]; else d.friend_fav[pid] = true; return d; }, '즐겨찾기');
-      renderFriends(); haptic(); toast((cfg.friend_fav || {})[pid] ? '즐겨찾기 했어요' : '즐겨찾기 뺐어요');
+      renderFriends(); haptic(); toast((cfg.friend_fav || {})[pid] ? '즐겨찾기 했습니다' : '즐겨찾기 뺐습니다');
       var st = $('.fprof .pstar'); if (st) st.classList.toggle('on', !!(cfg.friend_fav || {})[pid]);
     } catch (e) { fail(e); }
   }
@@ -2361,7 +2361,7 @@
         };
         requestAnimationFrame(fit);
       };
-      img.onerror = function () { URL.revokeObjectURL(url); toast('사진을 못 열었어요'); res(null); };
+      img.onerror = function () { URL.revokeObjectURL(url); toast('사진을 못 열었습니다'); res(null); };
       img.src = url;
     });
   }
@@ -2370,7 +2370,7 @@
   // 자동 답변: 내가 보낼 말을 AI가 대신 써서 입력칸에 넣어 줌 (보내기는 내가)
   var suggesting = {};
   async function autoReply() {
-    var r = room; if (suggesting[r]) { toast('쓰는 중이에요'); return; }
+    var r = room; if (suggesting[r]) { toast('쓰는 중입니다'); return; }
     suggesting[r] = true; var t0 = stamp(), bar = $('#fChat'); bar.classList.add('suggesting');
     var ph = tIn.placeholder; tIn.placeholder = '자동 답변 쓰는 중';
     try {
@@ -2384,12 +2384,12 @@
         if (done && res !== 'success' && i > 3) break;
       }
       var sg = d && d.suggest && d.suggest.at >= t0 ? d.suggest.text : '';
-      if (!sg) throw new Error('자동 답변을 못 받았어요');
+      if (!sg) throw new Error('자동 답변을 못 받았습니다');
       if (room === r) {
         tIn.value = (tIn.value.trim() ? tIn.value.trim() + '\n' : '') + sg;
         grow(tIn, 130); updSend(); tIn.focus(); haptic();
       }
-    } catch (e) { toast(e.message || '자동 답변을 못 받았어요'); }
+    } catch (e) { toast(e.message || '자동 답변을 못 받았습니다'); }
     finally { suggesting[r] = false; bar.classList.remove('suggesting'); tIn.placeholder = ph; }
   }
   // ------------------------------------------------------------ 전화 (목소리 없이 대사로)
@@ -2554,7 +2554,7 @@
   var rang = {}; try { rang = JSON.parse(localStorage.getItem('cherry_rang') || '{}') || {}; } catch (e) {}
   function popCall(r, inc) {
     var w = window.open(location.pathname + '?room=' + encodeURIComponent(r) + (inc ? '&ring=' + encodeURIComponent(inc) : '&call=1'), 'cherry-call', winFeat('call', 400, 720));
-    if (w) w.focus(); else toast('팝업이 막혔어요');
+    if (w) w.focus(); else toast('팝업이 막혔습니다');
   }
   function checkRing() {
     if (CALL || document.querySelector('.ringov') || (SOLO && !RINGQ)) return;
@@ -2804,7 +2804,7 @@
       + (isMe(pid) ? '<div class="fld"><label for="feReal">실제 이름</label><input id="feReal" maxlength="20"></div>' : '')
       + (isMe(pid) ? '' : '<div class="fld"><label for="feNick">저장 이름</label><input id="feNick" maxlength="20"></div>')
       + '<div class="fld"><label for="feStat">상태메시지</label><input id="feStat" maxlength="60"></div>'
-      + (persona(pid) ? '<div class="fld"><label for="feRel">캐릭터와의 관계</label><p>이 프로필로 대화할 때 캐릭터 설정의 관계·시대 칸 대신 들어가요</p><textarea id="feRel"></textarea></div>' : '')
+      + (persona(pid) ? '<div class="fld"><label for="feRel">캐릭터와의 관계</label><p>이 프로필로 대화할 때 캐릭터 설정의 관계·시대 칸 대신 들어갑니다</p><textarea id="feRel"></textarea></div>' : '')
       + (isMe(pid) ? '<div class="fld"><label for="feLook">외모 태그</label><p>캐릭터가 나를 찍은 사진이나 내 사진을 그림으로 그릴 때 들어가는 NovelAI 태그</p><textarea id="feLook"></textarea></div><div class="fld"><label for="feWear">의상 태그</label><textarea id="feWear" class="sm"></textarea></div><div class="fld"><label for="feLookX">웃을 때 태그</label><textarea id="feLookX" class="sm"></textarea></div>' : '')
       + (isMe(pid) ? '<div class="fld"><label for="feChar">내 프로필</label><p>' + (pid === 'me' ? '캐릭터들이 알고 있을 나에 대한 정보 · 다른 프로필을 안 고른 방에 들어가' : '이 프로필로 대화하는 방에만 들어가') + '</p><textarea id="feChar" class="big"></textarea></div>'
         : '<div class="fld"><label for="feChar">캐릭터 프롬프트</label><p>{ai} {user}는 이름으로 바뀜</p><textarea id="feChar" class="big"></textarea></div>'
@@ -2834,23 +2834,23 @@
     $('#feCover span').textContent = '배경';
     var cvDel = $('#feCvDel'); cvDel.hidden = !cover;
     $('#feCover').onclick = function () { $('#feCvIn').click(); };      // 메뉴를 띄우면 편집 화면이 닫혀서, 바로 고르기 + 없애기 버튼 따로
-    cvDel.onclick = function () { cover = ''; cvDel.hidden = true; toast('저장하면 없어져요'); };
+    cvDel.onclick = function () { cover = ''; cvDel.hidden = true; toast('저장하면 없어집니다'); };
 
     $('#feCvIn').onchange = async function () {
-      var f = this.files[0]; this.value = ''; if (!f) return; toast('사진 올리는 중이에요');
-      try { var up = await Core.uploadImage(f, 'cover'); cover = up.path; if ($('#feCvDel')) $('#feCvDel').hidden = false;  toast('저장하면 바뀌어요'); } catch (err) { fail(err); }
+      var f = this.files[0]; this.value = ''; if (!f) return; toast('사진 올리는 중입니다');
+      try { var up = await Core.uploadImage(f, 'cover'); cover = up.path; if ($('#feCvDel')) $('#feCvDel').hidden = false;  toast('저장하면 바뀝니다'); } catch (err) { fail(err); }
     };
     box.querySelectorAll('textarea').forEach(function (t) { grow(t); t.oninput = function () { grow(t); }; });
     $('#feName').oninput = function () { if (!photo) defAv(); };
     $('#fePick').onclick = function () { $('#feIn').click(); };
     $('#feIn').onchange = async function () {
       var f = this.files[0]; this.value = ''; if (!f) return;
-      f = await cropPic(f); if (!f) return; toast('사진 올리는 중이에요');
+      f = await cropPic(f); if (!f) return; toast('사진 올리는 중입니다');
       try { var up = await Core.uploadImage(f, 'profile'); photo = up.path; av.classList.remove('kdef', 'cdef'); av.innerHTML = '<img alt="">'; av.firstChild.src = up.url; clr.hidden = false; } catch (err) { fail(err); }
     };
     if ($('#feDel')) $('#feDel').onclick = async function () {
-      if (!(await ask(pname(pid) + (persona(pid) ? ' 프로필을 지울까요?' : ' 친구를 지울까요?'), persona(pid) ? '이 프로필을 쓰던 방은 기본 프로필로 돌아가요.' : '대화 기록은 저장소에 남아요.', '삭제', true))) return;
-      try { cfg = await Core.modifyJSON(CFG, {}, function (d) { if (persona(pid)) set(d, 'personas.' + pid.slice(3) + '.removed', true); else set(d, 'people.' + pid + '.removed', true); return d; }, '친구 삭제'); closeLayer(); afterFriends(); toast('지웠어요'); } catch (err) { fail(err); }
+      if (!(await ask(pname(pid) + (persona(pid) ? ' 프로필을 지우시겠습니까?' : ' 친구를 지우시겠습니까?'), persona(pid) ? '이 프로필을 쓰던 방은 기본 프로필로 돌아갑니다.' : '대화 기록은 저장소에 남습니다.', '삭제', true))) return;
+      try { cfg = await Core.modifyJSON(CFG, {}, function (d) { if (persona(pid)) set(d, 'personas.' + pid.slice(3) + '.removed', true); else set(d, 'people.' + pid + '.removed', true); return d; }, '친구 삭제'); closeLayer(); afterFriends(); toast('지웠습니다'); } catch (err) { fail(err); }
     };
     sv.onclick = async function () {
       var name = $('#feName').value.trim(); if (!name) { toast('이름을 넣어 주세요'); $('#feName').focus(); return; }
@@ -2876,7 +2876,7 @@
           if (persona(id) !== null && d.personas && d.personas[id.slice(3)]) delete d.personas[id.slice(3)].removed;
           return d;
         }, isNew ? '친구 추가' : '프로필 수정');
-        afterFriends(); toast(isNew ? '추가했어요' : '저장했어요');
+        afterFriends(); toast(isNew ? '추가했습니다' : '저장했습니다');
         if (isNew) { isNew = false; var tt = $('.full .top .ttl', layer); if (tt) tt.textContent = '프로필 편집'; }
         sv.disabled = false;
       } catch (err) { sv.disabled = false; fail(err); }
@@ -3009,7 +3009,7 @@
         + (favOn ? '<svg class="rmark" viewBox="0 0 24 24">' + RICON.star + '</svg>' : '') + (muteOn ? '<svg class="rmark" viewBox="0 0 24 24">' + RICON.belloff + '</svg>' : '') + (pinOn ? '<svg class="rmark" viewBox="0 0 24 24">' + RICON.pin + '</svg>' : '') + '</b><span>' + esc(t) + '</span></div>'
         + '<div class="rside">' + (m ? '<span class="rtm">' + (busyR[x.id] ? '<i class="rdot"></i>' : '') + '<time>' + (dayOf(m.at) === stamp().slice(0, 10) ? timeLabel(m.at) : (+m.at.slice(5, 7)) + '월 ' + (+m.at.slice(8, 10)) + '일') + '</time></span>' : '')
         + (function () { var n = unreadOf(x.id); return n ? '<i class="ucnt' + (muteOn ? ' mute' : '') + '">' + (n > 99 ? '99+' : n) + '</i>' : ''; })() + '</div>' + (busyR[x.id] && !m ? '<i class="rdot"></i>' : '') + '</button></div>';
-    }).join('') || (q ? '<p class="rsnone">검색 결과가 없어요</p>' : face ? '<div class="empty" style="margin:40px auto"></div>' : '');
+    }).join('') || (q ? '<p class="rsnone">검색 결과가 없습니다</p>' : face ? '<div class="empty" style="margin:40px auto"></div>' : '');
     badges();
     L.querySelectorAll('.av[data-pid]').forEach(function (el) { avatarHTML(el, el.dataset.pid); });
   }
@@ -3067,7 +3067,7 @@
       e.stopPropagation();
       var r = a.closest('.rwrap').dataset.rw, k = a.dataset.ra; haptic(); closeRw();
       if (k === 'read') { readAt[r] = lastAt(r); saveRead(); renderRooms(); return; }
-      if (k === 'leave') { var x = roomInfo(r); if (!(await ask(x.name + ' 방에서 나갈까요?', '목록에서만 빠지고 대화 기록은 저장소에 남아요.', '나가기', true))) return; saveRooms(function (rs) { return rs.filter(function (g) { return g.id !== r; }); }); return; }
+      if (k === 'leave') { var x = roomInfo(r); if (!(await ask(x.name + ' 방에서 나가시겠습니까?', '목록에서만 빠지고 대화 기록은 저장소에 남습니다.', '나가기', true))) return; saveRooms(function (rs) { return rs.filter(function (g) { return g.id !== r; }); }); return; }
       try {
         cfg = await Core.modifyJSON(CFG, {}, function (d) {
           if (k === 'pin') { var p2 = (d.room_pin || []).filter(function (y) { return y !== r; }); if ((cfg.room_pin || []).indexOf(r) < 0) p2.unshift(r); d.room_pin = p2; }
@@ -3076,7 +3076,7 @@
           return d;
         }, '채팅 목록');
         renderRooms();
-        toast(k === 'pin' ? ((cfg.room_pin || []).indexOf(r) >= 0 ? '위에 고정했어요' : '고정 풀었어요') : k === 'fav' ? ((cfg.room_fav || {})[r] ? '즐겨찾기 했어요' : '즐겨찾기 뺐어요') : ((cfg.room_mute || {})[r] ? '알림 껐어요' : '알림 켰어요'));
+        toast(k === 'pin' ? ((cfg.room_pin || []).indexOf(r) >= 0 ? '위에 고정했습니다' : '고정 풀었습니다') : k === 'fav' ? ((cfg.room_fav || {})[r] ? '즐겨찾기 했습니다' : '즐겨찾기 뺐습니다') : ((cfg.room_mute || {})[r] ? '알림 껐습니다' : '알림 켰습니다'));
       } catch (err) { fail(err); }
     }, true);
   });
@@ -3092,11 +3092,11 @@
   function roomMenu(r, el) {
     var x = roomInfo(r), items = [{ label: '채팅방 수정', icon: 'edit', run: function () { editRoom(r); } }];
     if (x.custom) items.push({ label: '방 나가기', icon: 'out', del: true, run: async function () {
-      if (!(await ask(x.name + ' 방에서 나갈까요?', '목록에서만 빠지고 대화 기록은 저장소에 남아요.', '나가기', true))) return;
+      if (!(await ask(x.name + ' 방에서 나가시겠습니까?', '목록에서만 빠지고 대화 기록은 저장소에 남습니다.', '나가기', true))) return;
       saveRooms(function (rs) { return rs.filter(function (g) { return g.id !== r; }); });
     } });
     if (!x.custom) items.push({ label: '채팅방 나가기', icon: 'out', del: true, run: async function () {
-      if (!(await ask(x.name + ' 방에서 나갈까요?', '목록에서 빠지고, 새 메시지가 오면 다시 생겨요. 대화 기록은 남아요.', '나가기', true))) return;
+      if (!(await ask(x.name + ' 방에서 나가시겠습니까?', '목록에서 빠지고, 새 메시지가 오면 다시 생깁니다. 대화 기록은 남습니다.', '나가기', true))) return;
       try { cfg = await Core.modifyJSON(CFG, {}, function (d) { d.room_left = d.room_left || {}; d.room_left[r] = stamp(); if (d.room_pin) d.room_pin = d.room_pin.filter(function (y) { return y !== r; }); return d; }, '방 나가기'); } catch (e) { fail(e); return; }
       if (room === r && wide()) go('vRooms'); renderRooms();
     } });
@@ -3141,13 +3141,13 @@
         var pv = mePickVal('erMe') || '';
         try { cfg = await Core.modifyJSON(CFG, {}, function (d) { d.room_persona = d.room_persona || {}; if (pv) d.room_persona[r] = pv; else delete d.room_persona[r]; return d; }, '방 프로필'); renderRooms(); } catch (e) { fail(e); }
       }
-      sv.disabled = false; toast('저장했어요');
+      sv.disabled = false; toast('저장했습니다');
     };
   }
   async function setFaceStyle(r, novel) {
     await saveRooms(function (rs) { rs.forEach(function (y) { if (y.id === r) { if (novel) y.novel = true; else delete y.novel; } }); });
     if (room === r) { renderHead(); renderChat(); }
-    toast(novel ? '소설 모양으로 바꿨어요' : '말풍선 모양으로 바꿨어요');
+    toast(novel ? '소설 모양으로 바꿨습니다' : '말풍선 모양으로 바꿨습니다');
   }
   async function saveRooms(fn) {
     try {
@@ -3285,7 +3285,7 @@
   async function setRoomModel(r, id) {
     try {
       cfg = await Core.modifyJSON(CFG, {}, function (d) { d.room_model = d.room_model || {}; if (id) d.room_model[r] = id; else delete d.room_model[r]; return d; }, '방 모델');
-      closeLayer(); mdlLabel(); toast(id ? '이 방은 ' + ((AI_MODELS.filter(function (o) { return o[0] === id; })[0] || [0, id])[1]) + '로 답해요' : '이 방은 기본 모델로');
+      closeLayer(); mdlLabel(); toast(id ? '이 방은 ' + ((AI_MODELS.filter(function (o) { return o[0] === id; })[0] || [0, id])[1]) + '로 답합니다' : '이 방은 기본 모델로');
     } catch (e) { fail(e); }
   }
   var RI = {
@@ -3320,18 +3320,18 @@
     var pick = function (key) {
       var inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.hidden = true; document.body.appendChild(inp);
       inp.onchange = async function () {
-        var f = inp.files[0]; inp.remove(); if (!f) return; toast('사진 올리는 중이에요');
+        var f = inp.files[0]; inp.remove(); if (!f) return; toast('사진 올리는 중입니다');
         try {
           var up = await Core.uploadImage(f, 'bg');
           cfg = await Core.modifyJSON(CFG, {}, function (d) { d.room_bg = d.room_bg || {}; d.room_bg[key] = up.path; if (key === '*') Object.keys(d.room_bg).forEach(function (k) { if (k !== '*') delete d.room_bg[k]; }); return d; }, '배경');
-          applyRoomBg(); toast('배경 바꿨어요');
+          applyRoomBg(); toast('배경 바꿨습니다');
         } catch (e) { fail(e); }
       };
       inp.click();
     };
     var items = [{ label: '이 방 배경 고르기', run: function () { pick(r); } }, { label: '모든 방 배경 고르기', run: function () { pick('*'); } }];
     if (bgOf(r)) items.push({ label: '기본 배경으로', del: true, run: async function () {
-      try { cfg = await Core.modifyJSON(CFG, {}, function (d) { d.room_bg = d.room_bg || {}; if (d.room_bg[r]) delete d.room_bg[r]; else delete d.room_bg['*']; return d; }, '배경'); applyRoomBg(); toast('기본으로 돌렸어요'); } catch (e) { fail(e); }
+      try { cfg = await Core.modifyJSON(CFG, {}, function (d) { d.room_bg = d.room_bg || {}; if (d.room_bg[r]) delete d.room_bg[r]; else delete d.room_bg['*']; return d; }, '배경'); applyRoomBg(); toast('기본으로 돌렸습니다'); } catch (e) { fail(e); }
     } });
     closeLayer(); setTimeout(function () { menu(items); }, 60);
   }
@@ -3393,14 +3393,14 @@
       else if (k === 'text') nvText(r);
       else if (k === 'fstyle') { closeLayer(); setFaceStyle(r, !x.novel); }
       else if (k === 'end') { closeLayer(); endScene(); }
-      else if (k === 'regen') { closeLayer(); if (!lastReply()) toast('다시 할 답장이 없어요'); else setTimeout(regenMenu, 200); }
+      else if (k === 'regen') { closeLayer(); if (!lastReply()) toast('다시 할 답장이 없습니다'); else setTimeout(regenMenu, 200); }
       else if (k === 'mem') memSheet(r);
       else if (k === 'style') { closeLayer(); editFriend(x.pid); }
       else if (k === 'letter') { closeLayer(); if (pcNarrow() || wide()) go('vLetter'); else { letterFrom = 'vChat'; go('vLetter'); } }
       else if (k === 'cap') { closeLayer(); var last = store.chat[store.chat.length - 1]; startCap(last && last.id); }
       else if (k === 'clear') { closeLayer(); clearChat(r); }
       else if (k === 'leave') {
-        if (!(await ask(x.name + ' 방에서 나갈까요?', '목록에서만 빠지고 대화 기록은 저장소에 남아요.', '나가기', true))) return;
+        if (!(await ask(x.name + ' 방에서 나가시겠습니까?', '목록에서만 빠지고 대화 기록은 저장소에 남습니다.', '나가기', true))) return;
         await saveRooms(function (rs) { return rs.filter(function (g) { return g.id !== r; }); });
         go('vRooms');
       }
@@ -3751,24 +3751,24 @@
     var fi = document.createElement('input'); fi.type = 'file'; fi.accept = 'image/*,.zip,application/zip'; fi.multiple = true;
     fi.onchange = async function () {
       var fs; try { fs = (await stkFiles([].slice.call(fi.files || []))).slice(0, 300); } catch (e) { fail(e); return; }
-      if (!fs.length) { toast('그림을 못 찾았어요'); return; }
-      if (wipe && !(await ask('지금 있는 이모티콘을 전부 지우고 ' + fs.length + '개로 바꿀까요?', '', '바꾸기', true))) return;
+      if (!fs.length) { toast('그림을 못 찾았습니다'); return; }
+      if (wipe && !(await ask('지금 있는 이모티콘을 전부 지우고 ' + fs.length + '개로 바꾸시겠습니까?', '', '바꾸기', true))) return;
       var add = [];
       for (var i = 0; i < fs.length; i++) {
-        if (i % 10 === 0) toast('이모티콘을 올리는 중이에요 (' + i + '/' + fs.length + ')');
+        if (i % 10 === 0) toast('이모티콘을 올리는 중입니다 (' + i + '/' + fs.length + ')');
         try { var up = await Core.uploadImage(fs[i].file, 'stickers', { png: true, max: 360 }); add.push({ id: uid('u'), img: up.path, name: '', use: '', pack: fs[i].pack, at: stamp() }); } catch (e) { console.warn(e); }
       }
-      if (!add.length) { toast('못 올렸어요'); return; }
+      if (!add.length) { toast('못 올렸습니다'); return; }
       try {
         var d = await Core.modifyJSON(USTKF, { items: [] }, function (x) { x.items = x.items || []; if (wipe) x.items.forEach(function (y) { y.removed = true; }); x.items = x.items.concat(add); return x; }, '이모티콘'); USTK = d.items || [];
         if (wipe && !cfg.stk_base_off) await stkBase(true);
       } catch (e) { fail(e); return; }
-      stkPanel(false); stkPanel(true); toast(add.length + '개 넣었어요. 이름을 붙이는 중이에요');
+      stkPanel(false); stkPanel(true); toast(add.length + '개 넣었습니다. 이름을 붙이는 중입니다');
       var run = function (n) {
         Core.runAI('stickers', { room: 'main' }).then(function (r) { return loadUstk().then(function () { return r; }); }).then(function (r) {
           if ($('#stkPanel')) { stkPanel(false); stkPanel(true); }
           var left = USTK.filter(function (x) { return !x.removed && !x.name; }).length;
-          if (r === 'success' && left && n < 6) run(n + 1); else if (left) toast('이름 못 붙인 게 ' + left + '개 있어요');
+          if (r === 'success' && left && n < 6) run(n + 1); else if (left) toast('이름 못 붙인 게 ' + left + '개 있습니다');
         }).catch(function () {});
       };
       run(0);
@@ -3794,7 +3794,7 @@
         + '<button type="button" class="smadd" aria-label="이모티콘 넣기"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>'
         + (u ? '<div class="sme"><div class="smet">' + stkImg(u.id) + '<div><input class="smn" maxlength="20" placeholder="이름"><div class="smkw">' + stkKw(u).map(function (k, i) { return '<span>' + esc(k) + '<button type="button" data-smkx="' + i + '" aria-label="빼기">×</button></span>'; }).join('') + '<input class="smki" placeholder="키워드 추가" maxlength="12"></div></div></div>'
           + '<div class="smrow"><span>묶음</span><div class="smpk">' + packs.map(function (p) { return '<button type="button" data-smto="' + esc(p) + '"' + (p === (u.pack || '') ? ' class="on"' : '') + '>' + esc(p || '기본') + '</button>'; }).join('') + '<input class="smnew" placeholder="새 묶음" maxlength="16"></div></div>'
-          + '<div class="acts"><button type="button" class="btn smai">AI로 다시</button><button type="button" class="btn smdel">지우기</button></div></div>' : '<p class="smhint">' + (inP.length ? '' : '이모티콘이 없어요') + '</p>');
+          + '<div class="acts"><button type="button" class="btn smai">AI로 다시</button><button type="button" class="btn smdel">지우기</button></div></div>' : '<p class="smhint">' + (inP.length ? '' : '이모티콘이 없습니다') + '</p>');
       fillUstk(box);
       if (u) { var ni = $('.smn', box); ni.value = u.name || ''; ni.onchange = function () { save(u.id, { name: ni.value.trim().slice(0, 20), auto: false }); }; }
     };
@@ -3813,7 +3813,7 @@
       var u = sel && stkU(sel); if (!u) return;
       if ((t = e.target.closest('[data-smkx]'))) { var kw = stkKw(u); kw.splice(+t.dataset.smkx, 1); save(u.id, { use: kw.join(', '), auto: false }); return; }
       if ((t = e.target.closest('[data-smto]'))) { var to = t.dataset.smto; var pt = to ? { pack: to } : { pack: '' }; cur = to; save(u.id, pt); return; }
-      if (e.target.closest('.smai')) { save(u.id, { name: '', use: '' }, false).then(function () { toast('이름을 붙이는 중이에요'); Core.runAI('stickers', { room: 'main' }).then(loadUstk).then(function () { if (!layer.hidden && $('.stkmgr', document)) draw(); }); }); return; }
+      if (e.target.closest('.smai')) { save(u.id, { name: '', use: '' }, false).then(function () { toast('이름을 붙이는 중입니다'); Core.runAI('stickers', { room: 'main' }).then(loadUstk).then(function () { if (!layer.hidden && $('.stkmgr', document)) draw(); }); }); return; }
       if (e.target.closest('.smdel')) { var id = u.id; sel = null; save(id, { removed: true }); return; }
     };
     box.onkeydown = function (e) {
@@ -3829,7 +3829,7 @@
     menu([
       { label: '이름 고치기', run: function () { setTimeout(function () { editLine('이모티콘 이름', u.name || '').then(function (v) { if (v == null) return; v = v.trim(); stkSave(id, { name: v.slice(0, 20), auto: false }); }); }, 60); } },
       { label: '쓸 때 고치기', run: function () { setTimeout(function () { editLine('쓸 때', u.use || '').then(function (v) { if (v == null) return; stkSave(id, { use: v.trim().slice(0, 60), auto: false }); }); }, 60); } },
-      { label: '다시 분류', run: function () { stkSave(id, { name: '', use: '' }).then(function () { toast('이름을 붙이는 중이에요'); Core.runAI('stickers', { room: 'main' }).then(loadUstk).then(function () { if ($('#stkPanel')) { stkPanel(false); stkPanel(true); } }); }); } },
+      { label: '다시 분류', run: function () { stkSave(id, { name: '', use: '' }).then(function () { toast('이름을 붙이는 중입니다'); Core.runAI('stickers', { room: 'main' }).then(loadUstk).then(function () { if ($('#stkPanel')) { stkPanel(false); stkPanel(true); } }); }); } },
       { label: '지우기', del: true, run: function () { stkSave(id, { removed: true }).then(function () { if ($('#stkPanel')) { stkPanel(false); stkPanel(true); } }); } }
     ]);
   }
@@ -3928,9 +3928,9 @@
       });
     (savesR[r] = savesR[r] || []).push(job);
     if (m.callEnd) return;
-    if (m.sceneStart) { job.then(function () { toast('새 장면을 시작했어요'); }, function () {}); return; }
+    if (m.sceneStart) { job.then(function () { toast('새 장면을 시작했습니다'); }, function () {}); return; }
     if (m.sceneEnd) { job.then(function () { Core.runAI('memory', { room: r }).catch(function () {}); }, function () {}); return; }      // 장면 끝: 기억에 접어 넣기
-    if (!vis(m.text) && !m.img && !m.sticker && !m.skip && !m.cont && !m.money && !m.callStart) { job.then(function () { toast('다음 답부터 반영돼요'); }, function () {}); return; }
+    if (!vis(m.text) && !m.img && !m.sticker && !m.skip && !m.cont && !m.money && !m.callStart) { job.then(function () { toast('다음 답부터 반영됩니다'); }, function () {}); return; }
     if (m.call) { callHold(r); if (CALL) renderCall(); return; }   // 통화 중: 말 끝날 때까지 조금 기다렸다가
     if (roomInfo(r).self) return;        // 나와의 채팅: 메모용, 답 없음
     if (roomInfo(r).face && !m.cont && !m.skip) return;        // 현실방: 자동으로 답 안 함 (빈 칸 전송 누르면 답)
@@ -3979,7 +3979,7 @@
         } catch (e) { fail(e); }
         Core.readJSON(CFG, {}).then(function (x) { if (x && x.data && Object.keys(x.data).length) { cfg = x.data; if (curTab === 'vFriends') renderFriends(); } }).catch(function () {});   // 캐릭터가 상메를 바꿨을 수도
       } else {
-        toast('답장을 못 받았어요. GitHub → Actions → ai 기록을 확인해 주세요');
+        toast('답장을 못 받았습니다. GitHub → Actions → ai 기록을 확인해 주세요');
         var lm = (stores[r].chat || []).filter(function (x) { return x.from === 'me'; }).pop(); if (lm) failed[lm.id] = 1;
       }
     }
@@ -4151,8 +4151,8 @@
       return;
     }
     var mg = e.target.closest('[data-get]');
-    if (mg) { haptic(); change(mg.dataset.get, function (x) { x.money = Object.assign({}, x.money, { got: true }); }); toast('받았어요'); return; }
-    var rtb = e.target.closest('[data-retry]'); if (rtb) { if (rtb.classList.contains('spin')) return; haptic(); rtb.classList.add('spin'); toast('다시 요청했어요'); failed = {}; var r0 = room; setTimeout(function () { fire(r0, true); }, 350); return; }
+    if (mg) { haptic(); change(mg.dataset.get, function (x) { x.money = Object.assign({}, x.money, { got: true }); }); toast('받았습니다'); return; }
+    var rtb = e.target.closest('[data-retry]'); if (rtb) { if (rtb.classList.contains('spin')) return; haptic(); rtb.classList.add('spin'); toast('다시 요청했습니다'); failed = {}; var r0 = room; setTimeout(function () { fire(r0, true); }, 350); return; }
     var avp = e.target.closest('.pic .av[data-pid]'); if (avp) { openFriend(avp.dataset.pid); return; }
     var ph = e.target.closest('.photo img');
     if (ph) { var v = document.createElement('div'); v.className = 'viewer'; v.innerHTML = '<img alt="">'; v.firstChild.src = ph.src; v.onclick = function () { v.remove(); }; document.body.appendChild(v); }
@@ -4206,7 +4206,7 @@
       gs.appendChild(box);
     });
   };
-  async function endScene() { var lm = store.chat[store.chat.length - 1]; if (lm && lm.sceneEnd) { toast('이미 끝났어요'); return; } var nt = await editBox('다음 장면 지침', '', true); if (nt == null) return; var sm = { sceneEnd: true }; if (nt.trim()) sm.note = nt.trim().slice(0, 500); send(sm); toast('장면을 끝냈어요'); }
+  async function endScene() { var lm = store.chat[store.chat.length - 1]; if (lm && lm.sceneEnd) { toast('이미 끝났습니다'); return; } var nt = await editBox('다음 장면 지침', '', true); if (nt == null) return; var sm = { sceneEnd: true }; if (nt.trim()) sm.note = nt.trim().slice(0, 500); send(sm); toast('장면을 끝냈습니다'); }
   function sceneBox(place) {        // 장면 시작: 장소 + 지침
     return new Promise(function (res) {
       layer.className = 'layer mid';
@@ -4240,12 +4240,12 @@
     else if (k === 'cont') setTimeout(contMenu, 180);
     else if (k === 'end') endScene();
     else if (k === 'start') startScene();
-    else if (k === 'regen') { if (!lastReply()) toast('다시 할 답장이 없어요'); else setTimeout(regenMenu, 180); }
+    else if (k === 'regen') { if (!lastReply()) toast('다시 할 답장이 없습니다'); else setTimeout(regenMenu, 180); }
     else if (k === 'skip') setTimeout(skipTime, 180);
     else if (k === 'money') setTimeout(moneyBox, 180);
-    else if (k === 'gift') setTimeout(function () { editLine('무슨 선물을 보낼까요?', '').then(function (v) { v = (v || '').replace(/[()]/g, ' ').trim(); if (v) send({ text: '(선물: ' + v + ')' }); }); }, 180);
-    else if (k === 'loc') setTimeout(function () { editLine('어디예요?', '').then(function (v) { v = (v || '').replace(/[()]/g, ' ').trim(); if (v) send({ text: '(위치: ' + v + ')' }); }); }, 180);
-    else if (k === 'plan') setTimeout(async function () { var w = await editLine('언제요?', ''); if (w == null || !w.trim()) return; var v = await editLine('무슨 일정이에요?', ''); if (v == null || !v.trim()) return; send({ text: '(일정: ' + v.replace(/[()·]/g, ' ').trim() + ' · ' + w.replace(/[()·]/g, ' ').trim() + ')' }); }, 180);
+    else if (k === 'gift') setTimeout(function () { editLine('무슨 선물을 보내시겠습니까?', '').then(function (v) { v = (v || '').replace(/[()]/g, ' ').trim(); if (v) send({ text: '(선물: ' + v + ')' }); }); }, 180);
+    else if (k === 'loc') setTimeout(function () { editLine('어디입니까?', '').then(function (v) { v = (v || '').replace(/[()]/g, ' ').trim(); if (v) send({ text: '(위치: ' + v + ')' }); }); }, 180);
+    else if (k === 'plan') setTimeout(async function () { var w = await editLine('언제입니까?', ''); if (w == null || !w.trim()) return; var v = await editLine('무슨 일정입니까?', ''); if (v == null || !v.trim()) return; send({ text: '(일정: ' + v.replace(/[()·]/g, ' ').trim() + ' · ' + w.replace(/[()·]/g, ' ').trim() + ')' }); }, 180);
     else if (k === 'suggest') autoReply();
     else if (k === 'call') { SND.start(); setTimeout(function () { callFrom(room); }, 150); }
     else if (k === 'cap') { var lm = store.chat[store.chat.length - 1]; startCap(lm && lm.id); }
@@ -4303,7 +4303,7 @@
     var items = [
       { icon: 'reply', label: '답장', run: function () { setReply(m); setTimeout(function () { tIn.focus(); }, 80); } },
       { icon: 'bm', label: m.bm ? '북마크 빼기' : '북마크', run: function () { toggleBm(id); } },
-      { icon: 'copy', label: '복사', run: function () { navigator.clipboard.writeText(vis(m.text)).then(function () { toast('복사했어요'); }, function () { toast('복사를 못 했어요'); }); } },
+      { icon: 'copy', label: '복사', run: function () { navigator.clipboard.writeText(vis(m.text)).then(function () { toast('복사했습니다'); }, function () { toast('복사를 못 했습니다'); }); } },
       { icon: 'edit', label: '수정', run: function () { openEdit(id); } },
       { icon: 'cap', label: '캡처', run: function () { startCap(id); } },
       { icon: 'del', label: '여러 개 삭제', del: true, run: function () { startCap(id, 'del'); } },
@@ -4343,19 +4343,19 @@
     var pr = await nai2(m, edit); if (pr == null) return;
     var r = room;
     try { await Core.modifyJSON(RP(r), EMPTY(), function (d) { norm(d); d.chat.forEach(function (x) { if (x.id === m.id) { if (pr) x.naiReq = pr; else delete x.naiReq; x.drawing = true; } }); return d; }, '다시 그리기'); } catch (e) { fail(e); return; }
-    toast('다시 그리는 중이에요');
-    Core.runAI('draw', { room: r, date: m.id }).then(function (res) { if (res !== 'success') toast('그림을 못 그렸어요'); if (room === r) reloadChat(); }).catch(fail);
+    toast('다시 그리는 중입니다');
+    Core.runAI('draw', { room: r, date: m.id }).then(function (res) { if (res !== 'success') toast('그림을 못 그렸습니다'); if (room === r) reloadChat(); }).catch(fail);
   }
   async function redrawPost(x, edit) {
     var pr = await nai2(x, edit); if (pr == null) return;
     igSave(function (d) { var y = d.posts.filter(function (z) { return z.id === x.id; })[0]; if (y) { if (pr) y.naiReq = pr; else delete y.naiReq; y.drawing = true; } }, function () {
-      toast('다시 그리는 중이에요');
-      Core.runAI('draw', { room: 'main', date: 'ig:' + x.id }).then(function (res) { if (res !== 'success') toast('그림을 못 그렸어요'); loadInsta(); }).catch(fail);
+      toast('다시 그리는 중입니다');
+      Core.runAI('draw', { room: 'main', date: 'ig:' + x.id }).then(function (res) { if (res !== 'success') toast('그림을 못 그렸습니다'); loadInsta(); }).catch(fail);
     });
   }
   // 답마다 영수증
   function receipt(m) {
-    var rc = m && m.rc; if (!rc) { toast('이 답엔 기록이 없어요'); return; }
+    var rc = m && m.rc; if (!rc) { toast('이 답엔 기록이 없습니다'); return; }
     var mn = (AI_MODELS.filter(function (o) { return o[0] === rc.model; })[0] || [0, rc.model])[1];
     var row = function (k, v, cls) { return '<div class="rcr' + (cls ? ' ' + cls : '') + '"><span>' + esc(k) + '</span><b>' + v + '</b></div>'; };
     var cost = costOf(rc.model, rc), tin = (rc.in || 0) + (rc.cr || 0) + (rc.cw || 0);
@@ -4381,14 +4381,14 @@
     ta.oninput = function () { sv.disabled = false; };
     sv.onclick = async function () {
       var v = ta.value.trim(); sv.disabled = true;
-      try { await Core.modifyJSON(RP(r), EMPTY(), function (d) { norm(d); d.memory = Object.assign({}, d.memory, { summary: v, edited: true }); }, '기억 수정'); if (stores[r]) stores[r].memory = Object.assign({}, stores[r].memory, { summary: v, edited: true }); toast('저장했어요'); }
+      try { await Core.modifyJSON(RP(r), EMPTY(), function (d) { norm(d); d.memory = Object.assign({}, d.memory, { summary: v, edited: true }); }, '기억 수정'); if (stores[r]) stores[r].memory = Object.assign({}, stores[r].memory, { summary: v, edited: true }); toast('저장했습니다'); }
       catch (err) { fail(err); sv.disabled = false; }
     };
     rn.onclick = async function () {
       rn.disabled = true; rn.textContent = '정리하는 중'; var old = (stores[r] || {}).updated_at, res;
       try { res = await Core.runAI('memory', { room: r }); } catch (err) { res = 'failure'; fail(err); }
       if (res === 'success') { try { setStore(r, await Core.reloadUntilChanged(RP(r), EMPTY(), old)); if (ta.isConnected) { ta.value = (stores[r].memory || {}).summary || ''; sv.disabled = true; } } catch (err) { fail(err); } }
-      else toast('정리를 못 했어요');
+      else toast('정리를 못 했습니다');
       if (rn.isConnected) { rn.disabled = false; rn.textContent = '다시 정리'; }
     };
     layer.onclick = function (e) { if (e.target === layer) closeLayer(); };
@@ -4435,14 +4435,14 @@
   // 여기서 분기: 이 메시지까지 복사한 새 방
   async function branchFrom(id) {
     var r = room, x = roomInfo(r), i = store.chat.findIndex(function (m) { return m.id === id; }); if (i < 0) return;
-    if (!(await ask('여기서 분기할까요?', '이 메시지까지 똑같이 복사한 새 방이 생겨요. 원래 방은 그대로예요.', '분기'))) return;
+    if (!(await ask('여기서 분기하시겠습니까?', '이 메시지까지 똑같이 복사한 새 방이 생깁니다. 원래 방은 그대로입니다.', '분기'))) return;
     var copy = store.chat.slice(0, i + 1).map(function (m) { return JSON.parse(JSON.stringify(m)); });
     var nid = 'r' + Date.now().toString(36), lastMe = copy.filter(function (m) { return m.from === 'ai'; }).pop();
     var pv = roomMe(r), mem = x.group ? x.members : [x.pid];
     try {
       await Core.modifyJSON(RP(nid), EMPTY(), function (d) { norm(d); d.chat = copy; d.memory = JSON.parse(JSON.stringify(store.memory || {})); d.answered_upto = lastMe ? lastMe.at : ''; return d; }, '분기');
       await saveRooms(function (rs) { rs.push({ id: nid, name: x.name.replace(/ \(분기\d*\)$/, '') + ' (분기)', members: mem, era: x.era === 'now' ? 'now' : '', persona: pv === 'me' ? undefined : pv.slice(3), face: x.face || undefined }); });
-      toast('분기했어요'); openRoom(nid);
+      toast('분기했습니다'); openRoom(nid);
     } catch (e) { fail(e); }
   }
   // 지운 대화가 이미 기억에 들어갔으면 기억에서도 빼기 (뒤에서 기억 다시 정리)
@@ -4455,7 +4455,7 @@
   }
   function forgetRun(r) { Core.runAI('memory', { room: r }).then(function (res) { if (res === 'success') Core.reloadUntilChanged(RP(r), EMPTY(), (stores[r] || {}).updated_at).then(function (d) { setStore(r, d); }).catch(function () {}); }).catch(function () {}); }
   async function delMsg(id) {
-    if (!(await ask(roomInfo(room).face ? '이 글을 지울까요?' : '이 말풍선을 지울까요?', '', '삭제', true))) return;
+    if (!(await ask(roomInfo(room).face ? '이 글을 지우시겠습니까?' : '이 말풍선을 지우시겠습니까?', '', '삭제', true))) return;
     store.chat = store.chat.filter(function (x) { return x.id !== id; }); renderChat();
     var r = room, fg = 0;
     Core.modifyJSON(RP(), EMPTY(), function (d) { norm(d); fg = forgetMark(d, d.chat.filter(function (x) { return x.id === id; })); d.chat = d.chat.filter(function (x) { return x.id !== id; }); }, '삭제').then(function () { if (fg) forgetRun(r); }).catch(function (e) { fail(e); reloadChat(); });
@@ -4486,7 +4486,7 @@
       if (x.face) return t;
       return pname(m.from === 'me' ? me : (x.group ? (m.who || x.members[0]) : (x.pid || 'main'))) + ': ' + t;
     }).filter(Boolean).join(x.face ? '\n\n' : '\n');
-    navigator.clipboard.writeText(txt).then(function () { toast('복사했어요'); endCap(); }, function () { toast('복사를 못 했어요'); });
+    navigator.clipboard.writeText(txt).then(function () { toast('복사했습니다'); endCap(); }, function () { toast('복사를 못 했습니다'); });
   }
   // 모드 바뀌어도 보던 말풍선이 그 자리에 있게
   function holdPos(id) {
@@ -4579,23 +4579,23 @@
   })();
   async function doDel() {
     var ids = Object.keys(capSel || {}); if (!ids.length) return;
-    if (!(await ask(ids.length + '개를 지울까요?', '', '삭제', true))) return;
+    if (!(await ask(ids.length + '개를 지우시겠습니까?', '', '삭제', true))) return;
     var set = {}; ids.forEach(function (i) { set[i] = 1; }); endCap();
     store.chat = store.chat.filter(function (x) { return !set[x.id]; }); renderChat();
     var r = room, fg = 0;
     Core.modifyJSON(RP(), EMPTY(), function (d) { norm(d); fg = forgetMark(d, d.chat.filter(function (x) { return set[x.id]; })); d.chat = d.chat.filter(function (x) { return !set[x.id]; }); }, '삭제').then(function () { if (fg) forgetRun(r); }).catch(function (e) { fail(e); reloadChat(); });
-    toast('지웠어요');
+    toast('지웠습니다');
   }
   async function clearChat(r) {
     var x = roomInfo(r);
-    if (!(await ask(x.name + ' 대화를 모두 지울까요?', '기억도 같이 지워져요. 되돌릴 수 없어요.', '모두 지우기', true))) return;
+    if (!(await ask(x.name + ' 대화를 모두 지우시겠습니까?', '기억도 같이 지워집니다. 되돌릴 수 없습니다.', '모두 지우기', true))) return;
     try {
       setStore(r, await Core.modifyJSON(RP(r), EMPTY(), function (d) {
         norm(d); d.chat = []; d.answered_upto = ''; delete d.forget;
         if (d.memory && d.memory.summary) { d.memory_log = (d.memory_log || []).concat([d.memory]).slice(-40); }
         d.memory = { summary: '', upto: '', at: new Date().toISOString() };
       }, '대화 지우기'));
-      readAt[r] = ''; saveRead(); if (room === r) renderChat(true); renderRooms(); toast('지웠어요');
+      readAt[r] = ''; saveRead(); if (room === r) renderChat(true); renderRooms(); toast('지웠습니다');
     } catch (e) { fail(e); }
   }
   async function doCap() {
@@ -4634,14 +4634,14 @@
       await htmlToImage.toBlob(sheet, opt).catch(function () {});
       var blob = await htmlToImage.toBlob(sheet, opt);
       sheet.remove(); endCap();
-      if (!blob) throw new Error('캡처를 못 만들었어요');
+      if (!blob) throw new Error('캡처를 못 만들었습니다');
       var file = new File([blob], '체리톡_' + stamp().slice(0, 16).replace(/[-:T]/g, '') + '.png', { type: 'image/png' });
       if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
       var v = document.createElement('div'); v.className = 'viewer'; v.innerHTML = '<img alt="">'; v.firstChild.src = URL.createObjectURL(blob); v.onclick = function () { v.remove(); }; document.body.appendChild(v);
       toast('사진을 꾹 눌러서 저장하세요');
     } catch (e) {
       var s2 = $('.capsheet'); if (s2) s2.remove();
-      toast((e && e.message) || '캡처를 못 했어요'); if (ok) { ok.disabled = false; ok.textContent = '캡처'; }
+      toast((e && e.message) || '캡처를 못 했습니다'); if (ok) { ok.disabled = false; ok.textContent = '캡처'; }
     }
   }
   function skipMenu(m, el) {
@@ -4730,8 +4730,8 @@
     }));
   }
   async function regen(k, note) {
-    var r = room, lr = lastReply(); if (!lr) { toast('다시 할 답장이 없어요'); return; }
-    if (busyR[r]) { toast('답장 쓰는 중이에요'); return; }
+    var r = room, lr = lastReply(); if (!lr) { toast('다시 할 답장이 없습니다'); return; }
+    if (busyR[r]) { toast('답장 쓰는 중입니다'); return; }
     var ids = lr.ai.map(function (m) { return m.id; }), mk = { id: uid('m'), from: 'me', text: '', at: stamp(), dev: DEV, regen: k, regenNote: note || '' };
     var alt = 'v' + lr.upto, vs = store.chat.filter(function (x) { return x.hid && x.alt === alt; }).map(function (x) { return x.ver || 1; });
     var cur = lr.ai[0].ver || (vs.length ? Math.max.apply(null, vs) + 1 : 1);
@@ -4922,13 +4922,13 @@
   // 북마크: 넣을 때 제목 (비우면 제목 없이)
   function toggleBm(id) {
     var m = find(id); if (!m) return;
-    if (m.bm) { change(id, function (x) { delete x.bm; }); toast('북마크 뺐어요'); return; }
-    editLine('북마크 제목', '').then(function (v) { if (v == null) return; v = String(v).trim().slice(0, 40); change(id, function (x) { x.bm = v || true; }); toast('북마크했어요'); });
+    if (m.bm) { change(id, function (x) { delete x.bm; }); toast('북마크 뺐습니다'); return; }
+    editLine('북마크 제목', '').then(function (v) { if (v == null) return; v = String(v).trim().slice(0, 40); change(id, function (x) { x.bm = v || true; }); toast('북마크했습니다'); });
   }
   function bookmarks() {
     var box = full('북마크');
     var list = store.chat.filter(function (m) { return m.bm; }).reverse();
-    box.innerHTML = list.length ? list.map(function (m) { return '<div class="bmrow">' + (typeof m.bm === 'string' ? '<b class="bmt">' + esc(m.bm) + '</b>' : '') + hitHTML(m) + '<button type="button" class="bmed" data-bmed="' + esc(m.id) + '" aria-label="제목 바꾸기"><svg viewBox="0 0 24 24"><path d="M4.5 19.5l1-4L15 6a2 2 0 0 1 3 3l-9.5 9.5z"/></svg></button></div>'; }).join('') : '<div class="empty">아직 없어요</div>';
+    box.innerHTML = list.length ? list.map(function (m) { return '<div class="bmrow">' + (typeof m.bm === 'string' ? '<b class="bmt">' + esc(m.bm) + '</b>' : '') + hitHTML(m) + '<button type="button" class="bmed" data-bmed="' + esc(m.id) + '" aria-label="제목 바꾸기"><svg viewBox="0 0 24 24"><path d="M4.5 19.5l1-4L15 6a2 2 0 0 1 3 3l-9.5 9.5z"/></svg></button></div>'; }).join('') : '<div class="empty">아직 없습니다</div>';
     box.onclick = function (e) {
       var ed = e.target.closest('[data-bmed]');
       if (ed) { var mm = find(ed.dataset.bmed); editLine('북마크 제목', typeof mm.bm === 'string' ? mm.bm : '').then(function (v) { if (v == null) return; v = String(v).trim().slice(0, 40); change(mm.id, function (x) { x.bm = v || true; }); setTimeout(bookmarks, 50); }); return; }
@@ -4938,7 +4938,7 @@
   $('#bFav').onclick = function () {
     var box = full('반응');
     var list = store.chat.filter(function (m) { return m.fav || m.react; }).reverse();
-    box.innerHTML = list.length ? list.map(function (m) { return hitHTML(m); }).join('') : '<div class="empty">아직 없어요</div>';
+    box.innerHTML = list.length ? list.map(function (m) { return hitHTML(m); }).join('') : '<div class="empty">아직 없습니다</div>';
     box.onclick = function (e) { var b = e.target.closest('[data-go]'); if (b) jumpTo(b.dataset.go); };
   };
   // 대화 검색: 위에 검색줄만 띄우고, 채팅은 그대로 보이면서 위아래로 찾아감
@@ -4993,7 +4993,7 @@
   pullRefresh($('#faceList'), pullRooms);
   pullRefresh($('#friendList'), async function () { await pullCfg(); try { await loadCy(); } catch (e) {} renderFriends(); });
   pullRefresh($('#letterList'), function () { return reloadRoom('main'); });
-  pullRefresh($('#setBody'), async function () { if (!$('#saveBar').hidden) { toast('저장하지 않은 변경이 있어요'); return; } await pullCfg(); renderSettings(); });
+  pullRefresh($('#setBody'), async function () { if (!$('#saveBar').hidden) { toast('저장하지 않은 변경이 있습니다'); return; } await pullCfg(); renderSettings(); });
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState !== 'visible' || !ready) return;
     drainPush();
@@ -5029,7 +5029,7 @@
     var old = ms().updated_at, r;
     try { r = await Core.runAI('letter', Object.assign({ date: day }, force ? { force: 'true' } : {})); } catch (e) { r = 'failure'; fail(e); }
     if (r === 'success') { try { setStore('main', await Core.reloadUntilChanged(CHAT, EMPTY(), old)); } catch (e) { fail(e); } }
-    else toast('편지를 못 받았어요. GitHub → Actions → ai 기록을 확인해 주세요');
+    else toast('편지를 못 받았습니다. GitHub → Actions → ai 기록을 확인해 주세요');
     letterBusy = false; renderLetters(); renderChat();
   }
   function renderLetter(day) {
@@ -5052,9 +5052,9 @@
           try { if (nt.trim()) await Core.modifyJSON(CHAT, EMPTY(), function (d) { norm(d); d.letter_note = { text: nt.trim().slice(0, 500), day: day, at: new Date().toISOString() }; }, '편지 지침'); } catch (e) { fail(e); return; }
           makeLetter(day, true);
         } },
-        { label: '복사', run: function () { navigator.clipboard.writeText(lt.body).then(function () { toast('복사했어요'); }, function () {}); } },
+        { label: '복사', run: function () { navigator.clipboard.writeText(lt.body).then(function () { toast('복사했습니다'); }, function () {}); } },
         { label: '삭제', del: true, run: async function () {
-          if (!(await ask('이 편지를 지울까요?', '', '삭제', true))) return;
+          if (!(await ask('이 편지를 지우시겠습니까?', '', '삭제', true))) return;
           delete ms().letters[day]; openDay = null; renderLetters();
           Core.modifyJSON(CHAT, EMPTY(), function (d) { norm(d); delete d.letters[day]; }, '편지 삭제').catch(function (e) { fail(e); reloadRoom('main'); });
         } }
@@ -5073,7 +5073,7 @@
         var old = ms().updated_at, r;
         try { r = await Core.runAI('reply', { date: day }); } catch (err) { r = 'failure'; fail(err); }
         if (r === 'success') { try { setStore('main', await Core.reloadUntilChanged(CHAT, EMPTY(), old)); } catch (err) { fail(err); } }
-        else toast('답글을 못 받았어요. GitHub → Actions → ai 기록을 확인해 주세요');
+        else toast('답글을 못 받았습니다. GitHub → Actions → ai 기록을 확인해 주세요');
         letterBusy = false; renderLetters();
       };
     }
@@ -5145,7 +5145,7 @@
   function nTok(n) { n = +n || 0; return n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : String(n); }
   async function renderUsage() {
     var box = $('#useBox'); if (!box) return;
-    var d; try { d = (await Core.readJSON('data/usage.json', {})).data || {}; } catch (e) { box.innerHTML = '<p class="note pad">못 불러왔어요</p>'; return; }
+    var d; try { d = (await Core.readJSON('data/usage.json', {})).data || {}; } catch (e) { box.innerHTML = '<p class="note pad">못 불러왔습니다</p>'; return; }
     var mo = new Date(), key = mo.getFullYear() + '-' + String(mo.getMonth() + 1).padStart(2, '0');
     var cur = (d.months || {})[key] || {}, tin = 0, tout = 0, tc = 0, n = 0, rows = '';
     Object.keys(cur).forEach(function (m) {
@@ -5163,7 +5163,7 @@
       var md = { chat: '답장', letter: '편지', reply: '답글', memory: '기억', first: '선톡', suggest: '자동 답변', face: '현실', face_suggest: '현실 자동 답변', apply: '정리' }[r.mode] || r.mode;
       return '<div class="urow"><b>' + esc(nm) + ' · ' + esc(md) + '</b><span>' + esc((+r.at.slice(5, 7)) + '/' + (+r.at.slice(8, 10)) + ' ' + timeLabel(r.at)) + ' · ' + nTok(r.in) + ' / ' + nTok(r.out) + '</span><em>$' + costOf(r.model, { in: r.in, out: r.out }).toFixed(3) + '</em></div>';
     }).join('') + '</div>';
-    if (!rec.length && !rows) h = '<p class="note pad">아직 기록이 없어요</p>';
+    if (!rec.length && !rows) h = '<p class="note pad">아직 기록이 없습니다</p>';
     box.innerHTML = h;
   }
   function showSec(key) {
@@ -5263,14 +5263,14 @@
   function fillDaily() {
     var L = $('#dlyList'); if (!L) return;
     var dl = mst().daily || {}, ks = Object.keys(dl).sort().reverse();
-    L.innerHTML = ks.length ? ks.map(function (k) { return '<div class="dly"><div class="dlh"><b>' + dayDots(k) + '</b><button type="button" data-dcopy="' + k + '">복사</button><button type="button" data-dre="' + k + '">다시 만들기</button></div><div class="dlt">' + esc(dl[k]) + '</div></div>'; }).join('') : '<p class="note">아직 없어요</p>';
+    L.innerHTML = ks.length ? ks.map(function (k) { return '<div class="dly"><div class="dlh"><b>' + dayDots(k) + '</b><button type="button" data-dcopy="' + k + '">복사</button><button type="button" data-dre="' + k + '">다시 만들기</button></div><div class="dlt">' + esc(dl[k]) + '</div></div>'; }).join('') : '<p class="note">아직 없습니다</p>';
   }
   async function runDaily(day, btn) {
     var mr = memRoom, old = mst().updated_at, r, lab = btn ? btn.textContent : '';
     if (btn) { btn.disabled = true; btn.textContent = '만드는 중'; }
     try { r = await Core.runAI('daily', { room: mr, date: day, force: true }); } catch (err) { r = 'failure'; fail(err); }
     if (r === 'success') { try { setStore(mr, await Core.reloadUntilChanged(RP(mr), EMPTY(), old)); } catch (err) { fail(err); } }
-    else toast('결산을 못 만들었어요');
+    else toast('결산을 못 만들었습니다');
     if (btn && btn.isConnected) { btn.disabled = false; btn.textContent = lab; }
     fillDaily();
   }
@@ -5310,9 +5310,9 @@
     var mb = e.target.closest('#modeSeg [data-mode]'); if (mb) { setMode(mb.dataset.mode); document.querySelectorAll('#modeSeg button').forEach(function (b) { b.setAttribute('aria-pressed', b === mb); }); return; }
     if (e.target.closest('#ktPick')) { $('#ktIn').click(); return; }
     if (e.target.closest('#ktDel')) {
-      if (!(await ask('카톡 테마를 끌까요?', '기본 체리톡 색으로 돌아가요.', '끄기'))) return;
+      if (!(await ask('카톡 테마를 끄시겠습니까?', '기본 체리톡 색으로 돌아갑니다.', '끄기'))) return;
       ktheme = null; ktData = null; applyKT(); ktInfo(); if ($('#ktDel')) $('#ktDel').hidden = true;
-      try { await Core.modifyJSON(THEME, {}, function () { return { off: true }; }, '테마 끄기'); toast('테마 껐어요'); } catch (err) { fail(err); }
+      try { await Core.modifyJSON(THEME, {}, function () { return { off: true }; }, '테마 끄기'); toast('테마 껐습니다'); } catch (err) { fail(err); }
       return;
     }
     var id = e.target.closest('button') && e.target.closest('button').id;
@@ -5321,34 +5321,34 @@
       var v = $('#memTa').value.trim();
       try {
         await Core.modifyJSON(RP(memRoom), EMPTY(), function (d) { norm(d); d.memory = Object.assign({}, d.memory, { summary: v, edited: true }); }, '기억 수정');
-        if (stores[memRoom]) stores[memRoom].memory = Object.assign({}, stores[memRoom].memory, { summary: v, edited: true }); delete $('#memTa').dataset.touched; $('#memSave').disabled = true; toast('기억 저장했어요');
+        if (stores[memRoom]) stores[memRoom].memory = Object.assign({}, stores[memRoom].memory, { summary: v, edited: true }); delete $('#memTa').dataset.touched; $('#memSave').disabled = true; toast('기억 저장했습니다');
       } catch (err) { fail(err); }
     }
     else if (id === 'dlyRun') { var y = new Date(Date.now() - 864e5 - 4 * 36e5), yd = y.getFullYear() + '-' + ('0' + (y.getMonth() + 1)).slice(-2) + '-' + ('0' + y.getDate()).slice(-2); runDaily(yd, $('#dlyRun')); }
-    else if (id === 'dlyCopy') { var dl = mst().daily || {}, ks = Object.keys(dl).sort().slice(-7); if (!ks.length) { toast('아직 결산이 없어요'); return; } navigator.clipboard.writeText(ks.map(function (k) { return dl[k]; }).join('\n\n')).then(function () { toast('최근 ' + ks.length + '일 복사했어요'); }, function () { toast('복사를 못 했어요'); }); }
+    else if (id === 'dlyCopy') { var dl = mst().daily || {}, ks = Object.keys(dl).sort().slice(-7); if (!ks.length) { toast('아직 결산이 없습니다'); return; } navigator.clipboard.writeText(ks.map(function (k) { return dl[k]; }).join('\n\n')).then(function () { toast('최근 ' + ks.length + '일 복사했습니다'); }, function () { toast('복사를 못 했습니다'); }); }
     else if (id === 'memRun') {
       var b = $('#memRun'); b.disabled = true; b.textContent = '정리하는 중';
       var old = mst().updated_at, r, mr = memRoom;
       try { r = await Core.runAI('memory', { room: mr }); } catch (err) { r = 'failure'; fail(err); }
       if (r === 'success') { try { setStore(mr, await Core.reloadUntilChanged(RP(mr), EMPTY(), old)); var t = $('#memTa'); if (t) delete t.dataset.touched; } catch (err) { fail(err); } }
-      else toast('정리를 못 했어요. GitHub → Actions → ai 기록을 확인해 주세요');
+      else toast('정리를 못 했습니다. GitHub → Actions → ai 기록을 확인해 주세요');
       if ($('#memRun')) { $('#memRun').disabled = false; $('#memRun').textContent = '지금 다시 정리'; }
       fillMemory();
     }
     else if (id === 'arcBtn') openArchive();
     else if (id === 'pushOn') enablePush();
-    else if (id === 'tokChange') { var v2 = await editLine('새 GitHub 토큰', ''); if (v2 && v2.trim()) { Core.token(v2.trim()); try { await Core.api(''); toast('바꿨어요'); } catch (err) { fail(err); } } }
-    else if (id === 'tokDel') { if (await ask('이 기기에서 토큰을 지울까요?', '다시 쓰려면 토큰을 새로 넣어야 해요.', '지우기', true)) { Core.token(''); showSetup(); } }
+    else if (id === 'tokChange') { var v2 = await editLine('새 GitHub 토큰', ''); if (v2 && v2.trim()) { Core.token(v2.trim()); try { await Core.api(''); toast('바꿨습니다'); } catch (err) { fail(err); } } }
+    else if (id === 'tokDel') { if (await ask('이 기기에서 토큰을 지우시겠습니까?', '다시 쓰려면 토큰을 새로 넣어야 합니다.', '지우기', true)) { Core.token(''); showSetup(); } }
     else if (id === 'keyReveal') { var kv = $('#keyView'); kv.textContent = kv.textContent.indexOf('•') === 0 ? Core.keyText() : '••••••••••••'; }
-    else if (id === 'keyCopy2') navigator.clipboard.writeText(Core.keyText()).then(function () { toast('복사했어요'); }, function () { toast('복사를 못 했어요'); });
+    else if (id === 'keyCopy2') navigator.clipboard.writeText(Core.keyText()).then(function () { toast('복사했습니다'); }, function () { toast('복사를 못 했습니다'); });
     else if (id === 'keyChange') {
       var nk = await editLine('열쇠 바꾸기', ''); if (!nk || !nk.trim()) return;
       var oldK = Core.keyText(); Core.keyText(nk.trim());
-      try { await Core.readJSON(CFG, {}); toast('바꿨어요'); } catch (err) { Core.keyText(oldK); toast('열쇠가 맞지 않아요'); }
+      try { await Core.readJSON(CFG, {}); toast('바꿨습니다'); } catch (err) { Core.keyText(oldK); toast('열쇠가 맞지 않습니다'); }
     }
   });
   $('#setBody').addEventListener('click', async function (e) {
-    var dc = e.target.closest('[data-dcopy]'); if (dc) { navigator.clipboard.writeText((mst().daily || {})[dc.dataset.dcopy] || '').then(function () { toast('복사했어요'); }, function () { toast('복사를 못 했어요'); }); return; }
+    var dc = e.target.closest('[data-dcopy]'); if (dc) { navigator.clipboard.writeText((mst().daily || {})[dc.dataset.dcopy] || '').then(function () { toast('복사했습니다'); }, function () { toast('복사를 못 했습니다'); }); return; }
     var dr = e.target.closest('[data-dre]'); if (dr) { runDaily(dr.dataset.dre, dr); return; }
     if (e.target.id === 'selR') { nvSet('sel', ''); var ci = $('#selC'); if (ci) ci.value = selDef(); return; }
   });
@@ -5368,19 +5368,19 @@
     if (e.target.id === 'ktHere') { try { localStorage.setItem('cherry_kt_off', e.target.checked ? '1' : '0'); } catch (er) {} ktheme = e.target.checked ? null : ktData; applyKT(); ktInfo(); return; }
     if (e.target.id === 'ktIn') {
       var kf = e.target.files[0]; e.target.value = ''; if (!kf) return;
-      toast('테마 읽는 중이에요');
+      toast('테마 읽는 중입니다');
       try {
         var t = await readKTheme(kf);
         ktData = t; ktheme = ktLocalOff() ? null : t; applyKT(); ktInfo(); $('#ktDel').hidden = false;
         await Core.modifyJSON(THEME, {}, function () { return t; }, '카톡 테마');
-        toast('테마 적용했어요');
-      } catch (err) { toast(/zip|central|signature|end of data/i.test(err.message || '') ? 'ZIP 파일이 아니에요. .ktheme 원본 파일인지 확인해 주세요' : (err.message || '테마를 못 읽었어요')); }
+        toast('테마 적용했습니다');
+      } catch (err) { toast(/zip|central|signature|end of data/i.test(err.message || '') ? 'ZIP 파일이 아닙니다. .ktheme 원본 파일인지 확인해 주세요' : (err.message || '테마를 못 읽었습니다')); }
       return;
     }
     if (e.target.id !== 'pfIn') return;
     var f = e.target.files[0]; e.target.value = ''; if (!f) return;
     f = await cropPic(f); if (!f) return;
-    toast('사진 올리는 중이에요');
+    toast('사진 올리는 중입니다');
     try {
       var up = await Core.uploadImage(f, 'profile'); set(draft, pickFor === 'main' ? 'ai_photo' : 'people.' + pickFor + '.ai_photo', up.path);
       dirty = true; $('#saveBar').hidden = false; var a = $('[data-pf="' + pickFor + '"]'); a.innerHTML = '<img alt="">'; a.firstChild.src = up.url;
@@ -5405,7 +5405,7 @@
         keys.forEach(function (k) { if (JSON.stringify(get(mine, k)) !== JSON.stringify(get(base, k))) set(d, k, get(mine, k)); });
         return d;
       }, '설정');
-      toast('저장했어요'); renderHead(); renderSettings(); renderChat(); renderRooms();
+      toast('저장했습니다'); renderHead(); renderSettings(); renderChat(); renderRooms();
     } catch (err) { fail(err); }
     b.disabled = false;
   };
@@ -5413,9 +5413,9 @@
   async function openArchive() {
     var box = full('보관함'); box.innerHTML = '<div class="empty">불러오는 중</div>';
     var list;
-    try { list = await Core.api('/contents/data/archive'); } catch (e) { box.innerHTML = '<div class="empty">' + (e.status === 404 ? '아직 없어요' : esc(e.message)) + '</div>'; return; }
+    try { list = await Core.api('/contents/data/archive'); } catch (e) { box.innerHTML = '<div class="empty">' + (e.status === 404 ? '아직 없습니다' : esc(e.message)) + '</div>'; return; }
     var months = (list || []).map(function (f) { return f.name; }).filter(function (n) { return /^chat-\d{4}-\d{2}\.json$/.test(n); }).sort().reverse();
-    if (!months.length) { box.innerHTML = '<div class="empty">아직 없어요</div>'; return; }
+    if (!months.length) { box.innerHTML = '<div class="empty">아직 없습니다</div>'; return; }
     box.innerHTML = months.map(function (n) { var m = n.slice(5, 12); return '<button class="lrow" type="button" data-f="' + esc(n) + '"><b>' + m.slice(0, 4) + '년 ' + (+m.slice(5)) + '월</b></button>'; }).join('');
     box.onclick = async function (e) {
       var b = e.target.closest('[data-f]'); if (!b) return;
