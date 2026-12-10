@@ -1454,7 +1454,7 @@ def make_chat(store, cfg):
         last_state = next((r.get('state') for r in reversed(store['view']) if r.get('state')), None)
         prompt += (("\n\n# 직전 상태 (이어지게 맞춰. 바뀐 것만 바꿔)\n" + '\n'.join(f'{k}: {v}' for k, v in last_state)) if last_state else '') + fix_josa(
             f"\n\n# 상태 기록\n한 줄 답을 쓴 다음 맨 끝에 지금 상태를 아래 형식 그대로 붙여. 화면엔 안 나가고 기록으로만 남아.\n"
-            f"<상태>\n시각: (이야기 속 지금, 예: {'2004' if ERA != 'now' else now().year}년 3월 24일 밤 11시 10분)\n장소: (현재 장면 장소)\n상황: (현재 상황 한 줄, 30자 안쪽)\n"
+            f"<상태>\n시각: (이야기 속 지금, 예: {'2004' if ERA != 'now' else now().year}년 3월 24일 밤 11시 10분)\n장소: (현재 장면 장소)\n상황: (현재 상황 한 줄, 누가 뭘 하는지 이름을 주어로, 30자 안쪽)\n"
             f"{an} 의상: (현재 복장)\n{an} 자세: (지금 하고 있는 자세·행동 한 줄)\n{u} 의상: (모르면 비워)\n{u} 자세: (지금 자세·행동 한 줄)\n</상태>")
     elif FACE:
         last_state = next((r.get('state') for r in reversed(store['view']) if r.get('from') == 'ai' and r.get('state')), None)
@@ -1477,7 +1477,7 @@ def make_chat(store, cfg):
         prompt += (("\n\n# 직전 상태 (이어지게 맞춰. 바뀐 것만 바꿔)\n" + '\n'.join(f'{k}: {v}' for k, v in last_state)) if last_state else '') + fix_josa(
             f"\n\n# 상태 기록\n본문을 다 쓴 다음 맨 끝에 지금 상태를 아래 형식 그대로 붙여. 본문에는 이 내용을 따로 쓰지 마.\n"
             f"<상태>\n시각: (이야기 속 지금, 연도부터, 예: {'2004' if ERA != 'now' else now().year}년 3월 24일 밤 11시 10분)\n장소: (현재 장면 장소)\n"
-            f"제목: ({an}와(과) {u}의 관계, 현재 상황에 어울리는 노래 제목 같은 짧은 소제목, 15자 안쪽)\n상황: (현재 상황 한 줄 요약, 30자 안쪽 문장)\n"
+            f"제목: ({an}와(과) {u}의 관계, 현재 상황에 어울리는 노래 제목 같은 짧은 소제목, 15자 안쪽)\n상황: (현재 상황 한 줄 요약, 누가 뭘 하는지 이름을 주어로, 30자 안쪽 문장)\n"
             f"{an} 의상: (현재 복장 전부. 예: 흰 셔츠, 검은 슬랙스)\n{an} 자세: (현재 자세·행동 한 줄. 예: 창가에 기대 서 있음)\n"
             f"{u} 의상: (현재 복장 전부. 예: 후드티, 청바지. 모르면 비워)\n{u} 자세: (현재 자세·행동 한 줄. 예: 책상에 엎드려 있음)\n</상태>")
     elif not call_id and stickers():
