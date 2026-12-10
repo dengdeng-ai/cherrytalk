@@ -1491,9 +1491,9 @@ def make_chat(store, cfg):
     if not GROUP and not call_id:          # 호감: 지금 {user}를 어떻게 보는지 한 줄 (화면엔 메뉴 · 상태 줄에서만)
         la = last_aff(store, cfg)
         prompt += fix_josa(f"\n\n# 마음 기록\n" + (f"직전: {la}\n" if la else '') +
-                           f"답 맨 끝에 <마음>{C(cfg, 'ai_name')}이(가) 지금 {u}을(를) 어떻게 보는지 한 줄, 20자 안쪽</마음> 을 붙여. 화면엔 안 나가는 기록이야.\n"
-                           "- 캐릭터 설정의 관계 진행 속도 그대로. 한두 마디로 확 바뀌지 않아. 바뀐 게 없으면 직전 그대로 다시 적어.\n"
-                           "- 점수나 숫자 말고, 그 캐릭터 시선의 말로. 예: 귀찮은데 안 쫓아냄")
+                           f"답 맨 끝에 <마음>{C(cfg, 'ai_name')}이(가) {u}을(를) 어떻게 여기는지 짧은 명사구 하나, 10자 안쪽</마음> 을 붙여. 화면엔 안 나가는 기록이야.\n"
+                           "- 지금 장면, 물건, 행동 얘기는 빼고 {u}을(를) 대하는 마음만. 예: 귀찮은 후배 / 신경 쓰이는 애 / 편한 동생\n"
+                           "- 캐릭터 설정의 관계 진행 속도 그대로. 한두 마디로 안 바뀌어. 바뀐 게 없으면 직전 그대로 다시 적어. 점수나 숫자는 쓰지 마.")
     status_push = ''
     if cfg.get('ai_status', True):
         cur = {k: status_of(cfg, k) for k, _ in GROUP} if GROUP else {room_pid(cfg): status_of(cfg, room_pid(cfg))}
@@ -1557,7 +1557,7 @@ def make_chat(store, cfg):
     aff = ''
     am_ = re.search(r'<\s*마음\s*>(.*?)(?:<\s*/\s*마음\s*>|$)', text or '', re.S)
     if am_:
-        aff = am_.group(1).strip().split('\n')[0].strip('()（） ')[:40]
+        aff = am_.group(1).strip().split('\n')[0].strip('()（） ')[:20]
         text = (text or '')[:am_.start()] + (text or '')[am_.end():]
     if FACE and not NOVEL:
         illu = None
