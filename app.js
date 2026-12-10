@@ -96,6 +96,22 @@
   function grow(t, max) { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight + 2, max || 400) + 'px'; }
 
   var toastT;
+  function inBanner(b) {        // 앱 안 알림: 위에서 내려오는 띠 (보고 있는 방이면 안 띄움)
+    if (SOLO || document.visibilityState !== 'visible') return;
+    if (b.room !== 'insta' && curTab === 'vChat' && room === b.room) return;
+    var old = document.querySelector('.inban'); if (old) old.remove();
+    var el = document.createElement('button'); el.type = 'button'; el.className = 'inban';
+    var pid = b.room === 'insta' ? '' : ((typeof roomInfo === 'function' && roomInfo(b.room).pid) || 'main');
+    el.innerHTML = (pid ? '<span class="av" data-pid="' + esc(pid) + '"></span>' : '<span class="av"></span>') + '<span class="ibt"><b></b><span></span></span>';
+    el.querySelector('b').textContent = b.title || '체리톡'; el.querySelector('.ibt span').textContent = b.body || '';
+    document.body.appendChild(el); try { var av0 = el.querySelector('.av'); if (pid) avatarHTML(av0, pid); else cherryAv(av0); } catch (e) {}
+    requestAnimationFrame(function () { el.classList.add('on'); });
+    var gone = function () { el.classList.remove('on'); setTimeout(function () { el.remove(); }, 250); };
+    var t = setTimeout(gone, 4500), sy = 0;
+    el.onclick = function () { clearTimeout(t); gone(); closeLayer(); if (b.room === 'insta') { go('vInsta'); loadInsta(); } else if (b.letter) { go('vLetter'); reloadRoom('main'); } else openRoom(b.room); };
+    el.addEventListener('touchstart', function (e) { sy = e.touches[0].clientY; }, { passive: true });
+    el.addEventListener('touchmove', function (e) { if (e.touches[0].clientY - sy < -12) { clearTimeout(t); gone(); } }, { passive: true });
+  }
   function toast(msg) { var t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { t.hidden = true; }, Math.max(3200, Math.min(7000, 1800 + String(msg).length * 90))); t.onclick = function () { clearTimeout(toastT); t.hidden = true; }; }      // 글이 길수록 오래 (3~7초), 누르면 바로 닫힘
 
   // ------------------------------------------------------------ 겹창
@@ -589,6 +605,7 @@
   }
   if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function (e) {
     var d = e.data || {}; if (!ready) return;
+    if (d.banner) inBanner(d.banner);
     if (d.push) { if (d.data) mergePush(d.data); else peek(d.push, true); return; }
     if (d.push === 'insta' || d.open === 'insta') { if (d.open) { closeLayer(); go('vInsta'); } loadInsta(); return; }
     if (d.open && SOLO && d.open !== SOLO) return;        // 따로 연 방 창은 자기 방만
