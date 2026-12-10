@@ -1480,7 +1480,7 @@ def shift_note(store, cfg):
         return ''
     mine = [r['at'] for r in store['view'] if r.get('from') == 'ai']
     if mine and max(mine) >= pl:
-        return 
+        return ''
     if FACE:
         return fix_josa(f"# 장면 전환\n이 방의 예전 장면은 이미 지난 일이야. 위의 '바로 전까지 주고받은 문자'가 가장 최근이니까, 그 문자 흐름 다음 순간에서 시작해(어디서 만나기로 했는지, 몇 시인지). 예전 장면의 장소나 자세를 그대로 이어붙이지 마. {u}이(가) 방금 쓴 상황이 있으면 그게 먼저.\n\n")
     return fix_josa(f"# 상황 전환\n바로 전까지는 {u}이랑(랑) 직접 만나 있었어(위 장면). 지금은 헤어진 뒤 문자야. 그 장면 다음 흐름으로 이어서 문자해.\n\n")
