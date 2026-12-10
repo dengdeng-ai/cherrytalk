@@ -2754,6 +2754,7 @@
   }
   function made(id) { var m = /^r([0-9a-z]+)$/.exec(id); var n = m ? parseInt(m[1], 36) : 0; return n > 1.5e12 && n < 4e12 ? n : 0; }   // 만든 시각 (새 채팅 방)
   function listed(x) {        // 대화한 적 없는 기본 방은 숨김 (만든 방, 고정한 방, 메인은 항상)
+    var lf = (cfg.room_left || {})[x.id]; if (lf) { var lm = lastOf(x.id); if (!lm || lm.at <= lf) return false; }      // 나간 방: 새 말이 오면 다시
     if (x.id === 'main' || (x.custom && made(x.id)) || (cfg.room_pin || []).indexOf(x.id) >= 0) return true;
     var st = stores[x.id]; return !!(st && (st.chat || []).length);
   }
@@ -2865,6 +2866,11 @@
     if (x.custom) items.push({ label: '방 나가기', icon: 'out', del: true, run: async function () {
       if (!(await ask(x.name + ' 방에서 나갈까요?', '목록에서만 빠지고 대화 기록은 저장소에 남아요.', '나가기', true))) return;
       saveRooms(function (rs) { return rs.filter(function (g) { return g.id !== r; }); });
+    } });
+    if (!x.custom) items.push({ label: '채팅방 나가기', icon: 'out', del: true, run: async function () {
+      if (!(await ask(x.name + ' 방에서 나갈까요?', '목록에서 빠지고, 새 메시지가 오면 다시 생겨요. 대화 기록은 남아요.', '나가기', true))) return;
+      try { cfg = await Core.modifyJSON(CFG, {}, function (d) { d.room_left = d.room_left || {}; d.room_left[r] = stamp(); if (d.room_pin) d.room_pin = d.room_pin.filter(function (y) { return y !== r; }); return d; }, '방 나가기'); } catch (e) { fail(e); return; }
+      if (room === r && wide()) go('vRooms'); renderRooms();
     } });
     if (el) popMenu(el, items); else menu(items);
   }
