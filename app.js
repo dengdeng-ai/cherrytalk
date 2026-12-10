@@ -1534,12 +1534,21 @@
     if (String(who).indexOf('x:') !== 0 && who !== 'me') items.push({ label: '쪽지 보내기', run: function () { cyNote(who); } });
     menu(items);
   }
-  function cyIlList() {        // 일촌 목록: 누르면 그 홈피로
-    var ppl = cyPeople().filter(function (p) { return p !== 'me'; }), box = full('일촌 ' + ppl.length);
-    box.innerHTML = '<div class="frp">' + ppl.map(function (p) { var n = cyInfo(p).nick; return '<button type="button" class="frr frrb" data-frgo="' + esc(p) + '"><div class="av" data-pid="' + esc(igAvPid(p)) + '"></div><div class="frn"><b>' + esc(cyNm(p)) + '</b><span>' + esc((n ? n + ' · ' : '') + (cyInfo(p).title || cyNm(p) + '의 미니홈피')) + '</span></div></button>'; }).join('')
-      + (cyOn() ? '<button type="button" class="frmng" data-frmng>일촌 관리</button>' : '') + '</div>';
-    igFill(box);
-    box.onclick = function (e) { var g = e.target.closest('[data-frgo]'); if (g) { closeLayer(); cyGo(g.dataset.frgo, 'home'); return; } if (e.target.closest('[data-frmng]')) cyFrPage(); };
+  function cyIlList(at) {        // 일촌 목록: 누른 자리에 말풍선으로
+    var old = document.querySelector('.ilpop'); if (old) { old.remove(); return; }
+    var ppl = cyPeople().filter(function (p) { return p !== 'me'; }), box = document.createElement('div'); box.className = 'ilpop';
+    box.innerHTML = '<div class="ilph">일촌 <b>' + ppl.length + '</b></div><div class="ilpl">' + (ppl.length ? ppl.map(function (p) { var n = cyInfo(p).nick; return '<button type="button" class="frr frrb" data-frgo="' + esc(p) + '"><div class="av" data-pid="' + esc(igAvPid(p)) + '"></div><div class="frn"><b>' + esc(cyNm(p)) + '</b>' + (n ? '<span>' + esc(n) + '</span>' : '') + '</div></button>'; }).join('') : '<div class="cye">아직 일촌이 없어요</div>') + '</div>'
+      + (cyOn() ? '<button type="button" class="ilpm" data-frmng>일촌 관리</button>' : '');
+    document.body.appendChild(box); igFill(box);
+    var r = at && at.getBoundingClientRect ? at.getBoundingClientRect() : { left: innerWidth / 2, right: innerWidth / 2, bottom: innerHeight / 3, top: innerHeight / 3 }, bw = box.offsetWidth, bh = box.offsetHeight;
+    var x = Math.max(8, Math.min(innerWidth - bw - 8, (r.left + r.right) / 2 - bw / 2)), y = r.bottom + 10, up = y + bh > innerHeight - 8;
+    if (up) y = Math.max(8, r.top - bh - 10);
+    box.style.left = x + 'px'; box.style.top = y + 'px'; box.classList.toggle('up', up);
+    box.style.setProperty('--tx', Math.max(14, Math.min(bw - 14, (r.left + r.right) / 2 - x)) + 'px');
+    var off = function (e) { if (box.contains(e.target) || (at && e.composedPath && e.composedPath().indexOf(at) >= 0)) return; close(); };
+    function close() { box.remove(); document.removeEventListener('pointerdown', off, true); window.removeEventListener('resize', close); }
+    setTimeout(function () { document.addEventListener('pointerdown', off, true); window.addEventListener('resize', close); }, 0);
+    box.onclick = function (e) { var g = e.target.closest('[data-frgo]'); if (g) { close(); cyGo(g.dataset.frgo, 'home'); return; } if (e.target.closest('[data-frmng]')) { close(); cyFrPage(); } };
   }
   function cyPhotoPick(who, after) {        // 홈피에서 프사 바꾸기 (카톡 프사랑 같은 것)
     var fi = document.createElement('input'); fi.type = 'file'; fi.accept = 'image/*';
@@ -1556,7 +1565,7 @@
   }
   function cyView(src) { if (!src) return; var v = document.createElement('div'); v.className = 'viewer'; v.innerHTML = '<img alt="">'; v.firstChild.src = src; v.onclick = function () { v.remove(); }; document.body.appendChild(v); }
   function cyClick(e) {
-    if (e.target.closest('[data-cyilc]')) { cyIlList(); return true; }
+    var ilb = e.target.closest('[data-cyilc]'); if (ilb) { cyIlList(ilb); return true; }
     var pf = e.target.closest('.c2pf .cyav'); if (pf) { var im = pf.querySelector('img'); if (im) cyView(im.src); return true; }
     var pp = e.target.closest('.photo[data-src]'); if (pp) { cyView(pp.dataset.src); return true; }
     var wh = e.target.closest('[data-cywho]'); if (wh && (wh.tagName !== 'DIV' || wh.classList.contains('av') || wh.classList.contains('mm'))) { cyWhoMenu(wh.dataset.cywho); return true; }

@@ -1669,7 +1669,7 @@ html.pc:not(.wide) .layer>.full{height:100%}
 .cy2 .c2ilc em{font-size:12px}
 .cy2 .cysf{font-size:12px;padding:5px 8px}
 .cy2 .cyadm{font-size:12.5px}
-.cy2 .cytab button{font-size:12.5px;padding:9px 0}
+.cy2 .cytab button{font:600 13px/1 Pretendard,-apple-system,"Apple SD Gothic Neo",system-ui,sans-serif;letter-spacing:0;padding:10px 0}
 .cy2 .c2cnt button{font-size:15px}.cy2 .c2cnt em{font-size:12.5px}
 .cy2 .c2h{font-size:14px}.cy2 .c2h span{font-size:13px}
 .cy2 .cyls button{font-size:14px;padding:5px 0}
@@ -1710,3 +1710,13 @@ html.pc .cy{--cyf:var(--appfont,Pretendard),Pretendard,"Malgun Gothic",sans-seri
 .cyts{padding:14px 16px}
 .c2row2 .cyadm+.cyadm{margin-left:10px}
 .igpef select{padding:12px 0;border:0;background:none;font:inherit;font-size:15px;color:var(--ink);outline:0;min-width:0}
+
+.ilpop{position:fixed;z-index:300;width:230px;max-height:min(60vh,380px);display:flex;flex-direction:column;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.16);padding:10px 12px}
+.ilpop::before{content:"";position:absolute;top:-6px;left:calc(var(--tx) - 6px);width:10px;height:10px;background:var(--card);border-left:1px solid var(--line);border-top:1px solid var(--line);transform:rotate(45deg)}
+.ilpop.up::before{top:auto;bottom:-6px;transform:rotate(225deg)}
+.ilph{font-size:13px;color:var(--sub);padding:0 2px 6px}.ilph b{color:var(--acc)}
+.ilpl{overflow-y:auto;min-height:0;scrollbar-width:thin}
+.ilpop .frr{padding:6px 2px;gap:9px}.ilpop .frr:last-child{border-bottom:0}
+.ilpop .av{width:32px;height:32px;border-radius:12px;font-size:13px}
+.ilpop .frn b{font-size:14px}.ilpop .frn span{font-size:12px}
+.ilpm{margin-top:8px;padding:7px;border-top:1px solid var(--line);font-size:13px;color:var(--sub)}
