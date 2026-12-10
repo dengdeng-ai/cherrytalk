@@ -1846,6 +1846,12 @@ def ext_insta(cfg, space, data, pp, ops):
             sb_req(space, 'ig_comments', 'POST', {'id': f"{SB_APP}_{c['id']}", 'space': space, 'post_id': x['sbId'], 'who': f"{SB_APP}:{c['by']}", 'who_name': ig_name(cfg, c['by']), 'text': c['text'], 'to_id': (f"{SB_APP}_{c['to']}" if c.get('to') else None)})
     since = (datetime.utcnow() - timedelta(days=2)).strftime('%Y-%m-%dT%H:%M:%S')
     posts = sb_req(space, f"ig_posts?select=*&app=neq.{SB_APP}&at=gte.{since}&order=at.desc&limit=12") or []
+    try:                                # 일촌 맺은 사람 글에만
+        fr = sb_req(space, 'ig_friends?select=*&status=eq.ok') or []
+        ok = {f['to_home'] for f in fr if f['from_app'] == SB_APP} | {f['from_home'] for f in fr if f['to_app'] == SB_APP}
+        posts = [p for p in posts if p.get('author') in ok]
+    except Exception:
+        posts = []
     done = set(data.get('ext_handled') or [])
     todo = [p for p in posts if any(f"{p['id']}|{pid}" not in done for pid in pp)][:4]
     if not todo:
