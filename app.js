@@ -735,7 +735,11 @@
     var m = Math.max(0, Math.round((Date.now() - Date.parse(at)) / 6e4));
     return m < 1 ? '방금' : m < 60 ? m + '분' : m < 1440 ? Math.floor(m / 60) + '시간' : m < 10080 ? Math.floor(m / 1440) + '일' : dayLabel(dayOf(at)).replace(/^\d+년 /, '');
   }
-  function igCfg(pid) { return (cfg.ig || {})[pid] || {}; }
+  var HOMPY_DEF = {        // 홈피 기본 정보 (관리에서 고치면 그게 우선)
+    me: { sex: 'f', birth: '1984.07.06' }, main: { sex: 'm', birth: '1981.12.25', id: 'seodragon' }, chanhee: { sex: 'm', birth: '1981.07.07' },
+    bomin: { sex: 'm', birth: '1980.09.01' }, wooju: { sex: 'm', birth: '1983.05.05' }, yuri: { sex: 'm', birth: '1985.01.02' }, beom: { sex: 'm', birth: '1985.08.22' }
+  };
+  function igCfg(pid) { return Object.assign({}, HOMPY_DEF[pid] || {}, (cfg.ig || {})[pid] || {}); }
   function igName(pid) { return igCfg(pid).name || (pid === 'me' ? pname(roomMe('main')) : pname(pid)); }
   function igWho(pid) { if (String(pid).indexOf('x:') === 0) return extName[pid] || '친구'; return igCfg(pid).id || igName(pid); }
   function igEdit(who) {
@@ -1488,7 +1492,7 @@
       var b = e.target.closest('.cymg button'); if (!b) return; var m = b.textContent; closeLayer(); cySetMood(m);
     };
   }
-  var CYPRE = [['앱 테마', '', ''], ['하늘', '#cfe0f5', '#2f5f9e'], ['물빛', '#dcebf5', '#2f6f99'], ['크림', '#fff3d6', '#930501'], ['민트', '#d6eee4', '#2e7d64'], ['풀잎', '#e6f2e8', '#3f8a55'], ['라일락', '#f0e6f7', '#7c6bb1'], ['겨자', '#f7f0d4', '#a07f1f'], ['모래', '#ece3d3', '#7a5a3a'], ['회색', '#e6e6e6', '#333333'], ['밤', '#23252b', '#c9a227']];
+  var CYPRE = [['앱 테마', '', ''], ['하늘', '#cfe0f5', '#2f5f9e'], ['물빛', '#dcebf5', '#2f6f99'], ['크림', '#fff3d6', '#930501'], ['민트', '#d6eee4', '#2e7d64'], ['풀잎', '#e6f2e8', '#3f8a55'], ['라일락', '#f0e6f7', '#7c6bb1'], ['겨자', '#f7f0d4', '#a07f1f'], ['모래', '#ece3d3', '#7a5a3a'], ['회색', '#e6e6e6', '#333333'], ['밤', '#23252b', '#c9a227'], ['핫핑크', '#1c171b', '#ff3f9a']];
   function cyPresetHTML(c) {
     return '<div class="cypre">' + CYPRE.map(function (p, i) { var on = (c.skin || '') === p[1] && (c.point || '') === p[2]; return '<button type="button" data-pre="' + i + '"' + (on ? ' class="on"' : '') + '><i style="background:' + (p[1] || 'var(--bg)') + '"><em style="background:' + (p[2] || 'var(--acc)') + '"></em></i>' + p[0] + '</button>'; }).join('') + '</div>';
   }
