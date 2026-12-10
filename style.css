@@ -106,6 +106,8 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .room .rt span{display:block;color:var(--sub);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .room time{align-self:flex-start;font-size:12px;color:var(--sub);white-space:nowrap;padding-top:3px}
 .rdot{position:absolute;right:18px;bottom:16px;width:8px;height:8px;border-radius:50%;background:var(--acc)}
+.rside .rdot{position:static;display:inline-block;width:6px;height:6px;margin-right:5px;vertical-align:middle;animation:rdotP 1.2s ease-in-out infinite}
+@keyframes rdotP{50%{opacity:.35}}
 .room>.gav .av{font-size:14px}
 
 /* 편지 */
