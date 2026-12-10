@@ -1307,7 +1307,7 @@
     if (!cySR) return; var W = $('.cyw', cySR), H = $('.hompy', W), L = $('#igFeed'); if (!H || !L) return;
     H.style.zoom = '';
     var goth = W.classList.contains('theme-goth') && !HOMPY, pad = HOMPY ? 0 : 24, w = H.offsetWidth, h = H.offsetHeight;      // 화면에 꽉 차게 (따로 창은 겉 틀 안쪽만)
-    var s = Math.min((L.clientWidth - pad) / w, (L.clientHeight - (goth ? 82 : pad)) / h);
+    var s = Math.min((L.clientWidth - pad) / w, (L.clientHeight - (goth ? 82 : pad)) / h, 1.05);      // 큰 화면에서 너무 커지지 않게
     if (isFinite(s) && s > 0) H.style.zoom = String(Math.round(s * 1000) / 1000);
     cyCover(W, s);
   }
