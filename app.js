@@ -96,7 +96,7 @@
   function grow(t, max) { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight + 2, max || 400) + 'px'; }
 
   var toastT;
-  function toast(msg) { var t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { t.hidden = true; }, 2200); }
+  function toast(msg) { var t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { t.hidden = true; }, Math.max(3200, Math.min(7000, 1800 + String(msg).length * 90))); t.onclick = function () { clearTimeout(toastT); t.hidden = true; }; }      // 글이 길수록 오래 (3~7초), 누르면 바로 닫힘
 
   // ------------------------------------------------------------ 겹창
   var layer = $('#layer');
