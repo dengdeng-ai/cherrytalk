@@ -102,7 +102,6 @@
   var layer = $('#layer');
   function closeLayer() { layer.hidden = true; layer.className = 'layer'; layer.innerHTML = ''; layer.onclick = null; layer.style.height = ''; layer.style.bottom = ''; layer.style.transform = ''; }
   layer.addEventListener('click', function (e) { if (e.target === layer || e.target.classList.contains('ghost')) closePop(); });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !layer.hidden) closeLayer(); });
   var hapEl = null;
   function haptic(force) {
     try {
@@ -2998,7 +2997,13 @@
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing) return;
     if (document.querySelector('.viewer,.callov,.cpick')) return;          // 사진 보기·통화는 각자 처리
-    if (!layer.hidden) { closeLayer(); return; }
+    e.preventDefault();
+    if (!layer.hidden) { var cx = layer.querySelector('.acts button:not(.pri)'); if (cx) cx.click(); else closeLayer(); return; }      // 확인창은 '취소'로
+    var fl = document.querySelectorAll('.popcard,.ilpop,.pov,.igsn,.igsl,.igpe,.capsheet'); fl = fl[fl.length - 1];      // 떠 있는 창: 맨 위 것부터
+    if (fl) {
+      if (fl.classList.contains('popcard')) { closePop(); return; }
+      var xb = fl.querySelector('[aria-label="닫기"],[aria-label="뒤로"],.x,.igx'); if (xb) xb.click(); else fl.remove(); return;
+    }
     if ($('#stkPanel') || stkPick) { stkPanel(false); if (stkPick) stkPrev(null); return; }
     if (capSel) { endCap(); return; }
     if ($('.sbar')) { closeSearch(); return; }
