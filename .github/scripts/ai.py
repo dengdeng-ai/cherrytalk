@@ -1421,7 +1421,7 @@ def make_chat(store, cfg):
         prompt += fix_josa(f"\n\n# 직접 만나서 같이 있는 중\n"
                            f"- {u}이랑(랑) 지금 같은 자리에 있어. 문자가 아니라 얼굴 보고 하는 대화야. 성격, 말투, 거리감은 문자 때랑 똑같이.\n"
                            f"- 답은 딱 한 줄. 말 한마디, 평소 말투 그대로 짧게. 줄바꿈해서 여러 줄 쓰지 마.\n"
-                           f"- 행동 지문은 꼭 필요할 때만, 그 줄 맨 앞에 *별표*로 짧게(현재형, 주어 빼도 됨. 예: *라이터를 켠다* 뭐.). 대부분은 말만.\n"
+                           f"- 행동 지문은 꼭 필요할 때만, 그 줄 맨 앞에 *별표*로 짧게(주어 붙인 3인칭 현재형. 예: *그는 라이터를 켠다* 뭐.). 대부분은 말만.\n"
                            f"- 속마음, 감정 설명, 배경 묘사는 쓰지 마. 눈에 보이는 몸짓만.\n"
                            f"- {u}의 말이나 행동은 대신 쓰지 마. {u}의 줄이 *별표*면 {u}의 행동이야. {u}의 말이 (사진: ...) 한 줄이면 그 자리에서 보여준 거야.\n"
                            f"- 사진, 이모티콘, 송금, 전화, 반응, 상메는 없어.\n"
@@ -1429,6 +1429,12 @@ def make_chat(store, cfg):
         own_f = P(cfg, 'face') or FACE_DEF.get(C(cfg, 'ai_name'), '')
         if own_f:
             prompt += names(cfg, f"\n# {C(cfg, 'ai_name')} 현실방 문체 지침 (위와 겹치면 이쪽이 우선)\n" + own_f)
+        an = C(cfg, 'ai_name')
+        last_state = next((r.get('state') for r in reversed(store['view']) if r.get('state')), None)
+        prompt += (("\n\n# 직전 상태 (이어지게 맞춰. 바뀐 것만 바꿔)\n" + '\n'.join(f'{k}: {v}' for k, v in last_state)) if last_state else '') + fix_josa(
+            f"\n\n# 상태 기록\n한 줄 답을 쓴 다음 맨 끝에 지금 상태를 아래 형식 그대로 붙여. 화면엔 안 나가고 기록으로만 남아.\n"
+            f"<상태>\n시각: (이야기 속 지금, 예: {'2004' if ERA != 'now' else now().year}년 3월 24일 밤 11시 10분)\n장소: (현재 장면 장소)\n상황: (현재 상황 한 줄, 30자 안쪽)\n"
+            f"{an} 의상: (현재 복장)\n{an} 자세: (지금 하고 있는 자세·행동 한 줄)\n{u} 의상: (모르면 비워)\n{u} 자세: (지금 자세·행동 한 줄)\n</상태>")
     elif FACE:
         last_state = next((r.get('state') for r in reversed(store['view']) if r.get('from') == 'ai' and r.get('state')), None)
         prompt += fix_josa(f"\n\n# 이 방은 문자방이 아니라 소설이야\n"
@@ -1527,6 +1533,13 @@ def make_chat(store, cfg):
         if im_:
             illu = im_.group(1).strip()
             text = (text or '')[:im_.start()] + (text or '')[im_.end():]
+        st_m1 = re.search(r'<\s*상태\s*>(.*?)(?:<\s*/\s*상태\s*>|$)', text or '', re.S)
+        state1 = []
+        if st_m1:
+            for ln_ in st_m1.group(1).splitlines():
+                k_, _s, v_ = ln_.partition(':')
+                if _s and k_.strip() and v_.strip():
+                    state1.append([k_.strip()[:20], v_.strip()[:80]])
         text = re.sub(r'<\s*상태\s*>.*?(?:<\s*/\s*상태\s*>|$)', '', text or '', flags=re.S)
         an_re = re.escape(C(cfg, 'ai_name'))
         lines = []
@@ -1555,6 +1568,8 @@ def make_chat(store, cfg):
                 seen_act = True
             keep.append(b)
         items = [{'id': new_id('a'), 'from': 'ai', 'text': b, 'at': at, 'model': model} for b in keep[:8]]
+        if items and state1:
+            items[-1]['state'] = state1[:8]        # 상태(의상 · 자세 · 상황)는 마지막 줄에 붙여 둠
         recent_illu = any(r.get('illu') for r in store['view'][-24:])
         if illu and items and cfg.get('nai_on') and not call_id and not recent_illu:
             got = nai_draw(cfg, illu, mine='scene')

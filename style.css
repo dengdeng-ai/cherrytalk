@@ -1892,8 +1892,20 @@ html.pc .pl2 .plr:hover,html.pc .pl2 .pltile:hover{background:var(--chip)}
 /* 장면 시작 · 끝 줄: 글씨 안 벌어지게, 지침은 밑에 */
 #vChat .skipline.scend{flex-direction:column;gap:2px;letter-spacing:.08em;max-width:86%;margin-left:auto;margin-right:auto;padding:7px 14px;text-align:center}
 #vChat .scend .scnote{margin-top:2px}
-.bar .pill .emo[hidden]{display:none}#bAst svg{width:20px;height:20px;stroke-width:1.8}
+.bar .pill .emo[hidden]{display:none}
+#vChat.facechat .bar .pill #bAst{display:grid;font-size:24px;font-weight:600;line-height:1;padding-top:9px;color:var(--sub)}      /* 현실방(한 줄)도 * 버튼 */
 /* 현실방 지문: 내 지문은 내 말풍선 색으로 (누가 한 건지 구분) */
 #vChat .actrow.me .actl span,#vChat.facechat .actrow.me .actl span{color:color-mix(in srgb,var(--mine) 80%,var(--ink))}
 .actl,.actl span{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #vChat .actl .anm{font-style:normal;font-weight:600;color:color-mix(in srgb,var(--acc) 45%,var(--ink))}
+/* 현실방 상태 줄 */
+.fst{flex:none;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--bar) 88%,#d9c7a8);font-size:12.5px;color:var(--sub)}
+.fst .fsth{display:flex;align-items:center;justify-content:center;gap:4px;width:100%;padding:6px 14px;border:0;background:none;color:inherit;font:inherit;cursor:pointer}
+.fst .fsth span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fst .fsth svg{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
+.fst.open .fsth svg{transform:rotate(180deg)}
+.fst .fstb{display:none;padding:2px 18px 10px;cursor:pointer}
+.fst.open .fstb{display:grid;gap:4px}
+.fst .fstb div{display:flex;gap:10px;line-height:1.45}
+.fst .fstb b{flex:none;min-width:70px;font-weight:500;color:var(--sub)}
+.fst .fstb span{color:var(--ink)}

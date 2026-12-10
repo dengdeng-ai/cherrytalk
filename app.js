@@ -3373,7 +3373,7 @@
     ns.sort(function (a, b) { return b.length - a.length; }).forEach(function (n) { var en = esc(n); h = h.split(en).join('\u0000' + en + '\u0001'); });
     return h.replace(/\u0000/g, '<b class="anm">').replace(/\u0001/g, '</b>');
   }
-  function renderHead() { setTimeout(syncBar, 30); var fx0 = roomInfo(room).face; if ($('#bAst')) $('#bAst').hidden = !fx0; $('#bStk').hidden = !!fx0; if (fx0 && $('#stkPanel')) stkPanel(false);
+  function renderHead() { setTimeout(syncBar, 30); var fx0 = roomInfo(room).face; $('#bStk').hidden = !!fx0; if (fx0 && $('#stkPanel')) stkPanel(false);
     applyRoomBg();
     var x = roomInfo(room), A = $('#topAv');
     $('#vChat').classList.toggle('novel', !!x.novel); $('#vChat').classList.toggle('facechat', !!x.face && !x.novel); setTimeout(updSend, 0); mdlLabel();
@@ -3393,8 +3393,28 @@
   // ------------------------------------------------------------ 채팅 그리기
   var log = $('#log'), stOpen = {};
   log.addEventListener('toggle', function (e) { var d = e.target; if (d.classList && d.classList.contains('mpd')) { var w = d.closest('.mp3w'); if (w) { if (d.open) stOpen[w.dataset.stid] = 1; else delete stOpen[w.dataset.stid]; } return; } if (d.dataset && d.dataset.stid) { if (d.open) stOpen[d.dataset.stid] = 1; else delete stOpen[d.dataset.stid]; } }, true);
+  function renderState() {        // 현실방(한 줄): 지금 상태(시각 · 장소 · 의상 · 자세 · 상황)를 위에 접어 두기
+    var x = roomInfo(room), bar = $('#fst');
+    var sm = x.face && !x.novel ? store.chat.slice().reverse().find(function (m) { return m.state && m.state.length && !m.hid; }) : null;
+    if (!sm) { if (bar) bar.remove(); return; }
+    if (!bar) { bar = document.createElement('div'); bar.id = 'fst'; bar.className = 'fst'; log.before(bar); }
+    var kv = {}; sm.state.forEach(function (p) { kv[p[0]] = p[1]; });
+    var head = [kv['장소'], kv['시각']].filter(Boolean).join(' · ') || '지금 상태';
+    var rest = sm.state.filter(function (p) { return p[0] !== '장소' && p[0] !== '시각' && p[0] !== '제목' && p[0] !== '분위기'; });
+    bar.dataset.id = sm.id;
+    bar.innerHTML = '<button type="button" class="fsth"><span></span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><div class="fstb">' + rest.map(function (p) { return '<div><b>' + esc(p[0]) + '</b><span>' + esc(p[1]) + '</span></div>'; }).join('') + '</div>';
+    bar.querySelector('.fsth span').textContent = head;
+    bar.classList.toggle('open', !!renderState.open);
+    bar.querySelector('.fsth').onclick = function () { renderState.open = !renderState.open; bar.classList.toggle('open', renderState.open); };
+    bar.querySelector('.fstb').onclick = function () {        // 펼친 내용 누르면 고치기
+      var m0 = find(bar.dataset.id); if (!m0) return;
+      var txt = (m0.state || []).map(function (p) { return p[0] + ': ' + p[1]; }).join('\n');
+      editBox('상태 고치기', txt).then(function (v) { if (v == null) return; var ns = v.split('\n').map(function (ln) { var i = ln.indexOf(':'); return i > 0 ? [ln.slice(0, i).trim(), ln.slice(i + 1).trim()] : null; }).filter(function (p) { return p && p[0] && p[1]; }); change(m0.id, function (y) { if (ns.length) y.state = ns; else delete y.state; }); });
+    };
+  }
   function renderChat(jump) {
     if (curTab === 'vChat' && document.visibilityState === 'visible') markRead(room);
+    try { renderState(); } catch (e) {}
     var near = log.scrollHeight - log.scrollTop - log.clientHeight < 140;
     var all = store.chat.filter(function (x) { return !x.hid; }), from = Math.max(0, all.length - shown), rows = all.slice(from), info = roomInfo(room), busy = busyR[room] && !waitR[room] && pendingIn(room);
     $('#fChat').classList.toggle('busy', !!busyR[room]);      // 답 쓰는 동안 전송 버튼에 로딩
@@ -3715,16 +3735,6 @@
     if (log.scrollHeight - log.scrollTop - log.clientHeight < 80) setTimeout(function () { log.scrollTop = log.scrollHeight; }, 30);
   }
   $('#bStk').addEventListener('click', function () { stkPanel(); });
-  if (!$('#bAst')) $('#bStk').insertAdjacentHTML('beforebegin', '<button class="emo" type="button" id="bAst" aria-label="지문" hidden><svg viewBox="0 0 24 24"><path d="M12 5v14M5.9 8.5l12.2 7M5.9 15.5l12.2-7"/></svg></button>');      // 예전 index.html이 남아 있어도
-  $('#bAst').addEventListener('mousedown', function (e) { e.preventDefault(); });        // 현실방: 이모티콘 대신 지문 * * 넣기 (입력창 포커스 유지)
-  $('#bAst').addEventListener('click', function () {
-    var a = tIn.selectionStart, b = tIn.selectionEnd, v = tIn.value;
-    if (a == null) { a = b = v.length; }
-    var sel = v.slice(a, b);
-    tIn.value = v.slice(0, a) + '*' + sel + '*' + v.slice(b);
-    tIn.focus(); var c = sel ? a + sel.length + 2 : a + 1; tIn.setSelectionRange(c, c);
-    grow(tIn, 130); updSend(); haptic();
-  });
   // 현실방: 따옴표 쌍 넣기 (고른 글자가 있으면 감싸기)
   // 현실방: 따옴표 쌍 / * 쌍 넣기 (고른 글자가 있으면 감싸기). 눌러도 키보드 안 내려가게 포커스 안 뺏음
   function wrapIns(ch) {
