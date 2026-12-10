@@ -1033,7 +1033,7 @@
       await loadCy(); cyFrPage();
     };
   }
-  function cyFeed() { return insta.posts.concat(ext.posts).filter(function (x) { return !x.story && x.by !== 'me' && !cyOff(x.by) && cyFrOK(x.by); }).map(extView).sort(function (a, b) { return a.at < b.at ? 1 : -1; }).slice(0, 40); }
+  function cyFeed() { return insta.posts.concat(ext.posts).filter(function (x) { return !x.story && !cyOff(x.by) && cyFrOK(x.by); }).map(extView).sort(function (a, b) { return a.at < b.at ? 1 : -1; }).slice(0, 40); }
   function cyAllGuest() { return cyOn() ? cyx.guest : (insta.guest || []); }
   function cyAllIl() { return cyOn() ? cyx.ilchon : (insta.ilchon || []); }
   function cyGuest(host) { return cyAllGuest().filter(function (g) { return g.host === host; }).sort(function (a, b) { return cyKey(b.at, b.text) - cyKey(a.at, a.text); }); }
