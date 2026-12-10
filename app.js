@@ -1033,7 +1033,7 @@
   }
   // ── PC 미니홈피: 원래 스킨(티스토리) 그대로 · Shadow DOM 안에서 그려서 앱 스타일과 안 섞이게 ──
   var cyHost = null, cySR = null;
-  var CYX = ':host{display:block;height:100%}.cyw::before{position:absolute!important}.cyw.theme-goth{padding-top:100px!important}.cyw{min-height:100%;align-items:flex-start!important;padding:40px 12px 60px!important;background-attachment:scroll!important}'
+  var CYX = ':host{display:block;height:100%}.cyw::before{position:absolute!important}.cyw.theme-goth{padding-top:70px!important}.cyw{min-height:100%;align-items:center!important;justify-content:center!important;padding:12px!important;background-attachment:scroll!important}'
     + '#deco{position:absolute!important;overflow:hidden}'
     + '.intro,.cap,.gb-b .txt{white-space:pre-wrap;word-break:keep-all}'
     + '.picimg{width:auto!important;max-width:100%;max-height:none!important;object-fit:initial!important;cursor:zoom-in}'
@@ -1193,7 +1193,10 @@
   }
   function cyFit() {
     if (!cySR) return; var W = $('.cyw', cySR), H = $('.hompy', W), L = $('#igFeed'); if (!H || !L) return;
-    var s = Math.min(1, (L.clientWidth - 30) / 1240); H.style.zoom = s < 1 ? String(s) : '';
+    H.style.zoom = '';
+    var goth = W.classList.contains('theme-goth'), w = H.offsetWidth, h = H.offsetHeight;      // 화면에 꽉 차게
+    var s = Math.min((L.clientWidth - 24) / w, (L.clientHeight - (goth ? 82 : 24)) / h);
+    if (isFinite(s) && s > 0) H.style.zoom = String(Math.round(s * 1000) / 1000);
     cyCover(W, s);
   }
   function cyCover(W, s) {        // 수첩 겉표지 (원래 스킨의 drawCover)
