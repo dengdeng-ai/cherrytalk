@@ -3365,7 +3365,7 @@
       return '<p class="' + (isNarr ? 'nn' : starred ? 'nd' : '') + '">' + esc(p).replace(/\*([^*\n]+)\*/g, '<em>$1</em>').replace(/\*/g, '').replace(/\n/g, '<br>') + '</p>';
     }).join('');
   }
-  function renderHead() { setTimeout(syncBar, 30); var fx0 = roomInfo(room).face; $('#bAst').hidden = !fx0; $('#bStk').hidden = !!fx0; if (fx0 && $('#stkPanel')) stkPanel(false);
+  function renderHead() { setTimeout(syncBar, 30); var fx0 = roomInfo(room).face; if ($('#bAst')) $('#bAst').hidden = !fx0; $('#bStk').hidden = !!fx0; if (fx0 && $('#stkPanel')) stkPanel(false);
     applyRoomBg();
     var x = roomInfo(room), A = $('#topAv');
     $('#vChat').classList.toggle('novel', !!x.novel); $('#vChat').classList.toggle('facechat', !!x.face && !x.novel); setTimeout(updSend, 0); mdlLabel();
@@ -3699,6 +3699,7 @@
     if (log.scrollHeight - log.scrollTop - log.clientHeight < 80) setTimeout(function () { log.scrollTop = log.scrollHeight; }, 30);
   }
   $('#bStk').addEventListener('click', function () { stkPanel(); });
+  if (!$('#bAst')) $('#bStk').insertAdjacentHTML('beforebegin', '<button class="emo" type="button" id="bAst" aria-label="지문" hidden><svg viewBox="0 0 24 24"><path d="M12 5v14M5.9 8.5l12.2 7M5.9 15.5l12.2-7"/></svg></button>');      // 예전 index.html이 남아 있어도
   $('#bAst').addEventListener('mousedown', function (e) { e.preventDefault(); });        // 현실방: 이모티콘 대신 지문 * * 넣기 (입력창 포커스 유지)
   $('#bAst').addEventListener('click', function () {
     var a = tIn.selectionStart, b = tIn.selectionEnd, v = tIn.value;
