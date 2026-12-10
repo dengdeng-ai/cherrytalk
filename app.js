@@ -740,7 +740,10 @@
     me: { sex: 'f', birth: '1984.07.06' }, main: { sex: 'm', birth: '1981.12.25', id: 'seodragon' }, chanhee: { sex: 'm', birth: '1981.07.07' },
     bomin: { sex: 'm', birth: '1980.09.01' }, wooju: { sex: 'm', birth: '1983.05.05' }, yuri: { sex: 'm', birth: '1985.01.02' }, beom: { sex: 'm', birth: '1985.08.22' }
   };
-  function igCfg(pid) { return Object.assign({}, HOMPY_DEF[pid] || {}, (cfg.ig || {})[pid] || {}); }
+  function igCfg(pid) {
+    if (String(pid).indexOf('x:') === 0) { var h = (typeof cyx !== 'undefined' && cyx.homes && cyx.homes[pid]) || {}, o = {}; ['theme', 'skin', 'point', 'cover'].forEach(function (k) { if (h[k]) o[k] = h[k]; }); return o; }      // 친구 앱 홈피: 친구가 정한 스킨 · 색
+    return Object.assign({}, HOMPY_DEF[pid] || {}, (cfg.ig || {})[pid] || {});
+  }
   function igName(pid) { if (String(pid).indexOf('mob:') === 0) return String(pid).slice(4); return igCfg(pid).name || (pid === 'me' ? pname(roomMe('main')) : pname(pid)); }
   function igWho(pid) { if (String(pid).indexOf('x:') === 0) return extName[pid] || '친구'; return igCfg(pid).id || igName(pid); }
   function igEdit(who) {
@@ -1051,13 +1054,13 @@
     var i = cyInfo(pid), ph = pphoto(pid), k = 'cherry_cyav_' + pid, av = '';
     try { var c = JSON.parse(localStorage.getItem(k) || 'null'); if (c && c.ph === ph) av = c.url; } catch (e) {}
     if (ph && !av) { av = await sbAvatar(pid); try { localStorage.setItem(k, JSON.stringify({ ph: ph, url: av })); } catch (e) {} }
-    return { id: cyHid(pid), space: sbSpace(), app: SB.app, name: cyNm(pid), title: i.title || '', intro: i.intro || '', sex: i.sex || '', birth: i.birth || '', nick: i.nick || '', avatar_url: av, addr: (igCfg(pid).id || (pid === 'me' ? '' : pid)).toLowerCase() };
+    return { id: cyHid(pid), space: sbSpace(), app: SB.app, name: cyNm(pid), title: i.title || '', intro: i.intro || '', sex: i.sex || '', birth: i.birth || '', nick: i.nick || '', avatar_url: av, addr: (igCfg(pid).id || (pid === 'me' ? '' : pid)).toLowerCase(), theme: cyTheme(pid) === 'app' ? '' : cyTheme(pid), skin: igCfg(pid).skin || '', point: igCfg(pid).point || '', cover: igCfg(pid).cover || '' };
   }
   var SB_NOADDR = false;
   async function cyUpsertHome(row) {        // addr 칸이 아직 없는 표면 빼고 다시
-    if (SB_NOADDR) { row = Object.assign({}, row); delete row.addr; }
+    if (SB_NOADDR) { row = Object.assign({}, row); ['addr', 'theme', 'skin', 'point', 'cover'].forEach(function (k) { delete row[k]; }); }
     try { await sb('ig_homes?on_conflict=id', { method: 'POST', body: row, prefer: 'resolution=merge-duplicates' }); }
-    catch (e) { if (!SB_NOADDR && row.addr !== undefined && / 400$/.test(String(e && e.message || e))) { SB_NOADDR = true; return cyUpsertHome(row); } throw e; }
+    catch (e) { if (!SB_NOADDR && (row.addr !== undefined || row.theme !== undefined) && / 400$/.test(String(e && e.message || e))) { SB_NOADDR = true; return cyUpsertHome(row); } throw e; }
   }
   async function cySyncHomes(only) {        // 우리 쪽 홈 정보(이름·제목·소개·프사)를 친구도 보게
     if (!cyOn()) return;
@@ -1065,7 +1068,7 @@
     for (var i = 0; i < ids.length; i++) {
       try {
         var row = await cyHomeRow(ids[i]), old = cyx.homes[ids[i]] || {};
-        if (['name', 'title', 'intro', 'sex', 'birth', 'nick', 'avatar_url', 'addr'].every(function (k) { return (old[k] || '') === (row[k] || ''); })) continue;
+        if (['name', 'title', 'intro', 'sex', 'birth', 'nick', 'avatar_url', 'addr', 'theme', 'skin', 'point', 'cover'].every(function (k) { return (old[k] || '') === (row[k] || ''); })) continue;
         await cyUpsertHome(row);
         cyx.homes[ids[i]] = Object.assign({}, old, row);
       } catch (e) { console.warn(e); }
