@@ -1098,6 +1098,7 @@
     + '.cyw.theme-app .photo,.cyw.theme-app .album .pic,.cyw.theme-app .mm{background-color:var(--a-chip)!important;border-color:var(--a-line)!important}.cyw.theme-app .gray{color:var(--a-sub)}'
     + '.cyw.theme-app .bubble{color:#222}.cyw.theme-app input,.cyw.theme-app textarea,.cyw.theme-app select{background-color:var(--a-card)!important;color:var(--a-ink);border-color:var(--a-line)!important}.cyw.theme-app .btn{background:var(--a-chip);color:var(--a-ink);border-color:var(--a-line)}'
     + '.cyw.theme-app .rscroll{scrollbar-color:var(--a-line) transparent}'
+    + '.cyw.theme-app .ptable th{background:var(--a-chip)!important;color:var(--a-sub)!important}.cyw.theme-app .ptable th,.cyw.theme-app .ptable td{border-color:var(--a-line)!important}.cyw input[type=radio],.cyw input[type=checkbox]{accent-color:var(--point)}'
     + '.cyw::before{position:absolute!important}.cyw.theme-goth{padding-top:70px!important}.cyw{min-height:100%;align-items:center!important;justify-content:center!important;padding:12px!important;background-attachment:scroll!important}'
     + '#deco{position:absolute!important;overflow:hidden}'
     + '.intro,.cap,.gb-b .txt{white-space:pre-wrap;word-break:keep-all}'
@@ -1116,6 +1117,7 @@
     + '.cyw.win #deco,.cyw.win .wingimg,.cyw.win::before{display:none!important}.cyw.win .skin{border-radius:0!important;box-shadow:none!important}'
     + '.lt-new{display:block;margin-top:10px;font-size:11px;color:#999;cursor:pointer}'
     + '.hompy{width:1006px!important}.dotline{padding:14px 74px 18px 20px!important}.sidew{display:none!important}'
+    + '.cyadm td{vertical-align:middle}.cyadm input:not([type=radio]):not([type=checkbox]):not([type=color]),.cyadm textarea{border:1px solid #bbb;padding:3px 5px;font:inherit}.cyadm input[type=color]{width:28px;height:20px;padding:0;border:1px solid #bbb;vertical-align:middle}'
     + '.secret{font-style:normal}#roomCanvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none}#roomSvg.ghost{opacity:0}.room-ctrl{margin:0 0 14px}';
   function cyRoomOf(who) { return who === 'me' ? { kind: 'miso', name: '천사하우스 203호' } : who === 'main' ? { kind: 'seomir', name: '천사하우스 1층' } : null; }      // 미니룸: 나 · 서미르
   function cyLines(who) {        // 미니미 말풍선: 그 사람이 요즘 한 짧은 말
@@ -1146,6 +1148,7 @@
         var pi = e.target.closest('.picimg'); if (pi && pi.src) { var v = document.createElement('div'); v.className = 'viewer'; v.innerHTML = '<img alt="">'; v.firstChild.src = pi.src; v.onclick = function () { v.remove(); }; document.body.appendChild(v); return; }
         var mm = e.target.closest('.gb-write .mm'); if (mm && window.CYMM) { var k = 0; try { k = ((+localStorage.getItem('cherry_mm') || 0) + 1) % window.CYMM.mmCount(); localStorage.setItem('cherry_mm', String(k)); } catch (er) {} renderInsta(); return; }
         if (e.target.closest('[data-cynew]')) { igPostNew(); return; }
+        if (e.target.closest('[data-admsave]')) { cyAdmSave(cyS.who); return; }
         var sa = e.target.closest('[data-sact]'); if (sa) {
           if (sa.dataset.sact === 'note') { cyNote(cyS.who); return; }
           if (sa.dataset.sact === 'fr') { cyFrPage(); return; }
@@ -1168,7 +1171,7 @@
     ['--skin', '--a-his'].forEach(function (k) { if (cc.skin) W.style.setProperty(k, cc.skin); else W.style.removeProperty(k); });
     ['--point', '--link', '--a-acc', '--tab', '--tab-dark', '--a-mine'].forEach(function (k) { if (cc.point) W.style.setProperty(k, cc.point); else W.style.removeProperty(k); });
     if (cc.point) W.style.setProperty('--a-mineInk', '#fff'); else W.style.removeProperty('--a-mineInk');
-    var tabs = c.tabs.concat(isX ? [] : [['edit', '관리']]);
+    var tabs = c.tabs;
     var ring = '<span class="ring"><svg width="20" height="7" viewBox="0 0 20 7"><rect x="1" y="1" width="18" height="5" rx="2.5" fill="#d6d6dc" stroke="#7a7a84" stroke-width="1"/><rect x="4" y="2" width="12" height="1" fill="#fff"/></svg></span>';
     var left;
     if (cyS.tab === 'photo') {
@@ -1211,6 +1214,19 @@
             + '<div class="cmts">' + cs.map(function (cm) { return '<div data-cyc="' + esc(x.id) + '|' + esc(cm.id) + '"' + (cm.to ? ' class="rep"' : '') + '><span class="who">' + esc(cyNm(cm.by)) + '</span> : <span class="t"></span> <span class="gray">(' + cyDT(cm.at, cm.text).slice(2) + ')</span></div>'; }).join('')
             + '<form class="cmt-form" data-cyf="ci" data-cypost="' + esc(x.id) + '"><span class="cyto" hidden></span><input placeholder="댓글" maxlength="300"><button class="btn">확인</button></form></div></div>';
         }).join('') || '<div class="gray">사진이 없어요.</div>');
+    } else if (cyS.tab === 'admin') {
+      var cc0 = igCfg(who), thm0 = cyTheme(who), inp = function (k, v, ph, ml) { return '<input data-adm="' + k + '" value="' + esc(v || '') + '" placeholder="' + esc(ph || '') + '" maxlength="' + (ml || 40) + '" style="width:100%">'; };
+      body += '<div class="h">관리</div><table class="ptable cyadm">'
+        + '<tr><th>이름</th><td>' + inp('name', cc0.name, pid0n(who), 30) + '</td></tr>'
+        + '<tr><th>홈피 제목</th><td>' + inp('title', cc0.title, (cc0.name || pid0n(who)) + '의 미니홈피') + '</td></tr>'
+        + '<tr><th>소개</th><td><textarea data-adm="intro" rows="4" maxlength="200" style="width:100%;resize:vertical" placeholder="' + esc(inf.intro || '') + '"></textarea></td></tr>'
+        + '<tr><th>성별</th><td>' + [['', '안 보이기'], ['m', '♂'], ['f', '♀']].map(function (o) { return '<label style="margin-right:10px"><input type="radio" name="admsx" value="' + o[0] + '"' + ((cc0.sex || '') === o[0] ? ' checked' : '') + '> ' + o[1] + '</label>'; }).join('') + '</td></tr>'
+        + '<tr><th>생일</th><td>' + inp('birth', cc0.birth, '1981.12.25', 12) + '</td></tr>'
+        + '<tr><th>일촌명</th><td>' + inp('nick', cc0.nick, '', 12) + '</td></tr>'
+        + '<tr><th>주소</th><td>' + inp('id', cc0.id, '', 30) + '</td></tr>'
+        + '<tr><th>스킨</th><td>' + [['app', '앱 테마'], ['basic', '하늘색'], ['goth', '검정']].map(function (o) { return '<label style="margin-right:10px"><input type="radio" name="admth" value="' + o[0] + '"' + (thm0 === o[0] ? ' checked' : '') + '> ' + o[1] + '</label>'; }).join('') + '</td></tr>'
+        + '<tr><th>홈피 색</th><td><label>바탕 <input type="color" data-adm="skin" value="' + esc(cc0.skin || '#95bbea') + '"></label> <label style="margin-left:10px">포인트 <input type="color" data-adm="point" value="' + esc(cc0.point || '#930501') + '"></label> <label style="margin-left:10px"><input type="checkbox" data-adm="colreset"' + (cc0.skin || cc0.point ? '' : ' checked') + '> 기본 색</label></td></tr>'
+        + '</table><div style="text-align:right;margin-top:10px"><button class="btn" data-admsave>저장</button></div>';
     } else {
       var gs = cyGuest(who), host = cyNm(who);
       body += '<div class="h">방명록 <small>총 ' + gs.length + '개</small></div>'
@@ -1232,6 +1248,8 @@
     var rmW = $('#room', W); if (rmW && window.CYROOM) try { window.CYROOM.show(rmW, cyRoomOf(who).kind, cyLines(who)); } catch (e) { console.warn(e); }
     $('.heads .title', W).textContent = c.title; $('.heads .url', W).textContent = isX ? '' : (igCfg(who).id || '');
     var ip = $('.intro', W); if (ip) ip.textContent = inf.intro || '';
+    var ita = W.querySelector('textarea[data-adm="intro"]'); if (ita) ita.value = igCfg(who).intro || '';
+    W.querySelectorAll('input[type=color][data-adm]').forEach(function (x) { x.oninput = function () { var r = W.querySelector('[data-adm="colreset"]'); if (r) r.checked = false; }; });
     cyIlchon(who).forEach(function (i) { var b = W.querySelector('[data-cyil="' + CSS.escape(i.id) + '"] .t'); if (b) b.textContent = cyStrip(i.text); });
     if (cyS.tab === 'guest') cyGuest(who).forEach(function (g) { var b = W.querySelector('[data-cyg="' + CSS.escape(g.id) + '"]'); if (!b) return; if (!g.hidden) $('.txt', b).textContent = cyStrip(g.text); var r = $('.gb-r .t', b); if (r) r.textContent = g.reply.text; });
     if (cyS.tab === 'photo' || cyS.tab === 'feed') (cyS.tab === 'feed' ? cyFeed() : posts).forEach(function (x) {
@@ -1276,6 +1294,15 @@
     var nid = pid + '-now';
     saveRooms(function (rs) { if (!rs.some(function (g) { return g.id === nid; })) rs.push({ id: nid, name: pname(pid), members: [pid], era: 'now' }); }).then(function () { openRoom(nid); });
   }
+  async function cyAdmSave(who) {        // PC 관리 탭 저장
+    var W = $('.cyw', cySR), g = function (k) { var el = W.querySelector('[data-adm="' + k + '"]'); return el ? el.value.trim() : ''; };
+    var rs = W.querySelector('[data-adm="colreset"]'), sx = W.querySelector('input[name=admsx]:checked'), th = W.querySelector('input[name=admth]:checked');
+    var v = { name: g('name'), title: g('title'), intro: g('intro'), sex: sx ? sx.value : '', birth: g('birth'), nick: g('nick'), id: g('id').replace(/^@/, '').replace(/\s+/g, '_'), theme: th && th.value !== 'app' ? th.value : '' };
+    if (!(rs && rs.checked)) { v.skin = g('skin'); v.point = g('point'); }
+    Object.keys(v).forEach(function (k) { if (!v[k]) delete v[k]; });
+    try { cfg = await Core.modifyJSON(CFG, {}, function (d) { d.ig = d.ig || {}; if (Object.keys(v).length) d.ig[who] = v; else delete d.ig[who]; return d; }, '홈피 관리'); } catch (e) { fail(e); return; }
+    toast('저장했어요'); cySyncHomes(who); renderInsta();
+  }
   function cyFit() {
     if (!cySR) return; var W = $('.cyw', cySR), H = $('.hompy', W), L = $('#igFeed'); if (!H || !L) return;
     H.style.zoom = '';
@@ -1306,6 +1333,7 @@
     var L = $('#igFeed'); if (!L) return;
     var ppl = cyPeople(), who = ppl.indexOf(cyS.who) >= 0 ? cyS.who : 'me', isX = String(who).indexOf('x:') === 0; cyS.who = who;
     var shared = !isX || cyOn(), tabs = [['home', '홈']].concat(who === 'me' ? [['feed', '새 글']] : []).concat([['photo', '사진첩']]).concat(shared ? [['guest', '방명록']] : []);
+    if (cySkinOn() && !isX) tabs.push(['admin', '관리']);
     if (!tabs.some(function (t) { return t[0] === cyS.tab; })) cyS.tab = 'home';
     var td = cyToday(who), inf = cyInfo(who), posts = cyPosts(who), title = inf.title || (cyNm(who) + '의 미니홈피');
     var tl = $('#vInsta .igttl'); if (tl) tl.textContent = '미니홈피';
