@@ -714,7 +714,15 @@
   WIDE.addEventListener ? WIDE.addEventListener('change', applyWide) : WIDE.addListener(applyWide);
   document.documentElement.classList.toggle('wide', wide());
   var letterFrom = '';
-  function go(tab) { setTimeout(syncBar, 60);
+  function cySplash() {        // 미니홈피 들어갈 때 잠깐 뜨는 첫 화면 (누르면 바로 넘어감)
+    var V = $('#vInsta'); if (!V || V.querySelector('.cysplash')) return;
+    var sp = document.createElement('div'); sp.className = 'cysplash';
+    sp.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 11.2 12 4.5l8 6.7"/><path d="M6.5 9.5V19.5h11V9.5"/><path d="M10.2 19.5v-5h3.6v5"/></svg>';
+    try { cyPaint(sp, 'me'); } catch (e) {}
+    V.appendChild(sp); var off = function () { sp.classList.add('out'); setTimeout(function () { sp.remove(); }, 260); };
+    sp.onclick = off; setTimeout(off, 900);
+  }
+  function go(tab) { setTimeout(syncBar, 60); if (tab === 'vInsta' && curTab !== 'vInsta' && !wide() && !PC) cySplash();
     if (tab === 'vInsta' && PC && !HOMPY && !SOLO && ready) { popHompy(); return; }      // PC: 미니홈피는 따로 창
     if (tab !== 'vLetter') letterFrom = '';
     var prevTab = curTab; curTab = tab; setTimeout(syncBar, 0);

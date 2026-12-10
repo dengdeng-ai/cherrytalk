@@ -2479,6 +2479,7 @@ def make_insta(cfg, act='sync'):
             if pid not in pp:
                 pid = 'main'
             r = ig_reply(cfg, pid, post, c)
+            print(f'[홈피] 내 댓글에 {pid} 답글', '있음' if r else '없음')
             ops.append({'op': 'answered', 'id': post['id'], 'cid': c['id']})
             if r:
                 ops.append({'op': 'comment', 'id': post['id'], 'comment': {'id': new_id('c'), 'by': pid, 'text': r, 'at': stamp(), 'to': c['id']}})

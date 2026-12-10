@@ -1960,3 +1960,8 @@ html.pc .bar .pill .send[data-mode=cont]::after{content:'이어서'}
 .inban .ibt span{font-size:13.5px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 html.pc .inban{left:auto;right:16px;width:340px;top:calc(var(--tbh,0px) + 10px)}
 .cyfrok{opacity:.6;cursor:default}.cyfrb{color:var(--pt)!important;font-weight:600}.igfrok{flex:none;align-self:center;margin-left:auto;padding:5px 12px;border-radius:99px;background:var(--acc);color:#fff;font-size:12.5px;font-weight:600}
+/* 미니홈피 첫 화면 */
+.cysplash{position:absolute;inset:0;z-index:30;display:grid;place-items:center;background:var(--tab,var(--acc));color:#fff;transition:opacity .26s;cursor:pointer}
+.cysplash svg{width:64px;height:64px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;animation:cysp .5s ease-out}
+.cysplash.out{opacity:0}
+@keyframes cysp{from{transform:scale(.85);opacity:0}}
