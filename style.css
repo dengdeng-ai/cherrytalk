@@ -1748,3 +1748,8 @@ html.pc .cropper[style*=zoom],html.pc .cropper.z{top:calc(var(--tbh,0px) / var(-
 .fradd{display:flex;gap:6px;margin:6px 0 4px}
 .fradd input{flex:1;min-width:0;height:38px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-size:14px;outline:0}
 .fradd button{flex:none;height:38px;padding:0 14px;border:0;border-radius:10px;background:var(--acc);color:#fff;font:inherit;font-size:13.5px;font-weight:600}
+/* 폰 홈피 방명록 쓰기 줄: 글자 세로 가운데, 스크롤바 없이 */
+.cy2 .gbw{align-items:flex-start}
+.cy2 .gbw textarea{height:38px!important;min-height:38px!important;padding:8px 12px!important;line-height:20px!important;border-radius:10px!important;overflow:hidden;font:14px/20px Pretendard,-apple-system,"Apple SD Gothic Neo",system-ui,sans-serif!important;box-sizing:border-box}
+.cy2 .gbw button[type=submit]{height:38px!important;border-radius:10px!important;padding:0 16px!important;font:600 13px Pretendard,-apple-system,"Apple SD Gothic Neo",system-ui,sans-serif!important;background:var(--acc)!important;color:#fff!important}
+.cy2 .gbw .cysc{display:flex;align-items:center;gap:4px}
