@@ -3840,11 +3840,18 @@
     pv.innerHTML = '<button type="button" class="spimg" aria-label="보내기">' + stkImg(id) + '</button><button type="button" class="spx" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>';
     fillUstk(pv);
     var vc = $('#vChat'), fc = $('#fChat'), place = function () { if (!pv.isConnected) return; var r1 = vc.getBoundingClientRect(), r2 = fc.getBoundingClientRect(), z = r1.width / (vc.offsetWidth || 1) || 1; pv.style.bottom = ((r1.bottom - r2.top) / z) + 'px'; };
-    place(); requestAnimationFrame(place);
+    place(); requestAnimationFrame(place); stkPrev.place = place;
     pv.querySelector('.spx').onclick = function () { stkPrev(null); };
     pv.querySelector('.spimg').onclick = function () { $('#fChat').requestSubmit(); };
     bSend.disabled = false;
   }
+  (function () {        // 키보드 · 이모티콘 창이 열리고 닫혀 입력창이 움직이면 미리보기도 입력창 바로 위로 따라가기
+    var re = function () { if (stkPick && stkPrev.place) { stkPrev.place(); [80, 200, 400].forEach(function (t) { setTimeout(function () { if (stkPick && stkPrev.place) stkPrev.place(); }, t); }); } };
+    addEventListener('resize', re); if (window.visualViewport) { visualViewport.addEventListener('resize', re); visualViewport.addEventListener('scroll', re); }
+    tIn.addEventListener('focus', re); tIn.addEventListener('blur', re);
+    if (window.ResizeObserver) new ResizeObserver(re).observe($('#vChat'));
+    stkPrev.re = re;
+  })();
   // 이모티콘 창 열린 채로 대화 부분 누르면 내리기
   log.addEventListener('click', function (e) {        // 장면 끝 줄 누르면 다음 장면 지침 고치기
     var sn = e.target.closest('[data-scnote]'); if (!sn) return;
@@ -3859,8 +3866,8 @@
   function stkPanel(open) {
     var pn = $('#stkPanel'), on = open === undefined ? !pn : open;
     $('#bStk').classList.toggle('on', on);
-    if (!on) { if (pn) pn.remove(); return; }
-    if (pn) return;
+    if (!on) { if (pn) pn.remove(); if (stkPrev.re) stkPrev.re(); return; }
+    if (pn) return; setTimeout(function () { if (stkPrev.re) stkPrev.re(); }, 0);
     pn = document.createElement('div'); pn.id = 'stkPanel'; pn.className = 'stkpanel';
     var all = stkAll(), packs = []; all.forEach(function (x) { var p = x.pack || ''; if (packs.indexOf(p) < 0) packs.push(p); });
     packs.sort(function (a, b) { return !a ? 1 : !b ? -1 : a.localeCompare(b, 'ko', { numeric: true }); });
