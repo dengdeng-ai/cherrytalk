@@ -1688,7 +1688,7 @@ def ig_react_ext(cfg, pid, post, cms):
     text, _ = ig_ask(cfg, pid, fix_josa(f"# 할 일\n{u}의 인스타 친구 {post.get('author_name')}이(가) 올린 {'스토리' if post.get('story') else '게시물'}이 피드에 떴어. 너한텐 잘 모르는 사람이야(인스타로만 아는 사이).\n"
                      f"- 사진: {post.get('descr') or '(첨부)'}\n- 글: {post.get('caption') or '(없음)'}\n- 달린 댓글:\n{cm}\n\n"
                      "- 실제 인스타처럼. 대부분 그냥 넘기고, 가끔 좋아요. 모르는 사람 글에 댓글은 거의 안 달아. 진짜 한마디 할 만할 때만.\n\n"
-                     "# 형식\n좋아요: 예 또는 아니오\n댓글: (달 거면 한 줄, 안 달면 비워)"), images=url_img(post.get('img_url')))
+                     "# 형식\n좋아요: (공감 누르면 예, 아니면 아니오)\n댓글: (달 거면 한 줄, 안 달면 비워)"), images=url_img(post.get('img_url')))
     like = ig_field(text, '좋아요').startswith('예')
     c = ig_field(text, '댓글')
     if post.get('story') or (c and random.random() < 0.6):
@@ -1736,9 +1736,9 @@ def ig_ask(cfg, pid, task, images=None):
     pc = person_cfg(cfg, pid)
     u = C(cfg, 'user_name')
     ctx = ig_ctx(cfg, pid)
-    prompt = (fix_josa(f"# 상황\n지금은 {now().strftime('%Y년 %m월 %d일 %H:%M')}, 요즘 시대야. 너({C(pc, 'ai_name')})는 인스타그램을 해. {u}이(가) 맞팔 친구야.\n") +
+    prompt = (fix_josa(f"# 상황\n지금은 {now().strftime('%Y년 %m월 %d일 %H:%M')}, 요즘 시대야. 너({C(pc, 'ai_name')})는 싸이월드 미니홈피를 해. {u}이(가) 일촌이야.\n") +
               (f"\n# {u}와(과) 요즘 있었던 일\n{ctx}\n" if ctx else '') + '\n' + task +
-              "\n- 캐릭터 말투 그대로. 인스타 말투(짧게, 줄임, 이모지는 캐릭터가 쓸 법할 때만). 형식 밖의 말은 쓰지 마."
+              "\n- 캐릭터 말투 그대로. 짧게, 이모티콘은 캐릭터가 쓸 법할 때만. 형식 밖의 말은 쓰지 마."
               "\n- 성격도 캐릭터 그대로. 그 캐릭터가 실제로 안 할 말은 쓰지 마. 특히 '내가 한심함' 같은 자기 비하, 자조, 감성 독백으로 꾸미지 마.")
     global ERA
     old, ERA = ERA, 'now'
@@ -1752,7 +1752,7 @@ def ig_ask(cfg, pid, task, images=None):
 def ig_field(text, key):
     m = re.search(rf'^[ \t]*{key}[ \t]*[:：][ \t]*(.*)$', text, re.M)        # 빈 칸이면 다음 줄을 끌어오지 않게
     v = (m.group(1).strip() if m else '').strip('"\' ')
-    return '' if re.match(r'^(사진|글|좋아요|댓글|카톡)[ \t]*[:：]', v) else v
+    return '' if re.match(r'^(사진|제목|글|좋아요|댓글|카톡|기분|방명록|답글|일촌평)[ \t]*[:：]', v) else v
 
 
 def ig_post(cfg, pid, data, story=False):
@@ -1760,14 +1760,17 @@ def ig_post(cfg, pid, data, story=False):
     recent = '\n'.join(f"- {x.get('caption') or ''} ({x.get('desc') or '사진'})" for x in mine) or '(없음)'
     kind = '스토리(24시간 뒤 사라지는 가벼운 순간)' if story else '게시물'
     today_sp = [n for k, n in special_days(cfg, 0)]
-    text, model = ig_ask(cfg, pid, f"# 할 일\n인스타에 {kind} 하나 올려. 요즘 네 일상에서 있을 법한 걸로.\n" +
+    text, model = ig_ask(cfg, pid, f"# 할 일\n미니홈피 사진첩에 사진 하나 올려. 요즘 네 일상에서 있을 법한 걸로.\n" +
                          (f"# 오늘은 {', '.join(today_sp)}\n그날다운 걸 올릴 수도 있어(캐릭터가 그런 걸 챙기는 사람이면).\n" if today_sp else '') +
-                         f"# 네가 최근 올린 것 (겹치지 않게)\n{recent}\n\n# 형식\n사진: (무엇을 찍은 사진인지 한 줄)\n글: ({'짧게, 없으면 비워도 돼' if story else '캡션 한두 줄, 해시태그 0~3개'})"
-                         + ('' if story else "\n좋아요: (네 설정상 인기·인맥·팔로워 규모로 봤을 때 이 게시물이 하루 동안 받을 좋아요 수. 숫자만)"))
+                         f"# 네가 최근 올린 것 (겹치지 않게)\n{recent}\n\n# 형식\n사진: (무엇을 찍은 사진인지 한 줄)\n제목: (사진첩 제목, 짧게)\n글: ({'짧게, 없으면 비워도 돼' if story else '사진 밑에 쓸 말 한두 줄, 없으면 비워도 돼'})"
+                         + ('' if story else "\n좋아요: (네 설정상 인기·인맥 규모로 봤을 때 하루 동안 네 홈피에 들를 사람 수. 숫자만)"))
     desc, cap = ig_field(text, '사진'), ig_field(text, '글')
     if not desc:
         return None
     post = {'id': new_id('g'), 'by': pid, 'at': stamp(), 'desc': desc, 'caption': cap, 'likes': [], 'comments': [], 'model': model}
+    ttl = ig_field(text, '제목')
+    if ttl and ttl not in ('없음', '(없음)'):
+        post['title'] = ttl[:40]
     try:
         n = int(re.sub(r'[^0-9]', '', ig_field(text, '좋아요')) or 0)
         if n > 0 and not story:
@@ -1801,11 +1804,11 @@ def ig_react_story(cfg, pid, post):
 def ig_react(cfg, pid, post):
     cm = '\n'.join(f"- {ig_name(cfg, c.get('by'))}: {c.get('text')}" for c in post.get('comments') or []) or '(없음)'
     u = C(cfg, 'user_name')
-    text, _ = ig_ask(cfg, pid, fix_josa(f"# 할 일\n{u}이(가) 인스타에 올린 게시물이야. 너라면 어떻게 반응할지.\n"
+    text, _ = ig_ask(cfg, pid, fix_josa(f"# 할 일\n{u}이(가) 미니홈피 사진첩에 올린 사진이야. 너라면 어떻게 반응할지.\n"
                      f"- 사진: {post.get('desc') or '(첨부)'}\n- 글: {post.get('caption') or '(없음)'}\n- 달린 댓글:\n{cm}\n\n"
-                     "- 실제 인스타처럼 해. 대부분은 그냥 보고 넘기거나 좋아요만 눌러. 댓글은 네 성격상 진짜 한마디 하고 싶을 때만, 열 번에 한두 번 정도.\n"
+                     "- 실제처럼 해. 대부분은 그냥 보고 넘기거나 공감만 눌러. 댓글은 네 성격상 진짜 한마디 하고 싶을 때만, 열 번에 한두 번 정도.\n"
                      "- 이미 다른 사람이 비슷한 말을 했으면 댓글 달지 마.\n\n"
-                     "- 인스타 보고 카톡으로 따로 말 걸고 싶으면(직접 묻고 싶은 게 있거나, 댓글로 하기엔 사적인 말일 때) 카톡에 쓸 말풍선 1~2줄. 거의 안 해, 진짜 그럴 때만.\n\n"
+                     "- 홈피 보고 카톡으로 따로 말 걸고 싶으면(직접 묻고 싶은 게 있거나, 댓글로 하기엔 사적인 말일 때) 카톡에 쓸 말풍선 1~2줄. 거의 안 해, 진짜 그럴 때만.\n\n"
                      "# 형식\n좋아요: 예 또는 아니오\n댓글: (달 거면 한 줄, 안 달면 비워)\n카톡: (보낼 거면 말풍선마다 / 로 나눠서, 안 보내면 비워)"), images=ig_img(post))
     like = ig_field(text, '좋아요').startswith('예')
     c = ig_field(text, '댓글')
@@ -1818,9 +1821,44 @@ def ig_react(cfg, pid, post):
 
 def ig_reply(cfg, pid, post, cmt):
     thread = '\n'.join(f"- {ig_name(cfg, c.get('by'))}: {c.get('text')}" for c in post.get('comments') or [])
-    text, _ = ig_ask(cfg, pid, f"# 할 일\n{ig_name(cfg, post.get('by'))}의 게시물 댓글창이야. {ig_name(cfg, cmt.get('by'))}의 마지막 댓글에 답글을 달아.\n"
+    text, _ = ig_ask(cfg, pid, f"# 할 일\n{ig_name(cfg, post.get('by'))}의 미니홈피 사진첩 댓글이야. {ig_name(cfg, cmt.get('by'))}의 마지막 댓글에 답글을 달아.\n"
                      f"- 사진: {post.get('desc') or '(첨부)'}\n- 글: {post.get('caption') or '(없음)'}\n- 댓글:\n{thread}\n\n# 형식\n답글: (한 줄)", images=ig_img(post))
     return ig_field(text, '답글') or text.split('\n')[0].strip()
+
+
+MOODS = ['기쁨', '행복', '설렘', '신남', '평범', '심심', '멍', '피곤', '졸림', '귀찮음', '바쁨', '배고픔', '외로움', '우울', '슬픔', '짜증', '화남', '사랑']
+
+
+def ig_mood(cfg, pid, data):
+    cur = ((data.get('mood') or {}).get(pid) or {}).get('m') or '없음'
+    text, _ = ig_ask(cfg, pid, f"# 할 일\n미니홈피 '오늘의 기분'을 골라. 요즘 네 상태에 맞게.\n- 지금 걸린 것: {cur}\n- 고를 수 있는 것: {', '.join(MOODS)}\n\n# 형식\n기분: (목록에서 하나)")
+    m = ig_field(text, '기분') or text
+    return next((x for x in MOODS if x in m), '')
+
+
+def ig_guest(cfg, pid, data):
+    """내 홈피 방명록에 글 남기기"""
+    u = C(cfg, 'user_name')
+    old = '\n'.join(f"- {ig_name(cfg, g.get('by'))}: {g.get('text')}" for g in [g for g in data.get('guest') or [] if g.get('host') == 'me'][-6:]) or '(없음)'
+    text, _ = ig_ask(cfg, pid, fix_josa(f"# 할 일\n{u}의 미니홈피에 들렀어. 방명록에 글을 남겨. 지나가다 생각난 말, 근황, 할 말 같은 걸로. 네 성격대로, 1~3줄.\n"
+                     f"# 최근 방명록 (겹치지 않게)\n{old}\n\n# 형식\n방명록: (남길 글. 줄을 나누려면 / )"))
+    v = ig_field(text, '방명록')
+    return '' if v in ('', '없음', '(없음)') else '\n'.join(x.strip() for x in v.split('/') if x.strip())[:400]
+
+
+def ig_greply(cfg, pid, g):
+    """내가 그 캐릭터 홈피 방명록에 쓴 글 → 주인 답글"""
+    u = C(cfg, 'user_name')
+    text, _ = ig_ask(cfg, pid, fix_josa(f"# 할 일\n{u}이(가) 네 미니홈피 방명록에 글을 남겼어. 홈피 주인으로 답글을 달아.\n- 남긴 글: {g.get('text')}\n\n# 형식\n답글: (한두 줄)"))
+    v = ig_field(text, '답글')
+    return '' if v in ('', '없음', '(없음)') else v[:300]
+
+
+def ig_ilchon(cfg, pid):
+    u = C(cfg, 'user_name')
+    text, _ = ig_ask(cfg, pid, fix_josa(f"# 할 일\n{u}의 미니홈피 첫 화면에 걸릴 일촌평을 남겨. 일촌평은 그 사람을 두고 하는 한 줄 평이야. 네 성격대로, 30자 안쪽.\n\n# 형식\n일촌평: (한 줄)"))
+    v = ig_field(text, '일촌평')
+    return '' if v in ('', '없음', '(없음)') else v[:60]
 
 
 def make_insta(cfg, act='sync'):
@@ -1850,10 +1888,23 @@ def make_insta(cfg, act='sync'):
                     p = ig_post(cfg, pid, data)
                     if p:
                         ops.append({'op': 'post', 'post': p}); print(f'[인스타] {pid} 게시물')
-                elif gs > 6 and random.random() < min(1, (gs - 6) / 8):
-                    p = ig_post(cfg, pid, data, story=True)
-                    if p:
-                        ops.append({'op': 'post', 'post': p}); print(f'[인스타] {pid} 스토리')
+                else:
+                    mm = ((data.get('mood') or {}).get(pid) or {}).get('at')
+                    gm = mins(mm, stamp()) / 60 if mm else 99
+                    if gm > 8 and random.random() < min(1, (gm - 8) / 10):
+                        m = ig_mood(cfg, pid, data)
+                        if m:
+                            ops.append({'op': 'mood', 'by': pid, 'm': m}); print(f'[홈피] {pid} 기분 {m}')
+                lg = max([g['at'] for g in data.get('guest') or [] if g.get('host') == 'me' and g.get('by') == pid] or [''])
+                hg = mins(lg, stamp()) / 60 if lg else 72
+                if not any(o.get('op') == 'guest' for o in ops) and hg > 36 and random.random() < min(0.5, (hg - 36) / 96):
+                    v = ig_guest(cfg, pid, data)
+                    if v:
+                        ops.append({'op': 'guest', 'g': {'id': new_id('b'), 'host': 'me', 'by': pid, 'text': v, 'at': stamp()}}); print(f'[홈피] {pid} 방명록')
+                if not any(i.get('host') == 'me' and i.get('by') == pid for i in data.get('ilchon') or []) and random.random() < 0.15:
+                    v = ig_ilchon(cfg, pid)
+                    if v:
+                        ops.append({'op': 'ilchon', 'i': {'id': new_id('i'), 'host': 'me', 'by': pid, 'text': v, 'at': stamp()}}); print(f'[홈피] {pid} 일촌평')
     for post in posts[-30:]:
         if post.get('story') and mins(post['at'], stamp()) > 24 * 60:
             continue
@@ -1900,6 +1951,10 @@ def make_insta(cfg, act='sync'):
             ops.append({'op': 'answered', 'id': post['id'], 'cid': c['id']})
             if r:
                 ops.append({'op': 'comment', 'id': post['id'], 'comment': {'id': new_id('c'), 'by': pid, 'text': r, 'at': stamp(), 'to': c['id']}})
+    for g in (data.get('guest') or [])[-40:]:          # 내가 캐릭터 홈피 방명록에 쓴 글 → 주인 답글
+        if g.get('by') == 'me' and g.get('host') in pp and not g.get('answered'):
+            r = ig_greply(cfg, g['host'], g)
+            ops.append({'op': 'greply', 'id': g['id'], 'text': r})
     space = str(cfg.get('ig_space') or '').strip()
     if space:
         try:
@@ -1925,6 +1980,26 @@ def apply_insta(ops):
             st.setdefault('chat', []).extend(m for m in o['items'] if m['id'] not in have)
             st['updated_at'] = stamp()
             write(pth, st)
+            continue
+        if o['op'] == 'mood':
+            data.setdefault('mood', {})[o['by']] = {'m': o['m'], 'at': stamp()}
+            continue
+        if o['op'] == 'guest':
+            gl = data.setdefault('guest', [])
+            if not any(g.get('id') == o['g']['id'] for g in gl):
+                gl.append(o['g'])
+            data['guest'] = gl[-400:]
+            continue
+        if o['op'] == 'greply':
+            for g in data.get('guest') or []:
+                if g.get('id') == o['id']:
+                    g['answered'] = True
+                    if o.get('text'):
+                        g['reply'] = {'text': o['text'], 'at': stamp()}
+            continue
+        if o['op'] == 'ilchon':
+            il = [i for i in data.get('ilchon') or [] if not (i.get('host') == o['i']['host'] and i.get('by') == o['i']['by'])]
+            data['ilchon'] = (il + [o['i']])[-200:]
             continue
         if o['op'] == 'post':
             if o['post']['id'] not in by:
@@ -2104,7 +2179,13 @@ def push(cfg, patch):
             msgs.append(m0)
     for o in (patch.get('insta') or [])[:6]:       # 인스타: 게시물·댓글
         if o['op'] == 'post' and not o['post'].get('story'):
-            msgs.append({'title': ig_name(cfg, o['post']['by']), 'body': '새 게시물: ' + clip(o['post'].get('caption') or o['post'].get('desc') or '', 80), 'room': 'insta', 'tag': o['post']['id']})
+            msgs.append({'title': ig_name(cfg, o['post']['by']), 'body': '사진첩: ' + clip(o['post'].get('title') or o['post'].get('caption') or o['post'].get('desc') or '', 80), 'room': 'insta', 'tag': o['post']['id']})
+        elif o['op'] == 'guest':
+            msgs.append({'title': ig_name(cfg, o['g']['by']), 'body': '방명록: ' + clip(o['g'].get('text') or '', 100), 'room': 'insta', 'tag': o['g']['id']})
+        elif o['op'] == 'greply' and o.get('text'):
+            msgs.append({'title': '방명록 답글', 'body': clip(o['text'], 100), 'room': 'insta', 'tag': o['id'] + 'r'})
+        elif o['op'] == 'ilchon':
+            msgs.append({'title': ig_name(cfg, o['i']['by']), 'body': '일촌평: ' + clip(o['i'].get('text') or '', 80), 'room': 'insta', 'tag': o['i']['id']})
         elif o['op'] == 'dm':
             msgs.append({'title': ig_name(cfg, o['by']), 'body': clip(' '.join(m['text'] for m in o['items']), 120), 'room': o['room'], 'tag': o['items'][0]['id']})
         elif o['op'] == 'comment':
