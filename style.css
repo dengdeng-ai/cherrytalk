@@ -2001,6 +2001,3 @@ html.pc .inban{left:auto;right:16px;width:340px;top:calc(var(--tbh,0px) + 10px)}
 .igsn.igpn .igsnd::placeholder{color:var(--sub)}
 .igsn.igpn .igdrw[hidden]{display:none}
 
-.erain-l{animation:erain-l .22s ease-out}.erain-r{animation:erain-r .22s ease-out}
-@keyframes erain-l{from{transform:translateX(36px);opacity:.3}to{transform:none;opacity:1}}
-@keyframes erain-r{from{transform:translateX(-36px);opacity:.3}to{transform:none;opacity:1}}

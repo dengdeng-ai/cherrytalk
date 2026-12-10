@@ -2940,18 +2940,31 @@
   }
   function setEra(e, dir) {
     if (e === roomEra) return; roomEra = e; try { localStorage.setItem('room_era', roomEra); } catch (er) {} renderRooms();
-    if (dir) ['roomList', 'faceList'].forEach(function (id) { var L = document.getElementById(id); if (!L) return; L.classList.remove('erain-l', 'erain-r'); void L.offsetWidth; L.classList.add(dir > 0 ? 'erain-r' : 'erain-l'); });
+    if (dir) ['roomList', 'faceList'].forEach(function (id) { var L = document.getElementById(id); if (!L) return; L.style.transition = 'none'; L.style.transform = 'translateX(' + (dir > 0 ? -1 : 1) * L.offsetWidth * 0.35 + 'px)'; L.style.opacity = '0'; void L.offsetWidth; L.style.transition = 'transform .24s cubic-bezier(.2,.8,.3,1),opacity .24s'; L.style.transform = ''; L.style.opacity = ''; });
   }
-  ['vRooms', 'vFace'].forEach(function (vid) {        // 목록 빈 곳 · 탭 줄을 옆으로 밀면 2004 / 현대
-    var V = document.getElementById(vid), sx = 0, sy = 0, on = false; if (!V) return;
-    V.addEventListener('touchstart', function (e) { on = false; if (e.touches.length !== 1 || e.target.closest('.rwrap,.room,.rsbar,input,.top')) return; sx = e.touches[0].clientX; sy = e.touches[0].clientY; on = true; }, { passive: true });
-    V.addEventListener('touchend', function (e) {
-      if (!on) return; on = false;
-      var t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
-      if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
-      if (dx < 0 && roomEra !== 'now') { haptic(); setEra('now', -1); }
-      else if (dx > 0 && roomEra === 'now') { haptic(); setEra('', 1); }
-    }, { passive: true });
+  ['vRooms', 'vFace'].forEach(function (vid) {        // 목록 빈 곳 · 탭 줄을 손가락 따라 끌어서 2004 / 현대
+    var V = document.getElementById(vid), L = V && V.querySelector('.scroll'), sx = 0, sy = 0, dx = 0, on = false, lock = ''; if (!V || !L) return;
+    V.addEventListener('touchstart', function (e) { on = false; if (e.touches.length !== 1 || e.target.closest('.rwrap,.room,.rsbar,input,.top')) return; sx = e.touches[0].clientX; sy = e.touches[0].clientY; dx = 0; lock = ''; on = true; }, { passive: true });
+    V.addEventListener('touchmove', function (e) {
+      if (!on) return;
+      var mx = e.touches[0].clientX - sx, my = e.touches[0].clientY - sy;
+      if (!lock) { if (Math.abs(mx) < 8 && Math.abs(my) < 8) return; lock = Math.abs(mx) > Math.abs(my) ? 'x' : 'y'; }
+      if (lock !== 'x') return;
+      e.preventDefault();
+      var can = mx < 0 ? roomEra !== 'now' : roomEra === 'now';
+      dx = can ? mx : mx * 0.2;
+      L.style.transition = 'none'; L.style.transform = 'translateX(' + dx + 'px)'; L.style.opacity = can ? String(1 - Math.min(0.6, Math.abs(dx) / L.offsetWidth)) : '';
+    }, { passive: false });
+    var end = function () {
+      if (!on) return; on = false; if (lock !== 'x') return;
+      var w = L.offsetWidth, can = dx < 0 ? roomEra !== 'now' : roomEra === 'now';
+      if (can && Math.abs(dx) > Math.min(90, w * 0.25)) {
+        var to = dx < 0 ? 'now' : '', dir = dx < 0 ? -1 : 1; haptic();
+        L.style.transition = 'transform .16s ease-in,opacity .16s'; L.style.transform = 'translateX(' + dir * w * 0.6 + 'px)'; L.style.opacity = '0';
+        setTimeout(function () { setEra(to, dir); }, 150);
+      } else { L.style.transition = 'transform .25s cubic-bezier(.2,1.2,.4,1),opacity .25s'; L.style.transform = ''; L.style.opacity = ''; }
+    };
+    V.addEventListener('touchend', end); V.addEventListener('touchcancel', end);
   });
   var rsq = {};
   document.addEventListener('click', function (e) {        // 채팅 · 현실 목록 검색
