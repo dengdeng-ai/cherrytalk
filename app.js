@@ -1100,6 +1100,13 @@
     cyx.guest.forEach(function (g) { if (g.id === id) { g.reply = { text: text, at: at }; g.answered = true; } }); renderInsta();
     try { await sb('ig_guest?id=eq.' + encodeURIComponent(id), { method: 'PATCH', body: { reply: text, reply_at: at } }); } catch (e) { fail(e); loadCy(); }
   }
+  async function cyGuestEdit(id) {
+    var g = cyAllGuest().filter(function (x) { return x.id === id; })[0]; if (!g) return;
+    var v = await editBox('방명록 수정', g.text || '', true); if (v == null || !v.trim()) return; v = v.trim().slice(0, 400);
+    if (!cyOn()) { igSave(function (d) { (d.guest || []).forEach(function (x) { if (x.id === id) x.text = v; }); }); return; }
+    g.text = v; renderInsta();
+    try { await sb('ig_guest?id=eq.' + encodeURIComponent(id), { method: 'PATCH', body: { body: v } }); } catch (e) { fail(e); loadCy(); }
+  }
   async function cyGuestDel(id) {
     if (!cyOn()) { igSave(function (d) { d.guest = (d.guest || []).filter(function (g) { return g.id !== id; }); }); return; }
     cyx.guest = cyx.guest.filter(function (g) { return g.id !== id; }); renderInsta();
@@ -1328,7 +1335,7 @@
         + gs.map(function (g, i) {
           var mine = g.by === 'me', canDel = mine || who === 'me' || (!isX && g.host !== 'me');
           return '<div class="gb" data-cyg="' + esc(g.id) + '" data-cywho="' + esc(g.by) + '"><div class="gb-h"><span><span class="no">NO.' + (gs.length - i) + '</span> <span class="who" data-cywho="' + esc(g.by) + '" style="cursor:pointer">' + esc(cyNm(g.by)) + '</span>' + (g.secret && !g.hidden ? ' <span class="gray">(비밀글)</span>' : '') + '</span><span class="gray">(' + cyDate(g.at, g.text) + ')<span class="act">'
-            + (who === 'me' && !mine && !g.hidden && !(g.reply && g.reply.text) ? '<a data-cygrep="' + esc(g.id) + '">답글</a>' : '') + (canDel ? '<a data-cygdel="' + esc(g.id) + '">삭제</a>' : '') + '</span></span></div>'
+            + (who === 'me' && !mine && !g.hidden && !(g.reply && g.reply.text) ? '<a data-cygrep="' + esc(g.id) + '">답글</a>' : '') + (canDel && !g.hidden ? '<a data-cygedit="' + esc(g.id) + '">수정</a>' : '') + (canDel ? '<a data-cygdel="' + esc(g.id) + '">삭제</a>' : '') + '</span></span></div>'
             + '<div class="gb-b"><div class="mm" data-cywho="' + esc(g.by) + '" style="cursor:pointer">' + cyMMsrc(g.by) + '</div><div class="txt">' + (g.hidden ? '<span class="secret">비밀글입니다.</span>' : '') + '</div></div>'
             + (g.reply && g.reply.text ? '<div class="gb-r"><span class="who">' + esc(host) + '</span> : <span class="t"></span></div>' : '') + '</div>';
         }).join('');
@@ -1486,7 +1493,7 @@
       h += gs.length ? gs.map(function (g, i) {
         var mine = g.by === 'me', canDel = mine || who === 'me' || (!isX && g.host !== 'me');
         return '<div class="cyg gbe" data-cyg="' + esc(g.id) + '" data-cywho="' + esc(g.by) + '"><div class="cygh"><span>NO.' + (gs.length - i) + '</span><b data-cywho="' + esc(g.by) + '">' + esc(cyNm(g.by)) + '</b>' + (g.secret ? '<i>비밀글</i>' : '') + '<em>' + cyDate(g.at, g.text) + '</em>'
-          + (canDel ? '<button type="button" data-cygdel="' + esc(g.id) + '" aria-label="삭제">×</button>' : '') + '</div>'
+          + (canDel && !g.hidden ? '<button type="button" class="gbic" data-cygedit="' + esc(g.id) + '" aria-label="수정"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button>' : '') + (canDel ? '<button type="button" class="gbic" data-cygdel="' + esc(g.id) + '" aria-label="삭제"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg></button>' : '') + '</div>'
           + '<div class="cygb"><div class="av cyav" data-pid="' + esc(igAvPid(g.by)) + '" data-cywho="' + esc(g.by) + '"></div><div class="cygt"><p' + (g.hidden ? ' class="cysec"' : '') + '></p></div></div>'
           + (g.reply && g.reply.text ? '<div class="cygr"><b>ㄴ ' + esc(host) + '</b><span></span></div>' : (who === 'me' && !mine && !g.hidden ? '<button type="button" class="cygrb" data-cygrep="' + esc(g.id) + '">답글</button>' : ''))
           + '</div>';
@@ -1663,6 +1670,7 @@
       if (items.length) menu(items); return true;
     }
     var to = e.target.closest('.cyto'); if (to) { var f0 = to.closest('form'); delete cyTo[f0.dataset.cypost]; to.hidden = true; return true; }
+    var ge = e.target.closest('[data-cygedit]'); if (ge) { cyGuestEdit(ge.dataset.cygedit); return true; }
     var gd = e.target.closest('[data-cygdel]'); if (gd) { var gid = gd.dataset.cygdel; ask('이 글을 지울까요?', '', '삭제', true).then(function (ok) { if (ok) cyGuestDel(gid); }); return true; }
     var gr = e.target.closest('[data-cygrep]'); if (gr) { var gid2 = gr.dataset.cygrep; editLine('답글', '').then(function (v) { v = (v || '').trim(); if (v) cyGuestReply(gid2, v.slice(0, 300)); }); return true; }
     var ic = e.target.closest('[data-cyil]'); if (ic) { var iid = ic.dataset.cyil, it = cyAllIl().filter(function (i) { return i.id === iid; })[0]; if (it && (it.by === 'me' || it.host === 'me')) menu([{ label: '삭제', del: true, run: function () { cyIlDel(iid); } }]); return true; }
