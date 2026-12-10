@@ -318,7 +318,7 @@ button:active{transform:scale(.94)}
 
 /* 카톡 느낌 레이아웃 */
 #vFriends>.top .ttl,#vRooms>.top .ttl,#vLetter>.top .ttl,#vSet>.top .ttl{font-size:25px;font-weight:800;letter-spacing:-.01em}
-#vFriends>.top,#vRooms>.top,#vLetter>.top{border-bottom-color:transparent;min-height:64px;padding-left:20px}
+#vFriends>.top,#vRooms>.top,#vLetter>.top{min-height:64px;padding-left:20px}
 .chat-top{position:relative;justify-content:flex-end}
 .chat-top .back{margin-right:auto}
 .chat-top .ttl{position:absolute;left:96px;right:96px;text-align:center;font-size:17px;pointer-events:auto}
