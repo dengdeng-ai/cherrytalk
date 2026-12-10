@@ -3275,7 +3275,7 @@
       $('#topName .tn').textContent = x.name; A.hidden = false;
     } else $('#topName').textContent = x.name + (x.group ? ' ' + (x.members.length + 1) : '') + (x.era === 'now' ? ' · 현대' : '') + (x.face ? ' · 현실' : '');
     if (!x.group && !PC) { var tn0 = $('#topName').textContent; $('#topName').innerHTML = '<span class="tnw"></span>'; $('#topName .tnw').textContent = tn0; }
-    if (!x.group && PC) $('#topName .tn').insertAdjacentHTML('afterend', '<button type="button" class="swpb" title="' + (x.face ? '문자방으로' : '현실방으로') + '" aria-label="' + (x.face ? '문자방으로' : '현실방으로') + '"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg></button>');      // PC: 문자방 ↔ 현실방 버튼
+    if (!x.group && PC) $('#topName .tn').insertAdjacentHTML('beforeend', '<button type="button" class="swpb" title="' + (x.face ? '문자방으로' : '현실방으로') + '" aria-label="' + (x.face ? '문자방으로' : '현실방으로') + '"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg></button>');      // PC: 문자방 ↔ 현실방 버튼
     if (!x.group && !PC) ($('#topName .tnw') || $('#topName')).insertAdjacentHTML('beforeend', '<svg class="swp" viewBox="0 0 24 24"><path d="M5 8.5h13.5M15 5l3.5 3.5L15 12M19 15.5H5.5M9 12l-3.5 3.5L9 19"/></svg>');
     $('#topName').classList.toggle('canswp', !x.group);
     A.innerHTML = ''; A.className = x.group ? 'gav' : 'av';
