@@ -1372,7 +1372,7 @@ html.nvdark #vChat.novel #fChat .pill{background:color-mix(in srgb,var(--nvbg) 8
 .igptr.spin i{animation:igsp .7s linear infinite;opacity:1}
 @keyframes igsp{to{transform:rotate(360deg)}}
 .igsc>div:nth-child(2){flex:1;min-width:0}
-#topName.canswp{cursor:pointer}
+#topName.canswp{cursor:default}#topName .swp{cursor:pointer;padding:6px;margin:-14px 0 0 0;box-sizing:content-box}
 #topName .swp{width:15px;height:15px;flex:none;stroke:var(--sub);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.75}
 #topName .swp{width:16px;height:16px;stroke-width:1.9;opacity:.6;margin-left:2px}
 #topName .tnw{position:relative}#topName .swp{position:absolute;left:100%;top:50%;margin:-8px 0 0 6px}

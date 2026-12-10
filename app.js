@@ -3259,7 +3259,7 @@
     }
     openRoom(id);
   }
-  $('#topName').onclick = function () { if (pairOf(room)) switchPair(); };
+  $('#topName').onclick = function (e) { if (!e.target.closest('.swp,.swpb')) return; if (pairOf(room)) switchPair(); };      // 화살표 눌렀을 때만 문자방 ↔ 현실방
 
   // 왼쪽 가장자리에서 오른쪽으로 밀면 목록으로
   (function () {
