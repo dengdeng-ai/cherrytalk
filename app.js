@@ -3371,7 +3371,8 @@
   }
   function actNames(t, mine) {        // 캐릭터 지문: 이름만 살짝 진하게 (누구 행동인지)
     var h = esc(t), x = roomInfo(room);
-    var ns = mine ? [pname(roomMe(room)), (cfg.user_name || '')].filter(Boolean) : (x.group ? x.members : [x.pid || 'main']).map(function (p) { return pname(p); }).filter(Boolean);
+    var nm4 = function (p) { var pp = persona(p) || {}; return [pname(p), realName(p), pp.real, p === 'me' ? cfg.user_real : '', p === 'main' ? cfg.ai_real : '', (people()[p] || {}).real]; };
+    var ns = [].concat.apply([], (mine ? [roomMe(room)] : (x.group ? x.members : [x.pid || 'main'])).map(nm4)).filter(function (n) { return n && String(n).length > 1 && n !== '나'; });
     ns = ns.filter(function (n, i) { return ns.indexOf(n) === i; });
     ns.sort(function (a, b) { return b.length - a.length; }).forEach(function (n) { var en = esc(n); h = h.split(en).join('\u0000' + en + '\u0001'); });
     return h.replace(/\u0000/g, '<b class="anm">').replace(/\u0001/g, '</b>');
