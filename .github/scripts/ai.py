@@ -1818,7 +1818,8 @@ INSTA = 'data/insta.json'
 
 def ig_people(cfg):
     people = cfg.get('people') or {}
-    return ['main'] + [k for k in dict.fromkeys(list(PEOPLE_DEF) + list(people)) if not (people.get(k) or {}).get('removed')]
+    ig = cfg.get('ig') or {}
+    return [k for k in ['main'] + [k for k in dict.fromkeys(list(PEOPLE_DEF) + list(people)) if not (people.get(k) or {}).get('removed')] if not (ig.get(k) or {}).get('off')]   # 미니홈피 숨긴 사람은 안 올림
 
 
 def ig_name(cfg, pid):
