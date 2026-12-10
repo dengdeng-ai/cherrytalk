@@ -1594,3 +1594,7 @@ html.hompyw #tabs{display:none!important}
 .cy2 .cyfd{margin:0 2px}
 .c2body{display:flex;flex-direction:column;gap:10px}
 .c2body>.c2c>.cyp:last-child{margin-bottom:0}
+html.hompyw.cyskinon #vInsta>.top{display:none!important}
+html.hompyw.cyskinon .igptr{display:none}
+html.hompyw.cyskinon .app{zoom:1!important;height:100dvh!important;width:100%;margin:0}
+html.hompyw.cyskinon #igFeed{overflow:hidden}

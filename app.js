@@ -1057,6 +1057,9 @@
     + '.wave select{font-family:inherit}'
     + '.news li .tag.n{color:var(--link)}'
     + '.gb-write .mm{cursor:pointer}'
+    + '.cyw.win{padding:0!important;background-color:var(--skin)!important;background-image:var(--skin-img)!important;background-size:220px 220px!important;background-attachment:scroll!important}'
+    + '.cyw.win #deco,.cyw.win .wingimg,.cyw.win::before{display:none!important}.cyw.win .skin{border-radius:0!important;box-shadow:none!important}'
+    + '.lt-new{display:block;margin-top:10px;font-size:11px;color:#999;cursor:pointer}'
     + '.secret{font-style:normal}#roomCanvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none}#roomSvg.ghost{opacity:0}.room-ctrl{margin:0 0 14px}';
   function cyRoomOf(who) { return who === 'me' ? { kind: 'miso', name: '천사하우스 203호' } : who === 'main' ? { kind: 'seomir', name: '천사하우스 1층' } : null; }      // 미니룸: 나 · 서미르
   function cyLines(who) {        // 미니미 말풍선: 그 사람이 요즘 한 짧은 말
@@ -1086,6 +1089,7 @@
       cySR.addEventListener('click', function (e) {
         var pi = e.target.closest('.picimg'); if (pi && pi.src) { var v = document.createElement('div'); v.className = 'viewer'; v.innerHTML = '<img alt="">'; v.firstChild.src = pi.src; v.onclick = function () { v.remove(); }; document.body.appendChild(v); return; }
         var mm = e.target.closest('.gb-write .mm'); if (mm && window.CYMM) { var k = 0; try { k = ((+localStorage.getItem('cherry_mm') || 0) + 1) % window.CYMM.mmCount(); localStorage.setItem('cherry_mm', String(k)); } catch (er) {} renderInsta(); return; }
+        if (e.target.closest('[data-cynew]')) { igPostNew(); return; }
         var sa = e.target.closest('[data-sact]'); if (sa) {
           if (sa.dataset.sact === 'note') { cyNote(cyS.who); return; }
           if (sa.dataset.sact === 'ilchon') { cyGo(cyS.who, 'home'); setTimeout(function () { var i = cySR.querySelector('.cyit0'); if (i) i.focus(); }, 60); return; }
@@ -1101,12 +1105,13 @@
   function cySkin(L, c) {
     var who = c.who, isX = c.isX, inf = c.inf, posts = c.posts, shared = c.shared, th = cyTheme(who);
     var R = cyShadow(L), W = $('.cyw', R);
-    W.className = 'cyw theme-' + th + ' own-' + (th === 'basic' ? 'seomir' : 'miso');
+    W.className = 'cyw theme-' + th + ' own-' + (th === 'basic' ? 'seomir' : 'miso') + (HOMPY ? ' win' : '');
+    document.documentElement.classList.add('cyskinon');
     var tabs = c.tabs.concat(isX ? [] : [['edit', '관리']]);
     var ring = '<span class="ring"><svg width="20" height="7" viewBox="0 0 20 7"><rect x="1" y="1" width="18" height="5" rx="2.5" fill="#d6d6dc" stroke="#7a7a84" stroke-width="1"/><rect x="4" y="2" width="12" height="1" fill="#fff"/></svg></span>';
     var left;
     if (cyS.tab === 'photo') {
-      left = '<div class="lt-title">사진첩 폴더</div><ul class="folders">' + [''].concat(c.folders).map(function (f) { var n = f ? posts.filter(function (x) { return x.folder === f; }).length : posts.length; return '<li data-cyfold="' + esc(f) + '"' + (f === cyS.folder ? ' class="on"' : '') + '>' + esc(f || '전체') + ' <span>(' + n + ')</span></li>'; }).join('') + '</ul>';
+      left = '<div class="lt-title">사진첩 폴더</div><ul class="folders">' + [''].concat(c.folders).map(function (f) { var n = f ? posts.filter(function (x) { return x.folder === f; }).length : posts.length; return '<li data-cyfold="' + esc(f) + '"' + (f === cyS.folder ? ' class="on"' : '') + '>' + esc(f || '전체') + ' <span>(' + n + ')</span></li>'; }).join('') + '</ul>' + (who === 'me' ? '<a class="lt-new" data-cynew>+ 사진 올리기</a>' : '');
     } else {
       left = (shared ? '<div class="mood"' + (who === 'me' ? ' data-cymood' : '') + '>TODAY IS... <b>- ' + esc(cyMood(who)) + '</b></div>' : '')
         + '<div class="photo" data-cyph="' + esc(who) + '"></div><div class="intro"></div>'
@@ -1213,8 +1218,8 @@
   function cyFit() {
     if (!cySR) return; var W = $('.cyw', cySR), H = $('.hompy', W), L = $('#igFeed'); if (!H || !L) return;
     H.style.zoom = '';
-    var goth = W.classList.contains('theme-goth'), w = H.offsetWidth, h = H.offsetHeight;      // 화면에 꽉 차게
-    var s = Math.min((L.clientWidth - 24) / w, (L.clientHeight - (goth ? 82 : 24)) / h);
+    var goth = W.classList.contains('theme-goth') && !HOMPY, pad = HOMPY ? 0 : 24, w = H.offsetWidth, h = H.offsetHeight;      // 화면에 꽉 차게 (따로 창은 겉 틀 안쪽만)
+    var s = Math.min((L.clientWidth - pad) / w, (L.clientHeight - (goth ? 82 : pad)) / h);
     if (isFinite(s) && s > 0) H.style.zoom = String(Math.round(s * 1000) / 1000);
     cyCover(W, s);
   }
@@ -1246,6 +1251,7 @@
     var folders = posts.reduce(function (o, x) { if (x.folder && o.indexOf(x.folder) < 0) o.push(x.folder); return o; }, []);
     if (cyS.folder && folders.indexOf(cyS.folder) < 0) cyS.folder = '';
     if (cySkinOn()) { cySkin(L, { who: who, isX: isX, inf: inf, posts: posts, shared: shared, tabs: tabs, td: td, title: title, folders: folders, ppl: ppl }); igActDot(); return; }
+    document.documentElement.classList.remove('cyskinon');
     var ilc = ppl.length - 1, fav = cyIlchon(who).length;
     var h = '<div class="cy cy2"><div class="c2t"></div>'
       + '<section class="c2c c2pf"><div class="c2top"><div class="av cyav" data-pid="' + esc(igAvPid(who)) + '"></div><div class="c2pi"><div class="c2td">TODAY <b>' + td.t + '</b> | ' + td.total.toLocaleString() + '</div>'
