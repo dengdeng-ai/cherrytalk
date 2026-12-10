@@ -3834,7 +3834,7 @@
     layer.className = 'layer'; layer.innerHTML = '<div class="sheet plussheet"><i class="grab"></i><div class="plgrid"></div></div>'; layer.hidden = false;
     var sh = $('.sheet', layer), gd = $('.plgrid', sh);
     swipeDown(sh, null, closeLayer);
-    var ORDER = ['album', 'camera', 'pcard', 'gift', 'money', 'loc', 'plan', 'call', 'cap', 'letter', 'cont', 'ooc', 'suggest', 'skip', 'end'];
+    var ORDER = ['album', 'camera', 'pcard', 'cont', 'suggest', 'call', 'cap', 'money', 'end', 'ooc', 'skip', 'letter', 'gift', 'loc', 'plan'];      // 원래 자리 그대로, 새로 생긴 건 뒤에
     items.sort(function (a, b) { return ORDER.indexOf(a.k) - ORDER.indexOf(b.k); }).forEach(function (it) {
       var b = document.createElement('button'); b.type = 'button'; b.className = 'pl';
       b.innerHTML = '<span class="plic" style="background:' + it.bg + '"><svg viewBox="0 0 24 24">' + it.svg + '</svg></span><span></span>';
