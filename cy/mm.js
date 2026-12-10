@@ -1333,10 +1333,11 @@ function rasterRoom() {
   });
 }
 
-function show(host, who, lines) {
+function show(host, who, lines, pub) {
   RM.root = host.getRootNode ? host.getRootNode() : document; RM.room = host;
   CUR = who === 'seomir' ? 'seomir' : 'miso'; OW = { lines: (lines && lines.length) ? lines : ['…'] };
   if (!host.querySelector('#roomSvg')) host.innerHTML = '<svg id="roomSvg" viewBox="0 0 530 230" shape-rendering="crispEdges" style="position:absolute;inset:0;width:100%;height:100%"></svg>';
+  ROOM_PUB = pub && typeof pub === 'object' ? pub : null;
   loadRoom(); editing = false; renderRoom();
 }
 window.CYMM = { img: img, sprite: sprite, mmPreset: mmPreset, mmCount: mmCount, mmFor: mmFor };
