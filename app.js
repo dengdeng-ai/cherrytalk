@@ -2702,7 +2702,7 @@
       var v = document.createElement('div'); v.className = 'viewer'; v.innerHTML = '<img alt="">'; v.firstChild.src = bgEl.dataset.u; v.onclick = function () { v.remove(); }; document.body.appendChild(v);
     });
     if (src) Core.imageURL(src).then(function (u) { if (u) { bgEl.dataset.u = u; bgEl.style.backgroundImage = 'url("' + u + '")'; bgEl.classList.add(cv ? 'cover' : 'blur'); F.classList.add('hasbg'); if (cv) F.classList.add('hascv'); } }).catch(function () {});
-    if (isMe(pid)) { box.querySelector('[data-act=call]').remove(); box.querySelector('[data-act=now]').remove(); var cb = box.querySelector('[data-act=chat]'); if (pid === 'me') cb.remove(); else { cb.querySelector('span').textContent = '이 프로필로 채팅'; cb.dataset.act = 'mechat'; box.querySelector('[data-act=edit]').classList.remove('solo'); } }
+    if (isMe(pid)) { box.querySelector('[data-act=call]').remove(); var cb = box.querySelector('[data-act=chat]'); if (pid === 'me') cb.remove(); else { cb.querySelector('span').textContent = '이 프로필로 채팅'; cb.dataset.act = 'mechat'; box.querySelector('[data-act=edit]').classList.remove('solo'); } }
     avatarHTML($('.av', box), pid);
     var pav = $('.av', box), pt = 0;
     pav.addEventListener('click', function () {      // 두 번 톡톡 → 프사 크게
