@@ -80,9 +80,14 @@ function createMain() {
   win.once('ready-to-show', () => { if (!process.argv.includes('--hidden')) win.show(); });
   // 닫기 누르면 꺼지지 않고 트레이로
   win.on('close', (e) => { if (!quitting) { e.preventDefault(); win.hide(); } });
+  win.on('closed', () => { win = null; });
 }
 
-function show() { if (!win) return; if (win.isMinimized()) win.restore(); win.show(); win.focus(); }
+function show() {        // 창이 이미 없어졌으면(닫혔다 다시 켤 때) 새로 만들어서 띄움
+  if (!app.isReady()) return;
+  if (!win || win.isDestroyed()) { quitting = false; createMain(); win.once('ready-to-show', () => { if (win && !win.isDestroyed()) win.show(); }); return; }
+  try { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } catch (e) {}
+}
 
 function buildTray() {
   tray = new Tray(nativeImage.createFromPath(path.join(__dirname, 'tray.png')));
@@ -109,6 +114,7 @@ ipcMain.on('bar-color', (e, c) => {
 });
 // 알림 눌렀을 때 창 앞으로
 ipcMain.on('focus-main', () => show());
+process.on('uncaughtException', (e) => { console.error(e); });      // 오류 창 대신 기록만
 
 app.on('second-instance', show);
 app.on('before-quit', () => { quitting = true; });

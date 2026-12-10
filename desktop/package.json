@@ -1,7 +1,7 @@
 {
   "name": "cherrytalk",
   "productName": "체리톡",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "체리톡 PC",
   "main": "main.js",
   "author": "deng",
