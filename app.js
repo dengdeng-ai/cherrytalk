@@ -2979,7 +2979,10 @@
       if (m.img) parts.push('<div class="photo' + (m.land ? ' land' : '') + '" data-img="' + esc(m.img) + '" data-id="' + esc(m.id) + '">' + heart + '</div>');
       var pm = PHOTO_RE.exec(t);
       if (pm) parts.push('<div class="pcard" data-id="' + esc(m.id) + '">' + heart + '<svg viewBox="0 0 24 24"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.8l1.2-2h5l1.2 2h1.8A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.3"/></svg><span>' + esc(pm[1]) + '</span></div>');
-      else if (t && /^\*[^*\n]+\*$/.test(t.trim())) parts.push('<div class="b act" data-id="' + esc(m.id) + '">' + esc(t.trim().slice(1, -1).trim()) + heart + '</div>');      // 행동 지문: 한 줄 말풍선
+      else if (t && /\*[^*\n]+\*/.test(t) && !m.reply && m.igStory == null) {      // 행동 지문: *…* 는 별표 없이 따로 한 줄 말풍선
+        var segs = t.split(/(\*[^*\n]+\*)/).map(function (x) { return x.trim(); }).filter(Boolean);
+        segs.forEach(function (sg, si) { var act = /^\*[^*\n]+\*$/.test(sg), tx = act ? sg.slice(1, -1).trim() : sg.replace(/^\*+|\*+$/g, '').trim(); if (tx) parts.push('<div class="b' + (act ? ' act' : '') + '" data-id="' + esc(m.id) + '">' + (act ? esc(tx) : linky(tx)) + (si === segs.length - 1 ? heart : '') + '</div>'); });
+      }
       else if (t) parts.push('<div class="b" data-id="' + esc(m.id) + '">' + (m.igStory != null && m === store.chat.filter(function (y) { return y.ig === m.ig; })[0] ? '<div class="quote igq"><b>스토리에 답장</b><span>' + esc(m.igStory || '사진') + '</span></div>' : '') + (m.reply ? '<div class="quote" data-qgo="' + esc(m.reply.id) + '"><b>' + esc(m.reply.who) + '</b><span>' + esc(m.reply.text) + '</span></div>' : '') + linky(t) + heart + '</div>');
       else if (m.money) parts.push(moneyHTML(m, me));
       else if (!m.img && !m.sticker) parts.push('<div class="ooc" data-id="' + esc(m.id) + '">OOC</div>');

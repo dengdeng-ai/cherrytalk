@@ -2363,6 +2363,8 @@ def push(cfg, patch):
             print(f'[알림] 대화 중인 기기로만 ({len(subs)})')
     subs = [{k: x[k] for k in ('endpoint', 'keys', 'expirationTime') if k in x} for x in subs]
     for n, m in enumerate(msgs):
+        if m.get('body'):
+            m['body'] = re.sub(r'\*+', '', m['body']).strip()      # 행동 지문 별표는 알림에서 뺌
         if n:
             time.sleep(0.6)                 # 순서대로 도착하게
         for sub in subs:
