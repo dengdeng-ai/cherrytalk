@@ -682,7 +682,7 @@
     if (wide() && tab === 'vChat' && leftTab === 'vRooms') renderRooms();
     if (tab === 'vFriends') renderFriends();
     if (tab === 'vCall') { renderCalls(); loadPreviews(); }
-    if (tab === 'vInsta' && prevTab !== 'vInsta') { cyS.who = 'me'; cyS.tab = 'home'; cyS.folder = ''; cyHist.length = 0; }
+    if (tab === 'vInsta' && prevTab !== 'vInsta') { cyS.who = 'me'; cyS.tab = 'feed'; cyS.folder = ''; cyHist.length = 0; }
     if (tab === 'vInsta') { renderInsta(); loadInsta(); igAuto(); }
     if (tab === 'vRooms' || tab === 'vFace') { renderRooms(); loadPreviews(); }
     $('#tabs').hidden = (tab === 'vChat' || tab === 'vCall') && !wide() && !pcNarrow();
@@ -920,7 +920,7 @@
   });
   // ── 미니홈피 (싸이월드 틀: 홈 · 사진첩 · 방명록 · 일촌평 · 오늘의 기분 · TODAY) ──
   //    방명록 · 일촌평 · 기분 · 홈 정보는 공유 암호가 있으면 Supabase(친구 앱과 같이), 없으면 체리톡 저장소
-  var cyS = { who: 'me', tab: 'home', folder: '' };      // 열 때마다 내 홈피 홈부터
+  var cyS = { who: 'me', tab: 'feed', folder: '' };      // 열 때마다 내 홈피 새 글부터
   var MOODS = ['기쁨', '행복', '설렘', '신남', '평범', '심심', '멍', '피곤', '졸림', '귀찮음', '바쁨', '배고픔', '외로움', '우울', '슬픔', '짜증', '화남', '사랑'];
   var cyTo = {}, cyx = { guest: [], ilchon: [], homes: {}, friends: null, at: 0 }, cySynced = false;
   function cyKeep() { try { localStorage.setItem('cherry_cy', JSON.stringify({ who: cyS.who, tab: cyS.tab, folder: cyS.folder })); } catch (e) {} }
