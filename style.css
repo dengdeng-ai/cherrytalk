@@ -1887,3 +1887,8 @@ html.pc .pl2 .plr:hover,html.pc .pl2 .pltile:hover{background:var(--chip)}
 .igpnti::placeholder{color:rgba(255,255,255,.5)}
 .cysx button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}
 .cysx button[data-sx=m],.cysx button[data-sx=f]{padding:0;width:52px}
+/* 폰 위 이름 옆 전환 화살표: 이름 가운데 높이에 */
+#topName .tnw .swp,#topName .swp{position:absolute;left:100%;top:50%;width:16px;height:16px;padding:6px;margin:0 0 0 2px;transform:translateY(-50%);box-sizing:content-box;stroke:var(--sub);stroke-width:1.7;fill:none;opacity:.8;cursor:pointer}
+/* 장면 시작 · 끝 줄: 글씨 안 벌어지게, 지침은 밑에 */
+#vChat .skipline.scend{flex-direction:column;gap:2px;letter-spacing:.08em;max-width:86%;margin-left:auto;margin-right:auto;padding:7px 14px;text-align:center}
+#vChat .scend .scnote{margin-top:2px}
