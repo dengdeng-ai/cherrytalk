@@ -1685,7 +1685,7 @@ SB_URL, SB_KEY, SB_APP = 'https://yhvigzldqvtvrodzzlut.supabase.co', 'sb_publish
 
 
 def sb_req(space, path, method='GET', body=None, prefer=''):
-    h = {'apikey': SB_KEY, 'x-space': space, 'Content-Type': 'application/json'}
+    h = {'apikey': SB_KEY, 'x-space': space, 'x-app': SB_APP, 'Content-Type': 'application/json'}
     if prefer:
         h['Prefer'] = prefer
     req = urllib.request.Request(SB_URL + '/rest/v1/' + path, data=json.dumps(body).encode() if body is not None else None, method=method, headers=h)
@@ -1849,6 +1849,66 @@ def ig_reply(cfg, pid, post, cmt):
     return ig_field(text, '답글') or text.split('\n')[0].strip()
 
 
+class Cy:
+    """방명록 · 일촌평 · 기분: 공유 암호가 있으면 Supabase(친구 앱과 같이), 없으면 insta.json"""
+    def __init__(self, cfg, data):
+        self.cfg, self.data = cfg, data
+        self.sp = str(cfg.get('ig_space') or '').strip()
+        self._g = self._i = self._h = None
+        if self.sp:
+            try:
+                rows = sb_req(self.sp, 'ig_guest_list?select=*&order=at.desc&limit=300') or []
+                self._g = [{'id': r['id'], 'host': self.pid(r['host']), 'by': self.pid(r['author']), 'by_name': r.get('author_name') or '', 'text': r.get('body') or '',
+                            'at': r['at'], 'answered': r.get('reply') is not None} for r in rows]
+                self._i = [{'id': r['id'], 'host': self.pid(r['host']), 'by': self.pid(r['author']), 'text': r.get('body') or '', 'at': r['at']}
+                           for r in sb_req(self.sp, 'ig_ilchon?select=*&limit=400') or []]
+                self._h = {self.pid(r['id']): r for r in sb_req(self.sp, 'ig_homes?select=*') or []}
+            except Exception as e:
+                print('[홈피 공유 읽기 실패]', type(e).__name__, str(e)[:200])
+                self.sp = ''
+    @staticmethod
+    def pid(h):
+        return h[len(SB_APP) + 1:] if str(h).startswith(SB_APP + ':') else 'x:' + str(h)
+    @staticmethod
+    def hid(pid):
+        return pid[2:] if pid.startswith('x:') else f'{SB_APP}:{pid}'
+    def guest(self):
+        if self._g is not None:
+            return self._g
+        return sorted(self.data.get('guest') or [], key=lambda g: g.get('at', ''), reverse=True)
+    def ilchon(self):
+        return self._i if self._i is not None else (self.data.get('ilchon') or [])
+    def mood_at(self, pid):
+        if self._h is not None:
+            return (self._h.get(pid) or {}).get('mood_at')
+        return ((self.data.get('mood') or {}).get(pid) or {}).get('at')
+    def set_mood(self, pid, m, ops):
+        if not self.sp:
+            ops.append({'op': 'mood', 'by': pid, 'm': m}); return
+        sb_req(self.sp, 'ig_homes?on_conflict=id', 'POST', {'id': self.hid(pid), 'space': self.sp, 'app': SB_APP, 'name': ig_name(self.cfg, pid), 'mood': m, 'mood_at': stamp()}, 'resolution=merge-duplicates')
+    def add_guest(self, pid, text, ops):
+        g = {'id': new_id('b'), 'host': 'me', 'by': pid, 'text': text, 'at': stamp()}
+        if self.sp:
+            g['id'] = SB_APP + '_' + g['id']
+            sb_req(self.sp, 'ig_guest', 'POST', {'id': g['id'], 'space': self.sp, 'host': self.hid('me'), 'host_app': SB_APP, 'author': self.hid(pid), 'author_app': SB_APP,
+                                                 'author_name': ig_name(self.cfg, pid), 'body': text, 'secret': False, 'at': g['at']})
+        ops.append({'op': 'guest', 'g': g, 'sb': bool(self.sp)})
+    def add_ilchon(self, pid, text, ops):
+        it = {'id': new_id('i'), 'host': 'me', 'by': pid, 'text': text, 'at': stamp()}
+        if self.sp:
+            it['id'] = SB_APP + '_' + it['id']
+            sb_req(self.sp, 'ig_ilchon?on_conflict=host,author', 'POST', {'id': it['id'], 'space': self.sp, 'host': self.hid('me'), 'host_app': SB_APP, 'author': self.hid(pid),
+                                                                            'author_app': SB_APP, 'author_name': ig_name(self.cfg, pid), 'nick': '', 'body': text, 'at': it['at']}, 'resolution=merge-duplicates')
+        ops.append({'op': 'ilchon', 'i': it, 'sb': bool(self.sp)})
+    def reply(self, g, text, ops):
+        if self.sp:
+            sb_req(self.sp, 'ig_guest?id=eq.' + urllib.parse.quote(g['id']), 'PATCH', {'reply': text or '', 'reply_at': stamp()})
+            if text and g.get('by') == 'me':
+                ops.append({'op': 'greply', 'id': g['id'], 'text': text, 'sb': True})
+            return
+        ops.append({'op': 'greply', 'id': g['id'], 'text': text})
+
+
 MOODS = ['기쁨', '행복', '설렘', '신남', '평범', '심심', '멍', '피곤', '졸림', '귀찮음', '바쁨', '배고픔', '외로움', '우울', '슬픔', '짜증', '화남', '사랑']
 
 
@@ -1869,9 +1929,9 @@ def ig_guest(cfg, pid, data):
     return '' if v in ('', '없음', '(없음)') else '\n'.join(x.strip() for x in v.split('/') if x.strip())[:400]
 
 
-def ig_greply(cfg, pid, g):
-    """내가 그 캐릭터 홈피 방명록에 쓴 글 → 주인 답글"""
-    u = C(cfg, 'user_name')
+def ig_greply(cfg, pid, g, who=None):
+    """그 캐릭터 홈피 방명록에 남은 글 → 주인 답글"""
+    u = who or C(cfg, 'user_name')
     text, _ = ig_ask(cfg, pid, fix_josa(f"# 할 일\n{u}이(가) 네 미니홈피 방명록에 글을 남겼어. 홈피 주인으로 답글을 달아.\n- 남긴 글: {g.get('text')}\n\n# 형식\n답글: (한두 줄)"))
     v = ig_field(text, '답글')
     return '' if v in ('', '없음', '(없음)') else v[:300]
@@ -1888,6 +1948,7 @@ def make_insta(cfg, act='sync'):
     data = load(INSTA, None) or {'posts': []}
     posts = data.get('posts') or []
     ops, t, pp = [], now(), ig_people(cfg)
+    cy = Cy(cfg, data)
     if act.startswith('post:') or act.startswith('story:'):      # 바로 올리게 (첫 게시물, 테스트)
         k, pid = act.split(':', 1)
         if pid in pp:
@@ -1912,22 +1973,22 @@ def make_insta(cfg, act='sync'):
                     if p:
                         ops.append({'op': 'post', 'post': p}); print(f'[인스타] {pid} 게시물')
                 else:
-                    mm = ((data.get('mood') or {}).get(pid) or {}).get('at')
+                    mm = cy.mood_at(pid)
                     gm = mins(mm, stamp()) / 60 if mm else 99
                     if gm > 8 and random.random() < min(1, (gm - 8) / 10):
                         m = ig_mood(cfg, pid, data)
                         if m:
-                            ops.append({'op': 'mood', 'by': pid, 'm': m}); print(f'[홈피] {pid} 기분 {m}')
-                lg = max([g['at'] for g in data.get('guest') or [] if g.get('host') == 'me' and g.get('by') == pid] or [''])
+                            cy.set_mood(pid, m, ops); print(f'[홈피] {pid} 기분 {m}')
+                lg = max([g['at'] for g in cy.guest() if g.get('host') == 'me' and g.get('by') == pid] or [''])
                 hg = mins(lg, stamp()) / 60 if lg else 72
                 if not any(o.get('op') == 'guest' for o in ops) and hg > 36 and random.random() < min(0.5, (hg - 36) / 96):
-                    v = ig_guest(cfg, pid, data)
+                    v = ig_guest(cfg, pid, {'guest': cy.guest()})
                     if v:
-                        ops.append({'op': 'guest', 'g': {'id': new_id('b'), 'host': 'me', 'by': pid, 'text': v, 'at': stamp()}}); print(f'[홈피] {pid} 방명록')
-                if not any(i.get('host') == 'me' and i.get('by') == pid for i in data.get('ilchon') or []) and random.random() < 0.15:
+                        cy.add_guest(pid, v, ops); print(f'[홈피] {pid} 방명록')
+                if not any(i.get('host') == 'me' and i.get('by') == pid for i in cy.ilchon()) and random.random() < 0.15:
                     v = ig_ilchon(cfg, pid)
                     if v:
-                        ops.append({'op': 'ilchon', 'i': {'id': new_id('i'), 'host': 'me', 'by': pid, 'text': v, 'at': stamp()}}); print(f'[홈피] {pid} 일촌평')
+                        cy.add_ilchon(pid, v, ops); print(f'[홈피] {pid} 일촌평')
     for post in posts[-30:]:
         if post.get('story') and mins(post['at'], stamp()) > 24 * 60:
             continue
@@ -1974,10 +2035,10 @@ def make_insta(cfg, act='sync'):
             ops.append({'op': 'answered', 'id': post['id'], 'cid': c['id']})
             if r:
                 ops.append({'op': 'comment', 'id': post['id'], 'comment': {'id': new_id('c'), 'by': pid, 'text': r, 'at': stamp(), 'to': c['id']}})
-    for g in (data.get('guest') or [])[-40:]:          # 내가 캐릭터 홈피 방명록에 쓴 글 → 주인 답글
-        if g.get('by') == 'me' and g.get('host') in pp and not g.get('answered'):
-            r = ig_greply(cfg, g['host'], g)
-            ops.append({'op': 'greply', 'id': g['id'], 'text': r})
+    for g in cy.guest()[:60]:          # 캐릭터 홈피 방명록에 남은 글 → 주인 답글
+        if g.get('by') != g.get('host') and g.get('host') in pp and not g.get('answered') and g.get('text'):
+            r = ig_greply(cfg, g['host'], g, who=g.get('by_name'))
+            cy.reply(g, r, ops)
     space = str(cfg.get('ig_space') or '').strip()
     if space:
         try:
@@ -1992,6 +2053,8 @@ def apply_insta(ops):
     posts = data.setdefault('posts', [])
     by = {x.get('id'): x for x in posts}
     for o in ops:
+        if o.get('sb'):                 # Supabase에 이미 씀 (알림용)
+            continue
         if o['op'] == 'exth':
             data['ext_handled'] = (data.get('ext_handled') or []) + [o['key']]
             data['ext_handled'] = data['ext_handled'][-400:]
