@@ -1614,3 +1614,10 @@ html.hompyw.cyskinon #igFeed{overflow:hidden}
 @media (display-mode: window-controls-overlay){
   .igpe,.igsn{top:env(titlebar-area-height,32px)!important}
 }
+.c2feed{display:flex;flex-direction:column;gap:10px}
+.c2feed .igp{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:0}
+.c2feed .igp>.igph{border-radius:0}
+.cymw{display:flex;gap:6px;margin-top:12px}
+.cymw input{flex:1;min-width:0;height:38px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--field)}
+.cymw button{flex:none;padding:0 14px;border-radius:10px;background:var(--acc);color:var(--mineInk);font-weight:600}
+.c2mood{display:flex;align-items:center;justify-content:space-between;padding:11px 14px}
