@@ -3822,7 +3822,7 @@
     var FACEK = ['album', 'pcard', 'end', 'ooc'];
     var items = PLUS.filter(function (it) {
       if (roomInfo(room).face) return FACEK.indexOf(it.k) >= 0 && !(PC && it.k === 'camera');
-      if (it.k === 'skip' || it.k === 'suggest' || it.k === 'end') return false;      // 장면 끝내기는 현실방에만      // 대면 방: 이어서 진행, 자동 답변, OOC 지시만
+      if (it.k === 'skip' || it.k === 'suggest' || it.k === 'end' || it.k === 'ooc') return false;      // OOC 지시는 현실방에만      // 장면 끝내기는 현실방에만      // 대면 방: 이어서 진행, 자동 답변, OOC 지시만
       return (it.k !== 'letter' || (room === 'main' && !ms().letters[letterDay()])) && !(PC && it.k === 'camera');
     });
     layer.className = 'layer'; layer.innerHTML = '<div class="sheet plussheet"><i class="grab"></i><div class="plgrid"></div></div>'; layer.hidden = false;
