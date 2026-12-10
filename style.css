@@ -1869,3 +1869,11 @@ html.wide .stkpanel .stkgrid{grid-template-columns:repeat(auto-fill,minmax(110px
 .sme .acts{display:flex;gap:8px}
 .sme .acts .btn{flex:1}
 .sme .smdel{color:#c0524a}
+/* + 메뉴: 위 큰 칸 두 개, 밑은 묶음별 줄 */
+.pl2 .pltile{flex-direction:row!important;align-items:center!important;justify-content:flex-start;gap:12px;height:64px;padding:0 16px;cursor:pointer}
+.pl2 .pltile .plri{width:34px;height:34px;border-radius:10px}
+.pl2 .plri{color:#fff}
+.pl2 .plri svg{stroke:#fff}
+.pl2 .plr{cursor:pointer;border-radius:0}
+.pl2 .plr+.plr{border-top:1px solid var(--line)}
+html.pc .pl2 .plr:hover,html.pc .pl2 .pltile:hover{background:var(--chip)}

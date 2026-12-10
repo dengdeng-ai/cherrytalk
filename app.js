@@ -3935,15 +3935,23 @@
       if (TEXTK.indexOf(it.k) < 0) return false;
       return it.k !== 'letter' || (room === 'main' && !ms().letters[letterDay()]);
     });
-    layer.className = 'layer'; layer.innerHTML = '<div class="sheet plussheet"><i class="grab"></i><div class="plgrid"></div></div>'; layer.hidden = false;
-    var sh = $('.sheet', layer), gd = $('.plgrid', sh);
+    layer.className = 'layer'; layer.innerHTML = '<div class="sheet plussheet pl2"><i class="grab"></i><div class="pltop"></div><div class="plgs"></div></div>'; layer.hidden = false;
+    var sh = $('.sheet', layer), top = $('.pltop', sh), gs = $('.plgs', sh), by = {};
     swipeDown(sh, null, closeLayer);
-    var ORDER = ['album', 'camera', 'pcard', 'cont', 'suggest', 'call', 'cap', 'money', 'start', 'end', 'ooc', 'skip', 'letter', 'gift', 'loc', 'plan'];      // 원래 자리 그대로, 새로 생긴 건 뒤에
-    items.sort(function (a, b) { return ORDER.indexOf(a.k) - ORDER.indexOf(b.k); }).forEach(function (it) {
-      var b = document.createElement('button'); b.type = 'button'; b.className = 'pl';
-      b.innerHTML = '<span class="plic" style="background:' + it.bg + '"><svg viewBox="0 0 24 24">' + it.svg + '</svg></span><span></span>';
-      b.lastChild.textContent = it.label;
-      b.onclick = function () { if (it.k === 'album' || it.k === 'camera') { plusAct(it.k); return; } closeLayer(); plusAct(it.k); }; gd.appendChild(b);
+    items.forEach(function (it) { by[it.k] = it; });
+    var run = function (k) { if (k === 'album' || k === 'camera') { plusAct(k); return; } closeLayer(); plusAct(k); };
+    var ic = function (it) { return '<span class="plri" style="background:' + it.bg + '"><svg viewBox="0 0 24 24">' + it.svg + '</svg></span>'; };
+    var big = ['camera', 'album'].filter(function (k) { return by[k]; });
+    top.style.gridTemplateColumns = big.length > 1 ? '1fr 1fr' : '1fr';
+    big.forEach(function (k) { var it = by[k], b = document.createElement('button'); b.type = 'button'; b.className = 'pltile'; b.innerHTML = ic(it) + '<b></b>'; b.lastChild.textContent = k === 'album' ? '앨범' : it.label; b.onclick = function () { run(k); }; top.appendChild(b); });
+    var GROUPS = roomInfo(room).face
+      ? [['pcard'], ['cont', 'suggest', 'skip'], ['ooc'], ['start', 'end']]
+      : [['gift', 'money'], ['pcard', 'cap', 'letter'], ['call'], ['loc', 'plan']];
+    GROUPS.forEach(function (g) {
+      g = g.filter(function (k) { return by[k]; }); if (!g.length) return;
+      var box = document.createElement('div'); box.className = 'plg';
+      g.forEach(function (k) { var it = by[k], b = document.createElement('button'); b.type = 'button'; b.className = 'plr'; b.innerHTML = ic(it) + '<span></span>'; b.lastChild.textContent = it.label; b.onclick = function () { run(k); }; box.appendChild(b); });
+      gs.appendChild(box);
     });
   };
   async function endScene() { var lm = store.chat[store.chat.length - 1]; if (lm && lm.sceneEnd) { toast('이미 끝났어요'); return; } var nt = await editBox('다음 장면 지침', '', true); if (nt == null) return; var sm = { sceneEnd: true }; if (nt.trim()) sm.note = nt.trim().slice(0, 500); send(sm); toast('장면을 끝냈어요'); }
