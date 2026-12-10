@@ -3587,7 +3587,7 @@
       return;
     }
     tIn.value = ''; grow(tIn, 130); updSend(); keepDraft();
-    if (stkPick) { var sk = { sticker: stkPick, text: '' }; if (replyTo && !v) { sk.reply = replyTo; setReply(null); } stkPrev(null); send(sk); if (!v) return; }
+    if (stkPick) { stkRecent(stkPick); var sk = { sticker: stkPick, text: '' }; if (replyTo && !v) { sk.reply = replyTo; setReply(null); } stkPrev(null); send(sk); if (!v) return; }
     if (roomInfo(room).face && !roomInfo(room).novel && /\*[^*\n]+\*/.test(v) && !ACT_RE.test(v.trim())) {      // 현실방: *행동* 이랑 말을 따로 (행동은 가운데 줄로)
       v.split(/(\*[^*\n]+\*)/).map(function (x) { return x.trim(); }).filter(Boolean).forEach(function (seg) { send({ text: seg }); });
       return;
@@ -3735,6 +3735,8 @@
   });
   log.addEventListener('pointerdown', function () { if (!capSel && ($('#stkPanel') || stkPick)) { stkPanel(false); if (stkPick) stkPrev(null); } });
   var stkTab = null;
+  function stkRecentList() { try { return JSON.parse(localStorage.getItem('stk_recent') || '[]'); } catch (e) { return []; } }
+  function stkRecent(id) { try { var a = stkRecentList().filter(function (x) { return x !== id; }); a.unshift(id); localStorage.setItem('stk_recent', JSON.stringify(a.slice(0, 30))); } catch (e) {} }
   function stkPanel(open) {
     var pn = $('#stkPanel'), on = open === undefined ? !pn : open;
     $('#bStk').classList.toggle('on', on);
@@ -3743,9 +3745,16 @@
     pn = document.createElement('div'); pn.id = 'stkPanel'; pn.className = 'stkpanel';
     var all = stkAll(), packs = []; all.forEach(function (x) { var p = x.pack || ''; if (packs.indexOf(p) < 0) packs.push(p); });
     packs.sort(function (a, b) { return !a ? 1 : !b ? -1 : a.localeCompare(b, 'ko', { numeric: true }); });
-    if (stkTab == null || packs.indexOf(stkTab) < 0) stkTab = packs[0] || '';
-    var grid = function () { return all.filter(function (x) { return (x.pack || '') === stkTab; }).map(function (x) { return '<button type="button" data-stk="' + x.id + '" aria-label="' + esc(x.name || '') + '">' + stkImg(x.id, ' loading="lazy"') + (stkU(x.id) && !x.name ? '<i class="stkwait"></i>' : '') + '</button>'; }).join(''); };
-    pn.innerHTML = '<div class="stktabs">' + (packs.length > 1 ? packs.map(function (p) { var first = all.filter(function (x) { return (x.pack || '') === p; })[0]; return '<button type="button" data-stkt="' + esc(p) + '"' + (p === stkTab ? ' class="on"' : '') + ' title="' + esc(p || '기본') + '">' + (first ? stkImg(first.id, ' loading="lazy"') : '') + '<span>' + esc(p || '기본') + '</span></button>'; }).join('') : '') + '<button type="button" class="stkadd" title="이모티콘 넣기" aria-label="이모티콘 넣기"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div><div class="stkgrid">' + grid() + '</div>';
+    var rec = stkRecentList().filter(function (id) { return all.some(function (x) { return x.id === id; }); });
+    var tabs = (rec.length ? ['\u0001recent'] : []).concat(['\u0001all'], packs);
+    if (stkTab == null || tabs.indexOf(stkTab) < 0) stkTab = rec.length ? '\u0001recent' : (packs[0] != null ? packs[0] : '\u0001all');
+    var inTab = function (t) { return t === '\u0001recent' ? rec.map(function (id) { return all.filter(function (x) { return x.id === id; })[0]; }) : t === '\u0001all' ? all : all.filter(function (x) { return (x.pack || '') === t; }); };
+    var grid = function () { return inTab(stkTab).map(function (x) { return '<button type="button" data-stk="' + x.id + '" aria-label="' + esc(x.name || '') + '">' + stkImg(x.id, ' loading="lazy"') + '</button>'; }).join(''); };
+    var tabBtn = function (t) {
+      var inner = t === '\u0001recent' ? '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></svg>' : t === '\u0001all' ? '<b>ALL</b>' : stkImg((inTab(t)[0] || {}).id || '', '');
+      return '<button type="button" data-stkt="' + esc(t) + '"' + (t === stkTab ? ' class="on"' : '') + ' title="' + esc(t === '\u0001recent' ? '최근' : t === '\u0001all' ? '전체' : (t || '기본')) + '">' + inner + '</button>';
+    };
+    pn.innerHTML = '<div class="stktabs">' + tabs.map(tabBtn).join('') + '<button type="button" class="stkadd" title="이모티콘 관리" aria-label="이모티콘 관리"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div><div class="stkgrid">' + grid() + '</div>';
     pn.addEventListener('click', function (e) { var t = e.target.closest('[data-stkt]'); if (!t) return; e.stopPropagation(); stkTab = t.dataset.stkt; pn.querySelectorAll('[data-stkt]').forEach(function (x) { x.classList.toggle('on', x === t); }); $('.stkgrid', pn).innerHTML = grid(); fillUstk(pn); }, true);
     $('#fChat').after(pn); tIn.blur(); fillUstk(pn);
     pn.addEventListener('contextmenu', function (e) { var b = e.target.closest('[data-stk]'); if (b && stkU(b.dataset.stk)) { e.preventDefault(); stkEdit(b.dataset.stk); } });
