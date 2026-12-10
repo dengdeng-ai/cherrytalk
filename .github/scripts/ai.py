@@ -1825,6 +1825,8 @@ def ig_people(cfg):
 
 
 def ig_name(cfg, pid):
+    if str(pid).startswith('mob:'):
+        return str(pid)[4:]
     if pid == 'me':
         return C(cfg, 'user_name')
     return C(person_cfg(cfg, pid), 'ai_name')
@@ -2005,7 +2007,7 @@ def ig_react(cfg, pid, post):
                      "- 홈피 보고 카톡으로 따로 말 걸고 싶으면(직접 묻고 싶은 게 있거나, 댓글로 하기엔 사적인 말일 때) 카톡에 쓸 말풍선 1~2줄. 거의 안 해, 진짜 그럴 때만.\n\n"
                      "# 형식\n좋아요: 예 또는 아니오\n댓글: (달 거면 한 줄, 안 달면 비워)\n카톡: (보낼 거면 말풍선마다 / 로 나눠서, 안 보내면 비워)"), images=ig_img(post))
     like = ig_field(text, '좋아요').startswith('예')
-    c = ig_field(text, '댓글')
+    c = no_at(ig_field(text, '댓글'))
     if c and random.random() < 0.5:      # 그래도 많으면 반은 거름
         c = ''
     dm = ig_field(text, '카톡')
@@ -2013,11 +2015,61 @@ def ig_react(cfg, pid, post):
     return like, (c if c and c not in ('비워', '없음', '(없음)') else ''), dm
 
 
+KNOWS = {        # 캐릭터끼리 아는 사이 (서로 홈피 글에 댓글)
+    ('main', 'chanhee'): '해담중·해담고 동창이자 대학 동기. 늘 같이 담배 피우는 편한 사이',
+    ('main', 'bomin'): '천사하우스 주인 아들과 1층 하숙생. 가끔 같이 술 마심. 보민은 미르를 귀여운 후배로 여김',
+    ('wooju', 'yuri'): '친척. 친하지도 나쁘지도 않은 사이. 우주는 유리를 독한 녀석이라 생각함',
+}
+
+
+def ig_knows(a, b):
+    return KNOWS.get((a, b)) or KNOWS.get((b, a)) or ''
+
+
+def no_at(t):
+    """댓글 앞에 붙는 @이름 빼기"""
+    return re.sub(r'^\s*@\S+\s*', '', str(t or '')).strip()
+
+
+def ig_react_char(cfg, pid, post, rel):
+    """아는 캐릭터 글에 댓글 (한 줄, 안 달 수도)"""
+    au = ig_name(cfg, post.get('by'))
+    cm = '\n'.join(f"- {ig_name(cfg, c.get('by'))}: {c.get('text')}" for c in post.get('comments') or []) or '(없음)'
+    text, _ = ig_ask(cfg, pid, fix_josa(f"# 할 일\n{au}이(가) 미니홈피 사진첩에 글을 올렸어. 너랑 {au}은(는) {rel}.\n"
+                     f"- 제목: {post.get('title') or ''}\n- 사진: {post.get('desc') or '(첨부)'}\n- 글: {post.get('caption') or '(없음)'}\n- 달린 댓글:\n{cm}\n\n"
+                     "- 아는 사이답게 편하게. 한마디 할 게 없으면 안 달아도 돼. 이미 비슷한 말이 있으면 달지 마. @이름 붙이지 마.\n\n"
+                     "# 형식\n댓글: (달 거면 한 줄, 안 달면 비워)"), images=ig_img(post))
+    c = no_at(ig_field(text, '댓글'))
+    return c if c and c not in ('비워', '없음', '(없음)') else ''
+
+
+def ig_mob(cfg, post):
+    """모르는 학교 사람들(모브) 댓글 몇 개"""
+    au = post.get('by')
+    pid = au if au != 'me' else 'main'
+    who = ig_name(cfg, au)
+    n = random.choice([0, 1, 1, 2, 2, 3]) if au == 'main' else random.choice([0, 0, 1, 1, 2])
+    if not n:
+        return []
+    text, _ = ig_ask(cfg, pid, fix_josa(f"# 할 일\n이번엔 너 말고, {who}의 미니홈피 사진첩 글에 댓글을 다는 학교 사람들(일촌, 과 동기·선후배·동아리 사람 등) {n}명을 지어서 써.\n"
+                     f"- 글쓴이: {who}\n- 제목: {post.get('title') or ''}\n- 사진: {post.get('desc') or '(첨부)'}\n- 글: {post.get('caption') or '(없음)'}\n\n"
+                     "- 2004년 대학생 싸이월드 댓글 느낌. 사람마다 말투 다르게. 짧게 한 줄. 이모티콘, 외계어는 그 사람이 쓸 법할 때만.\n"
+                     f"- {who}의 평판, 성격에 맞는 반응으로(무서워하는 후배, 친한 척하는 동기, 얼굴 보고 들어온 사람 등). @이름 붙이지 마.\n"
+                     "- 이름은 흔한 한국 이름 세 글자.\n\n"
+                     "# 형식\n한 줄에 한 명씩:\n이름 | 댓글"), images=ig_img(post))
+    out = []
+    for ln in text.split('\n'):
+        m = re.match(r'^\s*[-*·]?\s*([가-힣]{2,4})\s*[|｜:：]\s*(.+)$', ln)
+        if m and len(out) < n:
+            out.append((m.group(1), no_at(m.group(2))[:120]))
+    return out
+
+
 def ig_reply(cfg, pid, post, cmt):
     thread = '\n'.join(f"- {ig_name(cfg, c.get('by'))}: {c.get('text')}" for c in post.get('comments') or [])
     text, _ = ig_ask(cfg, pid, f"# 할 일\n{ig_name(cfg, post.get('by'))}의 미니홈피 사진첩 댓글이야. {ig_name(cfg, cmt.get('by'))}의 마지막 댓글에 답글을 달아.\n"
                      f"- 사진: {post.get('desc') or '(첨부)'}\n- 글: {post.get('caption') or '(없음)'}\n- 댓글:\n{thread}\n\n# 형식\n답글: (한 줄)", images=ig_img(post))
-    return ig_field(text, '답글') or text.split('\n')[0].strip()
+    return no_at(ig_field(text, '답글') or text.split('\n')[0].strip())
 
 
 class Cy:
@@ -2194,12 +2246,24 @@ def make_insta(cfg, act='sync'):
                     ops.append({'op': 'like', 'id': post['id'], 'by': pid})
                 if c:
                     ops.append({'op': 'comment', 'id': post['id'], 'comment': {'id': new_id('c'), 'by': pid, 'text': c, 'at': stamp()}})
+        if not post.get('story') and not post.get('crowd') and not post.get('ext') and mins(post['at'], stamp()) < 3 * 24 * 60 and act == 'auto':
+            ops.append({'op': 'crowd', 'id': post['id']})        # 모브 · 아는 캐릭터 댓글 (글마다 한 번)
+            for q in pp:
+                rel = ig_knows(post.get('by'), q) if post.get('by') != 'me' else ''
+                if q != post.get('by') and rel and random.random() < 0.6:
+                    c = ig_react_char(cfg, q, post, rel)
+                    if c:
+                        ops.append({'op': 'comment', 'id': post['id'], 'comment': {'id': new_id('c'), 'by': q, 'text': c, 'at': stamp()}})
+                        print(f'[홈피] {q} → {post.get("by")} 댓글')
+            for nm, c in ig_mob(cfg, post):
+                ops.append({'op': 'comment', 'id': post['id'], 'comment': {'id': new_id('c'), 'by': 'mob:' + nm, 'text': c, 'at': stamp(), 'answered': True}})
+                print(f'[홈피] 모브 {nm} 댓글')
         cs = post.get('comments') or []
         for c in cs:
             if c.get('by') != 'me' or c.get('answered'):
                 continue
             to = next((x for x in cs if x.get('id') == c.get('to')), None)
-            pid = to.get('by') if to and to.get('by') != 'me' else (post.get('by') if post.get('by') != 'me' else next((x.get('by') for x in reversed(cs) if x.get('by') not in ('me', None)), 'main'))
+            pid = to.get('by') if to and to.get('by') != 'me' and not str(to.get('by')).startswith('mob:') else (post.get('by') if post.get('by') != 'me' else next((x.get('by') for x in reversed(cs) if x.get('by') not in ('me', None)), 'main'))
             if pid not in pp:
                 pid = 'main'
             r = ig_reply(cfg, pid, post, c)
@@ -2276,6 +2340,8 @@ def apply_insta(ops):
             continue
         if o['op'] == 'handled':
             x.setdefault('handled', []).append(o['by'])
+        elif o['op'] == 'crowd':
+            x['crowd'] = True
         elif o['op'] == 'like' and o['by'] not in x.setdefault('likes', []):
             x['likes'].append(o['by'])
             x.setdefault('likeAt', {})[o['by']] = stamp()

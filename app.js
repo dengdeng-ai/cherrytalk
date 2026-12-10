@@ -740,7 +740,7 @@
     bomin: { sex: 'm', birth: '1980.09.01' }, wooju: { sex: 'm', birth: '1983.05.05' }, yuri: { sex: 'm', birth: '1985.01.02' }, beom: { sex: 'm', birth: '1985.08.22' }
   };
   function igCfg(pid) { return Object.assign({}, HOMPY_DEF[pid] || {}, (cfg.ig || {})[pid] || {}); }
-  function igName(pid) { return igCfg(pid).name || (pid === 'me' ? pname(roomMe('main')) : pname(pid)); }
+  function igName(pid) { if (String(pid).indexOf('mob:') === 0) return String(pid).slice(4); return igCfg(pid).name || (pid === 'me' ? pname(roomMe('main')) : pname(pid)); }
   function igWho(pid) { if (String(pid).indexOf('x:') === 0) return extName[pid] || '친구'; return igCfg(pid).id || igName(pid); }
   function igEdit(who) {
     var c = igCfg(who), w = document.createElement('div'); w.className = 'igpe';
@@ -1122,7 +1122,7 @@
     list.forEach(function (x) {
       var a = root.querySelector('#cyp-' + CSS.escape(x.id)); if (!a) return;
       var p = $('.cypc', a), tt = cyStrip(x.caption); if (p) { if (tt) p.textContent = tt; else p.remove(); }
-      var cs = x.comments || []; a.querySelectorAll('.cyct').forEach(function (s, i) { if (cs[i]) s.textContent = cyStrip(cs[i].text); });
+      var cs = x.comments || []; a.querySelectorAll('.cyct').forEach(function (s, i) { if (cs[i]) s.textContent = cyStrip(cs[i].text).replace(/^\s*@\S+\s*/, ''); });
     });
   }
   // ── PC 미니홈피: 원래 스킨(티스토리) 그대로 · Shadow DOM 안에서 그려서 앱 스타일과 안 섞이게 ──
@@ -1606,9 +1606,11 @@
     var cc = e.target.closest('[data-cyc]'); if (cc) {
       var pr = cc.dataset.cyc.split('|'), x = igFind(pr[0]); if (!x) return true; var c = (x.comments || []).filter(function (y) { return y.id === pr[1]; })[0]; if (!c) return true;
       var items = [];
-      if (c.by !== 'me') items.push({ label: cyNm(c.by) + ' 미니홈피', run: function () { cyGo(c.by, 'home'); } });
+      var mob = String(c.by).indexOf('mob:') === 0;
+      if (c.by !== 'me' && !mob) items.push({ label: cyNm(c.by) + ' 미니홈피', run: function () { cyGo(c.by, 'home'); } });
       if (c.by !== 'me') items.push({ label: '답글', run: function () { var f = cyRoot().querySelector('form[data-cypost="' + CSS.escape(pr[0]) + '"]'); if (!f) return; cyTo[pr[0]] = c.id; var t = $('.cyto', f); t.hidden = false; t.textContent = cyNm(c.by) + '에게 답글'; $('input', f).focus(); } });
-      if (c.by === 'me' || x.by === 'me') items.push({ label: '삭제', del: true, run: function () { cyDelComment(pr[0], c.id); } });
+      if (!x.ext) items.push({ label: '수정', run: function () { setTimeout(async function () { var v = await editBox('댓글 수정', c.text || '', true); if (v == null || !v.trim()) return; igSave(function (d) { var p = d.posts.filter(function (y) { return y.id === pr[0]; })[0]; var cm = p && (p.comments || []).filter(function (y) { return y.id === c.id; })[0]; if (cm) { cm.text = v.trim().slice(0, 300); cm.edited = true; } }); }, 60); } });
+      if (c.by === 'me' || x.by === 'me' || !x.ext) items.push({ label: '삭제', del: true, run: function () { cyDelComment(pr[0], c.id); } });
       if (items.length) menu(items); return true;
     }
     var to = e.target.closest('.cyto'); if (to) { var f0 = to.closest('form'); delete cyTo[f0.dataset.cypost]; to.hidden = true; return true; }
