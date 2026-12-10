@@ -2441,7 +2441,7 @@ def make_insta(cfg, act='sync'):
     for post in posts[-30:]:
         if post.get('story') and mins(post['at'], stamp()) > 24 * 60:
             continue
-        if post.get('by') == 'me' and post.get('desc') and not post.get('img') and not post.get('drawn') and cfg.get('nai_on'):     # 글로 설명한 사진은 그려서 붙임
+        if post.get('by') == 'me' and post.get('desc') and not post.get('img') and not post.get('drawn') and not post.get('noDraw') and cfg.get('nai_on'):     # 글로 설명한 사진은 그려서 붙임
             got = nai_draw(cfg, post['desc'], mine=True)
             ops.append({'op': 'img', 'id': post['id'], 'img': (got or {}).get('img') or '', 'nai': (got or {}).get('nai') or ''})
         if post.get('by') == 'me' and post.get('story'):          # 내 스토리: 하트 · 스토리 답장(카톡)

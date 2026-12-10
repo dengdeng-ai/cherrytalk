@@ -1999,3 +1999,4 @@ html.pc .inban{left:auto;right:16px;width:340px;top:calc(var(--tbh,0px) + 10px)}
 .igsn.igpn .igsnb.has .igsnp{background:none}
 .igsn.igpn .igsnd{color:var(--ink);background:transparent}
 .igsn.igpn .igsnd::placeholder{color:var(--sub)}
+.igsn.igpn .igdrw[hidden]{display:none}
