@@ -1812,7 +1812,13 @@ def make_letter(store, cfg, day, force):
               f"# 기억\n{memory(store)}\n\n"
               f"# 지난 편지 (같은 말 되풀이하지 않기)\n{''.join(clip(store['letters'][k]['body'], 500) for k in prev) or '(없음)'}\n\n"
               f"# 오늘 주고받은 메시지\n{history(store, cfg, n=40, days=1) or '(없음)'}\n\n"
-              f"# 쓰는 법\n{names(cfg, P(cfg, 'letter', '손편지. 500~900자. 오늘 나눈 이야기를 떠올리며.'))}\n- 편지 본문만 출력.")
+              f"# 쓰는 법\n{names(cfg, P(cfg, 'letter', '손편지. 500~900자. 오늘 나눈 이야기를 떠올리며.'))}\n- 편지 본문만 출력.\n"
+              f"- 말투는 평소 {u}한테 문자 보낼 때 말투 그대로. 입으로 말하듯 구어체로(~어, ~야, ~지, ~거든 같은 끝). '했다 · 않았다 · 모른다'처럼 ~다로 끝나는 글말체는 쓰지 마.")
+    ln = store.get('letter_note') or {}
+    if force and ln.get('text') and ln.get('day') == day and mins(ln.get('at', '')[:19], stamp()) < 30:
+        prompt += f"\n\n# 이번에 다시 쓸 때 지침 ({u}이(가) 적음, 꼭 따라)\n{ln['text']}"
+        if day in store['letters']:
+            prompt += f"\n\n# 바꾸기 전 편지 (참고만, 그대로 베끼지 말기)\n{clip(store['letters'][day].get('body') or '', 900)}"
     body, model = gemini(models(cfg, 'main'), system_prompt(cfg), prompt, max_tokens=8192,
                          temperature=float(C(cfg, 'temperature')), think_level=think(cfg, 'letter'))
     body = re.sub(r'\*[^*\n]+\*', '', body).strip()

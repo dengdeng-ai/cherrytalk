@@ -4927,7 +4927,11 @@
     $('#lBack').onclick = function () { openDay = null; renderLetters(); };
     $('#lMenu').onclick = function () {
       menu([
-        { label: '다시 쓰기', run: async function () { if (await ask('이 편지를 다시 쓸까요?', '지금 편지는 새 편지로 바뀌어요.', '다시 쓰기')) makeLetter(day, true); } },
+        { label: '다시 쓰기', run: async function () {        // 지침을 적으면 이번 편지에만 반영
+          var nt = await editBox('다시 쓸 때 지침', '', true); if (nt == null) return;
+          try { if (nt.trim()) await Core.modifyJSON(CHAT, EMPTY(), function (d) { norm(d); d.letter_note = { text: nt.trim().slice(0, 500), day: day, at: new Date().toISOString() }; }, '편지 지침'); } catch (e) { fail(e); return; }
+          makeLetter(day, true);
+        } },
         { label: '복사', run: function () { navigator.clipboard.writeText(lt.body).then(function () { toast('복사했어요'); }, function () {}); } },
         { label: '삭제', del: true, run: async function () {
           if (!(await ask('이 편지를 지울까요?', '', '삭제', true))) return;
