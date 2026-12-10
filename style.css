@@ -1365,8 +1365,9 @@ html.nvdark #vChat.novel #fChat .pill{background:color-mix(in srgb,var(--nvbg) 8
 .igp>.igph{position:relative}
 .igburst{position:absolute;left:50%;top:50%;width:96px;height:96px;margin:-48px 0 0 -48px;pointer-events:none;background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='white' d='M12 20.3l-7.4-7.2a4.7 4.7 0 0 1 0-6.7 4.7 4.7 0 0 1 6.6 0l.8.8.8-.8a4.7 4.7 0 0 1 6.6 0 4.7 4.7 0 0 1 0 6.7z'/%3E%3C/svg%3E");filter:drop-shadow(0 2px 10px rgba(0,0,0,.3));animation:igbu .9s ease-out forwards}
 @keyframes igbu{0%{transform:scale(0);opacity:0}15%{transform:scale(1.15);opacity:1}30%{transform:scale(.95)}70%{transform:scale(1);opacity:1}100%{transform:scale(1);opacity:0}}
-.igptr{height:0;overflow:hidden;display:grid;place-items:center;transition:height .25s}
-.igptr i{width:22px;height:22px;border-radius:50%;border:2.2px solid var(--line);border-top-color:var(--sub);opacity:.6;transition:transform .2s}
+.igptr{position:absolute;left:50%;top:56px;z-index:4;width:36px;height:36px;margin-top:-40px;border-radius:50%;background:var(--card);box-shadow:0 2px 10px rgba(0,0,0,.18);display:grid;place-items:center;transform:translate(-50%,0);opacity:0;pointer-events:none;transition:transform .25s,opacity .25s}
+#vInsta{position:relative}
+.igptr i{width:18px;height:18px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--sub);opacity:.6;transition:transform .2s}
 .igptr.ready i{opacity:1;transform:rotate(180deg)}
 .igptr.spin i{animation:igsp .7s linear infinite;opacity:1}
 @keyframes igsp{to{transform:rotate(360deg)}}
@@ -1877,3 +1878,7 @@ html.wide .stkpanel .stkgrid{grid-template-columns:repeat(auto-fill,minmax(110px
 .pl2 .plr{cursor:pointer;border-radius:0}
 .pl2 .plr+.plr{border-top:1px solid var(--line)}
 html.pc .pl2 .plr:hover,html.pc .pl2 .pltile:hover{background:var(--chip)}
+/* 새 글: 제목 · 폴더 칸 */
+.igpnti{flex:none;margin:12px 16px 0;padding:10px 0;background:transparent;border:0;border-bottom:1px solid rgba(255,255,255,.18);border-radius:0;color:#fff;font:inherit;font-size:17px;font-weight:600;outline:0;width:auto}
+.igpnti.igpnfd{margin-top:0;font-size:14px;font-weight:400}
+.igpnti::placeholder{color:rgba(255,255,255,.5)}

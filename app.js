@@ -791,6 +791,7 @@
     try { return await sbUpload('av_' + String(pid).replace(/[^a-z0-9_-]/gi, '_') + '.jpg', await blobOf(ph)); } catch (e) { return ''; }
   }
   function sbWho(pid) { return SB.app + ':' + pid; }
+  var SB_NOTITLE = false;
   async function igShare(id, quiet) {
     if (!sbSpace()) { if (!quiet) toast('설정에서 공유 암호를 먼저 넣어 주세요'); return; }
     var x = igFind(id); if (!x || x.sbId) return;
@@ -798,7 +799,9 @@
     try {
       var img = x.img ? await sbUpload(x.id + '.jpg', await blobOf(x.img)) : '';
       var row = { id: SB.app + '_' + x.id, space: sbSpace(), app: SB.app, author: sbWho(x.by), author_name: igWho(x.by), avatar_url: await sbAvatar(x.by), at: x.at, caption: x.caption || '', descr: x.desc || '', img_url: img, story: !!x.story };
-      await sb('ig_posts', { method: 'POST', body: row, prefer: 'resolution=merge-duplicates' });
+      if (x.title && !SB_NOTITLE) row.title = x.title;
+      try { await sb('ig_posts', { method: 'POST', body: row, prefer: 'resolution=merge-duplicates' }); }
+      catch (e1) { if (!row.title || !/ 400$/.test(String(e1 && e1.message || e1))) throw e1; SB_NOTITLE = true; delete row.title; await sb('ig_posts', { method: 'POST', body: row, prefer: 'resolution=merge-duplicates' }); }      // title 칸이 아직 없으면 빼고
       igSave(function (d) { var y = d.posts.filter(function (z) { return z.id === id; })[0]; if (y) y.sbId = row.id; });
       if (!quiet) toast('친구랑 공유했어요');
     } catch (e) { if (!quiet) fail(e); else console.warn(e); }
@@ -832,7 +835,7 @@
       cmts.forEach(function (c) { (ext.cmts[c.post_id] = ext.cmts[c.post_id] || []).push(c); extName['x:' + c.who] = c.who_name; if (c.avatar_url) extAv['x:' + c.who] = c.avatar_url; });
       ext.posts = posts.filter(function (p) { return p.app !== SB.app; }).map(function (p) {
         extName['x:' + p.author] = p.author_name; if (p.avatar_url) extAv['x:' + p.author] = p.avatar_url;
-        return { id: 'x:' + p.id, sbId: p.id, ext: true, by: 'x:' + p.author, at: p.at, caption: p.caption, desc: p.descr, imgUrl: p.img_url, story: p.story };
+        return { id: 'x:' + p.id, sbId: p.id, ext: true, by: 'x:' + p.author, at: p.at, caption: p.caption, title: p.title || '', desc: p.descr, imgUrl: p.img_url, story: p.story };
       });
       ext.at = Date.now();
       if (curTab === 'vInsta' || wide()) renderInsta();
@@ -1846,12 +1849,12 @@
   (function () {          // 피드 당겨서 새로고침
     var F = $('#igFeed'), sy = 0, dy = 0, on = false, busy = false, ind = document.createElement('div'); ind.className = 'igptr'; ind.innerHTML = '<i></i>';
     F.parentNode.insertBefore(ind, F);
-    F.addEventListener('touchstart', function (e) { if (busy || F.scrollTop > 0 || e.touches.length !== 1) return; sy = e.touches[0].clientY; dy = 0; on = true; }, { passive: true });
-    F.addEventListener('touchmove', function (e) { if (!on) return; dy = e.touches[0].clientY - sy; if (dy <= 0 || F.scrollTop > 0) { on = false; ind.style.height = ''; return; } ind.style.transition = 'none'; ind.style.height = Math.min(70, dy * 0.45) + 'px'; ind.classList.toggle('ready', dy * 0.45 > 52); }, { passive: true });
+    F.addEventListener('touchstart', function (e) { if (busy || F.scrollTop > 0 || e.touches.length !== 1) return; sy = e.touches[0].clientY; dy = 0; on = true; ind.style.top = F.offsetTop + 'px'; }, { passive: true });
+    F.addEventListener('touchmove', function (e) { if (!on) return; dy = e.touches[0].clientY - sy; if (dy <= 0 || F.scrollTop > 0) { on = false; ind.style.transform = ''; ind.style.opacity = ''; return; } ind.style.transition = 'none'; ind.style.transform = 'translate(-50%,' + Math.min(70, dy * 0.45) + 'px)'; ind.style.opacity = String(Math.min(1, dy * 0.45 / 40)); ind.classList.toggle('ready', dy * 0.45 > 52); }, { passive: true });
     var end = async function () {
       if (!on) return; on = false; ind.style.transition = '';
-      if (dy * 0.45 > 52) { busy = true; ind.style.height = '48px'; ind.classList.add('spin'); haptic(); await loadInsta(); setTimeout(function () { ind.classList.remove('spin', 'ready'); ind.style.height = ''; busy = false; }, 350); }
-      else { ind.style.height = ''; ind.classList.remove('ready'); }
+      if (dy * 0.45 > 52) { busy = true; ind.style.transform = 'translate(-50%,48px)'; ind.classList.add('spin'); haptic(); await loadInsta(); setTimeout(function () { ind.classList.remove('spin', 'ready'); ind.style.transform = ''; ind.style.opacity = ''; busy = false; }, 350); }
+      else { ind.style.transform = ''; ind.style.opacity = ''; ind.classList.remove('ready'); }
     };
     F.addEventListener('touchend', end); F.addEventListener('touchcancel', end);
     var tt = $('#vInsta .igttl'); if (tt) tt.onclick = function () { if (cyS.who !== 'me') { cyGo('me', 'home'); return; } F.scrollTo({ top: 0, behavior: 'smooth' }); loadInsta(); };
