@@ -2151,6 +2151,7 @@ def ig_mob(cfg, post):
                      "- 2004년 대학생 싸이월드 댓글 느낌. 짧게 한 줄.\n"
                      "- 사람마다 말투가 확실히 달라야 해: 단답하는 애, 깍듯한 존댓말 후배, 무뚝뚝한 남자 동기, 장난치는 애, 맞춤법 대충 쓰는 애 등. 다 같은 텐션으로 쓰지 마.\n"
                      "- ㅋㅋ, ~, ^^, 외계어는 많아야 한 명. 나머지는 안 써.\n"
+                     f"- {IG_MOB_WHO.get(pid, '') if au != 'me' else ''}\n"
                      f"- {who}의 평판, 성격에 맞는 반응으로(무서워하는 후배, 친한 척하는 동기, 얼굴 보고 들어온 사람 등). @이름 붙이지 마.\n"
                      "- 이름은 흔한 한국 이름 세 글자.\n\n"
                      "# 형식\n한 줄에 한 명씩:\n이름 | 댓글"), images=ig_img(post))
@@ -2206,12 +2207,14 @@ class Cy:
         if not self.sp:
             ops.append({'op': 'mood', 'by': pid, 'm': m}); return
         sb_req(self.sp, 'ig_homes?on_conflict=id', 'POST', {'id': self.hid(pid), 'space': self.sp, 'app': SB_APP, 'name': ig_name(self.cfg, pid), 'mood': m, 'mood_at': stamp()}, 'resolution=merge-duplicates')
-    def add_guest(self, pid, text, ops):
-        g = {'id': new_id('b'), 'host': 'me', 'by': pid, 'text': text, 'at': stamp()}
+    def add_guest(self, pid, text, ops, host='me'):
+        g = {'id': new_id('b'), 'host': host, 'by': pid, 'text': text, 'at': stamp()}
         if self.sp:
             g['id'] = SB_APP + '_' + g['id']
-            sb_req(self.sp, 'ig_guest', 'POST', {'id': g['id'], 'space': self.sp, 'host': self.hid('me'), 'host_app': SB_APP, 'author': self.hid(pid), 'author_app': SB_APP,
+            sb_req(self.sp, 'ig_guest', 'POST', {'id': g['id'], 'space': self.sp, 'host': self.hid(host), 'host_app': SB_APP, 'author': self.hid(pid), 'author_app': SB_APP,
                                                  'author_name': ig_name(self.cfg, pid), 'body': text, 'secret': False, 'at': g['at']})
+        if self._g is not None:
+            self._g.insert(0, dict(g, by_name=ig_name(self.cfg, pid), answered=False))
         ops.append({'op': 'guest', 'g': g, 'sb': bool(self.sp)})
     def add_ilchon(self, pid, text, ops):
         it = {'id': new_id('i'), 'host': 'me', 'by': pid, 'text': text, 'at': stamp()}
@@ -2247,6 +2250,34 @@ def ig_guest(cfg, pid, data):
                      f"# 최근 방명록 (겹치지 않게)\n{old}\n\n# 형식\n방명록: (남길 글. 줄을 나누려면 / )"))
     v = ig_field(text, '방명록')
     return '' if v in ('', '없음', '(없음)') else '\n'.join(x.strip() for x in v.split('/') if x.strip())[:400]
+
+
+IG_GUEST_MOB = {'main': 0.14}      # 모르는 사람이 방명록 남기는 정도 (한 번 돌 때 확률)
+IG_MOB_WHO = {'main': '서미르 홈피엔 여자가 많이 와. 아는 누나, 과 후배, 예전에 썸 탔던 애, 연락 끊긴 애 등. 남자는 있어도 한 명.'}
+
+
+def ig_mob_guest(cfg, host, old):
+    """모르는 학교 사람이 캐릭터 홈피 방명록에 한 마디"""
+    who = ig_name(cfg, host)
+    text, _ = ig_ask(cfg, host, fix_josa(f"# 할 일\n이번엔 너 말고, {who}의 미니홈피 방명록에 글을 남기는 학교 사람(일촌, 과 사람, 아는 사람) 한 명을 지어서 써.\n"
+                     f"- {who}의 평판, 성격에 맞는 사람으로. {IG_MOB_WHO.get(host, '')}\n"
+                     "- 2004년 싸이월드 방명록 느낌. 1~2줄. 사람마다 말투 다르게(ㅋㅋ, ~, 외계어는 그 사람이 쓸 법할 때만).\n"
+                     f"# 최근 방명록 (겹치지 않게, 말투 따라 하지 말고)\n{old}\n\n"
+                     "# 형식\n이름: (싸이 닉네임. 실명 세 글자도 되고, 특수문자 섞은 2004년식 닉도 돼. 10자 안쪽)\n방명록: (줄을 나누려면 / )"))
+    nm, v = ig_field(text, '이름'), ig_field(text, '방명록')
+    nm = re.sub(r'\s+', '', nm or '')[:10]
+    if not nm or nm in ('없음', '(없음)') or not v or v in ('없음', '(없음)'):
+        return '', ''
+    return nm, '\n'.join(x.strip() for x in v.split('/') if x.strip())[:300]
+
+
+def ig_guest_char(cfg, pid, host, rel, old):
+    """아는 캐릭터 홈피 방명록에 글 남기기"""
+    hn = ig_name(cfg, host)
+    text, _ = ig_ask(cfg, pid, fix_josa(f"# 할 일\n{hn}의 미니홈피에 들렀어. 너랑 {hn}은(는) {rel}. 방명록에 한마디 남겨. 아는 사이답게, 네 성격대로 1~2줄.\n"
+                     f"# 최근 방명록 (겹치지 않게, 말투 따라 하지 말고)\n{old}\n\n# 형식\n방명록: (남길 글. 줄을 나누려면 / , 안 남기면 비워)"))
+    v = ig_field(text, '방명록')
+    return '' if v in ('', '비워', '없음', '(없음)') else '\n'.join(x.strip() for x in v.split('/') if x.strip())[:300]
 
 
 def ig_greply(cfg, pid, g, who=None):
@@ -2306,7 +2337,7 @@ def make_insta(cfg, act='sync'):
                             cy.set_mood(pid, m, ops); print(f'[홈피] {pid} 기분 {m}')
                 lg = max([g['at'] for g in cy.guest() if g.get('host') == 'me' and g.get('by') == pid] or [''])
                 hg = mins(lg, stamp()) / 60 if lg else 72
-                if not any(o.get('op') == 'guest' for o in ops) and hg > 36 and random.random() < min(0.5, (hg - 36) / 96):
+                if not any(o.get('op') == 'guest' and o['g'].get('host') == 'me' for o in ops) and hg > 36 and random.random() < min(0.5, (hg - 36) / 96):
                     v = ig_guest(cfg, pid, {'guest': cy.guest()})
                     if v:
                         cy.add_guest(pid, v, ops); print(f'[홈피] {pid} 방명록')
@@ -2314,6 +2345,25 @@ def make_insta(cfg, act='sync'):
                     v = ig_ilchon(cfg, pid)
                     if v:
                         cy.add_ilchon(pid, v, ops); print(f'[홈피] {pid} 일촌평')
+    if act == 'auto':                   # 캐릭터 홈피 방명록: 모르는 사람 · 아는 캐릭터가 남김 (주인 답글은 밑에서)
+        gl = cy.guest()
+        for host in [p for p in pp if p != 'me']:
+            hl = [g for g in gl if g.get('host') == host]
+            old = '\n'.join(f"- {g.get('by_name') or ig_name(cfg, g.get('by'))}: {g.get('text')}" for g in hl[:5]) or '(없음)'
+            lm = max([g['at'] for g in hl if str(g.get('by')).startswith('mob:')] or [''])
+            if (not lm or mins(lm, stamp()) > 10 * 60) and random.random() < IG_GUEST_MOB.get(host, 0.04):
+                nm, v = ig_mob_guest(cfg, host, old)
+                if nm:
+                    cy.add_guest('mob:' + nm, v, ops, host=host); print(f'[홈피] 모브 {nm} → {host} 방명록')
+            for q in pp:
+                if q in ('me', host):
+                    continue
+                rel = ig_knows(cfg, q, host)
+                lq = max([g['at'] for g in hl if g.get('by') == q] or [''])
+                if rel and (not lq or mins(lq, stamp()) > 48 * 60) and random.random() < 0.03:
+                    v = ig_guest_char(cfg, q, host, rel, old)
+                    if v:
+                        cy.add_guest(q, v, ops, host=host); print(f'[홈피] {q} → {host} 방명록')
     for post in posts[-30:]:
         if post.get('story') and mins(post['at'], stamp()) > 24 * 60:
             continue
@@ -2644,7 +2694,7 @@ def push(cfg, patch):
             msgs.append({'title': ig_name(cfg, o['post']['by']), 'body': '사진첩: ' + clip(o['post'].get('title') or o['post'].get('caption') or o['post'].get('desc') or '', 80), 'room': 'insta', 'tag': o['post']['id']})
         elif o['op'] == 'frn':
             msgs.append({'title': o.get('name') or '친구', 'body': '일촌신청을 보냈어요' + (': ' + clip(o['msg'], 60) if o.get('msg') else ''), 'room': 'insta', 'tag': 'fr' + o['id']})
-        elif o['op'] == 'guest':
+        elif o['op'] == 'guest' and o['g'].get('host') == 'me':
             msgs.append({'title': ig_name(cfg, o['g']['by']), 'body': '방명록: ' + clip(o['g'].get('text') or '', 100), 'room': 'insta', 'tag': o['g']['id']})
         elif o['op'] == 'greply' and o.get('text'):
             msgs.append({'title': '방명록 답글', 'body': clip(o['text'], 100), 'room': 'insta', 'tag': o['id'] + 'r'})
