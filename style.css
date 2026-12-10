@@ -1558,3 +1558,39 @@ html.pc .igpe{zoom:var(--uiz)}
 }
 html.hompyw .app{max-width:none}
 html.hompyw #tabs{display:none!important}
+/* 미니홈피 모바일: 카드 */
+.cy2{padding:10px 10px 30px;display:flex;flex-direction:column;gap:10px;background:none}
+#vInsta:has(.cy2) #igFeed{background:color-mix(in srgb,var(--sub) 10%,var(--bg))}
+.c2t{font:13px/1.3 Galmuri11,Galmuri9,var(--cyf);color:var(--ink);padding:4px 4px 0}
+.c2c{background:var(--card);border-radius:14px;padding:13px 14px;border:1px solid var(--line)}
+.c2top{display:flex;gap:14px}
+.c2pf .cyav.av{width:104px;flex:none;border-radius:18px;border:0}
+.c2pi{flex:1;display:flex;flex-direction:column;gap:5px;padding-top:2px;min-width:0}
+.c2td{font:10px/1 Galmuri9,var(--cyf);color:var(--sub);letter-spacing:.3px}
+.c2td b{color:var(--acc);font-weight:400}
+.c2pi .cynm b{font-size:15px}
+.c2pi .cyintro{font-size:12.5px;color:var(--sub)}
+.c2row{display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:12.5px}
+.c2md{font:11px/1 Galmuri9,var(--cyf);color:var(--acc);padding:0}
+.c2md b{font-family:var(--cyf);font-size:12px;color:var(--ink);font-weight:600;margin-left:4px}
+.c2ilc em{font-style:normal;font:11px/1 Galmuri9,var(--cyf);color:var(--acc);margin-left:8px}
+.c2row2{display:flex;gap:8px;align-items:center;margin-top:10px}
+.c2row2 .cysf{flex:1;margin:0}
+.c2row2 .cyadm{align-self:center}
+.cy2 .cytab{order:0;margin:0}
+.c2cnt{display:grid;grid-template-columns:1fr 1fr;padding:10px 6px}
+.c2cnt button{display:flex;align-items:baseline;gap:6px;padding:4px 10px;font-size:13px;text-align:left}
+.c2cnt button+button{border-left:1px dashed var(--line)}
+.c2cnt em{font-style:normal;font:11px/1 Galmuri9,var(--cyf);color:var(--acc);margin-right:2px}
+.c2cnt b{color:var(--acc);font-weight:600}
+.c2h{display:flex;align-items:center;justify-content:space-between;margin:0 0 8px;font:12px/1.3 Galmuri11,Galmuri9,var(--cyf);font-weight:400;color:var(--acc)}
+.c2h span{font-family:var(--cyf);font-size:12px;color:var(--ink)}
+.c2h .cymore{float:none}
+.c2room{position:relative;aspect-ratio:530/230;overflow:hidden;border-radius:6px;background:var(--soft);user-select:none}
+.c2room #roomCanvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none}
+.c2room #roomSvg.ghost{opacity:0}
+.c2room .bubble{position:absolute;background:#fff;color:#222;border:1px solid #777;border-radius:4px;padding:3px 8px;font-size:11px;white-space:nowrap;transform:translate(-50%,-100%);pointer-events:none;z-index:5}
+.c2room .bubble::after{content:"";position:absolute;left:50%;bottom:-5px;border:5px solid transparent;border-bottom:0;border-top-color:#777;transform:translateX(-50%)}
+.cy2 .cyfd{margin:0 2px}
+.c2body{display:flex;flex-direction:column;gap:10px}
+.c2body>.c2c>.cyp:last-child{margin-bottom:0}

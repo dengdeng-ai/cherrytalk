@@ -14,7 +14,7 @@ on:
         required: true
         default: chat
         type: choice
-        options: [chat, letter, reply, memory, first, suggest, daily, insta, draw]
+        options: [chat, letter, reply, memory, first, suggest, daily, insta, draw, stickers]
       room:
         description: '방 (main · 사람 id · 단톡 id)'
         required: false
@@ -52,6 +52,7 @@ jobs:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       VAULT_KEY: ${{ secrets.VAULT_KEY }}
       NAI_TOKEN: ${{ secrets.NAI_TOKEN }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       MODE: ${{ inputs.mode || 'first' }}
       ROOM: ${{ inputs.room }}
       WAIT: ${{ inputs.wait }}

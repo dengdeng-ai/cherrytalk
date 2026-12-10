@@ -139,18 +139,19 @@
 
     // ---------------------------------------------------------------- 사진
     // 줄여서(긴 변 1280) JPEG → 암호화 → data/images/<이름>.enc
-    async function uploadImage(file, folder) {
+    async function uploadImage(file, folder, opt) {
+        opt = opt || {}; var ty = opt.png ? 'image/png' : 'image/jpeg';
         var bmp = await createImageBitmap(file);
-        var s = Math.min(1, 1280 / Math.max(bmp.width, bmp.height));
+        var s = Math.min(1, (opt.max || 1280) / Math.max(bmp.width, bmp.height));
         var c = document.createElement('canvas');
         c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s);
         c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
-        var blob = await new Promise(function (r) { c.toBlob(r, 'image/jpeg', 0.85); });
+        var blob = await new Promise(function (r) { c.toBlob(r, ty, 0.85); });
         var bytes = new Uint8Array(await blob.arrayBuffer());
         var p = 'data/images/' + (folder || 'chat') + '/' + Date.now() + '_' + Math.random().toString(36).slice(2, 7) + '.enc';
         await putText(p, await seal(bytes), null, '사진');
         imgCache[p] = URL.createObjectURL(blob);
-        try { if (window.caches) (await caches.open('cherry-img-v1')).put(imgKey(p), new Response(blob, { headers: { 'Content-Type': 'image/jpeg' } })); } catch (e) {}
+        try { if (window.caches) (await caches.open('cherry-img-v1')).put(imgKey(p), new Response(blob, { headers: { 'Content-Type': ty } })); } catch (e) {}
         return { path: p, land: c.width > c.height, url: imgCache[p] };
     }
     var imgCache = {};

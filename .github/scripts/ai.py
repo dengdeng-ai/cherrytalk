@@ -822,7 +822,63 @@ def stickers():
                 _STK = json.load(f)
         except Exception:
             _STK = []
+        mine = (load('data/stickers.json', None) or {}).get('items') or []      # 내가 넣은 이모티콘
+        _STK = _STK + [{'id': x['id'], 'name': x['name'], 'use': x.get('use', '')} for x in mine if x.get('name') and not x.get('removed')]
     return _STK
+
+
+GEMINI_MODELS = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash', 'gemini-flash-latest']
+
+
+def gemini_vision(prompt, img, mime='image/png'):
+    """Google Gemini (무료 키) 로 그림 한 장 보고 JSON 답 받기"""
+    key = os.environ.get('GEMINI_API_KEY', '').strip()
+    if not key:
+        print('[이모티콘] GEMINI_API_KEY 가 없어요')
+        return None
+    body = {'contents': [{'parts': [{'text': prompt}, {'inline_data': {'mime_type': mime, 'data': base64.b64encode(img).decode()}}]}],
+            'generationConfig': {'responseMimeType': 'application/json', 'temperature': 0.4}}
+    for m in GEMINI_MODELS:
+        req = urllib.request.Request(f'https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent', data=json.dumps(body).encode(), method='POST',
+                                     headers={'Content-Type': 'application/json', 'x-goog-api-key': key})
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                d = json.loads(r.read().decode())
+            t = ''.join(p.get('text', '') for p in ((d.get('candidates') or [{}])[0].get('content') or {}).get('parts') or [])
+            return json.loads(re.sub(r'^```(?:json)?|```$', '', t.strip()).strip())
+        except urllib.error.HTTPError as e:
+            print(f'[이모티콘] {m}: HTTP {e.code} {e.read()[:200]!r}')
+            if e.code in (400, 401, 403):
+                if e.code != 400:
+                    return None
+        except Exception as e:
+            print(f'[이모티콘] {m}: {type(e).__name__}')
+    return None
+
+
+def make_stickers():
+    """이름 없는 내 이모티콘에 이름 · 쓸 때 붙이기"""
+    items = (load('data/stickers.json', None) or {}).get('items') or []
+    have = [x['name'] for x in stickers() if x.get('name')]
+    out = []
+    for x in items:
+        if x.get('name') or x.get('removed') or not x.get('img'):
+            continue
+        try:
+            with open(path(x['img']), encoding='utf-8') as f:
+                raw = unseal(f.read())
+        except OSError:
+            continue
+        mime = 'image/png' if raw[:4] == b'\x89PNG' else 'image/jpeg'
+        got = gemini_vision('메신저 이모티콘 그림이야. 한국어 JSON 하나로만 답해: {"name": 이모티콘 이름(2~8자, 표정·행동·기분이 바로 떠오르게, 예: 등돌림, 출근완, 초롱초롱), "use": 언제 쓰는지(한 줄, 예: 삐졌을 때, 말 안 섞을 때)}. 그림 속 글자가 있으면 이름에 반영해. '
+                            + ('이미 있는 이름과 겹치지 않게: ' + ', '.join(have[-60:]) if have else ''), raw, mime)
+        if not isinstance(got, dict) or not str(got.get('name') or '').strip():
+            continue
+        nm = re.sub(r'\s+', ' ', str(got['name'])).strip()[:20]
+        out.append({'id': x['id'], 'name': nm, 'use': str(got.get('use') or '').strip()[:60]})
+        have.append(nm)
+        print(f'[이모티콘] {x["id"]} → {nm}')
+    return {'stickers': out} if out else None
 
 
 def sticker_name(sid):
@@ -2417,7 +2473,7 @@ def refresh():
 def main():
     global TZ, ERA, ROOM
     ap = argparse.ArgumentParser()
-    ap.add_argument('mode', choices=['chat', 'letter', 'reply', 'memory', 'apply', 'push', 'first', 'suggest', 'daily', 'insta', 'draw'])
+    ap.add_argument('mode', choices=['chat', 'letter', 'reply', 'memory', 'apply', 'push', 'first', 'suggest', 'daily', 'insta', 'draw', 'stickers'])
     ap.add_argument('patch', nargs='?')
     ap.add_argument('--date', default='')
     ap.add_argument('--force', action='store_true')
@@ -2462,6 +2518,13 @@ def main():
             return
         if patch.get('insta'):
             apply_insta(patch['insta'])
+        if patch.get('stickers'):
+            sd = load('data/stickers.json', None) or {'items': []}
+            nm = {x['id']: x for x in patch['stickers']}
+            for x in sd.get('items') or []:
+                if x['id'] in nm and not x.get('name'):
+                    x.update(name=nm[x['id']]['name'], use=nm[x['id']]['use'], auto=True)
+            write('data/stickers.json', sd)
         host = mem_host(cfg)
         if host and patch.get('memory'):    # 현실방에서 정리한 기억 → 같이 쓰는 문자방 기억으로
             hs = load(host, None)
@@ -2474,7 +2537,7 @@ def main():
                     hs['memory_log'] = lg[-40:]
                 hs['memory'] = dict(old, summary=patch['memory'].get('summary', ''), at=patch['memory'].get('at') or stamp())
                 write(host, hs)
-        if any(k not in ('usage', 'status', 'insta') for k in patch):
+        if any(k not in ('usage', 'status', 'insta', 'stickers') for k in patch):
             write(STORE, apply(load_store(), patch))
         if patch.get('status'):            # 캐릭터가 바꾼 상메 → 설정 파일
             c0 = load(CONFIG, None)
@@ -2525,6 +2588,8 @@ def main():
         patch = make_daily(store, cfg, a.date, a.force)
     elif a.mode == 'draw':
         patch = make_redraw(store, cfg, a.date)
+    elif a.mode == 'stickers':
+        patch = make_stickers()
     else:
         mem = make_memory(store, cfg, force=True)
         patch = {'memory': mem} if mem else None
