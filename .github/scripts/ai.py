@@ -1306,7 +1306,7 @@ def make_chat(store, cfg):
         prompt += fix_josa(f"\n\n# 직접 만나서 같이 있는 중\n"
                            f"- {u}이랑(랑) 지금 같은 자리에 있어. 문자가 아니라 얼굴 보고 하는 대화야. 성격, 말투, 거리감은 문자 때랑 똑같이.\n"
                            f"- 한 줄에 하나씩, 한 번에 2~6줄. 말은 평소 말투 그대로 짧게.\n"
-                           f"- 몸짓·행동은 꼭 필요할 때만 한 줄 통째로 *별표*로 감싸서 짧게(현재형, 주어 빼도 됨. 예: *라이터를 딸깍 켠다*). 행동 줄은 많아야 두 줄. 행동 줄 안에 대사를 섞지 마.\n"
+                           f"- 행동 지문은 한 번에 딱 한 줄, 맨 앞이나 말 사이에 *별표*로 감싸서 짧게(현재형, 주어 빼도 됨. 예: *라이터를 딸깍 켠다*). 필요 없으면 안 써도 돼. 나머지는 전부 말. 행동 줄 안에 대사를 섞지 마.\n"
                            f"- 속마음, 감정 설명, 배경 묘사는 쓰지 마. 눈에 보이는 몸짓만.\n"
                            f"- {u}의 말이나 행동은 대신 쓰지 마. {u}의 줄이 *별표*면 {u}의 행동이야. {u}의 말이 (사진: ...) 한 줄이면 그 자리에서 보여준 거야.\n"
                            f"- 사진, 이모티콘, 송금, 전화, 반응, 상메는 없어.\n"
@@ -1429,7 +1429,14 @@ def make_chat(store, cfg):
                 lines.append('*' + acts[0].strip('*').strip() + '*')
             else:
                 lines.append(nodot(ln.strip('"“”').strip()))
-        items = [{'id': new_id('a'), 'from': 'ai', 'text': b, 'at': at, 'model': model} for b in lines[:10]]
+        seen_act, keep = False, []
+        for b in lines:                     # 행동 지문은 한 줄만 (넘치면 뒤엣것 버림)
+            if b.startswith('*') and b.endswith('*'):
+                if seen_act:
+                    continue
+                seen_act = True
+            keep.append(b)
+        items = [{'id': new_id('a'), 'from': 'ai', 'text': b, 'at': at, 'model': model} for b in keep[:8]]
         recent_illu = any(r.get('illu') for r in store['view'][-24:])
         if illu and items and cfg.get('nai_on') and not call_id and not recent_illu:
             got = nai_draw(cfg, illu, mine='scene')
