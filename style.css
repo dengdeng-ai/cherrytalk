@@ -1966,3 +1966,16 @@ html.pc .inban{left:auto;right:16px;width:340px;top:calc(var(--tbh,0px) + 10px)}
 .cysplash.out{opacity:0}
 @keyframes cysp{from{transform:scale(.85);opacity:0}}
 .cy2,.cy2 *,.cy2 button,.cy2 select,.cy2 input{font-family:var(--appfont,Pretendard),Pretendard,-apple-system,"Apple SD Gothic Neo",system-ui,sans-serif!important}      /* 폰 홈피: 제목 · 파도타기 · TODAY까지 전부 앱 글꼴 */
+/* 폰 홈피 글씨 크기 3단계로 정리: 작은 글 12.5 · 본문 14 · 이름 17 (제목 15) */
+.cy2 .c2t{font-size:15px;font-weight:600}
+.cy2 .c2td,.cy2 .c2md,.cy2 .c2ilc em,.cy2 .cyadm,.cy2 .cynm,.cy2 .fdd,.cy2 .cymore,.cy2 .cylk,.cy2 .gbh span,.cy2 .gbe .cygh,.cy2 .cypt span,.cy2 .cycm em,.cy2 .cyls em,.cy2 .fdf,.cy2 .fdf button{font-size:12.5px!important;letter-spacing:0}
+.cy2 .c2md b,.cy2 .c2ilc,.cy2 .c2ilc button,.cy2 .cysf,.cy2 .cysf select,.cy2 .cytab button,.cy2 .c2pi .cyintro,.cy2 .cypc,.cy2 .cycm,.cy2 .c2h,.cy2 .c2h span,.cy2 .gbe .cygt p,.cy2 .gbe .cygr,.cy2 .cyi,.cy2 .cyls button,.cy2 .c2cnt button,.cy2 .cye{font-size:14px!important}
+.cy2 .c2pi .cynm b,.cy2 .fdh b,.cy2 .cypt b,.cy2 .gbh b{font-size:15px!important}
+.cy2 .c2pi .cynm b{font-size:17px!important}
+.cy2 .c2td{display:flex;align-items:center;gap:4px}
+.cy2 .cynm{align-items:center;gap:6px}
+.cy2 .c2md,.cy2 .c2ilc{display:inline-flex;align-items:baseline;gap:6px}
+.cy2 .c2md b,.cy2 .c2ilc em{margin-left:0}
+.cy2 .c2row{align-items:baseline}
+.cy2 .c2row2{align-items:center}
+.cy2 .cytab button{font-weight:600}
