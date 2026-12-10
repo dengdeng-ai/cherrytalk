@@ -2175,6 +2175,19 @@ def ig_knows(cfg, a, b):
     return '' if re.search(r'본 적 없|접점 없|모르는 사이', r) else r
 
 
+def ig_knows_me(cfg, pid):
+    """그 캐릭터가 {user}를 아는 사이인지 (관계 칸 · 캐릭터 설정 기준). 서미르(main)는 늘 앎"""
+    if pid == 'main':
+        return True
+    r = ig_rels(cfg, pid).get('me', '')
+    if r:
+        return not re.search(r'본 적 없|접점 없|모르는 사이|모름', r)
+    pc = person_cfg(cfg, pid)
+    txt = ' '.join(str(P(pc, k) or '') for k in ('character', 'rels', 'examples'))
+    u = C(cfg, 'user_name')
+    return bool(u) and u in txt
+
+
 def no_at(t):
     """댓글 앞에 붙는 @이름 빼기"""
     return re.sub(r'^\s*@\S+\s*', '', str(t or '')).strip()
@@ -2397,11 +2410,11 @@ def make_insta(cfg, act='sync'):
                             cy.set_mood(pid, m, ops); print(f'[홈피] {pid} 기분 {m}')
                 lg = max([g['at'] for g in cy.guest() if g.get('host') == 'me' and g.get('by') == pid] or [''])
                 hg = mins(lg, stamp()) / 60 if lg else 72
-                if not any(o.get('op') == 'guest' and o['g'].get('host') == 'me' for o in ops) and hg > 36 and random.random() < min(0.5, (hg - 36) / 96):
+                if ig_knows_me(cfg, pid) and not any(o.get('op') == 'guest' and o['g'].get('host') == 'me' for o in ops) and hg > 36 and random.random() < min(0.5, (hg - 36) / 96):
                     v = ig_guest(cfg, pid, {'guest': cy.guest()})
                     if v:
                         cy.add_guest(pid, v, ops); print(f'[홈피] {pid} 방명록')
-                if not any(i.get('host') == 'me' and i.get('by') == pid for i in cy.ilchon()) and random.random() < 0.15:
+                if ig_knows_me(cfg, pid) and not any(i.get('host') == 'me' and i.get('by') == pid for i in cy.ilchon()) and random.random() < 0.15:      # 모르는 사이면 일촌평 · 방명록 안 남김
                     v = ig_ilchon(cfg, pid)
                     if v:
                         cy.add_ilchon(pid, v, ops); print(f'[홈피] {pid} 일촌평')
