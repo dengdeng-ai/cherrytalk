@@ -1549,3 +1549,10 @@ html.kt #vChat .row .b::after{display:none}
 @font-face{font-family:'DosSammul';src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_eight@1.0/DOSSaemmul.woff') format('woff');font-weight:normal;font-display:swap}
 .cyhost{min-height:100%}
 html.wide.cywide #igFeed{background:none}
+.igpe{overflow-y:auto}
+.igpef textarea{padding:12px 0;border:0;background:none;font:inherit;font-size:15px;color:var(--ink);outline:0;resize:none;min-width:0}
+.igpef .cysx{padding:10px 0}
+html.pc .igpe{zoom:var(--uiz)}
+@media (min-width:900px){
+  html.wide .igpe{inset:auto;left:50%;top:50%;transform:translate(-50%,-50%);width:440px;height:min(760px,88dvh);border-radius:18px;box-shadow:0 0 0 100vmax rgba(0,0,0,.35),0 20px 60px rgba(0,0,0,.25);padding-top:0}
+}
