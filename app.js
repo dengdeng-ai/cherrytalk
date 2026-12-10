@@ -67,7 +67,7 @@
   function groups() { return (cfg.rooms && cfg.rooms.length) ? cfg.rooms : ROOMS_DEF; }
   function roomInfo(r) {
     var g = groups().find(function (x) { return x.id === r; });
-    if (g && (g.members || []).length === 1) return { id: r, group: false, name: g.name || pname(g.members[0]), pid: g.members[0], era: g.era || '', custom: true, face: !!g.face, novel: !!(g.face && g.novel) };
+    if (g && (g.members || []).length === 1) return { id: r, group: false, name: g.name || pname(g.members[0]), pid: g.members[0], era: g.era || '', custom: true, self: !!g.self, face: !!g.face, novel: !!(g.face && g.novel) };
     if (g) return { id: r, group: true, name: g.name || r, members: g.members || [], era: g.era || '', custom: true, face: !!g.face, novel: !!(g.face && g.novel) };
     return { id: r, group: false, name: (cfg.room_names || {})[r] || pname(r), pid: r };
   }
@@ -2702,7 +2702,7 @@
       var v = document.createElement('div'); v.className = 'viewer'; v.innerHTML = '<img alt="">'; v.firstChild.src = bgEl.dataset.u; v.onclick = function () { v.remove(); }; document.body.appendChild(v);
     });
     if (src) Core.imageURL(src).then(function (u) { if (u) { bgEl.dataset.u = u; bgEl.style.backgroundImage = 'url("' + u + '")'; bgEl.classList.add(cv ? 'cover' : 'blur'); F.classList.add('hasbg'); if (cv) F.classList.add('hascv'); } }).catch(function () {});
-    if (isMe(pid)) { box.querySelector('[data-act=call]').remove(); var cb = box.querySelector('[data-act=chat]'); if (pid === 'me') cb.remove(); else { cb.querySelector('span').textContent = '이 프로필로 채팅'; cb.dataset.act = 'mechat'; box.querySelector('[data-act=edit]').classList.remove('solo'); } }
+    if (isMe(pid)) { box.querySelector('[data-act=call]').remove(); var cb = box.querySelector('[data-act=chat]'); if (pid === 'me') { cb.dataset.act = 'self'; cb.querySelector('span').textContent = '나와의 채팅'; } else { cb.querySelector('span').textContent = '이 프로필로 채팅'; cb.dataset.act = 'mechat'; box.querySelector('[data-act=edit]').classList.remove('solo'); } }
     avatarHTML($('.av', box), pid);
     var pav = $('.av', box), pt = 0;
     pav.addEventListener('click', function () {      // 두 번 톡톡 → 프사 크게
@@ -2716,6 +2716,7 @@
       if (a.dataset.act === 'chat' && roomEra !== 'now') { closeLayer(); openRoom(pid); }
       if (a.dataset.act === 'chat' && roomEra === 'now') a = { dataset: { act: 'now' } };        // 현대 탭이면 현대 방으로
       if (a.dataset.act === 'call') { closeLayer(); if ((wide() || pcNarrow()) && !SOLO) { popCall(pid); return; } Promise.resolve(openRoom(pid)).then(function () { SND.start(); setTimeout(function () { callFrom(pid); }, 150); }); return; }
+      if (a.dataset.act === 'self') { closeLayer(); var sid = 'self'; if (groups().some(function (g) { return g.id === sid; })) openRoom(sid); else saveRooms(function (rs) { if (!rs.some(function (g) { return g.id === sid; })) rs.push({ id: sid, name: '나와의 채팅', members: ['me'], self: true }); }).then(function () { openRoom(sid); }); return; }
       if (a.dataset.act === 'mechat') { closeLayer(); setTimeout(function () { newChat({ me: pid }); }, 60); }
       if (a.dataset.act === 'now') {
         var ex = groups().find(function (g) { return g.era === 'now' && (g.members || []).length === 1 && g.members[0] === pid; });
@@ -2895,7 +2896,7 @@
       var ch = (stores[x.id] && stores[x.id].chat) || []; if (!ch.length) { var l0 = lastOf(x.id); ch = l0 ? [l0] : []; }
       return ch.some(function (m) { return String(m.text || '').toLowerCase().indexOf(q) >= 0; });
     };
-    var list = roomList().filter(function (x) { return !!x.face === face && listed(x) && hit(x) && (x.era === 'now' ? 'now' : '') === roomEra; }).map(function (x, i) { var l = lastOf(x.id), t = l ? Date.parse(l.at) || 0 : 0; return { x: x, i: i, t: Math.max(t, made(x.id)), pin: pins.indexOf(x.id) }; });
+    var list = roomList().filter(function (x) { return !!x.face === face && listed(x) && hit(x) && (x.self || (x.era === 'now' ? 'now' : '') === roomEra); }).map(function (x, i) { var l = lastOf(x.id), t = l ? Date.parse(l.at) || 0 : 0; return { x: x, i: i, t: Math.max(t, made(x.id)), pin: pins.indexOf(x.id) }; });
     list.sort(function (a, b) {          // 고정한 방 먼저, 그다음 최근에 대화했거나 만든 순
       if ((a.pin >= 0) !== (b.pin >= 0)) return a.pin >= 0 ? -1 : 1;
       if (a.pin >= 0) return a.pin - b.pin;
@@ -3556,7 +3557,7 @@
       else if (!m.img && !m.sticker) parts.push('<div class="ooc" data-id="' + esc(m.id) + '">OOC</div>');
       body = '<div class="col">' + (!me && first ? '<div class="nm">' + esc(pname(spk)) + '</div>' : '') + parts.join('') + '</div>';
       var unr = me && !busy && (!store.answered_upto || m.at > store.answered_upto) && vis(m.text + (m.img || m.money || m.sticker ? 'x' : '')) ? '<span class="unr">1</span>' : '';
-      if (roomInfo(room).face) { showT = false; unr = ''; }        // 현실방: 말풍선마다 시각 안 붙임
+      if (roomInfo(room).face) { showT = false; unr = ''; } if (roomInfo(room).self) unr = '';        // 현실방: 말풍선마다 시각 안 붙임
       var meta = (showT || unr) ? '<div class="meta">' + unr + (showT ? '<span>' + timeLabel(m.at) + '</span>' : '') + '</div>' : '';
       var retry = me && failed[m.id] && (m._src || m) === lastMe ? '<button class="retry" type="button" data-retry="1" aria-label="다시 요청"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4v4h-4"/></svg></button>' : '';
       var pic = !me ? '<div class="pic">' + (first ? '<div class="av" data-pid="' + esc(spk) + '"></div>' : '') + '</div>' : '';
@@ -3831,6 +3832,7 @@
     if (m.sceneEnd) { job.then(function () { Core.runAI('memory', { room: r }).catch(function () {}); }, function () {}); return; }      // 장면 끝: 기억에 접어 넣기
     if (!vis(m.text) && !m.img && !m.sticker && !m.skip && !m.cont && !m.money && !m.callStart) { job.then(function () { toast('다음 답부터 반영돼요'); }, function () {}); return; }
     if (m.call) { callHold(r); if (CALL) renderCall(); return; }   // 통화 중: 말 끝날 때까지 조금 기다렸다가
+    if (roomInfo(r).self) return;        // 나와의 채팅: 메모용, 답 없음
     if (roomInfo(r).face && !m.cont && !m.skip) return;        // 현실방: 자동으로 답 안 함 (빈 칸 전송 누르면 답)
     clearTimeout(timers[r]); timers[r] = setTimeout(function () { timers[r] = null; fire(r); }, 5000);
   }
@@ -3855,7 +3857,7 @@
     timers[r] = setTimeout(function () { timers[r] = null; fire(r, true); }, 1500);
   }
   async function fire(r, noWait) {
-    r = r || room;
+    r = r || room; if (roomInfo(r).self) return;
     if (busyR[r]) { againR[r] = true; return; }
     busyR[r] = true; if (room === r) renderChat(true);
     var ok = true;
