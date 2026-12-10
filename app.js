@@ -177,8 +177,10 @@
     var ch = items.length * 48 + 8 + (rf ? 56 : 0), below = r.bottom + 10 + ch < IH - 20;
     var top = below ? r.bottom + 10 : Math.max(20, r.top - 10 - ch);
     card.style.top = top + 'px';
-    if (mine) card.style.right = Math.max(12, IW - r.right) + 'px'; else card.style.left = Math.max(12, r.left) + 'px';
-    card.style.transformOrigin = (below ? 'top ' : 'bottom ') + (mine ? 'right' : 'left');
+    var cw = card.offsetWidth || 260, mid = src.classList.contains('actl');        // 화면 밖으로 안 나가게 (지문은 가운데)
+    if (mid) card.style.left = Math.min(Math.max(12, (r.left + r.right) / 2 - cw / 2), IW - 12 - cw) + 'px';
+    else if (mine) card.style.right = Math.min(Math.max(12, IW - r.right), IW - 12 - cw) + 'px'; else card.style.left = Math.min(Math.max(12, r.left), IW - 12 - cw) + 'px';
+    card.style.transformOrigin = (below ? 'top ' : 'bottom ') + (mid ? 'center' : mine ? 'right' : 'left');
     requestAnimationFrame(function () { layer.classList.add('in'); });
   }
   function closePop(after) {
