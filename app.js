@@ -910,6 +910,7 @@
     ext.posts.forEach(function (x) { if (out.indexOf(x.by) < 0) out.push(x.by); });
     return out;
   }
+  function cyFeed() { return insta.posts.concat(ext.posts).filter(function (x) { return !x.story && x.by !== 'me'; }).map(extView).sort(function (a, b) { return a.at < b.at ? 1 : -1; }).slice(0, 40); }
   function cyAllGuest() { return cyOn() ? cyx.guest : (insta.guest || []); }
   function cyAllIl() { return cyOn() ? cyx.ilchon : (insta.ilchon || []); }
   function cyGuest(host) { return cyAllGuest().filter(function (g) { return g.host === host; }).sort(function (a, b) { return cyKey(b.at, b.text) - cyKey(a.at, a.text); }); }
@@ -1014,9 +1015,9 @@
   }
   function igDetail(id) { var x = igFind(id); if (!x) return; if (!layer.hidden) closeLayer(); if (curTab !== 'vInsta' && !wide()) go('vInsta'); cyGo(x.by, 'photo', id); }
   function igProfile(who) { if (!layer.hidden) closeLayer(); cyGo(who, 'home'); }
-  function cyPhotoHTML(x) {
+  function cyPhotoHTML(x, feed) {
     var own = !x.ext, cs = x.comments || [], me = (x.likes || []).indexOf('me') >= 0, ln = (x.likes || []).length;
-    return '<article class="cyp igp" id="cyp-' + esc(x.id) + '" data-igp="' + esc(x.id) + '"><div class="cypt"><b>' + esc(cyTitle(x)) + '</b><span>' + cyDT(x.at, x.caption) + '</span>'
+    return '<article class="cyp igp" id="cyp-' + esc(x.id) + '" data-igp="' + esc(x.id) + '"><div class="cypt">' + (feed ? '<button type="button" class="cyby" data-cyhome="' + esc(x.by) + '"><span class="av" data-pid="' + esc(igAvPid(x.by)) + '"></span>' + esc(cyNm(x.by)) + '</button>' : '') + '<b>' + esc(cyTitle(x)) + '</b><span>' + cyDT(x.at, x.caption) + '</span>'
       + (own ? '<button type="button" class="cymo" data-igdel="' + esc(x.id) + '" aria-label="더 보기"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="18" cy="12" r="1.2" fill="currentColor" stroke="none"/></svg></button>' : '') + '</div>'
       + igPhoto(x) + '<p class="cypc"></p>'
       + '<div class="cypa"><button type="button" class="cylk' + (me ? ' on' : '') + '" data-iglike="' + esc(x.id) + '">공감' + (ln ? ' <b>' + ln + '</b>' : '') + '</button>' + (x.sbId && !x.ext ? '<span class="cyshr">친구 공유</span>' : '') + '</div>'
@@ -1033,7 +1034,7 @@
   function renderInsta() {
     var L = $('#igFeed'); if (!L) return;
     var ppl = cyPeople(), who = ppl.indexOf(cyS.who) >= 0 ? cyS.who : 'me', isX = String(who).indexOf('x:') === 0; cyS.who = who;
-    var shared = !isX || cyOn(), tabs = [['home', '홈'], ['photo', '사진첩']].concat(shared ? [['guest', '방명록']] : []);
+    var shared = !isX || cyOn(), tabs = [['home', '홈']].concat(who === 'me' ? [['feed', '새 글']] : []).concat([['photo', '사진첩']]).concat(shared ? [['guest', '방명록']] : []);
     if (!tabs.some(function (t) { return t[0] === cyS.tab; })) cyS.tab = 'home';
     var td = cyToday(who), inf = cyInfo(who), posts = cyPosts(who), title = inf.title || (cyNm(who) + '의 미니홈피');
     var tl = $('#vInsta .igttl'); if (tl) tl.textContent = '미니홈피';
@@ -1059,13 +1060,16 @@
         + '<table class="cytb"><tr><th>사진첩</th><td><b>' + nNew + '</b>/' + posts.length + '</td></tr>' + (shared ? '<tr><th>방명록</th><td><button type="button" data-cytab="guest">보기 ▸</button></td></tr>' : '') + '</table></div>';
       if (who === 'me') {
         var nw = insta.posts.concat(ext.posts).filter(function (x) { return x.by !== 'me' && !x.story; }).map(extView).sort(function (a, b) { return a.at < b.at ? 1 : -1; }).slice(0, 6);
-        h += '<h4 class="cyh">일촌 새 글</h4><div class="cyls">' + (nw.length ? nw.map(function (x) { return '<button type="button" data-cyopen="' + esc(x.id) + '"><i>' + esc(cyNm(x.by)) + '</i><span>' + esc(cyTitle(x)) + '</span><em>' + cyDate(x.at, x.caption).slice(5) + '</em></button>'; }).join('') : '<div class="cye">새 글이 없어요</div>') + '</div>';
+        h += '<h4 class="cyh">일촌 새 글 <button type="button" class="cymore" data-cytab="feed">더 보기 ▸</button></h4><div class="cyls">' + (nw.length ? nw.map(function (x) { return '<button type="button" data-cyopen="' + esc(x.id) + '"><i>' + esc(cyNm(x.by)) + '</i><span>' + esc(cyTitle(x)) + '</span><em>' + cyDate(x.at, x.caption).slice(5) + '</em></button>'; }).join('') : '<div class="cye">새 글이 없어요</div>') + '</div>';
       }
       if (shared) {
         var il = cyIlchon(who);
         h += '<h4 class="cyh">What friends say</h4>' + (who !== 'me' ? '<form class="cyil"><input class="cynk" placeholder="일촌명" maxlength="12"><input class="cyit0" placeholder="일촌평" maxlength="45" enterkeyhint="send"><button type="submit">확인</button></form>' : '')
           + '<div class="cyils">' + (il.length ? il.map(function (i) { return '<button type="button" class="cyi" data-cyil="' + esc(i.id) + '"><span class="cyit"></span><b>(' + esc((i.nick ? i.nick + ' ' : '') + cyNm(i.by)) + ')</b><em>' + cyDate(i.at, i.text) + '</em></button>'; }).join('') : '<div class="cye">아직 일촌평이 없어요</div>') + '</div>';
       }
+    } else if (cyS.tab === 'feed') {
+      var fl = cyFeed();
+      h += fl.length ? fl.map(function (x) { return cyPhotoHTML(x, true); }).join('') : '<div class="cye">일촌들 새 글이 없어요</div>';
     } else if (cyS.tab === 'photo') {
       var shown = cyS.folder ? posts.filter(function (x) { return x.folder === cyS.folder; }) : posts;
       h += shown.length ? shown.map(cyPhotoHTML).join('') : '<div class="cye">아직 올린 사진이 없어요</div>';
@@ -1086,6 +1090,7 @@
     $('.cyttl', L).textContent = title; $('.cynm b', L).textContent = cyNm(who);
     var ip = $('.cyintro', L); if (inf.intro) ip.textContent = inf.intro; else ip.remove();
     if (cyS.tab === 'photo') cyFillText(L, posts);
+    if (cyS.tab === 'feed') cyFillText(L, cyFeed());
     if (cyS.tab === 'home') cyIlchon(who).forEach(function (i) { var b = L.querySelector('[data-cyil="' + CSS.escape(i.id) + '"] .cyit'); if (b) b.textContent = cyStrip(i.text); });
     if (cyS.tab === 'guest') cyGuest(who).forEach(function (g) { var b = L.querySelector('[data-cyg="' + CSS.escape(g.id) + '"]'); if (!b) return; $('.cygt p', b).textContent = g.hidden ? '비밀글입니다' : cyStrip(g.text); var r = $('.cygr span', b); if (r) r.textContent = 'ㄴ ' + g.reply.text; });
     $('.cysf select', L).onchange = function () { haptic(); cyGo(this.value, 'home'); };
@@ -1142,6 +1147,7 @@
   }
   function cyClick(e) {
     var tb = e.target.closest('[data-cytab]'); if (tb) { cyGo(cyS.who, tb.dataset.cytab); return true; }
+    var hm = e.target.closest('[data-cyhome]'); if (hm) { cyGo(hm.dataset.cyhome, 'home'); return true; }
     var fd = e.target.closest('[data-cyfold]'); if (fd) { cyS.folder = fd.dataset.cyfold; cyKeep(); renderInsta(); return true; }
     var op = e.target.closest('[data-cyopen]'); if (op) { igDetail(op.dataset.cyopen); return true; }
     if (e.target.closest('[data-cymood]')) { cyMoodPick(); return true; }

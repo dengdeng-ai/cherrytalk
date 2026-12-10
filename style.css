@@ -1543,3 +1543,6 @@ html.kt #vChat .row .b::after{display:none}
 /* 행동 지문 말풍선 (현실방 말풍선 모양 · 내가 쓴 *행동*) */
 .row .b.act,.row.me .b.act,html.kt .row .b.act,html.kt .row.me .b.act{background:var(--chip)!important;color:var(--sub)!important;border:1px solid var(--line)!important;font-size:14px;padding:6px 11px}
 .row .b.act::after{display:none}
+.cyby{display:flex;align-items:center;gap:5px;flex:none;font-size:11px;color:var(--pt);padding:0;max-width:40%}
+.cyby .av{width:20px;height:20px;border-radius:2px;font-size:9px}
+.cymore{float:right;font:10px/1.4 Galmuri9,var(--cyf);color:var(--sub);padding:0}
