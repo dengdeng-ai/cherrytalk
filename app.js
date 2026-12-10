@@ -3155,6 +3155,9 @@
     var cur = (cfg.room_model || {})[room], def = ((cfg.models || {}).light || [])[0] || 'claude-sonnet-5-5', id = cur || def;
     b.firstChild.textContent = ((AI_MODELS.filter(function (o) { return o[0] === id; })[0] || [0, id])[1]) + (cur ? '' : ' · 기본');
   }
+  if ($('#bAst') && !$('#bCapF')) $('#bAst').insertAdjacentHTML('beforebegin', '<button class="emo capf" type="button" id="bCapF" aria-label="캡처"><svg viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/></svg></button>');      // 현실방 입력칸 아래 캡처
+  $('#bCapF').addEventListener('mousedown', function (e) { e.preventDefault(); });
+  $('#bCapF').addEventListener('click', function () { var last = store.chat[store.chat.length - 1]; tIn.blur(); startCap(last && last.id); });
   if ($('#bModel')) $('#bModel').addEventListener('mousedown', function (e) { e.preventDefault(); });
   if ($('#bModel')) $('#bModel').addEventListener('click', function () {
     var r = room, cur = (cfg.room_model || {})[r];
@@ -4033,7 +4036,7 @@
   ];
   $('#bPhoto').onclick = function () {
     var TEXTK = ['album', 'camera', 'pcard', 'gift', 'money', 'loc', 'plan', 'call', 'cap', 'letter'];      // 문자방
-    var FACEK = ['album', 'pcard', 'cap', 'cont', 'suggest', 'ooc', 'skip', 'start', 'end'];      // 현실방
+    var FACEK = ['album', 'pcard', 'cont', 'suggest', 'ooc', 'skip', 'start', 'end'];      // 현실방
     var items = PLUS.filter(function (it) {
       if (PC && it.k === 'camera') return false;
       if (roomInfo(room).face) return FACEK.indexOf(it.k) >= 0;
@@ -4050,7 +4053,7 @@
     top.style.gridTemplateColumns = big.length > 1 ? '1fr 1fr' : '1fr';
     big.forEach(function (k) { var it = by[k], b = document.createElement('button'); b.type = 'button'; b.className = 'pltile'; b.innerHTML = ic(it) + '<b></b>'; b.lastChild.textContent = k === 'album' ? '앨범' : it.label; b.onclick = function () { run(k); }; top.appendChild(b); });
     var GROUPS = roomInfo(room).face
-      ? [['pcard', 'cap'], ['cont', 'suggest', 'skip'], ['ooc'], ['start', 'end']]
+      ? [['pcard'], ['cont', 'suggest', 'skip'], ['ooc'], ['start', 'end']]
       : [['gift', 'money'], ['pcard', 'cap', 'letter'], ['call'], ['loc', 'plan']];
     GROUPS.forEach(function (g) {
       g = g.filter(function (k) { return by[k]; }); if (!g.length) return;
