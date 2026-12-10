@@ -703,7 +703,11 @@
   };
 
   // ------------------------------------------------------------ 친구
-  function friendIds() { return ['main'].concat(Object.keys(people())); }
+  var FR_ORDER = ['chanhee', 'yuri', 'main', 'bomin', 'wooju', 'beom'];
+  function friendIds() {        // 친구 순서: 정해 둔 애들 먼저, 나머지는 추가한 순서대로
+    var all = ['main'].concat(Object.keys(people()));
+    return FR_ORDER.filter(function (p) { return all.indexOf(p) >= 0; }).concat(all.filter(function (p) { return FR_ORDER.indexOf(p) < 0; }));
+  }
   function pstatus(pid) { var pp = persona(pid); if (pp) return pp.status || ''; return pid === 'me' ? (cfg.user_status || '') : pid === 'main' ? (cfg.status || '') : ((people()[pid] || {}).status || ''); }
 
   // ------------------------------------------------------------ 인스타
