@@ -1977,7 +1977,7 @@
       + '<div class="igpn2" hidden><div class="igsnt"><button type="button" class="igsnx" data-back aria-label="뒤로">' + B + '</button><b>사진 올리기</b><i></i></div>'
       + '<div class="igpnv"></div><input class="igpnti" maxlength="40" placeholder="제목"><input class="igpnti igpnfd" maxlength="16" placeholder="폴더"><textarea class="igpnc" rows="5" placeholder="내용"></textarea>' + (sbSpace() && !ed ? '<button type="button" class="plsh igshr" aria-pressed="false"><span>친구랑 공유</span><i></i></button>' : '') + '<div class="igpnf"><button type="button" class="igpngo">올리기</button></div></div>'
       + '<input type="file" accept="image/*" hidden>';
-    document.body.appendChild(w);
+    cyPaint(w, 'me'); document.body.appendChild(w);      // 홈피 테마 색으로
     var fi = $('input[type=file]', w), pk = $('.igsnp', w), body = $('.igsnb', w), s1 = $('.igpn1', w), s2 = $('.igpn2', w);
     if (ed) {
       w.querySelectorAll('.igsnt b').forEach(function (b) { b.textContent = '사진 수정'; });

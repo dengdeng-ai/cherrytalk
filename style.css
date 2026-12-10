@@ -1979,3 +1979,23 @@ html.pc .inban{left:auto;right:16px;width:340px;top:calc(var(--tbh,0px) + 10px)}
 .cy2 .c2row{align-items:baseline}
 .cy2 .c2row2{align-items:center}
 .cy2 .cytab button{font-weight:600}
+/* 새 글 쓰기 창: 검정 말고 홈피 색 (밝은 바탕 + 홈피 포인트 색) */
+.igsn.igpn{background:var(--bg);color:var(--ink)}
+.igsn.igpn .igsnt{border-bottom:1px solid var(--line)}
+.igsn.igpn .igpnn{color:var(--acc);filter:none}
+.igsn.igpn .igpnv{background:var(--chip)}
+.igsn.igpn .igpnt{color:var(--sub)}
+.igsn.igpn .igpnc,.igsn.igpn .igpnti{color:var(--ink)}
+.igsn.igpn .igpnti{border-bottom-color:var(--line)}
+.igsn.igpn .igpnc::placeholder,.igsn.igpn .igpnti::placeholder{color:var(--sub)}
+.igsn.igpn .igpnf{border-top-color:var(--line)}
+.igsn.igpn .igpngo{background:var(--acc);color:#fff}
+.igsn.igpn .igsnp,.igsn.igpn .igsnb button{color:var(--ink)}
+.igsn.igpn .igpnf,.igsn.igpn .igpnf *,.igsn.igpn label{color:var(--ink)}.igsn.igpn .igpngo{color:#fff!important}
+.igsn.igpn .igsnx{color:var(--ink)}
+.igsn.igpn .igsnb{background:var(--chip)}
+.igsn.igpn .igsnb.has{background:var(--chip)}
+.igsn.igpn .igsnp{background:var(--card);color:var(--acc)}
+.igsn.igpn .igsnb.has .igsnp{background:none}
+.igsn.igpn .igsnd{color:var(--ink);background:transparent}
+.igsn.igpn .igsnd::placeholder{color:var(--sub)}
