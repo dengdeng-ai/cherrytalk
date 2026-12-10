@@ -1124,7 +1124,7 @@
     + '.cyw.theme-app .rscroll{scrollbar-color:var(--a-line) transparent}'
     + '.cyw.theme-app .ptable th{background:var(--a-chip)!important;color:var(--a-sub)!important}.cyw.theme-app .ptable th,.cyw.theme-app .ptable td{border-color:var(--a-line)!important}.cyw input[type=radio],.cyw input[type=checkbox]{accent-color:var(--point)}'
     + '.cyw::before{position:absolute!important}.cyw.theme-goth{padding-top:70px!important}.cyw{min-height:100%;align-items:center!important;justify-content:center!important;padding:12px!important;background-attachment:scroll!important}'
-    + '#deco{position:absolute!important;overflow:hidden}:host{display:flex!important;flex-direction:column}.cyw{flex:1 0 auto;box-sizing:border-box}'
+    + '.cyw.cc .ptable th{background:color-mix(in srgb,var(--skin) 22%,#fff)!important}.cyw.cc .heads .lh,.cyw.cc .heads .url,.cyw.cc .heads .title{color:var(--point)!important}#deco{position:absolute!important;overflow:hidden}:host{display:flex!important;flex-direction:column}.cyw{flex:1 0 auto;box-sizing:border-box}'
     + '.intro,.cap,.gb-b .txt{white-space:pre-wrap;word-break:keep-all}'
     + '.picimg{width:auto!important;max-width:100%;max-height:none!important;object-fit:initial!important;cursor:zoom-in}'
     + '.album .pic{flex-direction:column;gap:6px;padding:12px;text-align:center;color:#999;line-height:1.6}'
@@ -1204,6 +1204,9 @@
     var cc = igCfg(who);
     ['--skin', '--a-his'].forEach(function (k) { if (cc.skin) W.style.setProperty(k, cc.skin); else W.style.removeProperty(k); });
     ['--point', '--link', '--a-acc', '--tab', '--tab-dark', '--a-mine'].forEach(function (k) { if (cc.point) W.style.setProperty(k, cc.point); else W.style.removeProperty(k); });
+    var cvs = cc.skin ? { '--cv': 'color-mix(in srgb,' + cc.skin + ' 72%,#fff)', '--cv-line': 'color-mix(in srgb,' + cc.skin + ',#000 14%)', '--cv-stitch': 'color-mix(in srgb,' + cc.skin + ' 25%,#fff)' } : {};
+    ['--cv', '--cv-line', '--cv-stitch'].forEach(function (k) { if (cvs[k]) W.style.setProperty(k, cvs[k], 'important'); else W.style.removeProperty(k); });
+    W.classList.toggle('cc', !!cc.skin);
     if (cc.point) W.style.setProperty('--a-mineInk', '#fff'); else W.style.removeProperty('--a-mineInk');
     var tabs = c.tabs;
     var ring = '<span class="ring"><svg width="20" height="7" viewBox="0 0 20 7"><rect x="1" y="1" width="18" height="5" rx="2.5" fill="#d6d6dc" stroke="#7a7a84" stroke-width="1"/><rect x="4" y="2" width="12" height="1" fill="#fff"/></svg></span>';
