@@ -74,6 +74,8 @@
   var uid = function (pre) { return pre + Date.now().toString(16) + Math.random().toString(16).slice(2, 6); };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function linky(s) { return esc(s).replace(/https?:\/\/[^\s<]+/g, function (u) { return '<a href="' + u + '" target="_blank" rel="noopener">' + u + '</a>'; }); }
+  var ACT_RE = /^\*[^*\n]+\*$/;
+  function isActM(m) { return !!m && !m.img && !m.sticker && !m.money && ACT_RE.test(vis(m.text).trim()); }
   function vis(t) { return String(t || '').replace(OOC_RE, ' ').replace(/[ \t]{2,}/g, ' ').trim(); }
   function C(k) { var v = cfg[k]; return (v === undefined || v === null || v === '') ? DEF[k] : v; }
   function dayOf(at) { return String(at).slice(0, 10); }
@@ -3171,8 +3173,13 @@
         h.push('<div class="row nvrow ' + (m.from === 'me' ? 'me' : 'him') + '" id="m-' + esc(m.id) + '"><div class="b nvb" data-id="' + esc(m.id) + '">' + novelHTML(nt) + ((m.react || m.fav) ? '<i class="fav">' + esc(m.react || '❤️') + '</i>' : '') + (m.bm ? '<i class="bmk"></i>' : '') + '</div>' + stH + actH + '</div>');
         return;
       }
-      var first = !prev || prev.from !== m.from || (prev.who || '') !== (m.who || '') || dayOf(prev.at) !== d;
-      var showT = !next || next.from !== m.from || (next.who || '') !== (m.who || '') || next.at.slice(0, 16) !== m.at.slice(0, 16);
+      var act0 = vis(m.text).trim();
+      if (!m.img && !m.sticker && !m.money && ACT_RE.test(act0)) {        // 행동 지문: 가운데 한 줄 (시각 같이)
+        h.push('<div class="row actrow" id="m-' + esc(m.id) + '"><div class="actl" data-id="' + esc(m.id) + '"><span>' + esc(act0.slice(1, -1).trim()) + '</span><em>' + timeLabel(m.at) + '</em></div></div>');
+        return;
+      }
+      var first = !prev || isActM(prev) || prev.from !== m.from || (prev.who || '') !== (m.who || '') || dayOf(prev.at) !== d;
+      var showT = !next || isActM(next) || next.from !== m.from || (next.who || '') !== (m.who || '') || next.at.slice(0, 16) !== m.at.slice(0, 16);
       var spk = info.group ? (m.who || info.members[0]) : (info.pid || 'main');
       var me = m.from === 'me', t = vis(m.text), body;
       var heart = ((m.react || m.fav) ? '<i class="fav">' + esc(m.react || '❤️') + '</i>' : '') + (m.bm ? '<i class="bmk"></i>' : '');
@@ -3242,6 +3249,10 @@
     if (!v && !stkPick) { if (roomInfo(room).face && !busyR[room]) { haptic(); send({ cont: 'basic', contLabel: '계속' }); } return; }
     tIn.value = ''; grow(tIn, 130); updSend(); keepDraft();
     if (stkPick) { var sk = { sticker: stkPick, text: '' }; if (replyTo && !v) { sk.reply = replyTo; setReply(null); } stkPrev(null); send(sk); if (!v) return; }
+    if (roomInfo(room).face && !roomInfo(room).novel && /\*[^*\n]+\*/.test(v) && !ACT_RE.test(v.trim())) {      // 현실방: *행동* 이랑 말을 따로 (행동은 가운데 줄로)
+      v.split(/(\*[^*\n]+\*)/).map(function (x) { return x.trim(); }).filter(Boolean).forEach(function (seg) { send({ text: seg }); });
+      return;
+    }
     var ex = { text: v }; if (replyTo) { ex.reply = replyTo; setReply(null); } send(ex);
   });
   // ---------------------------------------------------------------- 이모티콘
@@ -3649,7 +3660,7 @@
 
   // ------------------------------------------------------------ 꾹 누르기
   var pressT = null, pressX = 0, pressY = 0;
-  function target(e) { return e.target.closest('.stk[data-id],.b[data-id],.pcard[data-id],.photo[data-id],.ooc[data-id],.skipline[data-id],.money[data-id]'); }
+  function target(e) { return e.target.closest('.stk[data-id],.b[data-id],.pcard[data-id],.photo[data-id],.ooc[data-id],.skipline[data-id],.money[data-id],.actl[data-id]'); }
   log.addEventListener('pointerdown', function (e) {
     var el = target(e); if (!el || el.closest('.typing') || capSel || PC) return;      // PC는 꾹 누르기 없이 우클릭만
     if (el.classList.contains('nvb')) return;      // 현실방 글: 꾹 누르면 글자 선택, 메뉴는 한 번 톡

@@ -1367,6 +1367,9 @@ def make_chat(store, cfg):
                            f"- {u}의 말이나 행동은 대신 쓰지 마. {u}의 줄이 *별표*면 {u}의 행동이야. {u}의 말이 (사진: ...) 한 줄이면 그 자리에서 보여준 거야.\n"
                            f"- 사진, 이모티콘, 송금, 전화, 반응, 상메는 없어.\n"
                            + (f"- 정말 그림으로 남길 만한 순간에만(열 번에 한 번 이하) 맨 끝에 한 줄로 (삽화: 지금 장면 한 컷 — 누가 어디서 무엇을 하는지, 표정, 구도). 말풍선엔 안 보이고 그림으로만 나가.\n" if cfg.get('nai_on') and not GROUP else ''))
+        own_f = P(cfg, 'face')
+        if own_f:
+            prompt += names(cfg, f"\n# {C(cfg, 'ai_name')} 현실방 문체 지침 (위와 겹치면 이쪽이 우선)\n" + own_f)
     elif FACE:
         last_state = next((r.get('state') for r in reversed(store['view']) if r.get('from') == 'ai' and r.get('state')), None)
         prompt += fix_josa(f"\n\n# 이 방은 문자방이 아니라 소설이야\n"
