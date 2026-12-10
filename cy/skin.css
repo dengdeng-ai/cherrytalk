@@ -309,12 +309,12 @@ input, textarea, select, button{font-family: inherit; font-size: 12px;}
 .tabs{margin-left: -1px !important;}
 .rings{left: 196px !important;}
 .right{overflow: hidden !important; display: flex; flex-direction: column;}
-.rscroll{flex: 1; min-height: 0; overflow-y: auto; margin-right: -6px; padding-right: 6px; scrollbar-color: #c8c8c8 #f2f2f2;}
-.rscroll::-webkit-scrollbar{width: 15px;}
-.rscroll::-webkit-scrollbar-track{background: #f4f4f4; border-left: 1px solid #ddd;}
-.rscroll::-webkit-scrollbar-thumb{background: #e2e2e2; border: 1px solid #a8a8a8; box-shadow: inset 1px 1px 0 #fff;}
+.rscroll{flex: 1; min-height: 0; overflow-y: auto; margin-right: -6px; padding-right: 6px; scrollbar-width: thin; scrollbar-color: #c8c8c8 transparent;}
+.rscroll::-webkit-scrollbar{width: 6px;}
+.rscroll::-webkit-scrollbar-track{background: transparent;}
+.rscroll::-webkit-scrollbar-thumb{background: #c8c8c8; border-radius: 3px;}
 .rscroll::-webkit-scrollbar-thumb:hover{background: #d6d6d6;}
-.rscroll::-webkit-scrollbar-button:single-button{display: block; height: 15px; background: #e2e2e2 no-repeat center; border: 1px solid #a8a8a8; box-shadow: inset 1px 1px 0 #fff;}
+.rscroll::-webkit-scrollbar-button:single-button{display: none; height: 15px; background: #e2e2e2 no-repeat center; border: 1px solid #a8a8a8; box-shadow: inset 1px 1px 0 #fff;}
 .rscroll::-webkit-scrollbar-button:single-button:vertical:decrement{background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='7' height='4'><path d='M0 4h7L3.5 0z' fill='%23666'/></svg>");}
 .rscroll::-webkit-scrollbar-button:single-button:vertical:increment{background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='7' height='4'><path d='M0 0h7L3.5 4z' fill='%23666'/></svg>");}
 .cyw.theme-goth .heads .lh, .cyw.theme-goth .heads .title{color: #3a2030 !important;}
