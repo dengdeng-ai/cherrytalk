@@ -1739,3 +1739,7 @@ body:has(.igpe) .layer.mid{z-index:70}
 .cy2 .cyci .cyto{flex-basis:100%}
 .cy2 .cyci:has(.cyto:not([hidden])){flex-wrap:wrap}
 .igpeoff.sure{background:#c0392b;color:#fff;border-color:#c0392b}
+.fhid{display:flex;align-items:center;justify-content:space-between;width:100%;text-align:left;border:0;background:none}
+.fhid svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;transition:transform .15s}.fhid.on svg{transform:rotate(180deg)}
+.fhidl .frow{opacity:.7}
+.fhid{font-family:inherit}
