@@ -1686,7 +1686,8 @@ def shift_note(store, cfg):
     if FACE and store['view'] and store['view'][-1].get('sceneEnd') is None and any(r.get('sceneEnd') for r in store['view']):
         last_end = max(r['at'] for r in store['view'] if r.get('sceneEnd'))
         if not [r for r in store['view'] if r.get('from') == 'ai' and r['at'] > last_end]:
-            return fix_josa(f"# 새 장면\n앞 장면은 끝났어(기억에 있음). 위의 '바로 전까지 주고받은 문자' 다음 순간에서 새로 시작해. 앞 장면의 장소·자세·분위기를 이어붙이지 마. {u}이(가) 방금 쓴 상황이 먼저.\n\n")
+            note = next((str(r.get('note') or '').strip() for r in reversed(store['view']) if r.get('sceneEnd')), '')
+            return fix_josa(f"# 새 장면\n앞 장면은 끝났어(기억에 있음). 위의 '바로 전까지 주고받은 문자' 다음 순간에서 새로 시작해(문자로 무슨 얘기를 했는지, 어디서 언제 보기로 했는지 이어서). 앞 장면의 장소·자세·분위기를 이어붙이지 마. {u}이(가) 방금 쓴 상황이 먼저.\n" + (f"# 이번 장면 지침 ({u}이(가) 정함, 꼭 따라)\n{note}\n" if note else '') + "\n")
     if not FACE and PAIR_END[0]:
         mine = [r['at'] for r in store['view'] if r.get('from') == 'ai']
         if not mine or max(mine) < pl:
