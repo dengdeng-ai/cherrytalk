@@ -3819,11 +3819,13 @@
     { k: 'letter', label: '오늘 편지', bg: '#d65b5b', svg: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M4 7l8 6 8-6"/>' }
   ];
   $('#bPhoto').onclick = function () {
-    var FACEK = ['album', 'pcard', 'end', 'ooc'];
+    var TEXTK = ['album', 'camera', 'pcard', 'gift', 'money', 'loc', 'plan', 'call', 'cap', 'letter', 'cont', 'skip'];      // 문자방
+    var FACEK = ['album', 'pcard', 'cont', 'suggest', 'ooc', 'skip', 'end'];      // 현실방
     var items = PLUS.filter(function (it) {
-      if (roomInfo(room).face) return FACEK.indexOf(it.k) >= 0 && !(PC && it.k === 'camera');
-      if (it.k === 'skip' || it.k === 'suggest' || it.k === 'end' || it.k === 'ooc') return false;      // OOC 지시는 현실방에만      // 장면 끝내기는 현실방에만      // 대면 방: 이어서 진행, 자동 답변, OOC 지시만
-      return (it.k !== 'letter' || (room === 'main' && !ms().letters[letterDay()])) && !(PC && it.k === 'camera');
+      if (PC && it.k === 'camera') return false;
+      if (roomInfo(room).face) return FACEK.indexOf(it.k) >= 0;
+      if (TEXTK.indexOf(it.k) < 0) return false;
+      return it.k !== 'letter' || (room === 'main' && !ms().letters[letterDay()]);
     });
     layer.className = 'layer'; layer.innerHTML = '<div class="sheet plussheet"><i class="grab"></i><div class="plgrid"></div></div>'; layer.hidden = false;
     var sh = $('.sheet', layer), gd = $('.plgrid', sh);
