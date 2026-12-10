@@ -95,6 +95,14 @@ def stamp(t=None):
     return (t or now()).isoformat(timespec='seconds')
 
 
+def hours_since(at):
+    """at 이후 몇 시간 (없으면 아주 오래)"""
+    try:
+        return (now() - datetime.fromisoformat(at)).total_seconds() / 3600
+    except (TypeError, ValueError):
+        return 9999
+
+
 def new_id(prefix):
     return prefix + format(int(time.time() * 1000), 'x') + os.urandom(2).hex()
 
@@ -1294,13 +1302,24 @@ def make_chat(store, cfg):
     stk = [r for r in pending if r.get('sticker')]
     if stk:
         prompt += fix_josa(f"\n- {u}이(가) 이모티콘을 보냈어 ({', '.join(sticker_name(r['sticker']) + (' - ' + sticker_use(r['sticker']) if sticker_use(r['sticker']) else '') for r in stk)}). 그 뜻을 읽고 자연스럽게 받아.")
+    status_push = ''
     if cfg.get('ai_status', True):
         cur = {k: status_of(cfg, k) for k, _ in GROUP} if GROUP else {room_pid(cfg): status_of(cfg, room_pid(cfg))}
         now_s = ', '.join(f"{(C(dict(GROUP).get(k), 'ai_name') if GROUP else C(cfg, 'ai_name'))}: '{v or '(비어 있음)'}'" for k, v in cur.items())
         if not FACE and not call_id:
-            extras.append(f"상메 바꾸기(지금 {now_s}): 맨 끝 줄에 " + ("'이름: (상메: 새 상메)'" if GROUP else "(상메: 새 상메)") + ", 비우려면 (상메: )")
+            how = "맨 끝 줄에 " + ("'이름: (상메: 새 상메)'" if GROUP else "(상메: 새 상메)")
+            sat = (load(CONFIG, None) or {}).get('status_at') or {}
+            stale = [k for k in cur if hours_since(sat.get(k)) >= 20]
+            if stale and random.random() < 0.6:
+                nm = ', '.join(C(dict(GROUP).get(k), 'ai_name') if GROUP else C(cfg, 'ai_name') for k in stale)
+                status_push = fix_josa(f"\n\n# 이번 답에 같이 할 것\n- {nm}의 카톡 상메를 바꿔(지금 {now_s}). 요즘 기분, 하는 일, 아무 말이나 그 사람이 실제로 걸어둘 법한 짧은 한 줄. "
+                                       f"{how}. 대화 내용을 그대로 옮기거나 상대 얘기를 쓰진 마.")
+            else:
+                extras.append(f"상메 바꾸기(지금 {now_s}): {how}, 비우려면 (상메: )")
     if cfg.get('allow_ignore') and not FACE and not call_id:
         extras.append('읽씹: 자는 중, 바쁨, 귀찮음이면 다른 말 없이 (읽씹) 한 줄')
+    if status_push:
+        prompt += status_push
     if extras:
         prompt += '\n\n# 가끔 쓸 수 있는 것 (대부분의 답엔 하나도 안 써. 진짜 그럴 만할 때만)\n' + '\n'.join('- ' + x for x in extras)
     an0 = C(cfg, 'ai_name')
@@ -2222,6 +2241,7 @@ def main():
             c0 = load(CONFIG, None)
             if c0 is not None:
                 for pid, v in patch['status'].items():
+                    c0.setdefault('status_at', {})[pid] = stamp()
                     if pid == 'main':
                         c0['status'] = v
                     else:
