@@ -3763,6 +3763,7 @@
     var c = mid ? b + 2 : a + 1; tIn.focus(); tIn.setSelectionRange(c, c);
     grow(tIn, 130); updSend();
   }
+  if ($('#bAst') && !$('#bAst svg')) $('#bAst').innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 6v12M6.8 9l10.4 6M6.8 15l10.4-6"/></svg>';      // 글자 * 은 폰마다 높이가 달라서 그림으로
   [['#bQt', '"'], ['#bAst', '*']].forEach(function (p) {
     var el = $(p[0]);
     el.addEventListener('mousedown', function (e) { e.preventDefault(); });

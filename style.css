@@ -1893,7 +1893,7 @@ html.pc .pl2 .plr:hover,html.pc .pl2 .pltile:hover{background:var(--chip)}
 #vChat .skipline.scend{flex-direction:column;gap:2px;letter-spacing:.08em;max-width:86%;margin-left:auto;margin-right:auto;padding:7px 14px;text-align:center}
 #vChat .scend .scnote{margin-top:2px}
 .bar .pill .emo[hidden]{display:none}
-#vChat.facechat .bar .pill #bAst{display:grid;font-size:24px;font-weight:600;line-height:1;padding-top:9px;color:var(--sub)}      /* 현실방(한 줄)도 * 버튼 */
+#vChat.facechat .bar .pill #bAst{display:grid;padding:0;color:var(--sub)}      /* 현실방(한 줄)도 * 버튼 */
 /* 현실방 지문: 내 지문은 내 말풍선 색으로 (누가 한 건지 구분) */
 #vChat .actrow.me .actl .anm{color:color-mix(in srgb,var(--mine) 85%,var(--ink))}      /* 내 지문: 내 이름만 내 말풍선 색 */
 .actl,.actl span{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -1918,3 +1918,5 @@ html.pc .bar .pill .send[data-mode=cont]::after{content:'이어서'}
 .bar .pill .send[data-mode=cont]{background:color-mix(in srgb,var(--acc) 55%,var(--card))}
 .bar .pill .send[data-mode=reply] svg,.bar .pill .send[data-mode=cont] svg{width:22px;height:22px}
 .etag{color:var(--sub);border-color:color-mix(in srgb,var(--sub) 60%,transparent)}.etag.ftag{background:var(--acc);border-color:var(--acc);color:#fff}      /* 현대는 회색 테두리, 현실은 색 채움 */
+
+.bar .pill #bAst{padding:0}.bar .pill #bAst svg{width:19px;height:19px;stroke-width:2}
