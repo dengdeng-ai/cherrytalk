@@ -964,7 +964,7 @@
   }
   function cyFrPage() {        // 일촌 관리: 받은 신청 · 보낸 신청 · 일촌 · 신청할 수 있는 홈피
     if (!cyOn()) { toast('설정에서 친구 홈피 공유 암호를 먼저 넣어 주세요'); return; }
-    var box = midFull('일촌 관리'), F = cyx.friends || [], me = cyHid('me');
+    var box = midFull('일촌 관리'), F = cyx.friends || [], me = cyHid('me'); cyPaint(box.parentNode);
     var other = function (f) { return f.from_app === SB.app ? { h: f.to_home, n: f.to_name, k: f.to_nick } : { h: f.from_home, n: f.from_name, k: f.from_nick }; };
     var inq = F.filter(function (f) { return f.status === 'wait' && f.to_app === SB.app; }), outq = F.filter(function (f) { return f.status === 'wait' && f.from_app === SB.app; }), ok = F.filter(function (f) { return f.status === 'ok' && (f.from_app === SB.app || f.to_app === SB.app); });
     var rel = {}; F.forEach(function (f) { if (f.from_app === SB.app || f.to_app === SB.app) rel[other(f).h] = 1; });
@@ -1548,6 +1548,7 @@
     var cur = cyMood('me');
     layer.innerHTML = '<div class="box cymp"><h3>오늘의 기분</h3><div class="cymg">' + MOODS.map(function (m) { return '<button type="button"' + (m === cur ? ' class="on"' : '') + '>' + m + '</button>'; }).join('') + '</div>'
       + '<form class="cymw"><input maxlength="20" placeholder="직접 쓰기" enterkeyhint="done"><button type="submit">저장</button></form></div>';
+    cyPaint($('.cymp', layer), 'me');
     if (MOODS.indexOf(cur) < 0) $('.cymw input', layer).value = cur;
     $('.cymw', layer).onsubmit = function (e) { e.preventDefault(); var v = $('.cymw input', layer).value.trim(); if (!v) return; closeLayer(); cySetMood(v.slice(0, 20)); };
     layer.onclick = function (e) {
@@ -1559,8 +1560,14 @@
   function cyPresetHTML(c) {
     return '<div class="cypre">' + CYPRE.map(function (p, i) { var th = c.theme === 'goth' ? 'goth' : 'app', on = (c.skin || '') === p[1] && (c.point || '') === p[2] && (!p[4] || p[4] === th); return '<button type="button" data-pre="' + i + '"' + (on ? ' class="on"' : '') + '><i style="background:' + (p[5] || p[1] || 'var(--bg)') + '"><em style="background:' + (p[6] || p[2] || 'var(--acc)') + '"></em></i>' + p[0] + '</button>'; }).join('') + '</div>';
   }
+  function cyPaint(el, who) {        // 홈피 위에 뜨는 창: 그 홈피 테마 색으로
+    if (!el) return el;
+    var c = igCfg(who || cyS.who); if (cyTheme(who || cyS.who) === 'goth' && !c.point) c = Object.assign({}, c, { point: '#ff3f9a' });
+    if (c.point) { ['--acc', '--mine', '--tab'].forEach(function (k) { el.style.setProperty(k, c.point); }); el.style.setProperty('--mineInk', '#fff'); el.style.setProperty('--tabInk', '#fff'); el.style.setProperty('--accSoft', 'color-mix(in srgb,' + c.point + ' 12%,var(--card))'); }
+    return el;
+  }
   function cyThemeSheet(who) {        // 홈피에서 바로 색 바꾸기
-    var c = igCfg(who), box = full('테마');
+    var c = igCfg(who), box = midFull('테마'); cyPaint(box.parentNode, who);
     box.innerHTML = '<div class="cyts">' + cyPresetHTML(c) + '<div class="cycol"><label>바탕 <input type="color" id="tsSkin" value="' + esc(c.skin || '#95bbea') + '"></label><label>포인트 <input type="color" id="tsPoint" value="' + esc(c.point || '#930501') + '"></label></div></div>';
     async function save(skin, point, cover, theme) {
       try { cfg = await Core.modifyJSON(CFG, {}, function (d) { d.ig = d.ig || {}; var v = d.ig[who] = d.ig[who] || {}; if (skin) v.skin = skin; else delete v.skin; if (point) v.point = point; else delete v.point; if (cover !== undefined) { if (cover) v.cover = cover; else delete v.cover; } if (theme) { if (theme === 'app') delete v.theme; else v.theme = theme; } if (!Object.keys(v).length) delete d.ig[who]; return d; }, '홈피 테마'); } catch (e) { fail(e); return; }
@@ -1576,7 +1583,7 @@
   }
   function cyRoomPub(who) { var r = igCfg(who).room; return r ? cyRoomDec(r) : null; }
   function cyEdit(who) {
-    var c = igCfg(who), inf = cyInfo(who), w = document.createElement('div'); w.className = 'igpe';
+    var c = igCfg(who), inf = cyInfo(who), w = document.createElement('div'); w.className = 'igpe'; cyPaint(w, who);
     w.innerHTML = '<div class="igpet"><button type="button" class="ic" data-x aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><b>홈피 관리</b><button type="button" class="igpeok" data-ok>완료</button></div>'
       + '<div class="igpeav"><button type="button" class="igpeavb" aria-label="프사 바꾸기"><div class="av" data-pid="' + esc(igAvPid(who)) + '"></div><span>프사 바꾸기</span></button></div>'
       + '<label class="igpef"><span>이름</span><input id="igeName" maxlength="30"></label>'
@@ -1628,7 +1635,7 @@
   }
   function cyIlList(at) {        // 일촌 목록: 누른 자리에 말풍선으로
     var old = document.querySelector('.ilpop'); if (old) { old.remove(); return; }
-    var ppl = cyPeople().filter(function (p) { return p !== 'me'; }), box = document.createElement('div'); box.className = 'ilpop';
+    var ppl = cyPeople().filter(function (p) { return p !== 'me'; }), box = document.createElement('div'); box.className = 'ilpop'; cyPaint(box);
     box.innerHTML = '<div class="ilph">일촌 <b>' + ppl.length + '</b></div><div class="ilpl">' + (ppl.length ? ppl.map(function (p) { var n = cyInfo(p).nick; return '<button type="button" class="frr frrb" data-frgo="' + esc(p) + '"><div class="av" data-pid="' + esc(igAvPid(p)) + '"></div><div class="frn"><b>' + esc(cyNm(p)) + '</b>' + (n ? '<span>' + esc(n) + '</span>' : '') + '</div></button>'; }).join('') : '<div class="cye">아직 일촌이 없어요</div>') + '</div>'
       + '<button type="button" class="ilpm" data-frmng>일촌 관리</button>';
     document.body.appendChild(box); igFill(box);
