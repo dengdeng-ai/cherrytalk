@@ -4032,7 +4032,7 @@
   ];
   $('#bPhoto').onclick = function () {
     var TEXTK = ['album', 'camera', 'pcard', 'gift', 'money', 'loc', 'plan', 'call', 'cap', 'letter'];      // 문자방
-    var FACEK = ['album', 'pcard', 'cont', 'suggest', 'ooc', 'skip', 'start', 'end'];      // 현실방
+    var FACEK = ['album', 'pcard', 'cap', 'cont', 'suggest', 'ooc', 'skip', 'start', 'end'];      // 현실방
     var items = PLUS.filter(function (it) {
       if (PC && it.k === 'camera') return false;
       if (roomInfo(room).face) return FACEK.indexOf(it.k) >= 0;
@@ -4049,7 +4049,7 @@
     top.style.gridTemplateColumns = big.length > 1 ? '1fr 1fr' : '1fr';
     big.forEach(function (k) { var it = by[k], b = document.createElement('button'); b.type = 'button'; b.className = 'pltile'; b.innerHTML = ic(it) + '<b></b>'; b.lastChild.textContent = k === 'album' ? '앨범' : it.label; b.onclick = function () { run(k); }; top.appendChild(b); });
     var GROUPS = roomInfo(room).face
-      ? [['pcard'], ['cont', 'suggest', 'skip'], ['ooc'], ['start', 'end']]
+      ? [['pcard', 'cap'], ['cont', 'suggest', 'skip'], ['ooc'], ['start', 'end']]
       : [['gift', 'money'], ['pcard', 'cap', 'letter'], ['call'], ['loc', 'plan']];
     GROUPS.forEach(function (g) {
       g = g.filter(function (k) { return by[k]; }); if (!g.length) return;
