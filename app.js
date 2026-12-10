@@ -2673,7 +2673,7 @@
     swipeDown(box.parentNode, null, closeLayer);
     box.innerHTML = '<div class="pcardx"><div class="av huge" data-pid="' + esc(pid) + '"></div><b></b><span></span></div>'
       + '<div class="pacts"><button type="button" data-act="chat"><svg viewBox="0 0 24 24"><path d="M4 7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-6l-3.5 3v-3H7a3 3 0 0 1-3-3z"/></svg><span>1:1 채팅</span></button>'
-      + '<button type="button" data-act="now"><svg viewBox="0 0 24 24"><rect x="6.5" y="3" width="11" height="18" rx="2.8"/><path d="M10.8 6h2.4"/></svg><span>현대 채팅</span></button>'
+
       + '<button type="button" data-act="call"><svg viewBox="0 0 24 24"><path d="M6.6 3.8h2.6l1.4 4-2 1.3a11 11 0 0 0 6.3 6.3l1.3-2 4 1.4v2.6a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 6a2 2 0 0 1 2-2.2z"/></svg><span>전화</span></button>'
       + '<button type="button" data-act="edit"' + (isMe(pid) ? ' class="solo"' : '') + '><svg viewBox="0 0 24 24"><path d="M4.5 19.5l1-4L15 6a2 2 0 0 1 3 3l-9.5 9.5z"/></svg><span>프로필 편집</span></button></div>';
     $('b', box).textContent = pname(pid); $('span', box).textContent = pstatus(pid);
@@ -2696,16 +2696,17 @@
     box.onclick = function (e) {
       if (e.target.closest('.pcardx .av')) { bigPic(e.target.closest('.av')); return; }
       var a = e.target.closest('[data-act]'); if (!a) return;
-      if (a.dataset.act === 'chat') { closeLayer(); openRoom(pid); }
+      if (a.dataset.act === 'chat' && roomEra !== 'now') { closeLayer(); openRoom(pid); }
+      if (a.dataset.act === 'chat' && roomEra === 'now') a = { dataset: { act: 'now' } };        // 현대 탭이면 현대 방으로
       if (a.dataset.act === 'call') { closeLayer(); if ((wide() || pcNarrow()) && !SOLO) { popCall(pid); return; } Promise.resolve(openRoom(pid)).then(function () { SND.start(); setTimeout(function () { callFrom(pid); }, 150); }); return; }
       if (a.dataset.act === 'mechat') { closeLayer(); setTimeout(function () { newChat({ me: pid }); }, 60); }
-      else if (a.dataset.act === 'now') {
+      if (a.dataset.act === 'now') {
         var ex = groups().find(function (g) { return g.era === 'now' && (g.members || []).length === 1 && g.members[0] === pid; });
         closeLayer();
         if (ex) openRoom(ex.id);
         else { var nid = pid + '-now'; saveRooms(function (rs) { if (!rs.some(function (g) { return g.id === nid; })) rs.push({ id: nid, name: pname(pid), members: [pid], era: 'now' }); }).then(function () { openRoom(nid); }); }
       }
-      else editFriend(pid);
+      else if (a.dataset.act === 'edit') editFriend(pid);
     };
   }
   function editFriend(pid, newMe) {
@@ -2847,6 +2848,16 @@
     if (x.id === 'main' || (x.custom && made(x.id)) || (cfg.room_pin || []).indexOf(x.id) >= 0) return true;
     var st = stores[x.id]; return !!(st && (st.chat || []).length);
   }
+  var roomEra = ''; try { roomEra = localStorage.getItem('room_era') || ''; } catch (e) {}
+  function eraBars() {        // 채팅 · 현실 목록 위: 2004 / 현대
+    ['vRooms', 'vFace'].forEach(function (vid) {
+      var V = document.getElementById(vid); if (!V) return; var bar = V.querySelector('.erabar');
+      if (!bar) { bar = document.createElement('div'); bar.className = 'erabar'; bar.innerHTML = '<button type="button" data-era="">2004</button><button type="button" data-era="now">현대</button>'; V.querySelector('.top').after(bar);
+        bar.onclick = function (e) { var b = e.target.closest('[data-era]'); if (!b) return; roomEra = b.dataset.era; try { localStorage.setItem('room_era', roomEra); } catch (er) {} renderRooms(); }; }
+      var face = vid === 'vFace', other = roomList().filter(function (x) { return !!x.face === face && listed(x) && (x.era === 'now' ? 'now' : '') !== roomEra && unreadOf(x.id) > 0; }).length;
+      bar.querySelectorAll('[data-era]').forEach(function (b) { b.classList.toggle('on', b.dataset.era === roomEra); b.classList.toggle('dot', b.dataset.era !== roomEra && other > 0); });
+    });
+  }
   var rsq = {};
   document.addEventListener('click', function (e) {        // 채팅 · 현실 목록 검색
     var b = e.target.closest('[data-rs]'); if (!b) return;
@@ -2857,7 +2868,7 @@
     ip.oninput = function () { rsq[L.id] = ip.value; renderRooms(); };
     ip.onkeydown = function (ev) { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); bar.remove(); rsq[L.id] = ''; renderRooms(); } };
   });
-  function renderRooms() { fillRooms($('#roomList'), false); fillRooms($('#faceList'), true); }
+  function renderRooms() { try { eraBars(); } catch (e) {} fillRooms($('#roomList'), false); fillRooms($('#faceList'), true); }
   function fillRooms(L, face) {
     if (!L) return;
     var pins = cfg.room_pin || [], favs = cfg.room_fav || {}, mutes = cfg.room_mute || {};
@@ -2867,7 +2878,7 @@
       var ch = (stores[x.id] && stores[x.id].chat) || []; if (!ch.length) { var l0 = lastOf(x.id); ch = l0 ? [l0] : []; }
       return ch.some(function (m) { return String(m.text || '').toLowerCase().indexOf(q) >= 0; });
     };
-    var list = roomList().filter(function (x) { return !!x.face === face && listed(x) && hit(x); }).map(function (x, i) { var l = lastOf(x.id), t = l ? Date.parse(l.at) || 0 : 0; return { x: x, i: i, t: Math.max(t, made(x.id)), pin: pins.indexOf(x.id) }; });
+    var list = roomList().filter(function (x) { return !!x.face === face && listed(x) && hit(x) && (x.era === 'now' ? 'now' : '') === roomEra; }).map(function (x, i) { var l = lastOf(x.id), t = l ? Date.parse(l.at) || 0 : 0; return { x: x, i: i, t: Math.max(t, made(x.id)), pin: pins.indexOf(x.id) }; });
     list.sort(function (a, b) {          // 고정한 방 먼저, 그다음 최근에 대화했거나 만든 순
       if ((a.pin >= 0) !== (b.pin >= 0)) return a.pin >= 0 ? -1 : 1;
       if (a.pin >= 0) return a.pin - b.pin;
@@ -2883,7 +2894,7 @@
         + '<button type="button" data-ra="mute" class="' + (muteOn ? 'on' : '') + '" aria-label="알림"><svg viewBox="0 0 24 24">' + (muteOn ? RICON.bell : RICON.belloff) + '</svg></button>'
         + '<button type="button" data-ra="pin" class="' + (pinOn ? 'on' : '') + '" aria-label="고정"><svg viewBox="0 0 24 24">' + RICON.pin + '</svg></button></div>'
         + '<div class="racts r"><button type="button" data-ra="read" class="rd">읽음</button>' + (x.custom ? '<button type="button" data-ra="leave" class="lv">나가기</button>' : '') + '</div>';
-      return '<div class="rwrap" data-rw="' + esc(x.id) + '">' + acts + '<button class="room' + (pinOn ? ' pinned' : '') + (x.id === room ? ' cur' : '') + '" type="button" data-room="' + esc(x.id) + '">' + pics + '<div class="rt"><b>' + esc(x.name) + (x.group ? '<small>' + (x.members.length + 1) + '</small>' : '') + (x.era === 'now' ? '<em class="etag">현대</em>' : '') + (x.face ? '<em class="etag ftag">현실</em>' : '')
+      return '<div class="rwrap" data-rw="' + esc(x.id) + '">' + acts + '<button class="room' + (pinOn ? ' pinned' : '') + (x.id === room ? ' cur' : '') + '" type="button" data-room="' + esc(x.id) + '">' + pics + '<div class="rt"><b>' + esc(x.name) + (x.group ? '<small>' + (x.members.length + 1) + '</small>' : '') + (x.face ? '<em class="etag ftag">현실</em>' : '')
         + (favOn ? '<svg class="rmark" viewBox="0 0 24 24">' + RICON.star + '</svg>' : '') + (muteOn ? '<svg class="rmark" viewBox="0 0 24 24">' + RICON.belloff + '</svg>' : '') + (pinOn ? '<svg class="rmark" viewBox="0 0 24 24">' + RICON.pin + '</svg>' : '') + '</b><span>' + esc(t) + '</span></div>'
         + '<div class="rside">' + (m ? '<span class="rtm">' + (busyR[x.id] ? '<i class="rdot"></i>' : '') + '<time>' + (dayOf(m.at) === stamp().slice(0, 10) ? timeLabel(m.at) : (+m.at.slice(5, 7)) + '월 ' + (+m.at.slice(8, 10)) + '일') + '</time></span>' : '')
         + (function () { var n = unreadOf(x.id); return n ? '<i class="ucnt' + (muteOn ? ' mute' : '') + '">' + (n > 99 ? '99+' : n) + '</i>' : ''; })() + '</div>' + (busyR[x.id] && !m ? '<i class="rdot"></i>' : '') + '</button></div>';
