@@ -1812,12 +1812,35 @@
     if (igFeedClick(e)) return;
     var sb = e.target.closest('[data-igstory]'); if (sb) { var who = sb.dataset.igstory, has = insta.posts.some(function (x) { return x.story && x.by === who && igLive(x); }); if (who === 'me' && !has) igCompose(true); else igStory(who); }
   });
-  $('#igNew').onclick = function () { if (cyHist.length) { haptic(); cyBack(); return; } igCompose(false); };
+  $('#igNew').onclick = function () { if (PC && cyHist.length) { haptic(); cyBack(); return; } igCompose(false); };
   function cyNewBtn() {        // 위 왼쪽: 지나온 데가 있으면 뒤로, 아니면 사진 올리기
-    var b = $('#igNew'); if (!b) return; var back = cyHist.length > 0;
+    var b = $('#igNew'); if (!b) return; var back = PC && cyHist.length > 0;        // 폰은 뒤로가기 버튼 대신 밀어서
     b.setAttribute('aria-label', back ? '뒤로' : '사진 올리기');
     b.innerHTML = back ? '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>';
   }
+  (function () {          // 폰: 왼쪽 가장자리에서 오른쪽으로 밀면 홈피 뒤로
+    var V = $('#vInsta'), F = $('#igFeed'), sx = 0, sy = 0, dx = 0, on = false, locked = false;
+    V.addEventListener('touchstart', function (e) {
+      if (PC || !cyHist.length || e.touches.length !== 1 || !layer.hidden) return;
+      var t = e.touches[0]; if (t.clientX > 40) return;
+      sx = t.clientX; sy = t.clientY; dx = 0; on = true; locked = false;
+    }, { passive: true });
+    V.addEventListener('touchmove', function (e) {
+      if (!on) return;
+      var t = e.touches[0], mx = t.clientX - sx, my = t.clientY - sy;
+      if (!locked) { if (Math.abs(my) > 10 && Math.abs(my) > Math.abs(mx)) { on = false; return; } if (mx < 8) return; locked = true; F.style.transition = 'none'; }
+      dx = Math.max(0, mx); e.preventDefault();
+      F.style.transform = 'translateX(' + dx + 'px)'; F.style.opacity = String(1 - Math.min(dx / V.offsetWidth, 1) * .5);
+    }, { passive: false });
+    var end = function () {
+      if (!on) return; on = false; if (!locked) return;
+      var go = dx > Math.min(110, V.offsetWidth * .28);
+      F.style.transition = 'transform .18s ease-out, opacity .18s ease-out';
+      if (go) { F.style.transform = 'translateX(' + V.offsetWidth + 'px)'; F.style.opacity = '0'; setTimeout(function () { F.style.transition = 'none'; F.style.transform = ''; F.style.opacity = ''; haptic(); cyBack(); }, 170); }
+      else { F.style.transform = ''; F.style.opacity = ''; }
+    };
+    V.addEventListener('touchend', end); V.addEventListener('touchcancel', end);
+  })();
   (function () {          // 피드 당겨서 새로고침
     var F = $('#igFeed'), sy = 0, dy = 0, on = false, busy = false, ind = document.createElement('div'); ind.className = 'igptr'; ind.innerHTML = '<i></i>';
     F.parentNode.insertBefore(ind, F);
