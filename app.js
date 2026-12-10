@@ -3031,7 +3031,7 @@
     });
     h.addEventListener('dblclick', function () { app.style.removeProperty('--lw'); try { localStorage.removeItem('cherry_lw'); } catch (e) {} });
   })();
-  document.addEventListener('dblclick', function (e) { var b = (wide() || pcNarrow()) && e.target.closest('[data-room]'); if (b && b.closest('#roomList,.flist,#vFriends,#vRooms')) { e.preventDefault(); if (pcNarrow()) markRead(b.dataset.room); popRoom(b.dataset.room); if (pcNarrow()) renderRooms(); } else if (b && wide()) { e.preventDefault(); popRoom(b.dataset.room); } });
+  document.addEventListener('dblclick', function (e) { var b = (wide() || pcNarrow()) && e.target.closest('[data-room]'); if (b && b.closest('#roomList,#faceList,.flist,#vFriends,#vRooms,#vFace')) { e.preventDefault(); if (pcNarrow()) markRead(b.dataset.room); popRoom(b.dataset.room); if (pcNarrow()) renderRooms(); } else if (b && wide()) { e.preventDefault(); popRoom(b.dataset.room); } });
   $('#bPop') && ($('#bPop').onclick = function () { keepDraft(); popRoom(room); });
   function mdlLabel() {        // 현실방 입력칸 아래 모델 버튼 글씨
     var b = $('#bModel'); if (!b) return;
