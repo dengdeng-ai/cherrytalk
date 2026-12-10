@@ -696,6 +696,7 @@
     try { insta = (await Core.readJSON(INSTA, { posts: [] })).data || { posts: [] }; insta.posts = insta.posts || []; } catch (e) { return; }
     if (curTab === 'vInsta' || wide()) renderInsta();
     var pd = $('.igdet'); if (pd) igDetail(pd.dataset.id, true);
+    loadExt();
   }
   function igDate(at) { var d = new Date(at), n = new Date(); return (d.getFullYear() !== n.getFullYear() ? d.getFullYear() + '년 ' : '') + (d.getMonth() + 1) + '월 ' + d.getDate() + '일'; }
   function igLikeN(x) {        // 내 친구들 하트 + 모르는 사람들 하트(시간 지나며 늘어남)
@@ -710,7 +711,7 @@
   }
   function igCfg(pid) { return (cfg.ig || {})[pid] || {}; }
   function igName(pid) { return igCfg(pid).name || (pid === 'me' ? pname(roomMe('main')) : pname(pid)); }
-  function igWho(pid) { return igCfg(pid).id || igName(pid); }
+  function igWho(pid) { if (String(pid).indexOf('x:') === 0) return extName[pid] || '친구'; return igCfg(pid).id || igName(pid); }
   function igEdit(who) {
     var c = igCfg(who), w = document.createElement('div'); w.className = 'igpe';
     w.innerHTML = '<div class="igpet"><button type="button" class="ic" data-x aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><b>프로필 편집</b><button type="button" class="igpeok" data-ok>완료</button></div>'
@@ -727,7 +728,88 @@
   }
   function pid0n(who) { return who === 'me' ? pname(roomMe('main')) : pname(who); }
   function igAvPid(pid) { return pid === 'me' ? 'me' : pid; }
+  // ── 친구랑 같이 쓰는 인스타 (Supabase) ──
+  var SB = { url: 'https://yhvigzldqvtvrodzzlut.supabase.co', key: 'sb_publishable_EP9sLwdQilOYFyFy5hAs1Q_ssqNMW3z', app: 'cherrytalk' };
+  var ext = { posts: [], likes: {}, cmts: {}, at: 0 }, extAv = {}, extName = {};
+  function sbSpace() { return String(cfg.ig_space || '').trim(); }
+  async function sb(path, opt) {
+    opt = opt || {}; var h = { apikey: SB.key, 'x-space': sbSpace(), 'Content-Type': 'application/json' };
+    if (opt.prefer) h.Prefer = opt.prefer;
+    var r = await fetch(SB.url + '/rest/v1/' + path, { method: opt.method || 'GET', headers: h, body: opt.body ? JSON.stringify(opt.body) : undefined });
+    if (!r.ok) throw new Error('공유 인스타 ' + r.status);
+    return r.status === 204 ? null : r.json().catch(function () { return null; });
+  }
+  async function sbUpload(name, blob) {
+    var r = await fetch(SB.url + '/storage/v1/object/ig/' + encodeURIComponent(sbSpace()) + '/' + name, { method: 'POST', headers: { apikey: SB.key, 'Content-Type': blob.type || 'image/jpeg', 'x-upsert': 'true' }, body: blob });
+    if (!r.ok) throw new Error('사진 공유 ' + r.status);
+    return SB.url + '/storage/v1/object/public/ig/' + encodeURIComponent(sbSpace()) + '/' + name;
+  }
+  async function blobOf(path) { var u = await Core.imageURL(path); var r = await fetch(u); return r.blob(); }
+  async function sbAvatar(pid) {
+    var ph = pphoto(pid); if (!ph) return '';
+    try { return await sbUpload('av_' + String(pid).replace(/[^a-z0-9_-]/gi, '_') + '.jpg', await blobOf(ph)); } catch (e) { return ''; }
+  }
+  function sbWho(pid) { return SB.app + ':' + pid; }
+  async function igShare(id) {
+    if (!sbSpace()) { toast('설정에서 공유 암호를 먼저 넣어 주세요'); return; }
+    var x = igFind(id); if (!x || x.sbId) return;
+    toast('공유하는 중이에요');
+    try {
+      var img = x.img ? await sbUpload(x.id + '.jpg', await blobOf(x.img)) : '';
+      var row = { id: SB.app + '_' + x.id, space: sbSpace(), app: SB.app, author: sbWho(x.by), author_name: igWho(x.by), avatar_url: await sbAvatar(x.by), at: x.at, caption: x.caption || '', descr: x.desc || '', img_url: img, story: !!x.story };
+      await sb('ig_posts', { method: 'POST', body: row, prefer: 'resolution=merge-duplicates' });
+      igSave(function (d) { var y = d.posts.filter(function (z) { return z.id === id; })[0]; if (y) y.sbId = row.id; });
+      toast('친구랑 공유했어요');
+    } catch (e) { fail(e); }
+  }
+  async function igUnshare(id) {
+    var x = igFind(id); if (!x || !x.sbId) return;
+    try { await sb('ig_posts?id=eq.' + encodeURIComponent(x.sbId), { method: 'DELETE' }); } catch (e) { fail(e); return; }
+    igSave(function (d) { var y = d.posts.filter(function (z) { return z.id === id; })[0]; if (y) delete y.sbId; });
+  }
+  async function loadExt() {
+    if (!sbSpace()) { ext.posts = []; return; }
+    try {
+      var since = new Date(Date.now() - 14 * 864e5).toISOString();
+      var posts = await sb('ig_posts?select=*&at=gte.' + since + '&order=at.desc&limit=80');
+      var ids = posts.map(function (p) { return p.id; }); var mine = insta.posts.filter(function (x) { return x.sbId; }).map(function (x) { return x.sbId; });
+      var all = ids.concat(mine).filter(function (v, i, a) { return a.indexOf(v) === i; });
+      var likes = all.length ? await sb('ig_likes?select=*&post_id=in.(' + all.map(encodeURIComponent).join(',') + ')') : [];
+      var cmts = all.length ? await sb('ig_comments?select=*&post_id=in.(' + all.map(encodeURIComponent).join(',') + ')&order=at.asc') : [];
+      ext.likes = {}; ext.cmts = {};
+      likes.forEach(function (l) { (ext.likes[l.post_id] = ext.likes[l.post_id] || []).push(l); extName['x:' + l.who] = l.who_name; });
+      cmts.forEach(function (c) { (ext.cmts[c.post_id] = ext.cmts[c.post_id] || []).push(c); extName['x:' + c.who] = c.who_name; if (c.avatar_url) extAv['x:' + c.who] = c.avatar_url; });
+      ext.posts = posts.filter(function (p) { return p.app !== SB.app; }).map(function (p) {
+        extName['x:' + p.author] = p.author_name; if (p.avatar_url) extAv['x:' + p.author] = p.avatar_url;
+        return { id: 'x:' + p.id, sbId: p.id, ext: true, by: 'x:' + p.author, at: p.at, caption: p.caption, desc: p.descr, imgUrl: p.img_url, story: p.story };
+      });
+      ext.at = Date.now();
+      if (curTab === 'vInsta' || wide()) renderInsta();
+    } catch (e) { console.warn(e); }
+  }
+  function extView(x) {        // 공유된 게시물에 친구 쪽 좋아요·댓글 얹어서 보여 주기
+    if (!x.sbId) return x;
+    var mine = function (who) { return who.indexOf(SB.app + ':') === 0; };
+    var lk = (ext.likes[x.sbId] || []).filter(function (l) { return !mine(l.who); }).map(function (l) { return 'x:' + l.who; });
+    var cm = (ext.cmts[x.sbId] || []).filter(function (c) { return !mine(c.who); }).map(function (c) { return { id: 'x:' + c.id, by: 'x:' + c.who, text: c.text, at: c.at, to: c.to_id ? (c.to_id.indexOf(SB.app + '_') === 0 ? c.to_id.slice(SB.app.length + 1) : 'x:' + c.to_id) : undefined, ext: true }; });
+    if (x.ext) {
+      var my = (ext.likes[x.sbId] || []).filter(function (l) { return mine(l.who); }).map(function (l) { return l.who.slice(SB.app.length + 1); });
+      var mc = (ext.cmts[x.sbId] || []).filter(function (c) { return mine(c.who); }).map(function (c) { return { id: c.id.slice(SB.app.length + 1), by: c.who.slice(SB.app.length + 1), text: c.text, at: c.at, to: c.to_id ? 'x:' + c.to_id : undefined }; });
+      return Object.assign({}, x, { likes: lk.concat(my), comments: cm.concat(mc).sort(function (a, b) { return a.at < b.at ? -1 : 1; }) });
+    }
+    return Object.assign({}, x, { likes: (x.likes || []).concat(lk), comments: (x.comments || []).concat(cm).sort(function (a, b) { return a.at < b.at ? -1 : 1; }) });
+  }
+  async function sbLike(sbId, pid, on) {
+    if (on) await sb('ig_likes', { method: 'POST', body: { post_id: sbId, space: sbSpace(), who: sbWho(pid), who_name: igWho(pid) }, prefer: 'resolution=ignore-duplicates' });
+    else await sb('ig_likes?post_id=eq.' + encodeURIComponent(sbId) + '&who=eq.' + encodeURIComponent(sbWho(pid)), { method: 'DELETE' });
+  }
+  async function sbComment(sbId, c) {
+    if (extAv['av:' + c.by] == null) extAv['av:' + c.by] = await sbAvatar(c.by);
+    await sb('ig_comments', { method: 'POST', body: { id: SB.app + '_' + c.id, space: sbSpace(), post_id: sbId, who: sbWho(c.by), who_name: igWho(c.by), avatar_url: extAv['av:' + c.by] || '', text: c.text, to_id: c.to ? (String(c.to).indexOf('x:') === 0 ? String(c.to).slice(2) : SB.app + '_' + c.to) : null } });
+  }
+
   function igPhoto(x) {
+    if (x.imgUrl) return '<div class="igph"><img alt="" src="' + esc(x.imgUrl) + '"></div>';
     if (x.img) return '<div class="igph" data-igimg="' + esc(x.img) + '"></div>';
     return '<div class="igph igdesc"><svg viewBox="0 0 24 24"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.8l1.2-2h5l1.2 2h1.8A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.3"/></svg><span>' + esc(x.desc || '') + '</span></div>';
   }
@@ -736,7 +818,11 @@
       var k = el.dataset.igimg; if (el.firstChild) return;
       (igImg[k] ? Promise.resolve(igImg[k]) : Core.imageURL(k).then(function (u) { igImg[k] = u; return u; })).then(function (u) { if (u && !el.firstChild) { var i = new Image(); i.src = u; i.alt = ''; el.appendChild(i); } }).catch(function () {});
     });
-    root.querySelectorAll('.av[data-pid]').forEach(function (el) { if (!el.firstChild) avatarHTML(el, el.dataset.pid); });
+    root.querySelectorAll('.av[data-pid]').forEach(function (el) {
+      if (el.firstChild) return; var p = el.dataset.pid;
+      if (p.indexOf('x:') === 0) { if (extAv[p]) { var i2 = new Image(); i2.src = extAv[p]; i2.alt = ''; el.appendChild(i2); } else el.textContent = (extName[p] || '?').slice(0, 1); return; }
+      avatarHTML(el, p);
+    });
   }
   function igLikes(x) {
     var n = (x.likes || []).length; if (!n) return '';
@@ -745,7 +831,7 @@
   function igPostHTML(x, full) {
     var cs = x.comments || [], me = (x.likes || []).indexOf('me') >= 0;
     var show = cs.slice(-2);
-    return '<article class="igp" data-igp="' + esc(x.id) + '"><div class="igh"><div class="av" data-pid="' + esc(igAvPid(x.by)) + '" data-igprof="' + esc(x.by) + '"></div><b data-igprof="' + esc(x.by) + '">' + esc(igWho(x.by)) + '</b><span></span>' + (true ? '<button type="button" class="ic igdel" data-igdel="' + esc(x.id) + '" aria-label="삭제"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="18" cy="12" r="1.2" fill="currentColor" stroke="none"/></svg></button>' : '') + '</div>'
+    return '<article class="igp" data-igp="' + esc(x.id) + '"><div class="igh"><div class="av" data-pid="' + esc(igAvPid(x.by)) + '" data-igprof="' + esc(x.by) + '"></div><b data-igprof="' + esc(x.by) + '">' + esc(igWho(x.by)) + '</b><span></span>' + (!x.ext ? '<button type="button" class="ic igdel" data-igdel="' + esc(x.id) + '" aria-label="삭제"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="18" cy="12" r="1.2" fill="currentColor" stroke="none"/></svg></button>' : '') + '</div>'
       + igPhoto(x)
       + '<div class="igact"><button type="button" class="ic' + (me ? ' on' : '') + '" data-iglike="' + esc(x.id) + '" aria-label="좋아요"><svg viewBox="0 0 24 24"><path d="M12 20.3l-7.4-7.2a4.7 4.7 0 0 1 0-6.7 4.7 4.7 0 0 1 6.6 0l.8.8.8-.8a4.7 4.7 0 0 1 6.6 0 4.7 4.7 0 0 1 0 6.7z"/></svg>' + (igLikeN(x) ? '<em>' + igNum(igLikeN(x)) + '</em>' : '') + '</button><button type="button" class="ic" data-igcmt="' + esc(x.id) + '" aria-label="댓글"><svg viewBox="0 0 24 24"><path d="M20.5 11.6a8.4 8.4 0 0 1-12.2 7.5L3.6 20.4l1.3-4.5a8.4 8.4 0 1 1 15.6-4.3z"/></svg>' + (cs.length ? '<em>' + cs.length + '</em>' : '') + '</button></div>'
       + (x.caption ? '<div class="igcap' + (full ? '' : ' cut') + '"><b>' + esc(igWho(x.by)) + '</b> ' + esc(x.caption) + '</div>' : '')
@@ -755,8 +841,9 @@
   // 인스타 알림: 내 게시물 하트·댓글, 내 댓글에 단 답글
   function igActs() {
     var out = [], mineC = {};
-    insta.posts.forEach(function (x) { (x.comments || []).forEach(function (c) { if (c.by === 'me') mineC[c.id] = 1; }); });
-    insta.posts.forEach(function (x) {
+    var all0 = insta.posts.concat(ext.posts).map(extView);
+    all0.forEach(function (x) { (x.comments || []).forEach(function (c) { if (c.by === 'me') mineC[c.id] = 1; }); });
+    all0.forEach(function (x) {
       if (x.by === 'me') {
         (x.likes || []).forEach(function (b) { if (b !== 'me') out.push({ id: 'l:' + x.id + ':' + b, by: b, at: (x.likeAt || {})[b] || x.at, post: x, kind: 'like' }); });
         (x.comments || []).forEach(function (c) { if (c.by !== 'me' && !(c.to && mineC[c.to])) out.push({ id: 'c:' + c.id, by: c.by, at: c.at, post: x, kind: 'cmt', text: c.text }); });
@@ -781,7 +868,7 @@
   });
   function renderInsta() {
     var L = $('#igFeed'); if (!L) return;
-    var posts = insta.posts.filter(igLive), feed = posts.filter(function (x) { return !x.story; }).slice().reverse();
+    var posts = insta.posts.concat(ext.posts).filter(igLive).map(extView).sort(function (a, b) { return a.at < b.at ? -1 : 1; }), feed = posts.filter(function (x) { return !x.story; }).slice().reverse();
     var who = [], seen = {}; posts.filter(function (x) { return x.story; }).slice().reverse().forEach(function (x) { if (!seen[x.by]) { seen[x.by] = 1; who.push(x.by); } });
     var mine = seen.me;
     var st = '<div class="igst"><button type="button" class="igsti me" data-igstory="me"><div class="av' + (mine ? ' ring' : '') + '" data-pid="me"></div>' + (mine ? '' : '<i>+</i>') + '<span>내 스토리</span></button>'
@@ -799,7 +886,7 @@
     var old = insta.updated_at;
     Core.runAI('insta', { room: 'main', date: 'sync' }).then(function (r) { igBusy = false; if (r === 'success') Core.reloadUntilChanged(INSTA, { posts: [] }, old).then(function () { loadInsta(); }).catch(function () { loadInsta(); }); }).catch(function () { igBusy = false; });
   }
-  function igFind(id) { return insta.posts.filter(function (x) { return x.id === id; })[0]; }
+  function igFind(id) { var x = insta.posts.filter(function (y) { return y.id === id; })[0] || ext.posts.filter(function (y) { return y.id === id; })[0]; return x ? extView(x) : x; }
   function igDetail(id, refresh) {
     var x = igFind(id); if (!x) return;
     var box = refresh ? $('.igdet') : null;
@@ -832,18 +919,32 @@
       var em = e.target.closest('.igemo button'); if (em) { inp.value += em.textContent; inp.focus(); return; }
       var r = e.target.closest('[data-igrep]'); if (r) { var c = (igFind(id).comments || []).filter(function (y) { return y.id === r.dataset.igrep; })[0]; toId = r.dataset.igrep; to.hidden = false; to.firstChild.textContent = igWho(c.by) + '에게 답글'; inp.focus(); return; }
       if (e.target.closest('.igto button')) { toId = ''; to.hidden = true; return; }
-      var cd = e.target.closest('[data-igcdel]'); if (cd) { igSave(function (d) { var p = d.posts.filter(function (y) { return y.id === id; })[0]; if (p) p.comments = (p.comments || []).filter(function (y) { return y.id !== cd.dataset.igcdel; }); }, draw); draw(); }
+      var cd = e.target.closest('[data-igcdel]'); if (cd) {
+        var pq = igFind(id), cid0 = cd.dataset.igcdel;
+        if (pq && pq.sbId) {
+          if (cid0.indexOf('x:') === 0) { toast('친구 쪽 댓글은 지울 수 없어요'); return; }
+          ext.cmts[pq.sbId] = (ext.cmts[pq.sbId] || []).filter(function (c) { return c.id !== SB.app + '_' + cid0; });
+          sb('ig_comments?id=eq.' + encodeURIComponent(SB.app + '_' + cid0), { method: 'DELETE' }).catch(fail);
+          if (pq.ext) { draw(); renderInsta(); return; }
+        }
+        igSave(function (d) { var p = d.posts.filter(function (y) { return y.id === id; })[0]; if (p) p.comments = (p.comments || []).filter(function (y) { return y.id !== cd.dataset.igcdel; }); }, draw); draw(); }
     });
     form.onsubmit = function (e) {
       e.preventDefault(); var t = inp.value.trim(); if (!t) return; inp.value = '';
       var c = { id: uid('c'), by: 'me', text: t.slice(0, 500), at: stamp() }; if (toId) c.to = toId; toId = ''; to.hidden = true;
+      var pz = igFind(id);
+      if (pz && pz.sbId) { (ext.cmts[pz.sbId] = ext.cmts[pz.sbId] || []).push({ id: SB.app + '_' + c.id, post_id: pz.sbId, who: sbWho('me'), text: c.text, at: c.at, to_id: c.to ? (String(c.to).indexOf('x:') === 0 ? String(c.to).slice(2) : SB.app + '_' + c.to) : null }); sbComment(pz.sbId, c).catch(fail); }
+      if (pz && pz.ext) { draw(); renderInsta(); igPing(); return; }
       igSave(function (d) { var p = d.posts.filter(function (y) { return y.id === id; })[0]; if (p) (p.comments = p.comments || []).push(c); }, function () { draw(); if ($('.igdet')) igDetail(id, true); igPing(); });
       draw(); list.scrollTop = list.scrollHeight;
     };
     draw(); requestAnimationFrame(function () { w.classList.add('in'); });
   }
   function igFeedClick(e) {
-    var lk = e.target.closest('[data-iglike]'); if (lk) { haptic(); var id = lk.dataset.iglike; igSave(function (d) { var p = d.posts.filter(function (y) { return y.id === id; })[0]; if (!p) return; p.likes = p.likes || []; var i = p.likes.indexOf('me'); if (i >= 0) p.likes.splice(i, 1); else p.likes.push('me'); }, function () { if ($('.igdet')) igDetail(id, true); }); return true; }
+    var lk = e.target.closest('[data-iglike]'); if (lk) { haptic(); var id = lk.dataset.iglike, px1 = igFind(id);
+      if (px1 && px1.sbId) { var on1 = (px1.likes || []).indexOf('me') < 0; (ext.likes[px1.sbId] = ext.likes[px1.sbId] || []); if (on1) ext.likes[px1.sbId].push({ post_id: px1.sbId, who: sbWho('me') }); else ext.likes[px1.sbId] = ext.likes[px1.sbId].filter(function (l) { return l.who !== sbWho('me'); }); sbLike(px1.sbId, 'me', on1).catch(fail); }
+      if (px1 && px1.ext) { renderInsta(); if ($('.igdet')) igDetail(id, true); return true; }
+      igSave(function (d) { var p = d.posts.filter(function (y) { return y.id === id; })[0]; if (!p) return; p.likes = p.likes || []; var i = p.likes.indexOf('me'); if (i >= 0) p.likes.splice(i, 1); else p.likes.push('me'); }, function () { if ($('.igdet')) igDetail(id, true); }); return true; }
     var pf = e.target.closest('[data-igprof]'); if (pf) { igProfile(pf.dataset.igprof); return true; }
     var cp = e.target.closest('.igcap.cut'); if (cp) { cp.classList.remove('cut'); return true; }
     var cm = e.target.closest('[data-igcmt]'); if (cm) { igSheet(cm.dataset.igcmt); return true; }
@@ -852,7 +953,8 @@
       var pid0 = dl.dataset.igdel, px = igFind(pid0), del = function () { ask('이 게시물을 지울까요?', '', '삭제', true).then(function (ok) { if (!ok) return; closeLayer(); igSave(function (d) { d.posts = d.posts.filter(function (y) { return y.id !== pid0; }); }); }); };
       var items = [];
       if (px && px.by === 'me') items.push({ label: '수정', run: function () { setTimeout(function () { igPostNew(px); }, 60); } });
-      items.push({ label: '삭제', del: true, run: function () { setTimeout(del, 60); } });
+      if (px && sbSpace()) items.push(px.sbId ? { label: '친구 공유 끄기', run: function () { igUnshare(pid0); } } : { label: '친구랑 공유', run: function () { igShare(pid0); } });
+      items.push({ label: '삭제', del: true, run: function () { setTimeout(function () { if (px && px.sbId) igUnshare(pid0); del(); }, 60); } });
       menu(items); return true;
     }
     var dt = e.target.closest('.igp > .igph'); if (dt) {
@@ -928,7 +1030,7 @@
     w.innerHTML = '<div class="igpn1"><div class="igsnt"><button type="button" class="igsnx" data-close aria-label="닫기">' + X + '</button><b>새 게시물</b><button type="button" class="igpnn" data-next>다음</button></div>'
       + '<div class="igsnb"><button type="button" class="igsnp"><svg viewBox="0 0 24 24"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.8l1.4-2h4.6l1.4 2h1.8A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.4" r="3.4"/></svg></button><textarea class="igsnd" rows="3" placeholder="사진 설명"></textarea></div></div>'
       + '<div class="igpn2" hidden><div class="igsnt"><button type="button" class="igsnx" data-back aria-label="뒤로">' + B + '</button><b>새 게시물</b><i></i></div>'
-      + '<div class="igpnv"></div><textarea class="igpnc" rows="5" placeholder="캡션 추가"></textarea><div class="igpnf"><button type="button" class="igpngo">공유</button></div></div>'
+      + '<div class="igpnv"></div><textarea class="igpnc" rows="5" placeholder="캡션 추가"></textarea>' + (sbSpace() && !ed ? '<button type="button" class="plsh igshr" aria-pressed="false"><span>친구랑 공유</span><i></i></button>' : '') + '<div class="igpnf"><button type="button" class="igpngo">공유</button></div></div>'
       + '<input type="file" accept="image/*" hidden>';
     document.body.appendChild(w);
     var fi = $('input[type=file]', w), pk = $('.igsnp', w), body = $('.igsnb', w), s1 = $('.igpn1', w), s2 = $('.igpn2', w);
@@ -943,6 +1045,7 @@
     w.addEventListener('click', function (e) {
       if (e.target.closest('[data-close]')) { close(); return; }
       if (e.target.closest('[data-back]')) { s2.hidden = true; s1.hidden = false; return; }
+      var shb = e.target.closest('.igshr'); if (shb) { shb.setAttribute('aria-pressed', shb.getAttribute('aria-pressed') !== 'true'); return; }
       if (e.target.closest('[data-next]')) {
         var dsc = $('.igsnd', w).value.trim();
         if (!file && !dsc && !keepImg) { pk.click(); return; }
@@ -964,7 +1067,8 @@
         igSave(function (d) { var y = d.posts.filter(function (z) { return z.id === ed.id; })[0]; if (!y) return; y.caption = post.caption; if (post.img) { y.img = post.img; delete y.desc; } else { delete y.img; y.desc = post.desc; if (redraw || ed.img) delete y.drawn; } }, function () { if ($('.igdet')) igDetail(ed.id, true); if (!post.img) igPing(); });
         return;
       }
-      igSave(function (d) { d.posts.push(post); }, igPing);
+      var shr0 = w.querySelector('.igshr[aria-pressed=true]');
+      igSave(function (d) { d.posts.push(post); }, function () { igPing(); if (shr0) igShare(post.id); });
     };
   }
   function igStoryNew() {
@@ -972,6 +1076,7 @@
     w.innerHTML = '<div class="igsnt"><button type="button" class="igsnx" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><b>스토리에 추가</b><i></i></div>'
       + '<div class="igsnb"><button type="button" class="igsnp"><svg viewBox="0 0 24 24"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.8l1.4-2h4.6l1.4 2h1.8A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.4" r="3.4"/></svg></button><textarea class="igsnd" rows="3" placeholder="사진 설명"></textarea>'
       + '<input class="igsnc" placeholder="캡션 추가" maxlength="200"></div>'
+      + (sbSpace() ? '<button type="button" class="plsh igshr igshrd" aria-pressed="false"><span>친구랑 공유</span><i></i></button>' : '')
       + '<div class="igsnf"><button type="button" class="igsnme" data-go><div class="av" data-pid="me"></div><span>내 스토리</span></button><button type="button" class="igsngo" data-go aria-label="올리기"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button></div>'
       + '<input type="file" accept="image/*" hidden>';
     document.body.appendChild(w); igFill(w);
@@ -987,11 +1092,13 @@
       var post = { id: uid('g'), by: 'me', at: stamp(), caption: tx, likes: [], comments: [], story: true };
       try { if (file) { var up = await Core.uploadImage(file, 'insta'); post.img = up.path; igImg[up.path] = up.url; } else post.desc = dsc.slice(0, 300); }
       catch (e) { fail(e); w.classList.remove('busy'); return; }
-      close(); igSave(function (d) { d.posts.push(post); }, igPing);
+      var shr1 = w.querySelector('.igshr[aria-pressed=true]');
+      close(); igSave(function (d) { d.posts.push(post); }, function () { igPing(); if (shr1) igShare(post.id); });
     }; });
+    var sh1 = w.querySelector('.igshr'); if (sh1) sh1.onclick = function () { sh1.setAttribute('aria-pressed', sh1.getAttribute('aria-pressed') !== 'true'); };
   }
   function igStory(who) {
-    var list = insta.posts.filter(function (x) { return x.story && x.by === who && igLive(x); }); if (!list.length) return;
+    var list = insta.posts.concat(ext.posts).filter(function (x) { return x.story && x.by === who && igLive(x); }); if (!list.length) return;
     var i = 0, v = document.createElement('div'); v.className = 'viewer igsv'; document.body.appendChild(v);
     var draw = function () {
       var x = list[i];
@@ -3700,6 +3807,7 @@
       + '<label class="sw">캐릭터도 이모지 반응<input type="checkbox" data-k="ai_react"' + (draft.ai_react !== false ? ' checked' : '') + '></label>'
       + '<label class="sw">가끔 읽씹<input type="checkbox" data-k="allow_ignore"' + (draft.allow_ignore ? ' checked' : '') + '></label>'
       + '<label class="sw">현대 방 인터넷 검색<input type="checkbox" data-k="web_search"' + (draft.web_search ? ' checked' : '') + '></label>'
+      + fld('ig_space', '친구 인스타 공유 암호', {})
       + '<div class="two">' + fld('max_chat_replies_per_day', '하루 답장 한도', { num: 1, min: 1, max: 999 }) + fld('max_letter_replies', '편지 답글 한도', { num: 1, min: 0, max: 50 }) + '</div>'
       + fld('memory_every', '기억 정리 주기 (메시지)', { num: 1, min: 5, max: 500 })
       + '<div class="two">' + fld('history', '읽을 대화 (개)', { num: 1, min: 4, max: 200 }) + fld('history_days', '읽을 대화 (일)', { num: 1, step: 0.5, min: 0.5, max: 60 }) + '</div></details>';
@@ -3882,7 +3990,7 @@
     try {
       cfg = await Core.modifyJSON(CFG, {}, function (d) {
         // 고친 칸만 반영
-        var keys = ['ai_name', 'user_name', 'timezone', 'ai_photo', 'temperature', 'max_bubbles', 'one_sentence', 'max_chat_replies_per_day', 'max_letter_replies', 'memory_every', 'memory_chars', 'history', 'history_days', 'models.main', 'models.light', 'reply_delay', 'allow_ignore', 'first_msg', 'quiet_from', 'quiet_to', 'ai_react', 'nai_on', 'ai_status', 'web_search', 'nai_style', 'nai_neg', 'nai_model', 'nai_sampler', 'nai_steps', 'nai_scale', 'nai_rescale', 'nai_seed', 'nai_size', 'loose_space']
+        var keys = ['ai_name', 'user_name', 'timezone', 'ai_photo', 'temperature', 'max_bubbles', 'one_sentence', 'max_chat_replies_per_day', 'max_letter_replies', 'memory_every', 'memory_chars', 'history', 'history_days', 'models.main', 'models.light', 'reply_delay', 'allow_ignore', 'first_msg', 'quiet_from', 'quiet_to', 'ai_react', 'nai_on', 'ai_status', 'web_search', 'ig_space', 'nai_style', 'nai_neg', 'nai_model', 'nai_sampler', 'nai_steps', 'nai_scale', 'nai_rescale', 'nai_seed', 'nai_size', 'loose_space']
           .concat(FIELDS.map(function (f) { return f.k; })).concat(['rooms', 'prompt.group']);
         keys.forEach(function (k) { if (JSON.stringify(get(mine, k)) !== JSON.stringify(get(base, k))) set(d, k, get(mine, k)); });
         return d;

@@ -18,6 +18,7 @@ import re
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
@@ -1639,6 +1640,79 @@ def ig_img(post):
         return None
 
 
+SB_URL, SB_KEY, SB_APP = 'https://yhvigzldqvtvrodzzlut.supabase.co', 'sb_publishable_EP9sLwdQilOYFyFy5hAs1Q_ssqNMW3z', 'cherrytalk'
+
+
+def sb_req(space, path, method='GET', body=None, prefer=''):
+    h = {'apikey': SB_KEY, 'x-space': space, 'Content-Type': 'application/json'}
+    if prefer:
+        h['Prefer'] = prefer
+    req = urllib.request.Request(SB_URL + '/rest/v1/' + path, data=json.dumps(body).encode() if body is not None else None, method=method, headers=h)
+    with urllib.request.urlopen(req, timeout=30) as r:
+        t = r.read().decode() or 'null'
+    return json.loads(t)
+
+
+def url_img(u):
+    if not u:
+        return None
+    try:
+        with urllib.request.urlopen(u, timeout=30) as r:
+            return [(r.headers.get('Content-Type') or 'image/jpeg', base64.b64encode(r.read()).decode())]
+    except Exception:
+        return None
+
+
+def ig_react_ext(cfg, pid, post, cms):
+    u = C(cfg, 'user_name')
+    cm = '\n'.join(f"- {c.get('who_name')}: {c.get('text')}" for c in cms) or '(없음)'
+    text, _ = ig_ask(cfg, pid, fix_josa(f"# 할 일\n{u}의 인스타 친구 {post.get('author_name')}이(가) 올린 {'스토리' if post.get('story') else '게시물'}이 피드에 떴어. 너한텐 잘 모르는 사람이야(인스타로만 아는 사이).\n"
+                     f"- 사진: {post.get('descr') or '(첨부)'}\n- 글: {post.get('caption') or '(없음)'}\n- 달린 댓글:\n{cm}\n\n"
+                     "- 실제 인스타처럼. 대부분 그냥 넘기고, 가끔 좋아요. 모르는 사람 글에 댓글은 거의 안 달아. 진짜 한마디 할 만할 때만.\n\n"
+                     "# 형식\n좋아요: 예 또는 아니오\n댓글: (달 거면 한 줄, 안 달면 비워)"), images=url_img(post.get('img_url')))
+    like = ig_field(text, '좋아요').startswith('예')
+    c = ig_field(text, '댓글')
+    if post.get('story') or (c and random.random() < 0.6):
+        c = ''
+    return like, (c if c and c not in ('비워', '없음', '(없음)') else '')
+
+
+def ext_insta(cfg, space, data, pp, ops):
+    """친구랑 같이 쓰는 인스타: 친구 게시물에 우리 캐릭터 반응, 공유한 우리 글의 캐릭터 반응은 저쪽에도"""
+    by_id = {x.get('id'): x for x in data.get('posts') or []}
+    for o in ops:                       # 우리 캐릭터가 공유 글에 단 좋아요·댓글 → 같이 쓰는 곳에도
+        x = by_id.get(o.get('id'))
+        if not x or not x.get('sbId'):
+            continue
+        if o['op'] == 'like' and o.get('by') != 'me':
+            sb_req(space, 'ig_likes', 'POST', {'post_id': x['sbId'], 'space': space, 'who': f"{SB_APP}:{o['by']}", 'who_name': ig_name(cfg, o['by'])}, 'resolution=ignore-duplicates')
+        elif o['op'] == 'comment' and o['comment'].get('by') != 'me':
+            c = o['comment']
+            sb_req(space, 'ig_comments', 'POST', {'id': f"{SB_APP}_{c['id']}", 'space': space, 'post_id': x['sbId'], 'who': f"{SB_APP}:{c['by']}", 'who_name': ig_name(cfg, c['by']), 'text': c['text'], 'to_id': (f"{SB_APP}_{c['to']}" if c.get('to') else None)})
+    since = (datetime.utcnow() - timedelta(days=2)).strftime('%Y-%m-%dT%H:%M:%S')
+    posts = sb_req(space, f"ig_posts?select=*&app=neq.{SB_APP}&at=gte.{since}&order=at.desc&limit=12") or []
+    done = set(data.get('ext_handled') or [])
+    todo = [p for p in posts if any(f"{p['id']}|{pid}" not in done for pid in pp)][:4]
+    if not todo:
+        return
+    cms = sb_req(space, 'ig_comments?select=*&post_id=in.(' + ','.join(urllib.parse.quote(p['id']) for p in todo) + ')') or []
+    for p in todo:
+        mine = [c for c in cms if c['post_id'] == p['id']]
+        for pid in pp:
+            key = f"{p['id']}|{pid}"
+            if key in done:
+                continue
+            like, c = ig_react_ext(cfg, pid, p, mine)
+            ops.append({'op': 'exth', 'key': key})
+            if like:
+                sb_req(space, 'ig_likes', 'POST', {'post_id': p['id'], 'space': space, 'who': f'{SB_APP}:{pid}', 'who_name': ig_name(cfg, pid)}, 'resolution=ignore-duplicates')
+            if c and not any(x.get('who', '').startswith(SB_APP + ':') for x in mine):
+                row = {'id': f"{SB_APP}_{new_id('c')}", 'space': space, 'post_id': p['id'], 'who': f'{SB_APP}:{pid}', 'who_name': ig_name(cfg, pid), 'text': c}
+                sb_req(space, 'ig_comments', 'POST', row)
+                mine.append(row)
+            print(f"[공유 인스타] {pid} → {p['author_name']}: {'좋아요 ' if like else ''}{'댓글' if c else ''}")
+
+
 def ig_ask(cfg, pid, task, images=None):
     pc = person_cfg(cfg, pid)
     u = C(cfg, 'user_name')
@@ -1807,6 +1881,12 @@ def make_insta(cfg, act='sync'):
             ops.append({'op': 'answered', 'id': post['id'], 'cid': c['id']})
             if r:
                 ops.append({'op': 'comment', 'id': post['id'], 'comment': {'id': new_id('c'), 'by': pid, 'text': r, 'at': stamp(), 'to': c['id']}})
+    space = str(cfg.get('ig_space') or '').strip()
+    if space:
+        try:
+            ext_insta(cfg, space, data, pp, ops)
+        except Exception as e:
+            print('[공유 인스타 실패]', type(e).__name__, str(e)[:200])
     return {'insta': ops} if ops else None
 
 
@@ -1815,6 +1895,10 @@ def apply_insta(ops):
     posts = data.setdefault('posts', [])
     by = {x.get('id'): x for x in posts}
     for o in ops:
+        if o['op'] == 'exth':
+            data['ext_handled'] = (data.get('ext_handled') or []) + [o['key']]
+            data['ext_handled'] = data['ext_handled'][-400:]
+            continue
         if o['op'] == 'dm':             # 인스타 보고 카톡으로
             pth = f"data/rooms/{o['room']}.json"
             st = load(pth, None) or {'chat': [], 'letters': {}, 'memory': {}}

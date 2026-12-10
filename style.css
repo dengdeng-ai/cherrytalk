@@ -1398,3 +1398,5 @@ html.nvdark #vChat.novel #fChat .pill{background:color-mix(in srgb,var(--nvbg) 8
 html.kt #vChat .row .b::after{display:none}
 .retry.spin svg{animation:igsp .8s linear infinite}.retry.spin{opacity:.6;pointer-events:none}
 .retry:active{transform:scale(.88)}
+.igpn .igshr,.igsn .igshrd{margin:6px 16px 0;color:#fff}
+.igsn .igshrd{margin:8px 20px 0}
