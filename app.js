@@ -3387,7 +3387,7 @@
     }
     if (!ph) { cherryAv(el); return; }
     if (ph) {
-      try { var u = await Core.imageURL(ph); if (u) { el.classList.remove('cdef'); el.textContent = ''; var i = new Image(); i.src = u; i.alt = ''; el.appendChild(i); } } catch (e) {}
+      try { var u = await Core.imageURL(ph); if (u) { el.classList.remove('cdef'); el.textContent = ''; var i = new Image(); i.alt = ''; i.onerror = function () { i.remove(); if (!el.querySelector('img')) cherryAv(el); }; i.src = u; el.appendChild(i); } else cherryAv(el); } catch (e) { cherryAv(el); }      // 사진을 못 불러오면 빈 칸 말고 기본 그림
     }
   }
   function mpTime(v) {        // '2004년 3월 24일 밤 11시 10분' → { t: '(수) 23:10', d: '03-24' }
