@@ -1917,3 +1917,4 @@ html.pc .bar .pill .send[data-mode=reply]::after{content:'답 받기'}
 html.pc .bar .pill .send[data-mode=cont]::after{content:'이어서'}
 .bar .pill .send[data-mode=cont]{background:color-mix(in srgb,var(--acc) 55%,var(--card))}
 .bar .pill .send[data-mode=reply] svg,.bar .pill .send[data-mode=cont] svg{width:22px;height:22px}
+.etag{color:var(--sub);border-color:color-mix(in srgb,var(--sub) 60%,transparent)}.etag.ftag{background:var(--acc);border-color:var(--acc);color:#fff}      /* 현대는 회색 테두리, 현실은 색 채움 */
