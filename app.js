@@ -1472,7 +1472,7 @@
       var b = e.target.closest('.cymg button'); if (!b) return; var m = b.textContent; closeLayer(); cySetMood(m);
     };
   }
-  var CYPRE = [['앱 테마', '', ''], ['하늘', '#cfe0f5', '#2f5f9e'], ['물빛', '#dcebf5', '#2f6f99'], ['크림', '#fff3d6', '#930501'], ['민트', '#d6eee4', '#2e7d64'], ['라일락', '#e4ddf3', '#5b4a8b'], ['모래', '#ece3d3', '#7a5a3a'], ['회색', '#e6e6e6', '#333333'], ['밤', '#23252b', '#c9a227']];
+  var CYPRE = [['앱 테마', '', ''], ['하늘', '#cfe0f5', '#2f5f9e'], ['물빛', '#dcebf5', '#2f6f99'], ['크림', '#fff3d6', '#930501'], ['민트', '#d6eee4', '#2e7d64'], ['라일락', '#f0e6f7', '#7c6bb1'], ['겨자', '#f7f0d4', '#a07f1f'], ['모래', '#ece3d3', '#7a5a3a'], ['회색', '#e6e6e6', '#333333'], ['밤', '#23252b', '#c9a227']];
   function cyPresetHTML(c) {
     return '<div class="cypre">' + CYPRE.map(function (p, i) { var on = (c.skin || '') === p[1] && (c.point || '') === p[2]; return '<button type="button" data-pre="' + i + '"' + (on ? ' class="on"' : '') + '><i style="background:' + (p[1] || 'var(--bg)') + '"><em style="background:' + (p[2] || 'var(--acc)') + '"></em></i>' + p[0] + '</button>'; }).join('') + '</div>';
   }
