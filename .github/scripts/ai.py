@@ -1950,6 +1950,15 @@ def ig_field(text, key):
     return '' if re.match(r'^(사진|제목|글|좋아요|댓글|카톡|기분|방명록|답글|일촌평)[ \t]*[:：]', v) else v
 
 
+IG_GAP = {'beom': 2, 'main': 3, 'bomin': 4, 'yuri': 4, 'wooju': 5, 'chanhee': 5}      # 성격대로 기본 간격(시간)
+IG_FREQ = {'often': 2, 'mid': 4, 'rare': 8}
+
+
+def ig_gap(cfg, pid):
+    f = ((cfg.get('ig') or {}).get(pid) or {}).get('freq')
+    return IG_FREQ.get(f) or IG_GAP.get(pid, 4)
+
+
 def ig_post(cfg, pid, data, story=False):
     mine = [x for x in data.get('posts') or [] if x.get('by') == pid][-5:]
     recent = '\n'.join(f"- {x.get('caption') or ''} ({x.get('desc') or '사진'})" for x in mine) or '(없음)'
@@ -2191,7 +2200,8 @@ def make_insta(cfg, act='sync'):
                 lasts = max([x['at'] for x in posts if x.get('by') == pid and x.get('story')] or [''])
                 gp = mins(last, stamp()) / 60 if last else 99          # 몇 시간 만인지로 정함 (예약 실행이 들쭉날쭉해도)
                 gs = mins(lasts, stamp()) / 60 if lasts else 99
-                if gp > 4 and random.random() < min(0.9, (gp - 4) / 8):      # 마지막 글에서 4시간 지나면 슬슬, 12시간쯤이면 거의
+                gap = ig_gap(cfg, pid)
+                if gp > gap and random.random() < min(0.9, (gp - gap) / (gap * 2)):      # 캐릭터마다 올리는 간격이 다름
                     p = ig_post(cfg, pid, data)
                     if p:
                         ops.append({'op': 'post', 'post': p}); print(f'[인스타] {pid} 게시물')
