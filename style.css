@@ -702,10 +702,10 @@ html.pc .app{zoom:var(--uiz);height:calc(100dvh / var(--uiz));max-width:none}
 html.pc .layer,html.pc .callov,html.pc .cpick,html.pc .toast{zoom:var(--uiz)}
 /* PC 좁은 창: 카톡 PC처럼 왼쪽 세로 탭 + 목록, 채팅은 따로 창 */
 @media (max-width:899px){
-  html.pc:not(.solo) .app{display:grid;grid-template-columns:64px minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
-  html.pc:not(.solo) #tabs:not([hidden]){grid-column:1;grid-row:1;display:flex!important;flex-direction:column;gap:6px;padding:16px 4px;border-top:0;border-right:1px solid var(--line);background:var(--bar)}
+  html.pc:not(.solo):not(.hompyw) .app{display:grid;grid-template-columns:64px minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+  html.pc:not(.solo):not(.hompyw) #tabs:not([hidden]){grid-column:1;grid-row:1;display:flex!important;flex-direction:column;gap:6px;padding:16px 4px;border-top:0;border-right:1px solid var(--line);background:var(--bar)}
   html.pc:not(.solo) #tabs button{padding:10px 0}
-  html.pc:not(.solo) .view{grid-column:2;grid-row:1;min-width:0;min-height:0}
+  html.pc:not(.solo):not(.hompyw) .view{grid-column:2;grid-row:1;min-width:0;min-height:0}
 }
 /* 설치한 PC 앱: 제목 줄 숨기고 그 자리까지 앱으로 (창 조절 버튼만 남음) */
 .tbar{display:none}
@@ -1556,3 +1556,5 @@ html.pc .igpe{zoom:var(--uiz)}
 @media (min-width:900px){
   html.wide .igpe{inset:auto;left:50%;top:50%;transform:translate(-50%,-50%);width:440px;height:min(760px,88dvh);border-radius:18px;box-shadow:0 0 0 100vmax rgba(0,0,0,.35),0 20px 60px rgba(0,0,0,.25);padding-top:0}
 }
+html.hompyw .app{max-width:none}
+html.hompyw #tabs{display:none!important}

@@ -265,8 +265,9 @@
   async function start(tab) {
     $('#setup').hidden = true; $('#tabs').hidden = false; ready = true; setTimeout(tagPush, 4000);
     document.documentElement.classList.add('boot');      // 불러오기 전엔 목록 안 보이게 (이름이 'AI'로 뜨는 거 막기)
-    go(SOLO ? 'vChat' : (tab || 'vRooms'));
+    go(SOLO ? 'vChat' : HOMPY ? 'vInsta' : (tab || 'vRooms'));
     try { await load(); } finally { document.documentElement.classList.remove('boot'); }
+    if (HOMPY) { go('vInsta'); return; }      // 설정 읽은 다음에 다시 (이름 · 공유 암호)
     if (SOLO) {
       await openRoom(SOLO);
       if (RINGQ) { var rm = (store.chat || []).filter(function (x) { return x.ring === RINGQ; })[0]; if (rm) ringIn(SOLO, rm); }
@@ -576,6 +577,8 @@
   var WIDE = matchMedia('(min-width: 900px)'), leftTab = 'vRooms';
   var SOLO = (location.search.match(/[?&]room=([^&]+)/) || [])[1]; SOLO = SOLO ? decodeURIComponent(SOLO) : '';
   if (SOLO) document.documentElement.classList.add('solo');
+  var HOMPY = /[?&]hompy=1/.test(location.search);      // PC: 미니홈피만 따로 연 창
+  if (HOMPY) document.documentElement.classList.add('hompyw');
   var PC = matchMedia('(pointer:fine)').matches && !matchMedia('(pointer:coarse)').matches;
   if (PC) document.documentElement.classList.add('pc');
   // 글씨체 (이 기기에만): 앱 전체 / 현실방
@@ -628,7 +631,7 @@
   function pcNarrow() { return PC && !SOLO && !wide(); }
   // 설치한 PC 앱 처음 켤 때 카톡처럼 세로로 길쭉하게
   try { if (PC && !SOLO && matchMedia('(display-mode: standalone)').matches && !localStorage.getItem('cherry_pc_sized3')) { localStorage.setItem('cherry_pc_sized3', '1'); window.resizeTo(420, Math.min(screen.availHeight - 40, 760)); } } catch (e) {}
-  function wide() { return WIDE.matches && !SOLO; }
+  function wide() { return WIDE.matches && !SOLO && !HOMPY; }
   try { if (localStorage.getItem('cherry_fold') === '1') document.documentElement.classList.add('fold'); } catch (e) {}
   // 따로 연 창 위치·크기 기억
   function winFeat(key, w, h) {
@@ -636,12 +639,17 @@
     if (p && p.w) { w = p.w; h = p.h; }
     return 'popup,width=' + w + ',height=' + h + (p ? ',left=' + p.x + ',top=' + p.y : '');
   }
-  if (SOLO) {
-    var wkey = /[?&](call|ring)=/.test(location.search) ? 'call' : 'room:' + SOLO, wlast = '';
+  if (SOLO || HOMPY) {
+    var wkey = HOMPY ? 'hompy' : /[?&](call|ring)=/.test(location.search) ? 'call' : 'room:' + SOLO, wlast = '';
     var wsave = function () { var v = JSON.stringify({ x: window.screenX, y: window.screenY, w: window.innerWidth, h: window.innerHeight }); if (v !== wlast) { wlast = v; try { localStorage.setItem('cherry_win_' + wkey, v); } catch (e) {} } };
     setInterval(wsave, 1500); window.addEventListener('resize', wsave); window.addEventListener('beforeunload', wsave);
   }
   var popWins = {};
+  function popHompy() {
+    var ow = popWins.hompy; if (ow && !ow.closed) { try { ow.focus(); return; } catch (e) {} }
+    var w = window.open(location.pathname + '?hompy=1', 'cherry-hompy', winFeat('hompy', 1280, 820));
+    popWins.hompy = w; if (w) w.focus(); else toast('팝업이 막혔어요');
+  }
   function popRoom(r) {      // 채팅방을 따로 창으로 (이미 열려 있으면 앞으로)
     var ow = popWins[r]; if (ow && !ow.closed && !window.cherryDesktop) { try { ow.focus(); return; } catch (e) {} }
     var w = window.open(location.pathname + '?room=' + encodeURIComponent(r), 'cherry-' + r, winFeat('room:' + r, 430, 780));
@@ -653,6 +661,7 @@
   document.documentElement.classList.toggle('wide', wide());
   var letterFrom = '';
   function go(tab) {
+    if (tab === 'vInsta' && PC && !HOMPY && !SOLO && ready) { popHompy(); return; }      // PC: 미니홈피는 따로 창
     if (tab !== 'vLetter') letterFrom = '';
     curTab = tab; setTimeout(syncBar, 0);
     if (wide() && tab !== 'vChat') leftTab = tab;
@@ -1048,7 +1057,7 @@
     + '.news li .tag.n{color:var(--link)}'
     + '.gb-write .mm{cursor:pointer}'
     + '.secret{font-style:normal}';
-  function cySkinOn() { return wide() && document.documentElement.classList.contains('cywide'); }
+  function cySkinOn() { return HOMPY ? innerWidth >= 760 : wide() && document.documentElement.classList.contains('cywide'); }
   function cyRoot() { return cyHost && cyHost.isConnected ? cySR : document; }
   function cyTheme(who) { var t = igCfg(who).theme; return t === 'goth' || t === 'basic' ? t : (who === 'me' ? 'goth' : 'basic'); }
   function cyMMsrc(pid) {
@@ -1215,7 +1224,8 @@
     };
     svg.innerHTML = '<path d="' + shape(4, 14, 6) + '" fill="none" stroke="var(--cv-stitch)" stroke-width="1" stroke-dasharray="4 3"/><path d="' + shape(0, 14, 6) + '" fill="var(--cv)" stroke="var(--cv-line)" stroke-width="1"/>';
   }
-  addEventListener('resize', function () { if (cySkinOn() && curTab === 'vInsta') renderInsta(); });
+  var cyWas = null;
+  addEventListener('resize', function () { var on = cySkinOn(); if (curTab === 'vInsta' && (on || on !== cyWas)) renderInsta(); cyWas = on; });
   function renderInsta() {
     var L = $('#igFeed'); if (!L) return;
     var ppl = cyPeople(), who = ppl.indexOf(cyS.who) >= 0 ? cyS.who : 'me', isX = String(who).indexOf('x:') === 0; cyS.who = who;
