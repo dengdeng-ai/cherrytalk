@@ -578,6 +578,11 @@
   var WIDE = matchMedia('(min-width: 900px)'), leftTab = 'vRooms';
   var SOLO = (location.search.match(/[?&]room=([^&]+)/) || [])[1]; SOLO = SOLO ? decodeURIComponent(SOLO) : '';
   if (SOLO) document.documentElement.classList.add('solo');
+  (function () {        // 설치한 PC 앱: 제목 줄(창 조절 버튼 줄) 높이를 재서 전체 화면 창들이 그 밑에서 시작하게
+    var o = navigator.windowControlsOverlay;
+    var set = function () { var h = 0; try { if (o && o.visible) h = Math.round(o.getTitlebarAreaRect().height) || 0; } catch (e) {} document.documentElement.style.setProperty('--tbh', h + 'px'); };
+    set(); if (o && o.addEventListener) o.addEventListener('geometrychange', set);
+  })();
   var HOMPY = /[?&]hompy=1/.test(location.search);      // PC: 미니홈피만 따로 연 창
   if (HOMPY) document.documentElement.classList.add('hompyw');
   var PC = matchMedia('(pointer:fine)').matches && !matchMedia('(pointer:coarse)').matches;
@@ -1062,7 +1067,11 @@
     try { await cyPutHome('me', { mood: m, mood_at: stamp() }); } catch (e) { fail(e); }
   }
   // ── 화면 ──
+  var cyHist = [];        // 뒤로가기: 지나온 홈피 · 탭
+  function cyBack() { var p = cyHist.pop(); if (!p) return; cyS.who = p.who; cyS.tab = p.tab; cyS.folder = p.folder || ''; cyKeep(); renderInsta(); }
   function cyGo(who, tab, post) {
+    var nw = who || cyS.who, nt = tab || 'home';
+    if (nw !== cyS.who || (post && nt !== cyS.tab)) { cyHist.push({ who: cyS.who, tab: cyS.tab, folder: cyS.folder }); if (cyHist.length > 30) cyHist.shift(); }
     cyS.who = who || cyS.who; cyS.tab = tab || 'home'; if (post) cyS.folder = ''; cyKeep(); renderInsta();
     var F = $('#igFeed');
     if (post) { var el = cyRoot().querySelector('#cyp-' + CSS.escape(post)); if (el) el.scrollIntoView({ block: 'start' }); } else if (F) F.scrollTop = 0;
@@ -1127,6 +1136,7 @@
     + '.gb-write .mm{cursor:pointer}'
     + '.cyw.win{padding:0!important;background-color:var(--skin)!important;background-image:var(--skin-img)!important;background-size:220px 220px!important;background-attachment:scroll!important}'
     + '.cyw.win #deco,.cyw.win .wingimg,.cyw.win::before{display:none!important}.cyw.win .skin{border-radius:0!important;box-shadow:none!important}'
+    + '.lt-back{display:block;margin:-2px 0 6px;font-size:11px;color:#999;cursor:pointer}'
     + '.lt-new{display:block;margin-top:10px;font-size:11px;color:#999;cursor:pointer}'
     + '.hompy{width:1006px!important}.dotline{padding:14px 74px 18px 20px!important}.sidew{display:none!important}'
     + '.cyadm td{vertical-align:middle}.cyadm input:not([type=radio]):not([type=checkbox]):not([type=color]),.cyadm textarea{border:1px solid #bbb;padding:3px 5px;font:inherit}.cyadm input[type=color]{width:28px;height:20px;padding:0;border:1px solid #bbb;vertical-align:middle}'
@@ -1163,6 +1173,7 @@
         var pi = e.target.closest('.picimg'); if (pi && pi.src) { var v = document.createElement('div'); v.className = 'viewer'; v.innerHTML = '<img alt="">'; v.firstChild.src = pi.src; v.onclick = function () { v.remove(); }; document.body.appendChild(v); return; }
         var mm = e.target.closest('.gb-write .mm'); if (mm && window.CYMM) { var k = 0; try { k = ((+localStorage.getItem('cherry_mm') || 0) + 1) % window.CYMM.mmCount(); localStorage.setItem('cherry_mm', String(k)); } catch (er) {} renderInsta(); return; }
         if (e.target.closest('[data-cynew]')) { igPostNew(); return; }
+        if (e.target.closest('[data-cyback]')) { cyBack(); return; }
         if (e.target.closest('[data-admsave]')) { cyAdmSave(cyS.who); return; }
         var sa = e.target.closest('[data-sact]'); if (sa) {
           if (sa.dataset.sact === 'note') { cyNote(cyS.who); return; }
@@ -1191,9 +1202,9 @@
     var ring = '<span class="ring"><svg width="20" height="7" viewBox="0 0 20 7"><rect x="1" y="1" width="18" height="5" rx="2.5" fill="#d6d6dc" stroke="#7a7a84" stroke-width="1"/><rect x="4" y="2" width="12" height="1" fill="#fff"/></svg></span>';
     var left;
     if (cyS.tab === 'photo') {
-      left = '<div class="lt-title">사진첩 폴더</div><ul class="folders">' + [''].concat(c.folders).map(function (f) { var n = f ? posts.filter(function (x) { return x.folder === f; }).length : posts.length; return '<li data-cyfold="' + esc(f) + '"' + (f === cyS.folder ? ' class="on"' : '') + '>' + esc(f || '전체') + ' <span>(' + n + ')</span></li>'; }).join('') + '</ul>' + (who === 'me' ? '<a class="lt-new" data-cynew>+ 사진 올리기</a>' : '');
+      left = (cyHist.length ? '<a class="lt-back" data-cyback>◀ 뒤로</a>' : '') + '<div class="lt-title">사진첩 폴더</div><ul class="folders">' + [''].concat(c.folders).map(function (f) { var n = f ? posts.filter(function (x) { return x.folder === f; }).length : posts.length; return '<li data-cyfold="' + esc(f) + '"' + (f === cyS.folder ? ' class="on"' : '') + '>' + esc(f || '전체') + ' <span>(' + n + ')</span></li>'; }).join('') + '</ul>' + (who === 'me' ? '<a class="lt-new" data-cynew>+ 사진 올리기</a>' : '');
     } else {
-      left = (shared ? '<div class="mood"' + (who === 'me' ? ' data-cymood' : '') + '>TODAY IS... <b>- ' + esc(cyMood(who)) + '</b></div>' : '')
+      left = (cyHist.length ? '<a class="lt-back" data-cyback>◀ 뒤로</a>' : '') + (shared ? '<div class="mood"' + (who === 'me' ? ' data-cymood' : '') + '>TODAY IS... <b>- ' + esc(cyMood(who)) + '</b></div>' : '')
         + '<div class="photo" data-cyph="' + esc(who) + '"></div><div class="intro"></div>'
         + '<div class="owner"><b>' + esc(cyNm(who)) + '</b> <span class="gray">' + esc(((inf.sex === 'm' ? '♂' : inf.sex === 'f' ? '♀' : '') + ' ' + (inf.birth || '')).trim()) + '</span></div>'
         + '<div class="wave"><select><option value="">파도타기</option>' + c.ppl.filter(function (p) { return p !== who; }).map(function (p) { var n = cyInfo(p).nick; return '<option value="' + esc(p) + '">' + esc(cyNm(p) + (n ? ' (' + n + ')' : '')) + '</option>'; }).join('') + (cyOn() ? '<option value="__fr">일촌 관리</option>' : '') + '</select></div>';
@@ -1357,6 +1368,7 @@
     var tl = $('#vInsta .igttl'); if (tl) tl.textContent = '미니홈피';
     var folders = posts.reduce(function (o, x) { if (x.folder && o.indexOf(x.folder) < 0) o.push(x.folder); return o; }, []);
     if (cyS.folder && folders.indexOf(cyS.folder) < 0) cyS.folder = '';
+    cyNewBtn();
     if (cySkinOn()) { cySkin(L, { who: who, isX: isX, inf: inf, posts: posts, shared: shared, tabs: tabs, td: td, title: title, folders: folders, ppl: ppl }); igActDot(); return; }
     document.documentElement.classList.remove('cyskinon');
     var ilc = ppl.length - 1, fav = cyIlchon(who).length;
@@ -1611,7 +1623,12 @@
     if (igFeedClick(e)) return;
     var sb = e.target.closest('[data-igstory]'); if (sb) { var who = sb.dataset.igstory, has = insta.posts.some(function (x) { return x.story && x.by === who && igLive(x); }); if (who === 'me' && !has) igCompose(true); else igStory(who); }
   });
-  $('#igNew').onclick = function () { igCompose(false); };
+  $('#igNew').onclick = function () { if (cyHist.length) { haptic(); cyBack(); return; } igCompose(false); };
+  function cyNewBtn() {        // 위 왼쪽: 지나온 데가 있으면 뒤로, 아니면 사진 올리기
+    var b = $('#igNew'); if (!b) return; var back = cyHist.length > 0;
+    b.setAttribute('aria-label', back ? '뒤로' : '사진 올리기');
+    b.innerHTML = back ? '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>';
+  }
   (function () {          // 피드 당겨서 새로고침
     var F = $('#igFeed'), sy = 0, dy = 0, on = false, busy = false, ind = document.createElement('div'); ind.className = 'igptr'; ind.innerHTML = '<i></i>';
     F.parentNode.insertBefore(ind, F);
