@@ -1564,7 +1564,8 @@ html.hompyw #tabs{display:none!important}
 .c2t{font:13px/1.3 Galmuri11,Galmuri9,var(--cyf);color:var(--ink);padding:4px 4px 0}
 .c2c{background:var(--card);border-radius:14px;padding:13px 14px;border:1px solid var(--line)}
 .c2top{display:flex;gap:14px}
-.c2pf .cyav.av{width:104px;height:138px;flex:none;align-self:flex-start;border-radius:18px;border:0}
+.c2pf .cyav.av{width:112px!important;height:150px!important;aspect-ratio:auto!important;flex:none;align-self:flex-start;border-radius:16px;border:0}
+.c2pf .cyav.av img{width:100%;height:100%;object-fit:cover}
 .c2pi{flex:1;display:flex;flex-direction:column;gap:5px;padding-top:2px;min-width:0}
 .c2td{font:10px/1 Galmuri9,var(--cyf);color:var(--sub);letter-spacing:.3px}
 .c2td b{color:var(--acc);font-weight:400}
