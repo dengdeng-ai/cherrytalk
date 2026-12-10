@@ -3867,11 +3867,14 @@
       if (wait > 0 && room === r) renderChat();
       var wt = wait > 0 ? setTimeout(function () { if (busyR[r] && waitR[r]) { waitR[r] = false; if (room === r) renderChat(); } }, wait * 1000 + 15000) : 0;   // 기다리는 시간 지나면 쓰는 중 보이기
       var pk = setInterval(function () { if (!waitR[r] || Date.now() - t0 > wait * 1000) peek(r, true); }, 7000), t0 = Date.now();
-      try { res = await Core.runAI('chat', { room: r, wait: String(wait) }); } catch (e) { res = 'failure'; fail(e); }
+      try { res = await Core.runAI('chat', { room: r, wait: String(wait), seen: document.visibilityState === 'visible' ? 'true' : '' }); } catch (e) { res = 'failure'; fail(e); }      // 보고 있을 때 보낸 답은 폰 알림 대신 앱 안 띠로
       clearInterval(pk); clearTimeout(wt);
       waitR[r] = false;
       if (res === 'success') {
-        try { setStore(r, await Core.reloadUntilChanged(RP(r), EMPTY(), old)); failed = {}; } catch (e) { fail(e); }
+        try { var bef = ((stores[r] || {}).chat || []).length; setStore(r, await Core.reloadUntilChanged(RP(r), EMPTY(), old)); failed = {};
+          var nw = ((stores[r] || {}).chat || []).slice(bef).filter(function (m) { return m.from === 'ai' && !m.hid; });
+          if (nw.length) { var lm0 = nw[nw.length - 1]; inBanner({ title: roomInfo(r).name || '체리톡', body: lm0.sticker ? '이모티콘' : lm0.photo || lm0.img ? '사진' : String(lm0.text || '').replace(/\*[^*]*\*/g, '').trim() || '…', room: r }); }
+        } catch (e) { fail(e); }
         Core.readJSON(CFG, {}).then(function (x) { if (x && x.data && Object.keys(x.data).length) { cfg = x.data; if (curTab === 'vFriends') renderFriends(); } }).catch(function () {});   // 캐릭터가 상메를 바꿨을 수도
       } else {
         toast('답장을 못 받았어요. GitHub → Actions → ai 기록을 확인해 주세요');

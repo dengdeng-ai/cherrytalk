@@ -35,6 +35,11 @@ on:
         required: false
         default: false
         type: boolean
+      seen:
+        description: '앱을 보고 있을 때 보낸 답 (true면 폰 알림 안 보냄)'
+        required: false
+        default: ''
+        type: string
 
 permissions:
   contents: write
@@ -58,6 +63,7 @@ jobs:
       WAIT: ${{ inputs.wait }}
       DAY: ${{ inputs.date }}
       FORCE: ${{ inputs.force }}
+      SEEN: ${{ inputs.seen }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -89,7 +95,7 @@ jobs:
             git add data
             git diff --cached --quiet && { echo '바뀐 것 없음'; exit 0; }
             git commit -q -m "AI: $MODE $R"
-            git push -q origin "HEAD:$GITHUB_REF_NAME" && { python .github/scripts/ai.py push "$RUNNER_TEMP/patch.json" --room "$R" || true; exit 0; }
+            git push -q origin "HEAD:$GITHUB_REF_NAME" && { if [ "$SEEN" != "true" ] || [ "$MODE" != "chat" ]; then python .github/scripts/ai.py push "$RUNNER_TEMP/patch.json" --room "$R" || true; fi; exit 0; }
             sleep $((i * 3))
           done
           exit 1

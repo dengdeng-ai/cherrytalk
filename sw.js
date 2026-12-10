@@ -7,14 +7,14 @@ self.addEventListener('push', function (e) {
   try { d = e.data ? e.data.json() : {}; } catch (_) { d = { body: e.data ? e.data.text() : '' }; }
   // 답장 내용은 앱이 다음에 켜질 때 바로 넣을 수 있게 잠깐 보관
   var keep = d.items ? caches.open('cherry-push').then(function (c) { return c.put('./__push/' + Date.now() + '-' + Math.random().toString(36).slice(2), new Response(JSON.stringify(d), { headers: { 'Content-Type': 'application/json' } })); }).catch(function () {}) : Promise.resolve();
-  var tag = d.tag ? 'm-' + d.tag : 'room-' + (d.room || 'main') + '-' + Date.now();
-  var show = function () { return self.registration.showNotification(d.sub ? d.title + ' · ' + d.sub : (d.title || '체리톡'), { body: d.body || '', icon: 'icon-180.png', badge: 'icon-180.png', tag: tag, data: { room: d.room || 'main', letter: !!d.letter } }); };
-  // 앱을 보고 있으면 앱 안 알림(위에서 내려오는 띠)으로만 보여 줌. 폰 알림은 규칙상 띄우되 바로 닫음
-  e.waitUntil(keep.then(function () { return self.clients.matchAll({ type: 'window', includeUncontrolled: true }); }).then(function (cs) {
-    var vis = cs.filter(function (c) { return c.visibilityState === 'visible'; });
-    cs.forEach(function (c) { c.postMessage({ push: d.room || 'main', data: d.items ? d : null, banner: vis.length ? { title: d.sub ? d.title + ' · ' + d.sub : (d.title || '체리톡'), body: d.body || '', room: d.room || 'main', letter: !!d.letter } : null }); });
-    if (!vis.length) return show();
-    return show().then(function () { return self.registration.getNotifications({ tag: tag }); }).then(function (ns) { ns.forEach(function (n) { n.close(); }); }).catch(function () {});
+  var tell = self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (cs) { cs.forEach(function (c) { c.postMessage({ push: d.room || 'main', data: d.items ? d : null }); }); });
+  e.waitUntil(Promise.all([keep, tell]));
+  e.waitUntil(self.registration.showNotification(d.sub ? d.title + ' · ' + d.sub : (d.title || '체리톡'), {
+    body: d.body || '',
+    icon: 'icon-180.png',
+    badge: 'icon-180.png',
+    tag: d.tag ? 'm-' + d.tag : 'room-' + (d.room || 'main') + '-' + Date.now(),
+    data: { room: d.room || 'main', letter: !!d.letter }
   }));
 });
 
