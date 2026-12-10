@@ -3365,7 +3365,7 @@
       return '<p class="' + (isNarr ? 'nn' : starred ? 'nd' : '') + '">' + esc(p).replace(/\*([^*\n]+)\*/g, '<em>$1</em>').replace(/\*/g, '').replace(/\n/g, '<br>') + '</p>';
     }).join('');
   }
-  function renderHead() { setTimeout(syncBar, 30);
+  function renderHead() { setTimeout(syncBar, 30); var fx0 = roomInfo(room).face; $('#bAst').hidden = !fx0; $('#bStk').hidden = !!fx0; if (fx0 && $('#stkPanel')) stkPanel(false);
     applyRoomBg();
     var x = roomInfo(room), A = $('#topAv');
     $('#vChat').classList.toggle('novel', !!x.novel); $('#vChat').classList.toggle('facechat', !!x.face && !x.novel); setTimeout(updSend, 0); mdlLabel();
@@ -3699,6 +3699,15 @@
     if (log.scrollHeight - log.scrollTop - log.clientHeight < 80) setTimeout(function () { log.scrollTop = log.scrollHeight; }, 30);
   }
   $('#bStk').addEventListener('click', function () { stkPanel(); });
+  $('#bAst').addEventListener('mousedown', function (e) { e.preventDefault(); });        // 현실방: 이모티콘 대신 지문 * * 넣기 (입력창 포커스 유지)
+  $('#bAst').addEventListener('click', function () {
+    var a = tIn.selectionStart, b = tIn.selectionEnd, v = tIn.value;
+    if (a == null) { a = b = v.length; }
+    var sel = v.slice(a, b);
+    tIn.value = v.slice(0, a) + '*' + sel + '*' + v.slice(b);
+    tIn.focus(); var c = sel ? a + sel.length + 2 : a + 1; tIn.setSelectionRange(c, c);
+    grow(tIn, 130); updSend(); haptic();
+  });
   // 현실방: 따옴표 쌍 넣기 (고른 글자가 있으면 감싸기)
   // 현실방: 따옴표 쌍 / * 쌍 넣기 (고른 글자가 있으면 감싸기). 눌러도 키보드 안 내려가게 포커스 안 뺏음
   function wrapIns(ch) {
