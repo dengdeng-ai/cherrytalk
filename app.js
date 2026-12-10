@@ -1030,8 +1030,8 @@
     $('.fradd', box).onsubmit = async function (e) {        // 주소로 일촌신청
       e.preventDefault();
       var v = $('input', this).value.trim().replace(/^@/, '').toLowerCase(); if (!v) return;
-      var hit = Object.keys(cyx.homes).filter(function (p) { if (p.indexOf('x:') !== 0) return false; var h = cyx.homes[p], id = p.slice(2).toLowerCase(); return (h.addr || '').toLowerCase() === v || id === v || id.split(':')[1] === v; })[0];
-      if (!hit) { toast('그 주소의 홈피를 못 찾았어요'); return; }
+      var hit = Object.keys(cyx.homes).filter(function (p) { if (p.indexOf('x:') !== 0) return false; var h = cyx.homes[p], id = p.slice(2).toLowerCase(); return (h.addr || '').toLowerCase() === v || id === v || id.split(':')[1] === v || (h.name || '').toLowerCase() === v; })[0];      // 주소 · 아이디 · 이름 아무거나
+      if (!hit) { var nx = Object.keys(cyx.homes).filter(function (p) { return p.indexOf('x:') === 0; }).length; toast(nx ? '그 주소의 홈피를 못 찾았어요 (같은 공간 친구 홈피 ' + nx + '개)' : '같은 공간에 친구 홈피가 하나도 없어요. 공유 암호가 같은지 확인해 주세요'); return; }
       if (rel[hit.slice(2)]) { toast('이미 일촌이거나 신청한 홈피예요'); return; }
       try { await cyFrReq(hit.slice(2)); } catch (er) { fail(er); return; }
       await loadCy(); cyFrPage();
