@@ -1701,7 +1701,7 @@ html.pc .cy{--cyf:var(--appfont,Pretendard),Pretendard,"Malgun Gothic",sans-seri
 .c2pf .cyav{cursor:zoom-in}
 .igpeavb{display:flex;flex-direction:column;align-items:center;gap:6px;padding:0}
 .igpeavb span{font-size:12.5px;color:var(--acc)}
-.row.actrow{justify-content:center;margin:6px 0}
+.row.actrow{justify-content:center;margin:16px 0 8px}
 .actl{max-width:84%;display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:6px;text-align:center;font-size:13.5px;line-height:1.5;color:var(--sub);word-break:keep-all;cursor:default}
 .actl em{font-style:normal;font-size:10.5px;opacity:.75}
 
