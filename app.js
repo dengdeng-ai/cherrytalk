@@ -4463,7 +4463,8 @@
       sheet.style.backgroundColor = cs.backgroundColor !== 'rgba(0, 0, 0, 0)' ? cs.backgroundColor : (vs.backgroundColor !== 'rgba(0, 0, 0, 0)' ? vs.backgroundColor : getComputedStyle(document.body).backgroundColor);
       var bgi = vs.backgroundImage !== 'none' ? vs.backgroundImage : cs.backgroundImage;
       if (bgi && bgi !== 'none') { sheet.style.backgroundImage = bgi; sheet.style.backgroundSize = 'cover'; sheet.style.backgroundPosition = 'center'; }
-      var inner = document.createElement('div'); inner.id = 'log'; inner.className = log.className; sheet.appendChild(inner);
+      var vw = document.createElement('div'); vw.id = 'vChat'; vw.className = V.className.replace(/\bcapmode\b/, ''); vw.style.cssText = 'display:block;height:auto;background:none;position:static';      // 화면이랑 같은 모양 규칙(#vChat …)이 캡처에도 먹게
+      var inner = document.createElement('div'); inner.id = 'log'; inner.className = log.className; inner.style.cssText = 'height:auto;overflow:visible'; vw.appendChild(inner); sheet.appendChild(vw);
       var lastDay = '';
       store.chat.forEach(function (m) {
         if (!capSel[m.id]) return;
