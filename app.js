@@ -58,8 +58,8 @@
   function groups() { return (cfg.rooms && cfg.rooms.length) ? cfg.rooms : ROOMS_DEF; }
   function roomInfo(r) {
     var g = groups().find(function (x) { return x.id === r; });
-    if (g && (g.members || []).length === 1) return { id: r, group: false, name: g.name || pname(g.members[0]), pid: g.members[0], era: g.era || '', custom: true, face: !!g.face };
-    if (g) return { id: r, group: true, name: g.name || r, members: g.members || [], era: g.era || '', custom: true, face: !!g.face };
+    if (g && (g.members || []).length === 1) return { id: r, group: false, name: g.name || pname(g.members[0]), pid: g.members[0], era: g.era || '', custom: true, face: !!g.face, novel: !!(g.face && g.novel) };
+    if (g) return { id: r, group: true, name: g.name || r, members: g.members || [], era: g.era || '', custom: true, face: !!g.face, novel: !!(g.face && g.novel) };
     return { id: r, group: false, name: (cfg.room_names || {})[r] || pname(r), pid: r };
   }
   function roomList() { return [roomInfo('main')].concat(groups().map(function (g) { return roomInfo(g.id); })).concat(Object.keys(people()).map(roomInfo)); }
@@ -2354,6 +2354,11 @@
       sv.disabled = false; toast('저장했어요');
     };
   }
+  async function setFaceStyle(r, novel) {
+    await saveRooms(function (rs) { rs.forEach(function (y) { if (y.id === r) { if (novel) y.novel = true; else delete y.novel; } }); });
+    if (room === r) { renderHead(); renderChat(); }
+    toast(novel ? '소설 모양으로 바꿨어요' : '말풍선 모양으로 바꿨어요');
+  }
   async function saveRooms(fn) {
     try {
       cfg = await Core.modifyJSON(CFG, {}, function (d) {
@@ -2535,7 +2540,7 @@
     var h = '<div class="rihead"><div class="' + (x.group ? 'gav big' : 'av huge') + '" id="riAv"></div><b></b></div>';
     var curM = (cfg.room_model || {})[r], mName = curM ? ((AI_MODELS.filter(function (o) { return o[0] === curM; })[0] || [0, curM])[1]) : '기본';
     if (x.face) {          // 현실방: 소설에 맞는 메뉴
-      h += '<div class="ricard">' + riRow('search', '대화 검색') + riRow('cap', '대화 캡처') + riRow('bm', '북마크') + riRow('mem', '기억') + riRow('model', '모델 · ' + mName) + riRow('text', '화면') + (x.face ? riRow('end', '장면 끝내기') : '') + (x.group ? '' : riRow('style', '문체 지침')) + riRow('reload', '새로고침') + '</div>';
+      h += '<div class="ricard">' + riRow('search', '대화 검색') + riRow('cap', '대화 캡처') + riRow('bm', '북마크') + riRow('mem', '기억') + riRow('model', '모델 · ' + mName) + (x.novel ? riRow('text', '화면') : '') + riRow('end', '장면 끝내기') + riRow('fstyle', '글 모양 · ' + (x.novel ? '소설' : '말풍선')) + (x.group ? '' : riRow('style', '문체 지침')) + riRow('reload', '새로고침') + '</div>';
     } else {
       h += '<div class="ricard">' + riRow('photo', '사진') + (photos.length ? '<div class="ristrip"></div>' : '') + '</div>';
       h += '<div class="ricard">' + riRow('search', '대화 검색') + riRow('cap', '대화 캡처') + riRow('call', '통화') + riRow('regen', '다시 답하기') + riRow('model', '모델 · ' + mName) + riRow('bm', '북마크') + riRow('mem', '기억') + riRow('heart', '반응 모아 보기') + riRow('reload', '새로고침') + riRow('bg', '배경 사진') + (r === 'main' ? riRow('letter', '편지') : '') + '</div>';
@@ -2578,6 +2583,7 @@
       }
       else if (k === 'font') { menu(FONTS.map(function (f) { return { label: f[1] + (f[0] === curFont('novel') ? '  ✓' : ''), run: function () { setFont('novel', f[0]); closeLayer(); } }; })); }
       else if (k === 'text') nvText(r);
+      else if (k === 'fstyle') { closeLayer(); setFaceStyle(r, !x.novel); }
       else if (k === 'end') { closeLayer(); endScene(); }
       else if (k === 'regen') { closeLayer(); if (!lastReply()) toast('다시 할 답장이 없어요'); else setTimeout(regenMenu, 200); }
       else if (k === 'mem') memSheet(r);
@@ -2690,7 +2696,7 @@
   function renderHead() {
     applyRoomBg();
     var x = roomInfo(room), A = $('#topAv');
-    $('#vChat').classList.toggle('novel', !!x.face); setTimeout(updSend, 0); mdlLabel();
+    $('#vChat').classList.toggle('novel', !!x.novel); $('#vChat').classList.toggle('facechat', !!x.face && !x.novel); setTimeout(updSend, 0); mdlLabel();
     if (PC) {         // PC: 카톡처럼 왼쪽 위에 프사 + 이름, 아래 인원
       $('#topName').innerHTML = '<span class="tn"></span><small class="ts"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.6"/><path d="M5 19.5c1-3.6 3.8-5.4 7-5.4s6 1.8 7 5.4"/></svg>' + (x.group ? x.members.length + 1 : 2) + (x.era === 'now' ? ' · 현대' : '') + (x.face ? ' · 현실' : '') + '</small>';
       $('#topName .tn').textContent = x.name; A.hidden = false;
@@ -2711,7 +2717,7 @@
     var near = log.scrollHeight - log.scrollTop - log.clientHeight < 140;
     var all = store.chat.filter(function (x) { return !x.hid; }), from = Math.max(0, all.length - shown), rows = all.slice(from), info = roomInfo(room), busy = busyR[room] && !waitR[room] && pendingIn(room);
     $('#fChat').classList.toggle('busy', !!busyR[room]);      // 답 쓰는 동안 전송 버튼에 로딩
-    var lastAiN = null; if (info.face) { for (var li = all.length - 1; li >= 0; li--) { if (all[li].regen || all[li].cont) continue; if (all[li].from === 'ai' && vis(all[li].text)) { lastAiN = all[li]; } break; } }
+    var lastAiN = null; if (info.novel) { for (var li = all.length - 1; li >= 0; li--) { if (all[li].regen || all[li].cont) continue; if (all[li].from === 'ai' && vis(all[li].text)) { lastAiN = all[li]; } break; } }
     var h = [];
     if (from > 0) h.push('<div class="more">이전 대화</div>');
     var lastDay = from > 0 ? dayOf(all[from - 1].at) : '';
@@ -2728,8 +2734,8 @@
       if (m.cont && info.face) return;
       if (m.sceneEnd) { h.push('<div class="day skipline scend" data-id="' + esc(m.id) + '" id="m-' + esc(m.id) + '">장면 끝</div>'); return; }
       if (m.skip || m.cont) { h.push('<div class="day skipline" data-id="' + esc(m.id) + '" id="m-' + esc(m.id) + '"><svg viewBox="0 0 24 24">' + (m.skip ? '<circle cx="12" cy="12.5" r="7.5"/><path d="M12 8.5v4l2.5 2M10 3h4"/>' : '<path d="M6 6l6 6-6 6M13 6l6 6-6 6"/>') + '</svg>' + esc(m.skip || ('이어서 · ' + (m.contLabel || ''))) + '</div>'); return; }
-      if (info.face && m.illu && m.img) { h.push('<div class="row nvrow illurow" id="m-' + esc(m.id) + '"><div class="photo nvill' + (m.land ? ' land' : '') + '" data-img="' + esc(m.img) + '" data-id="' + esc(m.id) + '"></div></div>'); return; }      // 장면 삽화
-      if (info.face && !m.img && !PHOTO_RE.test(vis(m.text))) {          // 대면 방: 소설처럼 (사진·사진 설명은 카드로)
+      if (info.novel && m.illu && m.img) { h.push('<div class="row nvrow illurow" id="m-' + esc(m.id) + '"><div class="photo nvill' + (m.land ? ' land' : '') + '" data-img="' + esc(m.img) + '" data-id="' + esc(m.id) + '"></div></div>'); return; }      // 장면 삽화
+      if (info.novel && !m.img && !PHOTO_RE.test(vis(m.text))) {          // 대면 방: 소설처럼 (사진·사진 설명은 카드로)
         var nt = vis(m.text); if (!nt) return;
         var stKV = (m.state || []).filter(function (kv) { return kv[0] !== '분위기'; }), stV = function (k) { var f = stKV.filter(function (kv) { return kv[0] === k; })[0]; return f ? f[1] : ''; };
         var stH = '';
@@ -2776,6 +2782,7 @@
       if (m.img) parts.push('<div class="photo' + (m.land ? ' land' : '') + '" data-img="' + esc(m.img) + '" data-id="' + esc(m.id) + '">' + heart + '</div>');
       var pm = PHOTO_RE.exec(t);
       if (pm) parts.push('<div class="pcard" data-id="' + esc(m.id) + '">' + heart + '<svg viewBox="0 0 24 24"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.8l1.2-2h5l1.2 2h1.8A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.3"/></svg><span>' + esc(pm[1]) + '</span></div>');
+      else if (t && /^\*[^*\n]+\*$/.test(t.trim())) parts.push('<div class="b act" data-id="' + esc(m.id) + '">' + esc(t.trim().slice(1, -1).trim()) + heart + '</div>');      // 행동 지문: 한 줄 말풍선
       else if (t) parts.push('<div class="b" data-id="' + esc(m.id) + '">' + (m.igStory != null && m === store.chat.filter(function (y) { return y.ig === m.ig; })[0] ? '<div class="quote igq"><b>스토리에 답장</b><span>' + esc(m.igStory || '사진') + '</span></div>' : '') + (m.reply ? '<div class="quote" data-qgo="' + esc(m.reply.id) + '"><b>' + esc(m.reply.who) + '</b><span>' + esc(m.reply.text) + '</span></div>' : '') + linky(t) + heart + '</div>');
       else if (m.money) parts.push(moneyHTML(m, me));
       else if (!m.img && !m.sticker) parts.push('<div class="ooc" data-id="' + esc(m.id) + '">OOC</div>');
@@ -3135,7 +3142,7 @@
     var FACEK = ['album', 'pcard', 'end', 'ooc'];
     var items = PLUS.filter(function (it) {
       if (roomInfo(room).face) return FACEK.indexOf(it.k) >= 0 && !(PC && it.k === 'camera');
-      if (it.k === 'skip' || it.k === 'suggest') return false;      // 대면 방: 이어서 진행, 자동 답변, OOC 지시만
+      if (it.k === 'skip' || it.k === 'suggest' || it.k === 'end') return false;      // 장면 끝내기는 현실방에만      // 대면 방: 이어서 진행, 자동 답변, OOC 지시만
       return (it.k !== 'letter' || (room === 'main' && !ms().letters[letterDay()])) && !(PC && it.k === 'camera');
     });
     layer.className = 'layer'; layer.innerHTML = '<div class="sheet plussheet"><i class="grab"></i><div class="plgrid"></div></div>'; layer.hidden = false;
@@ -3235,7 +3242,7 @@
     ] : []).concat(m.rc ? [{ icon: 'info', label: '영수증', run: function () { receipt(m); } }] : []).concat([
       { icon: 'del', label: '삭제', del: true, run: function () { delMsg(id); } }
     ]));
-    if (roomInfo(room).face) items = items.filter(function (it) { return it.icon !== 'reply'; });      // 현실방엔 답장 없음
+    if (roomInfo(room).novel) items = items.filter(function (it) { return it.icon !== 'reply'; });      // 현실방엔 답장 없음
     reactFor = m; if (el && !el.classList.contains('nvb')) popMenu(el, items); else menu(items); reactFor = null;   // 현실방 글은 말풍선처럼 띄우지 않고 메뉴만
   }
   // 그림 다시 뽑기 · 프롬 고쳐서 다시 그리기 (NovelAI)

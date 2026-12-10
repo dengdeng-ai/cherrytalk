@@ -1531,3 +1531,6 @@ html.kt #vChat .row .b::after{display:none}
   .cypf{grid-template-columns:1fr}
   .cymain{min-height:520px;padding:12px 14px}
 }
+/* 행동 지문 말풍선 (현실방 말풍선 모양 · 내가 쓴 *행동*) */
+.row .b.act,.row.me .b.act,html.kt .row .b.act,html.kt .row.me .b.act{background:var(--chip)!important;color:var(--sub)!important;border:1px solid var(--line)!important;font-size:14px;padding:6px 11px}
+.row .b.act::after{display:none}

@@ -219,6 +219,7 @@ PEOPLE_DEF = {'chanhee': '임찬희', 'bomin': '류보민'}
 ROOMS_DEF = [{'id': 'house', 'name': '천사하우스', 'members': ['main', 'bomin']},
              {'id': 'haedam', 'name': '해담고', 'members': ['main', 'chanhee']}]
 FACE = False        # 대면 방(직접 만나서 같이 있는 장면)이면 True
+NOVEL = False       # 대면 방을 소설 글로 쓸 때 (아니면 말풍선 한 줄씩: 대사 · *행동*)
 GROUP = []          # 단톡이면 [(인물 id, 그 인물 설정), ...]
 ROOM_NAME = ''
 
@@ -374,7 +375,7 @@ def setup_room(cfg, room):
 
 
 def _setup_room(cfg, room):
-    global STORE, ROOM_NAME, ARCHIVE, ERA, FACE
+    global STORE, ROOM_NAME, ARCHIVE, ERA, FACE, NOVEL
     room = (room or 'main').strip()
     if room == 'main':
         return cfg
@@ -392,6 +393,7 @@ def _setup_room(cfg, room):
         ERA = 'now'
     if g.get('face'):
         FACE = True
+        NOVEL = bool(g.get('novel'))
     if len(g.get('members') or []) == 1:   # 따로 만든 1:1 방
         return person_cfg(cfg, g['members'][0])
     GROUP[:] = [(m, person_cfg(cfg, m)) for m in g.get('members') or []]
@@ -496,11 +498,16 @@ def system_prompt(cfg):
         if v and cfg.get('_persona'):
             v = strip_main_rel(v)
         if v:
-            if k == 'examples' and FACE:      # 현실방: 말투는 대사에만. 길이·형식은 현실방 문체 지침
+            if k == 'examples' and FACE and NOVEL:      # 현실방: 말투는 대사에만. 길이·형식은 현실방 문체 지침
                 title = '말투 (현실방에선 큰따옴표 대사 안에서만 이 말투. 문단 길이, 서술, 형식은 현실방 문체 지침을 따름)'
             parts.append((names(cfg, title) + '\n' if title else '') + names(cfg, v))
     parts.append(ERA_NOTE.get(ERA, ERA_NOTE['2004']))
-    parts.append(names(cfg, '형식 규칙\n- 지금은 {ai}이(가) {user}와(과) 휴대폰 메신저로 대화하는 상황이야.\n'
+    if FACE and not NOVEL:
+        parts.append(names(cfg, '형식 규칙\n- 지금은 {ai}이(가) {user}와(과) 직접 만나서 같이 있어. 메신저가 아니야.\n'
+                           '- 한 줄에 하나씩: 입으로 하는 말은 그냥 쓰고(따옴표 없이), 몸짓·행동은 한 줄 통째로 *별표*로 감싸. 예: *담배를 비벼 끈다*\n'
+                           '- 아래 [대화] 안의 [시각] 표시는 참고용이야. 답에는 시각을 붙이지 마.'))
+    else:
+        parts.append(names(cfg, '형식 규칙\n- 지금은 {ai}이(가) {user}와(과) 휴대폰 메신저로 대화하는 상황이야.\n'
                        '- 행동 묘사(*…*, (웃음) 같은 괄호)는 쓰지 말고, 실제로 보낼 말만 써.\n'
                        '- 아래 [대화] 안의 [시각] 표시는 참고용이야. 답에는 시각을 붙이지 마.'))
     if OOC:
@@ -1188,7 +1195,10 @@ def make_suggest(store, cfg):
               f"# 쓰는 법\n- 지금은 {t.strftime('%H:%M')}. 바로 앞 흐름에 맞게 {u}이(가) 보낼 법한 말을 1~2줄로.\n"
               f"- {u}의 말투(대화 기록 속 {u} 메시지)를 그대로 따라 해. 오타, 줄임말, ㅋㅋ 같은 습관까지.\n"
               "- 메시지 본문만. 따옴표, 설명, 이름 붙이지 마. 줄이 여러 개면 줄바꿈으로.")
-    if FACE:
+    if FACE and not NOVEL:
+        prompt += fix_josa(f"\n\n# 이 방은 카톡이 아니라 직접 만나서 같이 있는 방이야\n"
+                           f"- {u}이(가) 할 다음 말을 1~3줄로. 몸짓은 한 줄 통째로 *별표*로. {ai_name}의 말이나 행동은 쓰지 마.")
+    elif FACE:
         prompt += fix_josa(f"\n\n# 이 방은 카톡이 아니라 직접 만나 있는 장면을 소설처럼 주고받는 방이야\n"
                            f"- {u}이(가) 쓸 다음 차례를 써. 대화 기록 속 {u}의 쓰는 방식(행동은 *별표*, 대사, 서술 시점)을 그대로 따라.\n"
                            f"- {ai_name}의 말이나 행동은 쓰지 마. 2~5줄.")
@@ -1236,7 +1246,7 @@ def make_chat(store, cfg):
                        '\n- 같은 단어, 소재, 농담, 요구를 답마다 되풀이하지 마. 상대가 방금 한 말 쪽으로 넘어가.'
                        '\n- 관심은 적게. 상대 말을 다 받아주지 않아도 되고, 반은 대충 넘기거나 씹어도 돼. 상대 얘기를 파고들거나 이유, 기분, 근황, 일정을 캐묻지 마. 질문은 대부분 0개, 많아야 1개. 받아치고 나면 자기 얘기나 딴소리로 새거나 그냥 끝내.'
                        '\n- 대화에 없던 상황, 행동, 시간을 지어내지 마. 시각은 기록에 찍힌 대로, 읽을 땐 고유어(한 시, 열한 시, 십 분).')
-    if not FACE:
+    if not FACE or not NOVEL:
         prompt += ('\n- 말끝 \'~다\'는 한 답에 많아야 하나. 나머지는 카톡 반말(~어, ~지, ~냐, ~네, ~거든, 툭 끊기).'
                    + (' 띄어쓰기는 카톡 치듯 짧은 말은 붙여(뭐하냐, 왜그래). 너무 다 붙이진 말고.' if cfg.get('loose_space', True) else ''))
     qs = sum((r.get('text') or '').count('?') + len(re.findall(r'(냐|니|래|어\?|지\?)\s*$', r.get('text') or '')) for r in store['view'][-12:] if r['from'] == 'ai')
@@ -1292,7 +1302,16 @@ def make_chat(store, cfg):
         prompt += fix_josa(f"\n- {u}이(가) 너한테 돈을 보냈어 ({', '.join(format(int(r['money'].get('amt') or 0), ',') + '원' for r in sent)}). 캐릭터답게 반응해.")
     if not FACE and not call_id:
         extras.append('송금(아주 드물게): 말풍선 하나를 통째로 (송금: 10000원, 메모)')
-    if FACE:
+    if FACE and not NOVEL:
+        prompt += fix_josa(f"\n\n# 직접 만나서 같이 있는 중\n"
+                           f"- {u}이랑(랑) 지금 같은 자리에 있어. 문자가 아니라 얼굴 보고 하는 대화야. 성격, 말투, 거리감은 문자 때랑 똑같이.\n"
+                           f"- 한 줄에 하나씩, 한 번에 2~6줄. 말은 평소 말투 그대로 짧게.\n"
+                           f"- 몸짓·행동은 꼭 필요할 때만 한 줄 통째로 *별표*로 감싸서 짧게(현재형, 주어 빼도 됨. 예: *라이터를 딸깍 켠다*). 행동 줄은 많아야 두 줄. 행동 줄 안에 대사를 섞지 마.\n"
+                           f"- 속마음, 감정 설명, 배경 묘사는 쓰지 마. 눈에 보이는 몸짓만.\n"
+                           f"- {u}의 말이나 행동은 대신 쓰지 마. {u}의 줄이 *별표*면 {u}의 행동이야. {u}의 말이 (사진: ...) 한 줄이면 그 자리에서 보여준 거야.\n"
+                           f"- 사진, 이모티콘, 송금, 전화, 반응, 상메는 없어.\n"
+                           + (f"- 정말 그림으로 남길 만한 순간에만(열 번에 한 번 이하) 맨 끝에 한 줄로 (삽화: 지금 장면 한 컷 — 누가 어디서 무엇을 하는지, 표정, 구도). 말풍선엔 안 보이고 그림으로만 나가.\n" if cfg.get('nai_on') and not GROUP else ''))
+    elif FACE:
         last_state = next((r.get('state') for r in reversed(store['view']) if r.get('from') == 'ai' and r.get('state')), None)
         prompt += fix_josa(f"\n\n# 이 방은 문자방이 아니라 소설이야\n"
                            f"- 지금 {u}이랑(랑) 직접 만나서 같이 있는 장면을 소설처럼 이어 써. 위에 있는 문자 규칙(말풍선, 짧게, 지문 금지, 띄어쓰기 대충, ~다 줄이기, 말줄임표 금지)은 이 방엔 안 맞으니 무시해.\n"
@@ -1384,7 +1403,39 @@ def make_chat(store, cfg):
         text = AMB_RE.sub('', text).strip()
         hang = bool(HANG_RE.search(text))
         text = HANG_RE.sub('', text).strip()
-    if FACE:
+    if FACE and not NOVEL:
+        illu = None
+        im_ = re.search(r'\(\s*삽화\s*[:：]\s*([^()]+?)\s*\)', text or '')
+        if im_:
+            illu = im_.group(1).strip()
+            text = (text or '')[:im_.start()] + (text or '')[im_.end():]
+        text = re.sub(r'<\s*상태\s*>.*?(?:<\s*/\s*상태\s*>|$)', '', text or '', flags=re.S)
+        an_re = re.escape(C(cfg, 'ai_name'))
+        lines = []
+        for ln in (text or '').split('\n'):
+            ln = re.sub(rf'^{an_re}\s*[:：]\s*', '', ln.strip()).strip()
+            ln = re.sub(r'^\[[0-9: \-]+\]\s*', '', ln)
+            if not ln:
+                continue
+            acts = re.findall(r'\*[^*\n]+\*', ln)
+            rest = re.sub(r'\*[^*\n]+\*', '\n', ln)
+            if acts and rest.strip():           # 한 줄에 행동이랑 말이 섞였으면 나눔
+                pieces = re.split(r'(\*[^*\n]+\*)', ln)
+                for pc_ in pieces:
+                    pc_ = pc_.strip()
+                    if pc_:
+                        lines.append(pc_ if pc_.startswith('*') else nodot(pc_.strip('"“”').strip()))
+            elif acts:
+                lines.append('*' + acts[0].strip('*').strip() + '*')
+            else:
+                lines.append(nodot(ln.strip('"“”').strip()))
+        items = [{'id': new_id('a'), 'from': 'ai', 'text': b, 'at': at, 'model': model} for b in lines[:10]]
+        recent_illu = any(r.get('illu') for r in store['view'][-24:])
+        if illu and items and cfg.get('nai_on') and not call_id and not recent_illu:
+            got = nai_draw(cfg, illu, mine='scene')
+            if got and got.get('img'):
+                items.insert(0, dict({'id': new_id('a'), 'from': 'ai', 'text': '', 'at': at, 'model': model, 'illu': True, 'caption': illu}, **got))
+    elif FACE:
         st_m = re.search(r'<\s*상태\s*>(.*?)(?:<\s*/\s*상태\s*>|$)', text or '', re.S)
         state = []
         if st_m:
