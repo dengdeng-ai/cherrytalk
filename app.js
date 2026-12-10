@@ -958,7 +958,7 @@
     var row = function (av, nm, sub, btns) { return '<div class="frr">' + av + '<div class="frn"><b>' + esc(nm) + '</b>' + (sub ? '<span>' + esc(sub) + '</span>' : '') + '</div>' + btns + '</div>'; };
     var avx = function (h) { return '<div class="av" data-pid="x:' + esc(h) + '"></div>'; };
     var offs = friendIds().filter(function (p) { return !(people()[p] || {}).removed && cyOff(p); });
-    box.innerHTML = '<div class="frp">'
+    box.innerHTML = '<div class="frp"><form class="fradd"><input placeholder="홈피 주소" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="40"><button type="submit" class="pri">일촌신청</button></form>'
       + (cyx.friends ? '' : '<div class="cye">Supabase에 일촌 표가 아직 없어요</div>')
       + (inq.length ? '<h4>받은 신청</h4>' + inq.map(function (f) { return row(avx(f.from_home), f.from_name || '친구', (f.from_nick ? '일촌명 ' + f.from_nick : '') + (f.msg ? ' · ' + f.msg : ''), '<button type="button" class="pri" data-frok="' + esc(f.id) + '">수락</button><button type="button" data-frdel="' + esc(f.id) + '">거절</button>'); }).join('') : '')
       + (outq.length ? '<h4>보낸 신청</h4>' + outq.map(function (f) { return row(avx(f.to_home), f.to_name || '친구', '기다리는 중', '<button type="button" data-frdel="' + esc(f.id) + '">취소</button>'); }).join('') : '')
@@ -967,13 +967,25 @@
       + (offs.length ? '<h4>숨긴 홈피</h4>' + offs.map(function (p) { return row('<div class="av" data-pid="' + esc(igAvPid(p)) + '"></div>', cyNm(p), '', '<button type="button" data-fron="' + esc(p) + '">다시 보이기</button>'); }).join('') : '')
       + '</div>';
     igFill(box);
+    $('.fradd', box).onsubmit = async function (e) {        // 주소로 일촌신청
+      e.preventDefault();
+      var v = $('input', this).value.trim().replace(/^@/, '').toLowerCase(); if (!v) return;
+      var hit = Object.keys(cyx.homes).filter(function (p) { if (p.indexOf('x:') !== 0) return false; var h = cyx.homes[p], id = p.slice(2).toLowerCase(); return (h.addr || '').toLowerCase() === v || id === v || id.split(':')[1] === v; })[0];
+      if (!hit) { toast('그 주소의 홈피를 못 찾았어요'); return; }
+      if (rel[hit.slice(2)]) { toast('이미 일촌이거나 신청한 홈피예요'); return; }
+      try { await cyFrReq(hit.slice(2)); } catch (er) { fail(er); return; }
+      await loadCy(); cyFrPage();
+    };
+    async function cyFrReq(h) {
+      var nk = await editLine((cyx.homes['x:' + h] || {}).name ? cyx.homes['x:' + h].name + ' 님 일촌명' : '일촌명', ''); if (nk == null) return;
+      await sb('ig_friends', { method: 'POST', body: { id: SB.app + '_' + uid('f'), space: sbSpace(), from_home: me, from_app: SB.app, from_name: cyNm('me'), from_nick: nk.trim().slice(0, 12), to_home: h, to_app: cyApp(h), to_name: (cyx.homes['x:' + h] || {}).name || '', status: 'wait', at: stamp() } });
+      toast('일촌신청을 보냈어요');
+    }
     box.onclick = async function (e) {
-      var b = e.target.closest('button'); if (!b) return;
+      var b = e.target.closest('button'); if (!b || b.type === 'submit') return;
       try {
         if (b.dataset.frreq) {
-          var h = b.dataset.frreq, nk = await editLine('일촌명', ''); if (nk == null) return;
-          await sb('ig_friends', { method: 'POST', body: { id: SB.app + '_' + uid('f'), space: sbSpace(), from_home: me, from_app: SB.app, from_name: cyNm('me'), from_nick: nk.trim().slice(0, 12), to_home: h, to_app: cyApp(h), to_name: (cyx.homes['x:' + h] || {}).name || '', status: 'wait', at: stamp() } });
-          toast('일촌신청을 보냈어요');
+          await cyFrReq(b.dataset.frreq);
         } else if (b.dataset.frok) {
           var nk2 = await editLine('일촌명', ''); if (nk2 == null) return;
           await sb('ig_friends?id=eq.' + encodeURIComponent(b.dataset.frok), { method: 'PATCH', body: { status: 'ok', to_nick: nk2.trim().slice(0, 12), to_name: cyNm('me') } });
@@ -1021,7 +1033,13 @@
     var i = cyInfo(pid), ph = pphoto(pid), k = 'cherry_cyav_' + pid, av = '';
     try { var c = JSON.parse(localStorage.getItem(k) || 'null'); if (c && c.ph === ph) av = c.url; } catch (e) {}
     if (ph && !av) { av = await sbAvatar(pid); try { localStorage.setItem(k, JSON.stringify({ ph: ph, url: av })); } catch (e) {} }
-    return { id: cyHid(pid), space: sbSpace(), app: SB.app, name: cyNm(pid), title: i.title || '', intro: i.intro || '', sex: i.sex || '', birth: i.birth || '', nick: i.nick || '', avatar_url: av };
+    return { id: cyHid(pid), space: sbSpace(), app: SB.app, name: cyNm(pid), title: i.title || '', intro: i.intro || '', sex: i.sex || '', birth: i.birth || '', nick: i.nick || '', avatar_url: av, addr: (igCfg(pid).id || '').toLowerCase() };
+  }
+  var SB_NOADDR = false;
+  async function cyUpsertHome(row) {        // addr 칸이 아직 없는 표면 빼고 다시
+    if (SB_NOADDR) { row = Object.assign({}, row); delete row.addr; }
+    try { await sb('ig_homes?on_conflict=id', { method: 'POST', body: row, prefer: 'resolution=merge-duplicates' }); }
+    catch (e) { if (!SB_NOADDR && row.addr !== undefined && / 400$/.test(String(e && e.message || e))) { SB_NOADDR = true; return cyUpsertHome(row); } throw e; }
   }
   async function cySyncHomes(only) {        // 우리 쪽 홈 정보(이름·제목·소개·프사)를 친구도 보게
     if (!cyOn()) return;
@@ -1029,8 +1047,8 @@
     for (var i = 0; i < ids.length; i++) {
       try {
         var row = await cyHomeRow(ids[i]), old = cyx.homes[ids[i]] || {};
-        if (['name', 'title', 'intro', 'sex', 'birth', 'nick', 'avatar_url'].every(function (k) { return (old[k] || '') === (row[k] || ''); })) continue;
-        await sb('ig_homes?on_conflict=id', { method: 'POST', body: row, prefer: 'resolution=merge-duplicates' });
+        if (['name', 'title', 'intro', 'sex', 'birth', 'nick', 'avatar_url', 'addr'].every(function (k) { return (old[k] || '') === (row[k] || ''); })) continue;
+        await cyUpsertHome(row);
         cyx.homes[ids[i]] = Object.assign({}, old, row);
       } catch (e) { console.warn(e); }
     }
@@ -1048,7 +1066,7 @@
   }
   async function cyPutHome(pid, patch) {
     var row = Object.assign(await cyHomeRow(pid), patch);
-    await sb('ig_homes?on_conflict=id', { method: 'POST', body: row, prefer: 'resolution=merge-duplicates' });
+    await cyUpsertHome(row);
     cyx.homes[pid] = Object.assign({}, cyx.homes[pid] || {}, row);
   }
   async function cyGuestAdd(host, text, secret) {

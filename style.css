@@ -1745,3 +1745,6 @@ body:has(.igpe) .layer.mid{z-index:70}
 .fhid{font-family:inherit}
 .cropper{top:var(--tbh,0px)!important;z-index:70}
 html.pc .cropper[style*=zoom],html.pc .cropper.z{top:calc(var(--tbh,0px) / var(--uiz))!important}
+.fradd{display:flex;gap:6px;margin:6px 0 4px}
+.fradd input{flex:1;min-width:0;height:38px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-size:14px;outline:0}
+.fradd button{flex:none;height:38px;padding:0 14px;border:0;border-radius:10px;background:var(--acc);color:#fff;font:inherit;font-size:13.5px;font-weight:600}
