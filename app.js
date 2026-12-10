@@ -1595,6 +1595,7 @@
     document.body.appendChild(w); igFill(w);
     $('#igeName', w).value = c.name || ''; $('#igeName', w).placeholder = pid0n(who); $('#igeTitle', w).value = c.title || ''; $('#igeTitle', w).placeholder = (c.name || pid0n(who)) + '의 미니홈피';
     $('#igeIntro', w).value = c.intro != null ? c.intro : ''; if ($('#igeLines', w)) $('#igeLines', w).value = c.lines || ''; if ($('#igeRoom', w)) $('#igeRoom', w).value = c.room || ''; $('#igeIntro', w).placeholder = inf.intro || ''; $('#igeBirth', w).value = c.birth || ''; $('#igeNick', w).value = c.nick || ''; $('#igeId', w).value = c.id || '';
+    w.querySelectorAll('textarea').forEach(function (t) { t.style.overflow = 'hidden'; requestAnimationFrame(function () { grow(t); }); t.addEventListener('input', function () { grow(t); }); });      // 글 칸이 내용만큼 늘어나게
     $('.igpeavb', w).onclick = function () { cyPhotoPick(who, function () { var a = $('.igpeav .av', w); a.innerHTML = ''; igFill(w); }); };
     var sx = c.sex || '', thm = cyTheme(who), cs = { skin: c.skin || '', point: c.point || '', cover: c.cover || '' };
     $('#igeSkin', w).value = cs.skin || '#95bbea'; $('#igePoint', w).value = cs.point || '#930501'; $('#igeCover', w).value = cs.cover || '#e6e6e6'; $('#igeCover', w).oninput = function () { cs.cover = this.value; };
