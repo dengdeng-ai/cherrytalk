@@ -1778,3 +1778,4 @@ html.cyskinon #igFeed{scrollbar-gutter:auto!important}
 html.pc .igsn,html.pc .cropper,html.pc .viewer{zoom:var(--uiz)}
 html.pc .igsn{top:calc(var(--tbh,0px) / var(--uiz))!important}
 html.pc .cropper{top:calc(var(--tbh,0px) / var(--uiz))!important}
+html.pc [data-room].sel{background:var(--accSoft)}

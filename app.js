@@ -2788,7 +2788,7 @@
   // 대면 탭: 누르면 열기, 꾹 누르거나 우클릭하면 방 메뉴
   (function () {
     var F = $('#faceList'); if (!F) return; var fp = null, fl = false;
-    F.addEventListener('click', function (e) { var b = e.target.closest('[data-room]'); if (!b) return; if (fl) { fl = false; return; } if (pcNarrow()) { markRead(b.dataset.room); popRoom(b.dataset.room); renderRooms(); return; } openRoom(b.dataset.room); });
+    F.addEventListener('click', function (e) { var b = e.target.closest('[data-room]'); if (!b) return; if (fl) { fl = false; return; } if (pcNarrow()) { document.querySelectorAll('[data-room].sel').forEach(function (x) { x.classList.remove('sel'); }); b.classList.add('sel'); return; } openRoom(b.dataset.room); });      // PC 작은 창: 한 번 누르면 고르기, 두 번 눌러야 열림
     F.addEventListener('pointerdown', function (e) { var b = e.target.closest('[data-room]'); if (!b) return; fl = false; if (PC) return; fp = setTimeout(function () { fp = null; fl = true; haptic(); roomMenu(b.dataset.room, b); }, 450); });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { F.addEventListener(ev, function () { clearTimeout(fp); fp = null; }); });
     F.addEventListener('contextmenu', function (e) { var b = e.target.closest('[data-room]'); if (b) { e.preventDefault(); clearTimeout(fp); fl = true; roomMenu(b.dataset.room, b); } });
@@ -2852,7 +2852,7 @@
     }, true);
   })();
   var roomPress = null, roomLong = false;
-  $('#roomList').addEventListener('click', function (e) { var b = e.target.closest('[data-room]'); if (!b) return; if (roomLong) { roomLong = false; return; } if (rwSwiped) return; if (openRw) { closeRw(); return; } if (pcNarrow()) { markRead(b.dataset.room); popRoom(b.dataset.room); renderRooms(); return; } openRoom(b.dataset.room); });
+  $('#roomList').addEventListener('click', function (e) { var b = e.target.closest('[data-room]'); if (!b) return; if (roomLong) { roomLong = false; return; } if (rwSwiped) return; if (openRw) { closeRw(); return; } if (pcNarrow()) { document.querySelectorAll('[data-room].sel').forEach(function (x) { x.classList.remove('sel'); }); b.classList.add('sel'); return; } openRoom(b.dataset.room); });      // PC 작은 창: 한 번 누르면 고르기, 두 번 눌러야 열림
   $('#roomList').addEventListener('pointerdown', function (e) {
     var b = e.target.closest('[data-room]'); if (!b) return; roomLong = false; if (PC) return;
     b.classList.add('pressing');
@@ -3025,7 +3025,7 @@
     });
     h.addEventListener('dblclick', function () { app.style.removeProperty('--lw'); try { localStorage.removeItem('cherry_lw'); } catch (e) {} });
   })();
-  document.addEventListener('dblclick', function (e) { var b = wide() && e.target.closest('.room[data-room]'); if (b) { e.preventDefault(); popRoom(b.dataset.room); } });
+  document.addEventListener('dblclick', function (e) { var b = (wide() || pcNarrow()) && e.target.closest('[data-room]'); if (b && b.closest('#roomList,.flist,#vFriends,#vRooms')) { e.preventDefault(); if (pcNarrow()) markRead(b.dataset.room); popRoom(b.dataset.room); if (pcNarrow()) renderRooms(); } else if (b && wide()) { e.preventDefault(); popRoom(b.dataset.room); } });
   $('#bPop') && ($('#bPop').onclick = function () { keepDraft(); popRoom(room); });
   function mdlLabel() {        // 현실방 입력칸 아래 모델 버튼 글씨
     var b = $('#bModel'); if (!b) return;
