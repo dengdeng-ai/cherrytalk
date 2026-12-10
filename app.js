@@ -660,7 +660,7 @@
     if (wide() && tab === 'vChat' && leftTab === 'vRooms') renderRooms();
     if (tab === 'vFriends') renderFriends();
     if (tab === 'vCall') { renderCalls(); loadPreviews(); }
-    if (tab === 'vInsta') { renderInsta(); loadInsta(); }
+    if (tab === 'vInsta') { renderInsta(); loadInsta(); igAuto(); }
     if (tab === 'vRooms' || tab === 'vFace') { renderRooms(); loadPreviews(); }
     $('#tabs').hidden = (tab === 'vChat' || tab === 'vCall') && !wide() && !pcNarrow();
     var v = $('#' + tab); v.classList.remove('enter-r', 'enter-l', 'enter-f'); void v.offsetWidth;
@@ -686,6 +686,12 @@
 
   // ------------------------------------------------------------ 인스타
   var INSTA = 'data/insta.json', insta = { posts: [] }, igBusy = false, igImg = {};
+  function igAuto() {        // 예약 실행이 자주 밀려서, 인스타를 열 때도 한 번씩 깨움
+    var k = 'cherry_igauto', last = 0; try { last = +localStorage.getItem(k) || 0; } catch (e) {}
+    if (Date.now() - last < 90 * 60000) return;
+    try { localStorage.setItem(k, String(Date.now())); } catch (e) {}
+    Core.runAI('insta', { room: 'main', date: 'auto' }).then(function () { setTimeout(loadInsta, 90000); }).catch(function () {});
+  }
   async function loadInsta() {
     try { insta = (await Core.readJSON(INSTA, { posts: [] })).data || { posts: [] }; insta.posts = insta.posts || []; } catch (e) { return; }
     if (curTab === 'vInsta' || wide()) renderInsta();

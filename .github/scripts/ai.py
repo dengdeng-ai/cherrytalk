@@ -1751,11 +1751,13 @@ def make_insta(cfg, act='sync'):
             for pid in pp:
                 last = max([x['at'] for x in posts if x.get('by') == pid and not x.get('story')] or [''])
                 lasts = max([x['at'] for x in posts if x.get('by') == pid and x.get('story')] or [''])
-                if (not last or mins(last, stamp()) > 12 * 60) and random.random() < 1 / 18:
+                gp = mins(last, stamp()) / 60 if last else 99          # 몇 시간 만인지로 정함 (예약 실행이 들쭉날쭉해도)
+                gs = mins(lasts, stamp()) / 60 if lasts else 99
+                if gp > 12 and random.random() < min(1, (gp - 12) / 10):
                     p = ig_post(cfg, pid, data)
                     if p:
                         ops.append({'op': 'post', 'post': p}); print(f'[인스타] {pid} 게시물')
-                elif (not lasts or mins(lasts, stamp()) > 8 * 60) and random.random() < 1 / 12:
+                elif gs > 6 and random.random() < min(1, (gs - 6) / 8):
                     p = ig_post(cfg, pid, data, story=True)
                     if p:
                         ops.append({'op': 'post', 'post': p}); print(f'[인스타] {pid} 스토리')
