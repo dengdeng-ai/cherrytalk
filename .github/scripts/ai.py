@@ -2191,7 +2191,7 @@ def make_insta(cfg, act='sync'):
                 lasts = max([x['at'] for x in posts if x.get('by') == pid and x.get('story')] or [''])
                 gp = mins(last, stamp()) / 60 if last else 99          # 몇 시간 만인지로 정함 (예약 실행이 들쭉날쭉해도)
                 gs = mins(lasts, stamp()) / 60 if lasts else 99
-                if gp > 12 and random.random() < min(1, (gp - 12) / 10):
+                if gp > 4 and random.random() < min(0.9, (gp - 4) / 8):      # 마지막 글에서 4시간 지나면 슬슬, 12시간쯤이면 거의
                     p = ig_post(cfg, pid, data)
                     if p:
                         ops.append({'op': 'post', 'post': p}); print(f'[인스타] {pid} 게시물')
