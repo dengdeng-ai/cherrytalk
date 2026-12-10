@@ -1238,6 +1238,7 @@
     W.className = (PC ? 'pcf ' : '') + 'cyw ' + (th === 'app' ? 'theme-basic theme-app own-seomir' : 'theme-' + th + ' own-' + (th === 'basic' ? 'seomir' : 'miso')) + (HOMPY ? ' win' : '');
     document.documentElement.classList.add('cyskinon');
     var cc = igCfg(who);
+    if (th === 'goth' && !cc.skin && !cc.point && !cc.cover) cc = Object.assign({}, cc, { skin: '#1c171b', point: '#ff3f9a', cover: '#4a4448' });      // 채미소 스킨: 핫핑크 테마가 기본
     ['--skin', '--a-his'].forEach(function (k) { if (cc.skin) W.style.setProperty(k, cc.skin); else W.style.removeProperty(k); });
     ['--point', '--link', '--a-acc', '--tab', '--tab-dark', '--a-mine'].forEach(function (k) { if (cc.point) W.style.setProperty(k, cc.point); else W.style.removeProperty(k); });
     var cvs = cc.cover ? { '--cv': cc.cover, '--cv-line': 'color-mix(in srgb,' + cc.cover + ',#000 22%)', '--cv-stitch': 'color-mix(in srgb,' + cc.cover + ' 35%,#fff)' }
@@ -1478,6 +1479,7 @@
     h += (cyS.tab === 'home' || cyS.tab === 'feed' ? '' : '</section>') + '</div></div>';
     L.innerHTML = h;
     var cc2 = igCfg(who), root2 = $('.cy2', L);
+    if (cyTheme(who) === 'goth' && !cc2.skin && !cc2.point) cc2 = Object.assign({}, cc2, { skin: '#1c171b', point: '#ff3f9a' });      // 채미소 스킨: 핫핑크가 기본
     if (cc2.point) { root2.style.setProperty('--acc', cc2.point); root2.style.setProperty('--mine', cc2.point); root2.style.setProperty('--tab', cc2.point); root2.style.setProperty('--mineInk', '#fff'); root2.style.setProperty('--tabInk', '#fff'); }
     L.style.background = cc2.skin || '';
     var dk = /^#[0-9a-f]{6}$/i.test(cc2.skin || '') && (function (h) { var r = parseInt(h.substr(1, 2), 16), g = parseInt(h.substr(3, 2), 16), b = parseInt(h.substr(5, 2), 16); return (r * 299 + g * 587 + b * 114) / 1000 < 110; })(cc2.skin);
