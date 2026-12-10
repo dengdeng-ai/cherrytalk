@@ -3167,6 +3167,7 @@
     } catch (e) { fail(e); }
   }
   var RI = {
+    fstyle: '<rect x="4" y="5" width="11" height="7" rx="3.5"/><rect x="9" y="13" width="11" height="6" rx="3"/>',
     end: '<path d="M5 5h14v14H5z" rx="2"/><path d="M9 9h6v6H9z"/>',
     call: '<path d="M5 4.5h3l1.5 4-2 1.3a11 11 0 0 0 6.7 6.7l1.3-2 4 1.5v3a1.5 1.5 0 0 1-1.6 1.5A16 16 0 0 1 3.5 6.1 1.5 1.5 0 0 1 5 4.5z"/>',
     bm: '<path d="M7 4.5h10a1 1 0 0 1 1 1V20l-6-4-6 4V5.5a1 1 0 0 1 1-1z"/>',
@@ -3221,10 +3222,14 @@
     var af0 = !x.group ? affOf(r) : '';
     if (af0) h += '<div class="ricard riaff"><b>호감</b><span>' + esc(af0) + '</span></div>';
     if (x.face) {          // 현실방: 소설에 맞는 메뉴
-      h += '<div class="ricard">' + riRow('search', '대화 검색') + riRow('cap', '대화 캡처') + riRow('bm', '북마크') + riRow('mem', '기억') + riRow('model', '모델 · ' + mName) + (x.novel ? riRow('text', '화면') : '') + riRow('end', '장면 끝내기') + riRow('fstyle', '글 모양 · ' + (x.novel ? '소설' : '말풍선')) + (x.group ? '' : riRow('style', '문체 지침')) + riRow('reload', '새로고침') + '</div>';
+      h += '<div class="ricard">' + riRow('search', '대화 검색') + riRow('bm', '북마크') + riRow('cap', '대화 캡처') + '</div>';      // 보기
+      h += '<div class="ricard">' + riRow('mem', '기억') + (x.group ? '' : riRow('style', '문체 지침')) + riRow('model', '모델 · ' + mName) + '</div>';      // AI
+      h += '<div class="ricard">' + riRow('fstyle', '글 모양 · ' + (x.novel ? '소설' : '말풍선')) + (x.novel ? riRow('text', '화면') : '') + riRow('reload', '새로고침') + '</div>';      // 화면 (장면 시작 · 끝은 + 메뉴에)
     } else {
       h += '<div class="ricard">' + riRow('photo', '사진') + (photos.length ? '<div class="ristrip"></div>' : '') + '</div>';
-      h += '<div class="ricard">' + riRow('search', '대화 검색') + riRow('cap', '대화 캡처') + riRow('call', '통화') + riRow('regen', '다시 답하기') + riRow('model', '모델 · ' + mName) + riRow('bm', '북마크') + riRow('mem', '기억') + riRow('heart', '반응 모아 보기') + riRow('reload', '새로고침') + riRow('bg', '배경 사진') + (r === 'main' ? riRow('letter', '편지') : '') + '</div>';
+      h += '<div class="ricard">' + riRow('search', '대화 검색') + riRow('bm', '북마크') + riRow('heart', '반응 모아 보기') + riRow('cap', '대화 캡처') + (r === 'main' ? riRow('letter', '편지') : '') + '</div>';      // 보기
+      h += '<div class="ricard">' + riRow('call', '통화') + riRow('regen', '다시 답하기') + riRow('mem', '기억') + riRow('model', '모델 · ' + mName) + '</div>';      // AI
+      h += '<div class="ricard">' + riRow('bg', '배경 사진') + riRow('reload', '새로고침') + '</div>';      // 화면
     }
     h += '<div class="ricard"><h4>대화상대</h4><div class="rimem"></div></div>';
     h += '<div class="ricard">' + riRow('name', '채팅방 수정') + riRow('clear', '대화 내용 모두 지우기', 'del') + (x.custom ? riRow('leave', '채팅방 나가기', 'del') : '') + '</div>';
