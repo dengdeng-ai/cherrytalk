@@ -589,8 +589,17 @@
     var d = e.data || {}; if (!ready) return;
     if (d.push) { if (d.data) mergePush(d.data); else peek(d.push, true); return; }
     if (d.push === 'insta' || d.open === 'insta') { if (d.open) { closeLayer(); go('vInsta'); } loadInsta(); return; }
+    if (d.open && SOLO && d.open !== SOLO) return;        // 따로 연 방 창은 자기 방만
+    clearOpenNote();
     if (d.letter) { closeLayer(); go('vLetter'); reloadRoom('main'); } else if (d.open) { closeLayer(); openRoom(d.open); }
   });
+  function clearOpenNote() { try { caches.open('cherry-open').then(function (c) { return c.delete('./__open'); }).catch(function () {}); } catch (e) {} }
+  function checkOpenNote() {        // 알림 눌러서 들어왔는데 메시지를 놓쳤으면 여기서 방 옮기기
+    if (!ready || !window.caches || SOLO) return;
+    caches.open('cherry-open').then(function (c) { return c.match('./__open').then(function (r) { if (!r) return; return r.json().then(function (d) { c.delete('./__open'); if (!d || Date.now() - (d.at || 0) > 60000) return; closeLayer(); if (d.open === 'insta') { go('vInsta'); loadInsta(); } else if (d.letter) { go('vLetter'); reloadRoom('main'); } else if (d.open) { if (d.open !== room || curTab !== 'vChat') openRoom(d.open); } }); }); }).catch(function () {});
+  }
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') setTimeout(checkOpenNote, 300); });
+  window.addEventListener('focus', function () { setTimeout(checkOpenNote, 300); });
 
   // ------------------------------------------------------------ 탭
   var curTab = 'vChat', prevTab = '', swiped = false;

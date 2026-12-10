@@ -20,12 +20,16 @@ self.addEventListener('push', function (e) {
 
 self.addEventListener('notificationclick', function (e) {
   e.notification.close();
-  var data = e.notification.data || {}, hash = data.letter ? '#letter' : '#room-' + (data.room || 'main');
-  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (cs) {
-    for (var i = 0; i < cs.length; i++) {
-      cs[i].postMessage({ open: data.room || 'main', letter: !!data.letter });
-      return cs[i].focus();
-    }
-    return self.clients.openWindow('./' + hash);
+  var data = e.notification.data || {}, room = data.room || 'main', hash = data.letter ? '#letter' : '#room-' + room;
+  var msg = { open: room, letter: !!data.letter };
+  // 앱이 다른 화면에 있다가 늦게 깨어나도 옮겨 가게 잠깐 적어 둠
+  var note = caches.open('cherry-open').then(function (c) { return c.put('./__open', new Response(JSON.stringify(Object.assign({ at: Date.now() }, msg)), { headers: { 'Content-Type': 'application/json' } })); }).catch(function () {});
+  e.waitUntil(note.then(function () { return self.clients.matchAll({ type: 'window', includeUncontrolled: true }); }).then(function (cs) {
+    if (!cs.length) return self.clients.openWindow('./' + hash);
+    var solo = cs.filter(function (c) { return c.url.indexOf('room=' + encodeURIComponent(room)) >= 0; })[0];       // 그 방이 따로 창으로 열려 있으면 거기로
+    var main = cs.filter(function (c) { return c.url.indexOf('room=') < 0 && c.url.indexOf('hompy') < 0; });
+    var c = solo || main.filter(function (x) { return x.focused || x.visibilityState === 'visible'; })[0] || main[0] || cs[0];
+    c.postMessage(msg);
+    return c.focus().catch(function () {});
   }));
 });
