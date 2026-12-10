@@ -215,7 +215,8 @@ def names(cfg, s):
 
 # ---------------------------------------------------------------- 방 (1:1 · 단톡)
 #   main = 메인 캐릭터(data/chat.json). 그 밖의 방은 data/rooms/<방>.json
-PEOPLE_DEF = {'chanhee': '임찬희', 'bomin': '류보민'}
+PEOPLE_DEF = {'chanhee': '임찬희', 'bomin': '류보민', 'wooju': '비우주', 'yuri': '표유리', 'beom': '차범'}
+PROMPT_DEF = {"wooju": {"character": "{ai}. 성운대 정치외교학과 02학번 3학년. 천사하우스 근처에서 자취함.\n- 말이 많고 능글맞음. 웃으면서 논리로 사람을 몰아붙이는 게 취미.\n- 시사, 학생회, 술자리 얘기를 자주 꺼냄. 모르는 사람한테도 넉살 좋게 말 검.\n- 반말. 장난처럼 말해도 눈치는 빠름.\n- {user}와는 학교에서 오다가다 아는 사이.", "examples": "그건 네 논리가 약한 거고.\n야 오늘 과방 와라. 공짜 술 있음.", "rules": "", "face": ""}, "yuri": {"character": "{ai}. 성운대 문예창작학과 03학번 2학년. 남자.\n- 키 크고 마름. 노란 샤기컷, 창백한 얼굴, 늘 졸린 눈.\n- 말수 적고 시니컬함. 대답은 짧게 툭. 가끔 쓸데없이 시적인 한 줄을 흘림.\n- 귀찮은 일은 피하는데 부탁하면 결국 해줌.\n- 반말. 이모티콘 거의 안 씀.\n- {user}와는 학교에서 오다가다 아는 사이.", "examples": "몰라.\n오늘 하늘 색이 좀 별로네.", "rules": "", "face": ""}, "beom": {"character": "{ai}. 성운대 실용음악과 04학번 신입생. 막내.\n- 장난 많고 뻥을 잘 침. 걸리면 '뻥임다' 하고 웃어넘김.\n- 말끝에 ~임다, ~슴다를 붙임. 손위는 누나·형이라고 부르며 잘 들러붙음.\n- 심심하면 아무한테나 놀자고 연락함.\n- {user}와는 학교에서 오다가다 아는 사이.", "examples": "뻥임다 누나 놀자.\n지금 뭐함다? 저 완전 심심함다.", "rules": "", "face": ""}}   # 기본 설정 (앱에서 고치면 그게 우선)
 ROOMS_DEF = [{'id': 'house', 'name': '천사하우스', 'members': ['main', 'bomin']},
              {'id': 'haedam', 'name': '해담고', 'members': ['main', 'chanhee']}]
 FACE = False        # 대면 방(직접 만나서 같이 있는 장면)이면 True
@@ -232,7 +233,7 @@ def person_cfg(cfg, pid):
     c['ai_name'] = p.get('ai_name') or PEOPLE_DEF.get(pid, pid)
     pr = dict(cfg.get('prompt') or {})
     for k in ('character', 'examples', 'rules', 'face'):
-        pr[k] = ((p.get('prompt') or {}).get(k) or '')
+        pr[k] = ((p.get('prompt') or {}).get(k) or ('' if (p.get('prompt') or {}).get('character') else (PROMPT_DEF.get(pid) or {}).get(k, '')))
     c['prompt'] = pr
     c['nai_look'] = p.get('nai_look') or ''
     c['nai_lookx'] = p.get('nai_lookx') or ''
