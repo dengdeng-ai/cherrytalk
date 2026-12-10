@@ -747,7 +747,7 @@
     };
     $('[data-ok]', w).onclick = async function () {
       var nm = $('#igeName', w).value.trim(), id = $('#igeId', w).value.trim().replace(/^@/, '').replace(/\s+/g, '_');
-      try { cfg = await Core.modifyJSON(CFG, {}, function (d) { d.ig = d.ig || {}; d.ig[who] = { name: nm, id: id }; if (!nm && !id) delete d.ig[who]; return d; }, '인스타 프로필'); } catch (e) { fail(e); return; }
+      try { cfg = await Core.modifyJSON(CFG, {}, function (d) { d.ig = d.ig || {}; d.ig[who] = { name: nm, id: id }; if (!nm && !id) delete d.ig[who]; return d; }, '홈피 프로필'); } catch (e) { fail(e); return; }
       w.remove(); renderInsta(); if ($('.igpf')) igProfile(who); toast('저장했어요');
     };
   }
@@ -761,7 +761,7 @@
     opt = opt || {}; var h = { apikey: SB.key, 'x-space': sbSpace(), 'x-app': SB.app, 'Content-Type': 'application/json' };
     if (opt.prefer) h.Prefer = opt.prefer;
     var r = await fetch(SB.url + '/rest/v1/' + path, { method: opt.method || 'GET', headers: h, body: opt.body ? JSON.stringify(opt.body) : undefined });
-    if (!r.ok) throw new Error('공유 인스타 ' + r.status);
+    if (!r.ok) throw new Error('공유 미니홈피 ' + r.status);
     return r.status === 204 ? null : r.json().catch(function () { return null; });
   }
   async function sbUpload(name, blob) {
@@ -1614,7 +1614,7 @@
   $('#igFeed').addEventListener('contextmenu', function (e) { var g = e.target.closest('[data-cywho]'); if (g) { e.preventDefault(); cyWhoMenu(g.dataset.cywho); } });
   async function igSave(fn, then) {
     fn(insta); renderInsta();
-    try { insta = await Core.modifyJSON(INSTA, { posts: [] }, function (d) { d.posts = d.posts || []; fn(d); return d; }, '인스타'); insta.posts = insta.posts || []; renderInsta(); } catch (e) { fail(e); return; }
+    try { insta = await Core.modifyJSON(INSTA, { posts: [] }, function (d) { d.posts = d.posts || []; fn(d); return d; }, '미니홈피'); insta.posts = insta.posts || []; renderInsta(); } catch (e) { fail(e); return; }
     if (then) then();
   }
   function igPing() {        // 캐릭터들이 보고 반응하게

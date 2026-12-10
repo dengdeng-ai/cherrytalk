@@ -1147,7 +1147,7 @@ def nai_prompt(cfg, desc, mine=False):
         era = '2000s (style), y2k' if ERA == '2004' else ''
         return ', '.join(x for x in [style, tags, era, '' if style else 'masterpiece, best quality'] if x)
     if mine:
-        ask = (f"인스타에 올린 사진 설명을 NovelAI(danbooru 태그) 프롬프트로 바꿔. 영어 태그만 쉼표로, 한 줄로.\n"
+        ask = (f"미니홈피 사진첩에 올린 사진 설명을 NovelAI(danbooru 태그) 프롬프트로 바꿔. 영어 태그만 쉼표로, 한 줄로.\n"
                f"사진 설명: {desc}\n"
                f"- 사람이 안 나오는 사진이면 'no humans'를 넣고 장면 태그만.\n" +
                (f"- 올린 사람 본인이 나오는 사진이면 아래 외모 태그를 글자 그대로 넣어. 외모 태그: {(cfg.get('user_look') or '').strip()}\n- 다른 사람은 얼굴 안 보이게.\n" if (cfg.get('user_look') or '').strip() else
@@ -1870,9 +1870,9 @@ def url_img(u):
 def ig_react_ext(cfg, pid, post, cms):
     u = C(cfg, 'user_name')
     cm = '\n'.join(f"- {c.get('who_name')}: {c.get('text')}" for c in cms) or '(없음)'
-    text, _ = ig_ask(cfg, pid, fix_josa(f"# 할 일\n{u}의 인스타 친구 {post.get('author_name')}이(가) 올린 {'스토리' if post.get('story') else '게시물'}이 피드에 떴어. 너한텐 잘 모르는 사람이야(인스타로만 아는 사이).\n"
+    text, _ = ig_ask(cfg, pid, fix_josa(f"# 할 일\n{u}의 일촌 {post.get('author_name')}이(가) 미니홈피 사진첩에 새 글을 올렸어. 너한텐 잘 모르는 사람이야(파도타기로만 아는 사이).\n"
                      f"- 사진: {post.get('descr') or '(첨부)'}\n- 글: {post.get('caption') or '(없음)'}\n- 달린 댓글:\n{cm}\n\n"
-                     "- 실제 인스타처럼. 대부분 그냥 넘기고, 가끔 좋아요. 모르는 사람 글에 댓글은 거의 안 달아. 진짜 한마디 할 만할 때만.\n\n"
+                     "- 실제 싸이월드처럼. 대부분 그냥 넘기고, 가끔 공감. 모르는 사람 글에 댓글은 거의 안 달아. 진짜 한마디 할 만할 때만.\n\n"
                      "# 형식\n좋아요: (공감 누르면 예, 아니면 아니오)\n댓글: (달 거면 한 줄, 안 달면 비워)"), images=url_img(post.get('img_url')))
     like = ig_field(text, '좋아요').startswith('예')
     c = ig_field(text, '댓글')
