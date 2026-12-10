@@ -1910,3 +1910,6 @@ html.pc .pl2 .plr:hover,html.pc .pl2 .pltile:hover{background:var(--chip)}
 .fst .fstb b{flex:none;min-width:70px;font-weight:500;color:var(--sub)}
 .fst .fstb span{color:var(--ink)}
 .scbox .scpl{margin-bottom:8px}#vChat .scend .scpln{font-weight:600;opacity:.95}
+.ricard.riaff{display:flex;flex-direction:column;gap:4px;padding:14px 18px}
+.ricard.riaff b{font-size:12.5px;font-weight:500;color:var(--sub)}
+.ricard.riaff span{font-size:15px;color:var(--ink)}

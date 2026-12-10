@@ -3213,6 +3213,8 @@
     var photos = store.chat.filter(function (m) { return m.img; }).slice(-15).reverse();
     var h = '<div class="rihead"><div class="' + (x.group ? 'gav big' : 'av huge') + '" id="riAv"></div><b></b></div>';
     var curM = (cfg.room_model || {})[r], mName = curM ? ((AI_MODELS.filter(function (o) { return o[0] === curM; })[0] || [0, curM])[1]) : '기본';
+    var af0 = !x.group ? affOf(r) : '';
+    if (af0) h += '<div class="ricard riaff"><b>' + esc(pname(x.pid)) + '의 마음</b><span>' + esc(af0) + '</span></div>';
     if (x.face) {          // 현실방: 소설에 맞는 메뉴
       h += '<div class="ricard">' + riRow('search', '대화 검색') + riRow('cap', '대화 캡처') + riRow('bm', '북마크') + riRow('mem', '기억') + riRow('model', '모델 · ' + mName) + (x.novel ? riRow('text', '화면') : '') + riRow('end', '장면 끝내기') + riRow('fstyle', '글 모양 · ' + (x.novel ? '소설' : '말풍선')) + (x.group ? '' : riRow('style', '문체 지침')) + riRow('reload', '새로고침') + '</div>';
     } else {
@@ -3394,6 +3396,11 @@
   // ------------------------------------------------------------ 채팅 그리기
   var log = $('#log'), stOpen = {};
   log.addEventListener('toggle', function (e) { var d = e.target; if (d.classList && d.classList.contains('mpd')) { var w = d.closest('.mp3w'); if (w) { if (d.open) stOpen[w.dataset.stid] = 1; else delete stOpen[w.dataset.stid]; } return; } if (d.dataset && d.dataset.stid) { if (d.open) stOpen[d.dataset.stid] = 1; else delete stOpen[d.dataset.stid]; } }, true);
+  function affOf(r) {        // 캐릭터가 지금 나를 어떻게 보는지 한 줄 (이 방 · 짝인 방 중 최근)
+    var best = null, look = function (st) { ((st && st.chat) || []).forEach(function (m) { if (m.aff && !m.hid && (!best || m.at > best.at)) best = m; }); };
+    look(stores[r]); var pr = pairOf(r); if (pr) look(stores[pr]);
+    return best ? best.aff : '';
+  }
   function renderState() {        // 현실방(한 줄): 지금 상태(시각 · 장소 · 의상 · 자세 · 상황)를 위에 접어 두기
     var x = roomInfo(room), bar = $('#fst');
     var sm = x.face && !x.novel ? store.chat.slice().reverse().find(function (m) { return m.state && m.state.length && !m.hid; }) : null;
@@ -3402,6 +3409,7 @@
     var kv = {}; sm.state.forEach(function (p) { kv[p[0]] = p[1]; });
     var head = [kv['장소'], kv['시각']].filter(Boolean).join(' · ') || '지금 상태';
     var rest = sm.state.filter(function (p) { return p[0] !== '장소' && p[0] !== '시각' && p[0] !== '제목' && p[0] !== '분위기'; });
+    var af = affOf(room); if (af) rest = rest.concat([['마음', af]]);
     bar.dataset.id = sm.id;
     bar.innerHTML = '<button type="button" class="fsth"><span></span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><div class="fstb">' + rest.map(function (p) { return '<div><b>' + esc(p[0]) + '</b><span>' + esc(p[1]) + '</span></div>'; }).join('') + '</div>';
     bar.querySelector('.fsth span').textContent = head;

@@ -736,6 +736,27 @@ def paired_recent(cfg, n=14):
     return '\n'.join(lines)
 
 
+def last_aff(store, cfg):
+    """지금 {user}를 어떻게 보는지(호감 한 줄): 이 방이랑 짝인 방(문자방 ↔ 현실방) 중 제일 최근 것"""
+    if GROUP:
+        return ''
+    best = max(((r['at'], r['aff']) for r in store['view'] if r.get('aff')), default=('', ''))
+    me, pid = persona_of(cfg, ROOM), room_pid(cfg)
+    for rid, era, face in one_rooms(cfg, pid):
+        if rid == (ROOM or 'main') or era != ERA or persona_of(cfg, rid) != me:
+            continue
+        try:
+            st = load('data/chat.json' if rid == 'main' else f'data/rooms/{rid}.json', None) or {}
+        except Exception:
+            continue
+        for r in reversed(st.get('chat') or []):
+            if r.get('aff'):
+                if r['at'] > best[0]:
+                    best = (r['at'], r['aff'])
+                break
+    return best[1]
+
+
 def mem_host(cfg):
     """현실방이면 기억은 짝인 문자방 것을 같이 씀 (그 파일 경로)"""
     if GROUP or not FACE:
@@ -1467,6 +1488,12 @@ def make_chat(store, cfg):
     stk = [r for r in pending if r.get('sticker')]
     if stk:
         prompt += fix_josa(f"\n- {u}이(가) 이모티콘을 보냈어 ({', '.join(sticker_name(r['sticker']) + (' - ' + sticker_use(r['sticker']) if sticker_use(r['sticker']) else '') for r in stk)}). 그 뜻을 읽고 자연스럽게 받아.")
+    if not GROUP and not call_id:          # 호감: 지금 {user}를 어떻게 보는지 한 줄 (화면엔 메뉴 · 상태 줄에서만)
+        la = last_aff(store, cfg)
+        prompt += fix_josa(f"\n\n# 마음 기록\n" + (f"직전: {la}\n" if la else '') +
+                           f"답 맨 끝에 <마음>{C(cfg, 'ai_name')}이(가) 지금 {u}을(를) 어떻게 보는지 한 줄, 20자 안쪽</마음> 을 붙여. 화면엔 안 나가는 기록이야.\n"
+                           "- 캐릭터 설정의 관계 진행 속도 그대로. 한두 마디로 확 바뀌지 않아. 바뀐 게 없으면 직전 그대로 다시 적어.\n"
+                           "- 점수나 숫자 말고, 그 캐릭터 시선의 말로. 예: 귀찮은데 안 쫓아냄")
     status_push = ''
     if cfg.get('ai_status', True):
         cur = {k: status_of(cfg, k) for k, _ in GROUP} if GROUP else {room_pid(cfg): status_of(cfg, room_pid(cfg))}
@@ -1527,6 +1554,11 @@ def make_chat(store, cfg):
         text = AMB_RE.sub('', text).strip()
         hang = bool(HANG_RE.search(text))
         text = HANG_RE.sub('', text).strip()
+    aff = ''
+    am_ = re.search(r'<\s*마음\s*>(.*?)(?:<\s*/\s*마음\s*>|$)', text or '', re.S)
+    if am_:
+        aff = am_.group(1).strip().split('\n')[0].strip('()（） ')[:40]
+        text = (text or '')[:am_.start()] + (text or '')[am_.end():]
     if FACE and not NOVEL:
         illu = None
         im_ = re.search(r'\(\s*삽화\s*[:：]\s*([^()]+?)\s*\)', text or '')
@@ -1614,6 +1646,8 @@ def make_chat(store, cfg):
             items[-1]['hang'] = True
     elif not FACE:
         draw_photos(cfg, items)
+    if aff and items and not GROUP:
+        items[-1]['aff'] = aff          # 호감(지금 {user}를 어떻게 보는지 한 줄)
     patch = {'chat': items,
              'answered_upto': max(r['at'] for r in pending)}
     if sent:
@@ -2695,7 +2729,7 @@ def push(cfg, patch):
         return                              # 통화 중 대사는 알림 안 보냄
     if patch.get('chat'):
         # 말풍선마다 알림 하나씩 (카톡처럼). 첫 알림에 답장 내용을 실어서 앱이 바로 띄우게
-        keep = ('id', 'from', 'who', 'text', 'at', 'img', 'land', 'caption', 'money', 'sticker', 'amb', 'call', 'ring', 'state', 'rc', 'first', 'model')
+        keep = ('id', 'from', 'who', 'text', 'at', 'img', 'land', 'caption', 'money', 'sticker', 'amb', 'call', 'ring', 'state', 'rc', 'first', 'model', 'aff')
         extra = {'items': [{k: r[k] for k in keep if k in r} for r in patch['chat']], 'upto': patch.get('answered_upto') or '',
                  'react': patch.get('react'), 'got': patch.get('got')}
         for i, r in enumerate(patch['chat'][:8]):
