@@ -329,11 +329,17 @@
     requestAnimationFrame(function () {
       var v = document.querySelector('.view:not([hidden])'), el = v && v.querySelector('.top'), c = '';
       if (PC) {        // PC: 창 조절 버튼은 오른쪽 위에 있으니 그 밑에 있는 화면 색으로
-        var tb = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--tbh')) || 32, hit = document.elementFromPoint(innerWidth - 60, tb + 6);
-        var hv = hit && hit.closest('.view'); if (hv) { v = hv; el = hv.querySelector('.top') || hit; }
+        var tb = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--tbh')) || 32, hits = document.elementsFromPoint(innerWidth - 60, tb + 24), hit = null, hv = null;
+        for (var hi = 0; hi < hits.length; hi++) { hv = hits[hi].closest('.view'); if (hv) { hit = hits[hi]; break; } }
+        if (hv) { v = hv; el = hv.querySelector('.top') || hit; }
       }
       [el, v, document.body].some(function (x) { if (!x) return false; var b = getComputedStyle(x).backgroundColor; if (b && b !== 'transparent' && !/rgba\([^)]*,\s*0\)$/.test(b)) { c = b; return true; } return false; });
       if (!c) return;
+      if (!/^(rgb|#)/.test(c)) try {        // color-mix 같은 건 color(srgb 0.9 …)로 나와서 PC 앱이 검정으로 읽음 → rgb로
+        var cv = syncBar.cv || (syncBar.cv = document.createElement('canvas')); cv.width = cv.height = 1;
+        var cx = cv.getContext('2d', { willReadFrequently: true }); cx.clearRect(0, 0, 1, 1); cx.fillStyle = c; cx.fillRect(0, 0, 1, 1);
+        var px = cx.getImageData(0, 0, 1, 1).data; c = 'rgb(' + px[0] + ', ' + px[1] + ', ' + px[2] + ')';
+      } catch (e) {}
       document.querySelectorAll('meta[name=theme-color]').forEach(function (m) { m.setAttribute('content', c); });
     });
   }
