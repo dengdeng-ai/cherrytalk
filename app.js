@@ -1407,7 +1407,7 @@
       h += fl.length ? '<div class="c2feed">' + fl.map(cyFeedCard).join('') + '</div>' : '<section class="c2c"><div class="cye">일촌들 새 글이 없어요</div></section>';
     } else if (cyS.tab === 'photo') {
       var shown = cyS.folder ? posts.filter(function (x) { return x.folder === cyS.folder; }) : posts;
-      h += shown.length ? shown.map(cyPhotoHTML).join('') : '<div class="cye">아직 올린 사진이 없어요</div>';
+      h += shown.length ? '<div class="c2feed">' + shown.map(cyFeedCard).join('') + '</div>' : '<div class="cye">아직 올린 사진이 없어요</div>';
     } else {
       var gs = cyGuest(who), host = cyNm(who);
       h += '<div class="gbh"><b>방명록</b><span>' + gs.length + '</span></div>'
