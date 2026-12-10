@@ -1971,6 +1971,34 @@ def ig_gap(cfg, pid):
     return IG_FREQ.get(f) or IG_GAP.get(pid, 4)
 
 
+def ig_pfp(cfg, pid):
+    """캐릭터가 알아서 카톡 프사 바꾸기: 얼굴 안 보이는 남친짤 느낌, 진짜 사진처럼"""
+    pc = person_cfg(cfg, pid)
+    text, _ = ig_ask(cfg, pid, "# 할 일\n카톡 프로필 사진을 바꿀 거야. 네가 실제로 걸어둘 법한 사진 한 장.\n"
+                     "- 남친짤 느낌으로 얼굴은 안 보이게(뒷모습, 어깨 아래만, 손만, 폰으로 얼굴 가린 거울샷, 역광 실루엣, 고개 돌린 옆모습 일부 같은 것).\n"
+                     "- 네 일상에 있을 법한 순간으로. 꾸민 화보 말고 대충 찍은 폰 사진 같은 거.\n\n# 형식\n사진: (어떤 사진인지 한국어 한 줄)")
+    desc = ig_field(text, '사진')
+    if not desc:
+        return None
+    look = (pc.get('nai_look') or '').strip()
+    ask = (f"카톡 프사용 사진 설명을 NovelAI(danbooru 태그) 프롬프트로 바꿔. 영어 태그만 쉼표로, 한 줄로.\n사진 설명: {desc}\n"
+           f"- 사람이 나오면 '1boy'와 이 외모 태그 중 머리 색·머리 모양·체형·옷 태그만 글자 그대로(눈, 표정, 얼굴 태그는 빼): {look or '(없음)'}\n"
+           "- 얼굴은 절대 안 보이게: from behind, head out of frame, faceless, face covered, back view, hand focus 같은 태그로 확실히.\n"
+           "- 진짜 사진처럼: photorealistic, realistic, photo (medium), film grain, phone camera, candid, natural lighting, blurry background.\n"
+           f"- 노출이나 성적인 태그는 절대 넣지 마. 시대: {'2004년 한국, 폴더폰 카메라 화질' if ERA == '2004' else '현재 한국'}.")
+    try:
+        tags, _ = gemini(models(cfg, 'light'), '너는 이미지 프롬프트를 만드는 도구야. 태그 한 줄만 출력해.', ask, max_tokens=400, temperature=0.5, think_level='off')
+    except SystemExit:
+        return None
+    tags = re.sub(r'[\r\n]+', ' ', tags).strip().strip('`').strip()
+    if not tags:
+        return None
+    got = nai_draw(dict(pc, nai_on=True, nai_size='832x1216'), desc, prompt=tags + ', masterpiece, best quality, no face')
+    if not got or not got.get('img'):
+        return None
+    return {'op': 'pfp', 'pid': pid, 'img': got['img'], 'desc': desc}
+
+
 def ig_post(cfg, pid, data, story=False):
     mine = [x for x in data.get('posts') or [] if x.get('by') == pid][-5:]
     recent = '\n'.join(f"- {x.get('caption') or ''} ({x.get('desc') or '사진'})" for x in mine) or '(없음)'
@@ -2235,6 +2263,10 @@ def make_insta(cfg, act='sync'):
                     p = ig_post(cfg, pid, data)
                     if p:
                         ops.append({'op': 'post', 'post': p}); print(f'[인스타] {pid} 게시물')
+                elif pid != 'me' and cfg.get('nai_on') and cfg.get('pfp_auto', True) and hours_since(((cfg.get('photo_at') or {}).get(pid))) > 24 * 5 and random.random() < 0.05 and not any(o.get('op') == 'pfp' for o in ops):
+                    pf = ig_pfp(cfg, pid)      # 가끔 프사 바꾸기 (5일 넘었으면 한 번씩)
+                    if pf:
+                        ops.append(pf); print(f'[프사] {pid} {pf["desc"]}')
                 else:
                     mm = cy.mood_at(pid)
                     gm = mins(mm, stamp()) / 60 if mm else 99
@@ -2329,6 +2361,21 @@ def apply_insta(ops):
     by = {x.get('id'): x for x in posts}
     for o in ops:
         if o.get('sb'):                 # Supabase에 이미 씀 (알림용)
+            continue
+        if o['op'] == 'pfp':            # 캐릭터가 바꾼 프사 → 설정 파일 (예전 프사는 기록으로)
+            c0 = load(CONFIG, None)
+            if c0 is not None:
+                pid = o['pid']; key = 'ai_photo'
+                old = c0.get(key) if pid == 'main' else ((c0.get('people') or {}).get(pid) or {}).get(key)
+                if old:
+                    hl = [x for x in (c0.setdefault('photo_hist', {}).get(pid) or []) if x not in (old, o['img'])]
+                    c0['photo_hist'][pid] = ([old] + hl)[:30]
+                if pid == 'main':
+                    c0[key] = o['img']
+                else:
+                    c0.setdefault('people', {}).setdefault(pid, {})[key] = o['img']
+                c0.setdefault('photo_at', {})[pid] = stamp()
+                write(CONFIG, c0)
             continue
         if o['op'] == 'exth':
             data['ext_handled'] = (data.get('ext_handled') or []) + [o['key']]
