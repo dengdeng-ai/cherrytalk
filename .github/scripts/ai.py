@@ -1177,7 +1177,7 @@ def nai_prompt(cfg, desc, mine=False):
                f"- 둘 다 나오면 인원 태그 맞게. 장소·시간대·조명·구도·표정 태그를 넣어. {EXPR}\n" + smile_note(cfg) + f"- 노출이나 성적인 태그는 절대 넣지 마.\n"
                f"- 시대: {'2004년 한국' if ERA == '2004' else '현재'}.")
         try:
-            tags, _ = gemini(models(cfg, 'light'), '너는 이미지 프롬프트를 만드는 도구야. 태그 한 줄만 출력해.', ask, max_tokens=400, temperature=0.4, think_level='off')
+            tags = ask_tags(cfg, ask)
         except SystemExit:
             return ''
         tags = re.sub(r'[\r\n]+', ' ', tags).strip().strip('`').strip()
@@ -1192,7 +1192,7 @@ def nai_prompt(cfg, desc, mine=False):
                 f"- 사람이 나와야 하면 얼굴은 안 보이게(손, 뒷모습, 실루엣 정도). 성별·외모 태그는 넣지 마.\n") +
                f"- {EXPR}\n" + smile_note(cfg) + f"- 노출이나 성적인 태그는 절대 넣지 마. 요즘 폰 사진 느낌.")
         try:
-            tags, _ = gemini(models(cfg, 'light'), '너는 이미지 프롬프트를 만드는 도구야. 태그 한 줄만 출력해.', ask, max_tokens=400, temperature=0.4, think_level='off')
+            tags = ask_tags(cfg, ask)
         except SystemExit:
             return ''
         tags = clean_tags(tags)
@@ -1208,12 +1208,24 @@ def nai_prompt(cfg, desc, mine=False):
             f"- 다른 사람은 넣지 마. {EXPR}\n" + smile_note(cfg) + f"- 노출이나 성적인 태그는 절대 넣지 마.\n") +
            f"- 시대: {'2004년 한국' if ERA == '2004' else '현재'}. 폰 사진 느낌.")
     try:
-        tags, _ = gemini(models(cfg, 'light'), '너는 이미지 프롬프트를 만드는 도구야. 태그 한 줄만 출력해.', ask, max_tokens=400, temperature=0.4, think_level='off')
+        tags = ask_tags(cfg, ask)
     except SystemExit:
         return ''
     tags = clean_tags(tags)
     style = re.sub(r'[\r\n]+', ' ', str(cfg.get('nai_style') or '')).strip().strip(',')
     return ', '.join(x for x in [style, tags, era, '' if style else 'masterpiece, best quality'] if x)
+
+
+def ask_tags(cfg, ask):
+    """태그 한 줄 받기. 번호만 오거나 비면 한 번 더 묻고, 그래도 이상하면 빈칸(이상한 그림 안 그리게)"""
+    for i in range(2):
+        t, _ = gemini(models(cfg, 'light'), '너는 이미지 프롬프트를 만드는 도구야. 영어 태그를 쉼표로 이어 한 줄만 출력해. 번호, 목록 기호, 설명 문장은 쓰지 마.',
+                      ask + ('' if not i else '\n\n번호(1. 2.) 없이, 태그만 쉼표로 이어서 한 줄로 다시.'), max_tokens=400, temperature=0.4, think_level='off')
+        t = clean_tags(t)
+        if len(re.findall(r'[a-z]{3,}', t)) >= 3:
+            return t
+        print('[그림] 태그가 이상해서 다시:', t[:60])
+    raise SystemExit('태그를 못 만들었어요')
 
 
 def clean_tags(t):

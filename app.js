@@ -4260,7 +4260,7 @@
   }
   async function nai2(m, edit) {
     if (!edit) return '';
-    var fx = naiFixed(), toks = String(m.nai || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean);
+    var fx = naiFixed(), toks = String(m.nai || '').split(',').map(function (x) { return x.replace(/^\s*(?:\d+[.)]|[-*•·])\s*/, '').trim(); }).filter(function (x) { return x && !/^\d+[.)]?$/.test(x); });      // 1. 같은 번호 조각은 버림
     var mine = toks.filter(function (t) { return !fx[t.toLowerCase()]; });
     var v = await editBox('그림 태그', mine.join(', '));
     if (v == null) return null; v = v.trim();
