@@ -3367,6 +3367,12 @@
       return '<p class="' + (isNarr ? 'nn' : starred ? 'nd' : '') + '">' + esc(p).replace(/\*([^*\n]+)\*/g, '<em>$1</em>').replace(/\*/g, '').replace(/\n/g, '<br>') + '</p>';
     }).join('');
   }
+  function actNames(t, mine) {        // 캐릭터 지문: 이름만 살짝 진하게 (누구 행동인지)
+    var h = esc(t); if (mine) return h;
+    var x = roomInfo(room), ns = (x.group ? x.members : [x.pid || 'main']).map(function (p) { return pname(p); }).filter(Boolean);
+    ns.sort(function (a, b) { return b.length - a.length; }).forEach(function (n) { var en = esc(n); h = h.split(en).join('\u0000' + en + '\u0001'); });
+    return h.replace(/\u0000/g, '<b class="anm">').replace(/\u0001/g, '</b>');
+  }
   function renderHead() { setTimeout(syncBar, 30); var fx0 = roomInfo(room).face; if ($('#bAst')) $('#bAst').hidden = !fx0; $('#bStk').hidden = !!fx0; if (fx0 && $('#stkPanel')) stkPanel(false);
     applyRoomBg();
     var x = roomInfo(room), A = $('#topAv');
@@ -3459,7 +3465,7 @@
       }
       var act0 = vis(m.text).trim();
       if (!m.img && !m.sticker && !m.money && ACT_RE.test(act0)) {        // 행동 지문: 가운데 한 줄 (시각 같이)
-        h.push('<div class="row actrow ' + (m.from === 'me' ? 'me' : 'him') + '" id="m-' + esc(m.id) + '"><div class="actl" data-id="' + esc(m.id) + '"><span>' + esc(act0.slice(1, -1).trim()) + '</span></div></div>');
+        h.push('<div class="row actrow ' + (m.from === 'me' ? 'me' : 'him') + '" id="m-' + esc(m.id) + '"><div class="actl" data-id="' + esc(m.id) + '"><span>' + actNames(act0.slice(1, -1).trim(), m.from === 'me') + '</span></div></div>');
         return;
       }
       var first = !prev || isActM(prev) || prev.from !== m.from || (prev.who || '') !== (m.who || '') || dayOf(prev.at) !== d;
