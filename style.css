@@ -1768,3 +1768,9 @@ html.cyskinon #igFeed{scrollbar-gutter:auto!important}
 .cy2 .cycm em{color:color-mix(in srgb,var(--acc) 45%,var(--sub))}
 .cy2 .cycm.rep::before{color:color-mix(in srgb,var(--acc) 50%,var(--sub))}
 .cy2 .fdf button.on,.cy2 .fdf button{color:color-mix(in srgb,var(--acc) 70%,var(--sub))}
+.layer.mid .box.mfull{width:min(440px,calc(100vw - 32px));max-height:min(82vh,680px);display:flex;flex-direction:column;padding:0;overflow:hidden}
+.mfull header{display:flex;align-items:center;justify-content:space-between;padding:14px 12px 10px 20px;border-bottom:1px solid var(--line)}
+.mfull header b{font-size:16px}
+.mfull header .ic svg{width:20px;height:20px}
+.mfull .mfs{overflow-y:auto;min-height:0;flex:1}
+.cygr{display:flex;align-items:flex-start;gap:4px}.cygr span{flex:1}.cygr .gbic{flex:none;margin-top:-3px}

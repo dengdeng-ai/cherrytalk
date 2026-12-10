@@ -964,7 +964,7 @@
   }
   function cyFrPage() {        // 일촌 관리: 받은 신청 · 보낸 신청 · 일촌 · 신청할 수 있는 홈피
     if (!cyOn()) { toast('설정에서 친구 홈피 공유 암호를 먼저 넣어 주세요'); return; }
-    var box = full('일촌'), F = cyx.friends || [], me = cyHid('me');
+    var box = midFull('일촌 관리'), F = cyx.friends || [], me = cyHid('me');
     var other = function (f) { return f.from_app === SB.app ? { h: f.to_home, n: f.to_name, k: f.to_nick } : { h: f.from_home, n: f.from_name, k: f.from_nick }; };
     var inq = F.filter(function (f) { return f.status === 'wait' && f.to_app === SB.app; }), outq = F.filter(function (f) { return f.status === 'wait' && f.from_app === SB.app; }), ok = F.filter(function (f) { return f.status === 'ok' && (f.from_app === SB.app || f.to_app === SB.app); });
     var rel = {}; F.forEach(function (f) { if (f.from_app === SB.app || f.to_app === SB.app) rel[other(f).h] = 1; });
@@ -1340,7 +1340,7 @@
           return '<div class="gb" data-cyg="' + esc(g.id) + '" data-cywho="' + esc(g.by) + '"><div class="gb-h"><span><span class="no">NO.' + (gs.length - i) + '</span> <span class="who" data-cywho="' + esc(g.by) + '" style="cursor:pointer">' + esc(cyNm(g.by)) + '</span>' + (g.secret && !g.hidden ? ' <span class="gray">(비밀글)</span>' : '') + '</span><span class="gray">(' + cyDate(g.at, g.text) + ')<span class="act">'
             + (who === 'me' && !mine && !g.hidden && !(g.reply && g.reply.text) ? '<a data-cygrep="' + esc(g.id) + '">답글</a>' : '') + (canDel && !g.hidden ? '<a data-cygedit="' + esc(g.id) + '">수정</a>' : '') + (canDel ? '<a data-cygdel="' + esc(g.id) + '">삭제</a>' : '') + '</span></span></div>'
             + '<div class="gb-b"><div class="mm" data-cywho="' + esc(g.by) + '" style="cursor:pointer">' + cyMMsrc(g.by) + '</div><div class="txt">' + (g.hidden ? '<span class="secret">비밀글입니다.</span>' : '') + '</div></div>'
-            + (g.reply && g.reply.text ? '<div class="gb-r"><span class="who">' + esc(host) + '</span> : <span class="t"></span></div>' : '') + '</div>';
+            + (g.reply && g.reply.text ? '<div class="gb-r"><span class="who">' + esc(host) + '</span> : <span class="t"></span>' + (!isX ? ' <a class="gray small" data-cygredit="' + esc(g.id) + '">수정</a>' : '') + '</div>' : '') + '</div>';
         }).join('');
     }
     W.innerHTML = '<div id="deco"><img src="cy/deco1.png" style="right:-30px; top:170px; width:320px" alt=""><img src="cy/deco2.png" style="left:10px; bottom:40px; width:170px" alt=""><img src="cy/deco3.png" style="left:-50px; top:-40px; width:420px" alt=""><img src="cy/deco4.png" style="right:-30px; top:30px; width:150px" alt=""><img src="cy/deco5.png" style="left:-20px; top:40%; width:140px" alt=""><img src="cy/deco6.png" style="right:-30px; bottom:-30px; width:180px" alt=""><img src="cy/deco7.png" style="left:calc(50% + 220px); bottom:4px; width:96px" alt=""></div>'
@@ -1498,7 +1498,7 @@
         return '<div class="cyg gbe" data-cyg="' + esc(g.id) + '" data-cywho="' + esc(g.by) + '"><div class="cygh"><span>NO.' + (gs.length - i) + '</span><b data-cywho="' + esc(g.by) + '">' + esc(cyNm(g.by)) + '</b>' + (g.secret ? '<i>비밀글</i>' : '') + '<em>' + cyDate(g.at, g.text) + '</em>'
           + (canDel && !g.hidden ? '<button type="button" class="gbic" data-cygedit="' + esc(g.id) + '" aria-label="수정"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button>' : '') + (canDel ? '<button type="button" class="gbic" data-cygdel="' + esc(g.id) + '" aria-label="삭제"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg></button>' : '') + '</div>'
           + '<div class="cygb"><div class="av cyav" data-pid="' + esc(igAvPid(g.by)) + '" data-cywho="' + esc(g.by) + '"></div><div class="cygt"><p' + (g.hidden ? ' class="cysec"' : '') + '></p></div></div>'
-          + (g.reply && g.reply.text ? '<div class="cygr"><b>ㄴ ' + esc(host) + '</b><span></span></div>' : (who === 'me' && !mine && !g.hidden ? '<button type="button" class="cygrb" data-cygrep="' + esc(g.id) + '">답글</button>' : ''))
+          + (g.reply && g.reply.text ? '<div class="cygr"><b>ㄴ ' + esc(host) + '</b><span></span>' + (!isX ? '<button type="button" class="gbic" data-cygredit="' + esc(g.id) + '" aria-label="답글 수정"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button>' : '') + '</div>' : (who === 'me' && !mine && !g.hidden ? '<button type="button" class="cygrb" data-cygrep="' + esc(g.id) + '">답글</button>' : ''))
           + '</div>';
       }).join('') : '<div class="cye">아직 방명록이 없어요</div>';
     }
@@ -1675,6 +1675,7 @@
     var to = e.target.closest('.cyto'); if (to) { var f0 = to.closest('form'); delete cyTo[f0.dataset.cypost]; to.hidden = true; return true; }
     var ge = e.target.closest('[data-cygedit]'); if (ge) { cyGuestEdit(ge.dataset.cygedit); return true; }
     var gd = e.target.closest('[data-cygdel]'); if (gd) { var gid = gd.dataset.cygdel; ask('이 글을 지울까요?', '', '삭제', true).then(function (ok) { if (ok) cyGuestDel(gid); }); return true; }
+    var gre = e.target.closest('[data-cygredit]'); if (gre) { var gid3 = gre.dataset.cygredit, g3 = cyAllGuest().filter(function (x) { return x.id === gid3; })[0]; editBox('답글 수정', (g3 && g3.reply && g3.reply.text) || '', true).then(function (v) { v = (v || '').trim(); if (v) cyGuestReply(gid3, v.slice(0, 300)); }); return true; }
     var gr = e.target.closest('[data-cygrep]'); if (gr) { var gid2 = gr.dataset.cygrep; editLine('답글', '').then(function (v) { v = (v || '').trim(); if (v) cyGuestReply(gid2, v.slice(0, 300)); }); return true; }
     var ic = e.target.closest('[data-cyil]'); if (ic) { var iid = ic.dataset.cyil, it = cyAllIl().filter(function (i) { return i.id === iid; })[0]; if (it && (it.by === 'me' || it.host === 'me')) menu([{ label: '삭제', del: true, run: function () { cyIlDel(iid); } }]); return true; }
     return false;
@@ -4454,6 +4455,14 @@
     f.style.transition = 'transform .24s cubic-bezier(.2,.8,.2,1)'; f.style.transform = f.classList.contains('fprof') ? 'translateY(100%)' : 'translateX(100%)';
     layer.style.transition = 'background .24s'; layer.style.background = 'rgba(0,0,0,0)';
     setTimeout(function () { layer.style.transition = ''; layer.style.background = ''; closeLayer(); }, 240);
+  }
+  function midFull(title) {        // 가운데 뜨는 창 (옆에서 밀려 나오지 않게)
+    layer.className = 'layer mid'; layer.hidden = false;
+    layer.innerHTML = '<div class="box mfull"><header><b></b><button class="ic" type="button" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header><div class="mfs"></div></div>';
+    $('header b', layer).textContent = title;
+    $('.mfull header button', layer).onclick = closeLayer;
+    layer.onclick = function (e) { if (e.target === layer) closeLayer(); };
+    return $('.mfs', layer);
   }
   function full(title, withQuery) {
     layer.className = 'layer'; layer.hidden = false;
