@@ -1612,7 +1612,11 @@ html.hompyw.cyskinon #igFeed{overflow:hidden}
 .cycol button{margin-left:auto;font-size:12.5px;color:var(--sub);padding:4px 8px;border:1px solid var(--line);border-radius:8px}
 /* 설치한 PC 앱(제목 줄 겹침): 전체 화면 창이 제목 줄 밑으로 */
 @media (display-mode: window-controls-overlay){
-  .igpe,.igsn{top:env(titlebar-area-height,32px)!important}
+  .igsn{top:env(titlebar-area-height,32px)!important}
+  .igpe{top:env(titlebar-area-height,32px)!important}
+  html.pc .igpe{top:calc(env(titlebar-area-height,32px) / var(--uiz))!important}
+  html.pc .layer{top:calc(env(titlebar-area-height,32px) / var(--uiz))}
+  html.pc:not(.wide) .layer>.full{height:100%}      /* 배율(zoom) 걸린 창은 위치도 같이 줄어들어서 나눠 줌 */
 }
 .c2feed{display:flex;flex-direction:column;gap:10px}
 .c2feed .igp{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:0}
