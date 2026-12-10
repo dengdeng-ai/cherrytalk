@@ -1133,7 +1133,9 @@
     + '.cyw.pcf{font-family:var(--appfont,Pretendard),Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif!important;-webkit-font-smoothing:antialiased}.cyw.pcf input,.cyw.pcf textarea,.cyw.pcf select,.cyw.pcf button,.cyw.pcf .btn{font-family:inherit!important}.cyw.pcf.theme-basic .grunge,.cyw.pcf.theme-basic #counter{font-family:inherit!important}'
     + '.secret{font-style:normal}#roomCanvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none}#roomSvg.ghost{opacity:0}.room-ctrl{margin:0 0 14px}';
   function cyRoomOf(who) { return who === 'me' ? { kind: 'miso', name: '천사하우스 203호' } : who === 'main' ? { kind: 'seomir', name: '천사하우스 1층' } : null; }      // 미니룸: 나 · 서미르
-  function cyLines(who) {        // 미니미 말풍선: 그 사람이 요즘 한 짧은 말
+  function cyLines(who) {        // 미니미 말풍선: 관리에서 정한 말, 없으면 그 사람이 요즘 한 짧은 말
+    var own = String(igCfg(who).lines || '').split('\n').map(function (t) { return t.trim(); }).filter(Boolean);
+    if (own.length) return own;
     var c = ((stores.main || {}).chat || []).filter(function (m) { return (who === 'me' ? m.from === 'me' : m.from === 'ai') && !m.img && !m.sticker; }).map(function (m) { return vis(m.text).replace(/\*/g, '').trim(); })
       .filter(function (t) { return t && t.length <= 16 && !/^\(/.test(t); });
     var out = []; for (var i = c.length - 1; i >= 0 && out.length < 12; i--) if (out.indexOf(c[i]) < 0) out.push(c[i]);
@@ -1234,6 +1236,7 @@
         + '<tr><th>홈피 제목</th><td>' + inp('title', cc0.title, (cc0.name || pid0n(who)) + '의 미니홈피') + '</td></tr>'
         + '<tr><th>소개</th><td><textarea data-adm="intro" rows="4" maxlength="200" style="width:100%;resize:vertical" placeholder="' + esc(inf.intro || '') + '"></textarea></td></tr>'
         + '<tr><th>성별</th><td>' + [['', '안 보이기'], ['m', '♂'], ['f', '♀']].map(function (o) { return '<label style="margin-right:10px"><input type="radio" name="admsx" value="' + o[0] + '"' + ((cc0.sex || '') === o[0] ? ' checked' : '') + '> ' + o[1] + '</label>'; }).join('') + '</td></tr>'
+        + (cyRoomOf(who) ? '<tr><th>미니미 대사</th><td><textarea data-adm="lines" rows="4" maxlength="400" style="width:100%;resize:vertical" placeholder="한 줄에 하나씩"></textarea></td></tr>' : '')
         + '<tr><th>생일</th><td>' + inp('birth', cc0.birth, '1981.12.25', 12) + '</td></tr>'
         + '<tr><th>일촌명</th><td>' + inp('nick', cc0.nick, '', 12) + '</td></tr>'
         + '<tr><th>주소</th><td>' + inp('id', cc0.id, '', 30) + '</td></tr>'
@@ -1262,6 +1265,7 @@
     $('.heads .title', W).textContent = c.title; $('.heads .url', W).textContent = isX ? '' : (igCfg(who).id || '');
     var ip = $('.intro', W); if (ip) ip.textContent = inf.intro || '';
     var ita = W.querySelector('textarea[data-adm="intro"]'); if (ita) ita.value = igCfg(who).intro || '';
+    var ila = W.querySelector('textarea[data-adm="lines"]'); if (ila) ila.value = igCfg(who).lines || '';
     W.querySelectorAll('input[type=color][data-adm]').forEach(function (x) { x.oninput = function () { var r = W.querySelector('[data-adm="colreset"]'); if (r) r.checked = false; }; });
     cyIlchon(who).forEach(function (i) { var b = W.querySelector('[data-cyil="' + CSS.escape(i.id) + '"] .t'); if (b) b.textContent = cyStrip(i.text); });
     if (cyS.tab === 'guest') cyGuest(who).forEach(function (g) { var b = W.querySelector('[data-cyg="' + CSS.escape(g.id) + '"]'); if (!b) return; if (!g.hidden) $('.txt', b).textContent = cyStrip(g.text); var r = $('.gb-r .t', b); if (r) r.textContent = g.reply.text; });
@@ -1310,7 +1314,7 @@
   async function cyAdmSave(who) {        // PC 관리 탭 저장
     var W = $('.cyw', cySR), g = function (k) { var el = W.querySelector('[data-adm="' + k + '"]'); return el ? el.value.trim() : ''; };
     var rs = W.querySelector('[data-adm="colreset"]'), sx = W.querySelector('input[name=admsx]:checked'), th = W.querySelector('input[name=admth]:checked');
-    var v = { name: g('name'), title: g('title'), intro: g('intro'), sex: sx ? sx.value : '', birth: g('birth'), nick: g('nick'), id: g('id').replace(/^@/, '').replace(/\s+/g, '_'), theme: th && th.value !== 'app' ? th.value : '' };
+    var v = { name: g('name'), title: g('title'), intro: g('intro'), sex: sx ? sx.value : '', birth: g('birth'), nick: g('nick'), lines: W.querySelector('[data-adm="lines"]') ? g('lines') : (igCfg(who).lines || ''), id: g('id').replace(/^@/, '').replace(/\s+/g, '_'), theme: th && th.value !== 'app' ? th.value : '' };
     if (!(rs && rs.checked)) { v.skin = g('skin'); v.point = g('point'); }
     Object.keys(v).forEach(function (k) { if (!v[k]) delete v[k]; });
     try { cfg = await Core.modifyJSON(CFG, {}, function (d) { d.ig = d.ig || {}; if (Object.keys(v).length) d.ig[who] = v; else delete d.ig[who]; return d; }, '홈피 관리'); } catch (e) { fail(e); return; }
@@ -1455,12 +1459,13 @@
       + '<div class="igpef"><span>성별</span><div class="cysx">' + [['', '안 보이기'], ['m', '♂'], ['f', '♀']].map(function (o) { return '<button type="button" data-sx="' + o[0] + '"' + ((c.sex || '') === o[0] ? ' class="on"' : '') + '>' + o[1] + '</button>'; }).join('') + '</div></div>'
       + '<div class="igpef"><span>PC 스킨</span><div class="cysx cyth">' + [['app', '앱 테마'], ['basic', '하늘색'], ['goth', '검정']].map(function (o) { return '<button type="button" data-th="' + o[0] + '"' + (cyTheme(who) === o[0] ? ' class="on"' : '') + '>' + o[1] + '</button>'; }).join('') + '</div></div>'
       + '<div class="igpef"><span>홈피 색</span><div class="cycol"><label>바탕 <input type="color" id="igeSkin"></label><label>포인트 <input type="color" id="igePoint"></label><button type="button" data-colreset>기본</button></div></div>'
+      + (cyRoomOf(who) ? '<label class="igpef"><span>미니미 대사</span><textarea id="igeLines" rows="4" maxlength="400" placeholder="한 줄에 하나씩"></textarea></label>' : '')
       + '<label class="igpef"><span>생일</span><input id="igeBirth" maxlength="12" placeholder="1981.12.25"></label>'
       + '<label class="igpef"><span>일촌명</span><input id="igeNick" maxlength="12"></label>'
       + '<label class="igpef"><span>주소</span><input id="igeId" maxlength="30" autocapitalize="off" autocorrect="off" spellcheck="false"></label>';
     document.body.appendChild(w); igFill(w);
     $('#igeName', w).value = c.name || ''; $('#igeName', w).placeholder = pid0n(who); $('#igeTitle', w).value = c.title || ''; $('#igeTitle', w).placeholder = (c.name || pid0n(who)) + '의 미니홈피';
-    $('#igeIntro', w).value = c.intro != null ? c.intro : ''; $('#igeIntro', w).placeholder = inf.intro || ''; $('#igeBirth', w).value = c.birth || ''; $('#igeNick', w).value = c.nick || ''; $('#igeId', w).value = c.id || '';
+    $('#igeIntro', w).value = c.intro != null ? c.intro : ''; if ($('#igeLines', w)) $('#igeLines', w).value = c.lines || ''; $('#igeIntro', w).placeholder = inf.intro || ''; $('#igeBirth', w).value = c.birth || ''; $('#igeNick', w).value = c.nick || ''; $('#igeId', w).value = c.id || '';
     var sx = c.sex || '', thm = cyTheme(who), cs = { skin: c.skin || '', point: c.point || '' };
     $('#igeSkin', w).value = cs.skin || '#95bbea'; $('#igePoint', w).value = cs.point || '#930501';
     $('#igeSkin', w).oninput = function () { cs.skin = this.value; }; $('#igePoint', w).oninput = function () { cs.point = this.value; };
@@ -1469,7 +1474,7 @@
     $('.cysx:not(.cyth)', w).onclick = function (e) { var b = e.target.closest('[data-sx]'); if (!b) return; sx = b.dataset.sx; w.querySelectorAll('[data-sx]').forEach(function (x) { x.classList.toggle('on', x === b); }); };
     $('[data-x]', w).onclick = function () { w.remove(); };
     $('[data-ok]', w).onclick = async function () {
-      var v = { name: $('#igeName', w).value.trim(), title: $('#igeTitle', w).value.trim(), intro: $('#igeIntro', w).value.trim(), sex: sx, birth: $('#igeBirth', w).value.trim(), nick: $('#igeNick', w).value.trim(), theme: thm !== 'app' ? thm : '', skin: cs.skin, point: cs.point, id: $('#igeId', w).value.trim().replace(/^@/, '').replace(/\s+/g, '_') };
+      var v = { name: $('#igeName', w).value.trim(), title: $('#igeTitle', w).value.trim(), intro: $('#igeIntro', w).value.trim(), sex: sx, birth: $('#igeBirth', w).value.trim(), nick: $('#igeNick', w).value.trim(), lines: $('#igeLines', w) ? $('#igeLines', w).value.trim() : (c.lines || ''), theme: thm !== 'app' ? thm : '', skin: cs.skin, point: cs.point, id: $('#igeId', w).value.trim().replace(/^@/, '').replace(/\s+/g, '_') };
       Object.keys(v).forEach(function (k) { if (!v[k]) delete v[k]; });
       try { cfg = await Core.modifyJSON(CFG, {}, function (d) { d.ig = d.ig || {}; if (Object.keys(v).length) d.ig[who] = v; else delete d.ig[who]; return d; }, '홈피 관리'); } catch (e) { fail(e); return; }
       w.remove(); renderInsta(); toast('저장했어요'); cySyncHomes(who);
