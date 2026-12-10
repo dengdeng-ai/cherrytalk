@@ -3823,7 +3823,7 @@
     { k: 'letter', label: '오늘 편지', bg: '#d65b5b', svg: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M4 7l8 6 8-6"/>' }
   ];
   $('#bPhoto').onclick = function () {
-    var TEXTK = ['album', 'camera', 'pcard', 'gift', 'money', 'loc', 'plan', 'call', 'cap', 'letter', 'cont', 'skip'];      // 문자방
+    var TEXTK = ['album', 'camera', 'pcard', 'gift', 'money', 'loc', 'plan', 'call', 'cap', 'letter'];      // 문자방
     var FACEK = ['album', 'pcard', 'cont', 'suggest', 'ooc', 'skip', 'end'];      // 현실방
     var items = PLUS.filter(function (it) {
       if (PC && it.k === 'camera') return false;
