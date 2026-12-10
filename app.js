@@ -2672,13 +2672,18 @@
     box.innerHTML = '<div class="pcardx"><div class="av huge" data-pid="' + esc(pid) + '"></div><b></b><span></span></div>'
       + '<div class="pacts"><button type="button" data-act="chat"><svg viewBox="0 0 24 24"><path d="M4 7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-6l-3.5 3v-3H7a3 3 0 0 1-3-3z"/></svg><span>1:1 채팅</span></button>'
       + '<button type="button" data-act="now"><svg viewBox="0 0 24 24"><rect x="6.5" y="3" width="11" height="18" rx="2.8"/><path d="M10.8 6h2.4"/></svg><span>현대 채팅</span></button>'
+      + '<button type="button" data-act="call"><svg viewBox="0 0 24 24"><path d="M6.6 3.8h2.6l1.4 4-2 1.3a11 11 0 0 0 6.3 6.3l1.3-2 4 1.4v2.6a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 6a2 2 0 0 1 2-2.2z"/></svg><span>전화</span></button>'
       + '<button type="button" data-act="edit"' + (isMe(pid) ? ' class="solo"' : '') + '><svg viewBox="0 0 24 24"><path d="M4.5 19.5l1-4L15 6a2 2 0 0 1 3 3l-9.5 9.5z"/></svg><span>프로필 편집</span></button></div>';
     $('b', box).textContent = pname(pid); $('span', box).textContent = pstatus(pid);
     // 프로필 배경: 배경 사진이 있으면 그것, 없으면 프사를 흐리게 깔기
     var F = box.parentNode, bgEl = document.createElement('div'); bgEl.className = 'pbg'; F.insertBefore(bgEl, F.firstChild);
     var cv = pcover(pid), src = cv || pphoto(pid);
-    if (src) Core.imageURL(src).then(function (u) { if (u) { bgEl.style.backgroundImage = 'url("' + u + '")'; bgEl.classList.add(cv ? 'cover' : 'blur'); F.classList.add('hasbg'); if (cv) F.classList.add('hascv'); } }).catch(function () {});
-    if (isMe(pid)) { box.querySelector('[data-act=now]').remove(); var cb = box.querySelector('[data-act=chat]'); if (pid === 'me') cb.remove(); else { cb.querySelector('span').textContent = '이 프로필로 채팅'; cb.dataset.act = 'mechat'; box.querySelector('[data-act=edit]').classList.remove('solo'); } }
+    F.addEventListener('click', function (e) {        // 배경 빈 곳 누르면 배경 사진 크게
+      if (!cv || !bgEl.dataset.u || e.target.closest('button,.av,.pcardx,.top,.pacts')) return;
+      var v = document.createElement('div'); v.className = 'viewer'; v.innerHTML = '<img alt="">'; v.firstChild.src = bgEl.dataset.u; v.onclick = function () { v.remove(); }; document.body.appendChild(v);
+    });
+    if (src) Core.imageURL(src).then(function (u) { if (u) { bgEl.dataset.u = u; bgEl.style.backgroundImage = 'url("' + u + '")'; bgEl.classList.add(cv ? 'cover' : 'blur'); F.classList.add('hasbg'); if (cv) F.classList.add('hascv'); } }).catch(function () {});
+    if (isMe(pid)) { box.querySelector('[data-act=call]').remove(); box.querySelector('[data-act=now]').remove(); var cb = box.querySelector('[data-act=chat]'); if (pid === 'me') cb.remove(); else { cb.querySelector('span').textContent = '이 프로필로 채팅'; cb.dataset.act = 'mechat'; box.querySelector('[data-act=edit]').classList.remove('solo'); } }
     avatarHTML($('.av', box), pid);
     var pav = $('.av', box), pt = 0;
     pav.addEventListener('click', function () {      // 두 번 톡톡 → 프사 크게
@@ -2690,6 +2695,7 @@
       if (e.target.closest('.pcardx .av')) { bigPic(e.target.closest('.av')); return; }
       var a = e.target.closest('[data-act]'); if (!a) return;
       if (a.dataset.act === 'chat') { closeLayer(); openRoom(pid); }
+      if (a.dataset.act === 'call') { closeLayer(); if ((wide() || pcNarrow()) && !SOLO) { popCall(pid); return; } Promise.resolve(openRoom(pid)).then(function () { SND.start(); setTimeout(function () { callFrom(pid); }, 150); }); return; }
       if (a.dataset.act === 'mechat') { closeLayer(); setTimeout(function () { newChat({ me: pid }); }, 60); }
       else if (a.dataset.act === 'now') {
         var ex = groups().find(function (g) { return g.era === 'now' && (g.members || []).length === 1 && g.members[0] === pid; });
