@@ -3527,7 +3527,56 @@
     };
     fi.click();
   }
-  function stkEdit(id) {
+  function stkEdit(id) { stkMgr(id); }
+  function stkKw(u) { return String(u.use || '').split(/\s*[,·、]\s*/).map(function (t) { return t.trim(); }).filter(Boolean); }
+  function stkMgr(sel) {        // 이모티콘 관리: 묶음별로 보고, 골라서 이름 · 키워드 · 묶음 고치기
+    var box = midFull('이모티콘'); box.parentNode.classList.add('stkmgr');
+    var mine = function () { return USTK.filter(function (x) { return !x.removed; }); };
+    var cur = sel && stkU(sel) ? (stkU(sel).pack || '') : (stkTab != null ? stkTab : '');
+    var draw = function () {
+      var all = mine(), packs = []; all.forEach(function (x) { var p = x.pack || ''; if (packs.indexOf(p) < 0) packs.push(p); });
+      packs.sort(function (a, b) { return !a ? 1 : !b ? -1 : a.localeCompare(b, 'ko', { numeric: true }); });
+      if (packs.indexOf(cur) < 0) cur = packs[0] || '';
+      var inP = all.filter(function (x) { return (x.pack || '') === cur; });
+      if (sel && !inP.some(function (x) { return x.id === sel; })) sel = null;
+      var u = sel && stkU(sel);
+      box.innerHTML = '<div class="smp">' + packs.map(function (p) { var n = all.filter(function (x) { return (x.pack || '') === p; }).length; return '<button type="button" data-smp="' + esc(p) + '"' + (p === cur ? ' class="on"' : '') + '>' + esc(p || '기본') + ' <i>' + n + '</i></button>'; }).join('')
+        + (packs.length ? '<button type="button" class="smren" aria-label="묶음 이름 바꾸기"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button>' : '') + '</div>'
+        + '<div class="smg">' + inP.map(function (x) { return '<button type="button" data-smi="' + esc(x.id) + '"' + (x.id === sel ? ' class="on"' : '') + '>' + stkImg(x.id, ' loading="lazy"') + '</button>'; }).join('')
+        + '<button type="button" class="smadd" aria-label="이모티콘 넣기"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>'
+        + (u ? '<div class="sme"><div class="smet">' + stkImg(u.id) + '<div><input class="smn" maxlength="20" placeholder="이름"><div class="smkw">' + stkKw(u).map(function (k, i) { return '<span>' + esc(k) + '<button type="button" data-smkx="' + i + '" aria-label="빼기">×</button></span>'; }).join('') + '<input class="smki" placeholder="키워드 추가" maxlength="12"></div></div></div>'
+          + '<div class="smrow"><span>묶음</span><div class="smpk">' + packs.map(function (p) { return '<button type="button" data-smto="' + esc(p) + '"' + (p === (u.pack || '') ? ' class="on"' : '') + '>' + esc(p || '기본') + '</button>'; }).join('') + '<input class="smnew" placeholder="새 묶음" maxlength="16"></div></div>'
+          + '<div class="acts"><button type="button" class="btn smai">AI로 다시</button><button type="button" class="btn smdel">지우기</button></div></div>' : '<p class="smhint">' + (inP.length ? '' : '이모티콘이 없어요') + '</p>');
+      fillUstk(box);
+      if (u) { var ni = $('.smn', box); ni.value = u.name || ''; ni.onchange = function () { save(u.id, { name: ni.value.trim().slice(0, 20), auto: false }); }; }
+    };
+    var save = function (id, patch, redraw) { return stkSave(id, patch).then(function () { if (redraw !== false) draw(); if ($('#stkPanel')) { stkPanel(false); stkPanel(true); } }); };
+    box.onclick = function (e) {
+      var t;
+      if ((t = e.target.closest('[data-smp]'))) { cur = t.dataset.smp; sel = null; draw(); return; }
+      if ((t = e.target.closest('[data-smi]'))) { sel = sel === t.dataset.smi ? null : t.dataset.smi; draw(); return; }
+      if (e.target.closest('.smadd')) { closeLayer(); stkAddMenu(); return; }
+      if (e.target.closest('.smren')) {
+        var old = cur; editLine('묶음 이름', old).then(function (v) { if (v == null) { stkMgr(sel); return; } v = v.trim().slice(0, 16);
+          Core.modifyJSON(USTKF, { items: [] }, function (x) { (x.items || []).forEach(function (y) { if ((y.pack || '') === old) { if (v) y.pack = v; else delete y.pack; } }); return x; }, '이모티콘 묶음')
+            .then(function (d) { USTK = d.items || []; stkTab = v; cur = v; stkMgr(sel); if ($('#stkPanel')) { stkPanel(false); stkPanel(true); } }).catch(fail); });
+        return;
+      }
+      var u = sel && stkU(sel); if (!u) return;
+      if ((t = e.target.closest('[data-smkx]'))) { var kw = stkKw(u); kw.splice(+t.dataset.smkx, 1); save(u.id, { use: kw.join(', '), auto: false }); return; }
+      if ((t = e.target.closest('[data-smto]'))) { var to = t.dataset.smto; var pt = to ? { pack: to } : { pack: '' }; cur = to; save(u.id, pt); return; }
+      if (e.target.closest('.smai')) { save(u.id, { name: '', use: '' }, false).then(function () { toast('이름을 붙이는 중이에요'); Core.runAI('stickers', { room: 'main' }).then(loadUstk).then(function () { if (!layer.hidden && $('.stkmgr', document)) draw(); }); }); return; }
+      if (e.target.closest('.smdel')) { var id = u.id; sel = null; save(id, { removed: true }); return; }
+    };
+    box.onkeydown = function (e) {
+      if (e.key !== 'Enter' || e.isComposing) return; var u = sel && stkU(sel); if (!u) return;
+      if (e.target.classList.contains('smki')) { e.preventDefault(); var v = e.target.value.trim(); if (!v) return; var kw = stkKw(u); if (kw.indexOf(v) < 0) kw.push(v); save(u.id, { use: kw.join(', ').slice(0, 120), auto: false }); }
+      else if (e.target.classList.contains('smnew')) { e.preventDefault(); var p = e.target.value.trim().slice(0, 16); if (!p) return; cur = p; save(u.id, { pack: p }); }
+      else if (e.target.classList.contains('smn')) { e.preventDefault(); e.target.blur(); }
+    };
+    draw();
+  }
+  function stkEditOld(id) {
     var u = stkU(id); if (!u) return;
     menu([
       { label: '이름 고치기', run: function () { setTimeout(function () { editLine('이모티콘 이름', u.name || '').then(function (v) { if (v == null) return; v = v.trim(); stkSave(id, { name: v.slice(0, 20), auto: false }); }); }, 60); } },
@@ -3576,7 +3625,7 @@
     pn.addEventListener('contextmenu', function (e) { var b = e.target.closest('[data-stk]'); if (b && stkU(b.dataset.stk)) { e.preventDefault(); stkEdit(b.dataset.stk); } });
     var hold = null; pn.addEventListener('pointerdown', function (e) { var b = e.target.closest('[data-stk]'); if (!b || !stkU(b.dataset.stk)) return; hold = setTimeout(function () { hold = 'done'; haptic(); stkEdit(b.dataset.stk); }, 550); });
     ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { pn.addEventListener(ev, function () { if (hold && hold !== 'done') clearTimeout(hold); }); });
-    pn.addEventListener('click', function (e) { if (hold === 'done') { hold = null; return; } if (e.target.closest('.stkadd')) { stkAddMenu(); return; } var b = e.target.closest('[data-stk]'); if (!b) return; haptic(); if (stkPick === b.dataset.stk) { $('#fChat').requestSubmit(); return; } stkPrev(b.dataset.stk); });
+    pn.addEventListener('click', function (e) { if (hold === 'done') { hold = null; return; } if (e.target.closest('.stkadd')) { stkMgr(); return; } var b = e.target.closest('[data-stk]'); if (!b) return; haptic(); if (stkPick === b.dataset.stk) { $('#fChat').requestSubmit(); return; } stkPrev(b.dataset.stk); });
     if (log.scrollHeight - log.scrollTop - log.clientHeight < 80) setTimeout(function () { log.scrollTop = log.scrollHeight; }, 30);
   }
   $('#bStk').addEventListener('click', function () { stkPanel(); });
