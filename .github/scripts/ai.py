@@ -2331,9 +2331,9 @@ class Cy:
         if self.sp:
             sb_req(self.sp, 'ig_guest?id=eq.' + urllib.parse.quote(g['id']), 'PATCH', {'reply': text or '', 'reply_at': stamp()})
             if text and g.get('by') == 'me':
-                ops.append({'op': 'greply', 'id': g['id'], 'text': text, 'sb': True})
+                ops.append({'op': 'greply', 'id': g['id'], 'text': text, 'sb': True, 'by_me': g.get('by') == 'me'})
             return
-        ops.append({'op': 'greply', 'id': g['id'], 'text': text})
+        ops.append({'op': 'greply', 'id': g['id'], 'text': text, 'by_me': g.get('by') == 'me'})
 
 
 MOODS = ['기쁨', '행복', '설렘', '신남', '평범', '심심', '멍', '피곤', '졸림', '귀찮음', '바쁨', '배고픔', '외로움', '우울', '슬픔', '짜증', '화남', '사랑']
@@ -2794,7 +2794,26 @@ def push(cfg, patch):
                 m1 = dict(m0, **extra)
                 m0 = m1 if len(json.dumps(m1, ensure_ascii=False).encode()) < 3300 else m0
             msgs.append(m0)
-    for o in (patch.get('insta') or [])[:6]:       # 인스타: 게시물·댓글
+    ins_ops = patch.get('insta') or []
+    if any(o.get('op') in ('comment', 'greply') for o in ins_ops):      # 나랑 상관있는 댓글만 알리려고 글 · 방명록을 봄
+        try:
+            idata = load(INSTA, {}) or {}
+        except Exception:
+            idata = {}
+        iposts = {x.get('id'): x for x in idata.get('posts') or []}
+        my_c = {c.get('id') for x in iposts.values() for c in x.get('comments') or [] if c.get('by') == 'me'}
+        my_g = {g.get('id') for g in idata.get('guest') or [] if g.get('by') == 'me'}
+    else:
+        iposts, my_c, my_g = {}, set(), set()
+
+    def for_me(o):
+        if o['op'] == 'comment':
+            pst = iposts.get(o.get('id')) or {}
+            return pst.get('by') == 'me' or o['comment'].get('to') in my_c
+        if o['op'] == 'greply':
+            return o.get('id') in my_g or bool(o.get('by_me'))
+        return True
+    for o in [x for x in ins_ops if x.get('op') not in ('comment', 'greply') or for_me(x)][:6]:       # 인스타: 게시물·댓글 (캐릭터 글에 달린 남의 댓글은 안 알림)
         if o['op'] == 'post' and not o['post'].get('story'):
             msgs.append({'title': ig_name(cfg, o['post']['by']), 'body': '사진첩: ' + clip(o['post'].get('title') or o['post'].get('caption') or o['post'].get('desc') or '', 80), 'room': 'insta', 'tag': o['post']['id']})
         elif o['op'] == 'frn':
@@ -2803,7 +2822,7 @@ def push(cfg, patch):
             msgs.append({'title': ig_name(cfg, o['g']['by']), 'body': '방명록: ' + clip(o['g'].get('text') or '', 100), 'room': 'insta', 'tag': o['g']['id']})
         elif o['op'] == 'greply' and o.get('text'):
             msgs.append({'title': '방명록 답글', 'body': clip(o['text'], 100), 'room': 'insta', 'tag': o['id'] + 'r'})
-        elif o['op'] == 'ilchon':
+        elif o['op'] == 'ilchon' and o['i'].get('host', 'me') == 'me':
             msgs.append({'title': ig_name(cfg, o['i']['by']), 'body': '일촌평: ' + clip(o['i'].get('text') or '', 80), 'room': 'insta', 'tag': o['i']['id']})
         elif o['op'] == 'dm':
             msgs.append({'title': ig_name(cfg, o['by']), 'body': clip(' '.join(m['text'] for m in o['items']), 120), 'room': o['room'], 'tag': o['items'][0]['id']})
