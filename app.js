@@ -3278,6 +3278,8 @@
     if (from > 0) h.push('<div class="more">이전 대화</div>');
     var lastDay = from > 0 ? dayOf(all[from - 1].at) : '';
     var lastMe = null; for (var k = all.length - 1; k >= 0; k--) if (all[k].from === 'me') { lastMe = all[k]; break; }
+    var unq = function (t) { return String(t).replace(/^\s*["“”]+\s*/, '').replace(/\s*["“”]+\s*$/, ''); };      // 현실방 말풍선엔 따옴표 없이
+    if (info.face && !info.novel) rows = rows.map(function (m) { var t = vis(m.text || ''); if (!t || m.img || m.sticker || m.money || ACT_RE.test(t.trim()) || !/["“”]/.test(t)) return m; var parts = t.split(/(\*[^*\n]+\*)/).map(function (x) { return /^\*[^*\n]+\*$/.test(x) ? x : unq(x); }); return Object.assign({}, m, { text: parts.join(' ').replace(/\s{2,}/g, ' ').trim(), _src: m._src || m }); });
     if (!info.novel) rows = [].concat.apply([], rows.map(function (m) {        // *행동* 섞인 말: 행동은 가운데 줄, 말은 말풍선으로 나눠서
       var t = vis(m.text || '');
       if (m.img || m.sticker || m.money || m.reply || m.igStory != null || !/\*[^*\n]+\*/.test(t) || ACT_RE.test(t.trim()) || PHOTO_RE.test(t)) return [m];
