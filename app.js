@@ -1174,6 +1174,7 @@
     + '.gb-write .mm{cursor:pointer}'
     + '.cyw.win{padding:0!important;background-color:var(--skin)!important;background-image:var(--skin-img)!important;background-size:220px 220px!important;background-attachment:scroll!important}'
     + '.cyw.win #deco,.cyw.win .wingimg,.cyw.win::before{display:none!important}.cyw.win .skin{border-radius:0!important;box-shadow:none!important}'
+    + '.cyw.theme-goth .skin{overflow:visible!important}.cyw.theme-goth{overflow:hidden}'
     + '.lt-back{display:block;margin:-2px 0 6px;font-size:11px;color:#999;cursor:pointer}'
     + '.lt-new{display:block;margin-top:10px;font-size:11px;color:#999;cursor:pointer}'
     + '.hompy{width:1006px!important}.dotline{padding:14px 74px 18px 20px!important}.sidew{display:none!important}'
@@ -1388,6 +1389,13 @@
     var s = Math.min((L.clientWidth - pad) / w, (L.clientHeight - (goth ? 82 : pad)) / h, 1.05);      // 큰 화면에서 너무 커지지 않게
     if (isFinite(s) && s > 0) H.style.zoom = String(Math.round(s * 1000) / 1000);
     cyCover(W, s);
+    var cp = $('.cornerpic:not(.c2)', W), dl = cp && cp.parentNode;        // 오른쪽 아래 별 그림: 창 끝까지 닿게 (수첩보다 창이 넓을 때 잘린 끝이 안 보이게)
+    if (cp && dl) {
+      cp.style.right = ''; cp.style.bottom = '';
+      var z = H.getBoundingClientRect().width / (H.offsetWidth || 1) || 1, wr = W.getBoundingClientRect(), pr = dl.getBoundingClientRect();
+      var gx = Math.max(0, (wr.right - pr.right) / z), gy = Math.max(0, (wr.bottom - pr.bottom) / z);
+      if (gx > 0 || gy > 0) { cp.style.right = -(gx + 40) + 'px'; cp.style.bottom = -(gy + 40) + 'px'; }
+    }
   }
   function cyCover(W, s) {        // 수첩 겉표지 (원래 스킨의 drawCover)
     var svg = $('.coversvg', W), dl = $('.dotline', W); if (!svg || !dl) return;
