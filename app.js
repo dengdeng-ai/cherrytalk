@@ -1243,7 +1243,7 @@
       cySR.addEventListener('contextmenu', function (e) { var g = e.target.closest('[data-cywho]'); if (g) { e.preventDefault(); cyWhoMenu(g.dataset.cywho); } });
       cySR.addEventListener('change', function (e) {
         var W0 = $('.cyw', cySR);
-        if (e.target.matches('[data-adm="pre"]') && e.target.value !== '') { var p = CYPRE[+e.target.value], rs = W0.querySelector('[data-adm="colreset"]'); W0.querySelector('[data-adm="skin"]').value = p[1] || '#95bbea'; W0.querySelector('[data-adm="point"]').value = p[2] || '#930501'; if (rs) rs.checked = !p[1] && !p[2]; var cvq = W0.querySelector('[data-adm="cover"]'); if (cvq) { cvq.value = p[3] || '#e6e6e6'; cvq._set = !!p[3]; } return; }
+        if (e.target.matches('[data-adm="pre"]') && e.target.value !== '') { var p = CYPRE[+e.target.value], rs = W0.querySelector('[data-adm="colreset"]'); W0.querySelector('[data-adm="skin"]').value = p[1] || '#95bbea'; W0.querySelector('[data-adm="point"]').value = p[2] || '#930501'; if (rs) rs.checked = !p[1] && !p[2]; var cvq = W0.querySelector('[data-adm="cover"]'); if (cvq) { cvq.value = p[3] || '#e6e6e6'; cvq._set = !!p[3]; } var thq = W0.querySelector('[data-adm="theme"]'); if (thq && p[4]) thq.value = p[4]; if (!p[1] && !p[2] && rs) rs.checked = true; return; }
         if (e.target.matches('[data-adm="skin"],[data-adm="point"],[data-adm="cover"]')) { if (e.target.dataset.adm === 'cover') e.target._set = true; var pr = W0.querySelector('[data-adm="pre"]'), rs2 = W0.querySelector('[data-adm="colreset"]'); if (pr) pr.value = ''; if (rs2) rs2.checked = false; return; } if (e.target.matches('.wave select') && e.target.value) { haptic(); if (e.target.value === '__fr') { e.target.value = ''; cyFrPage(); return; } cyGo(e.target.value, 'home'); } });
     }
     if (cyHost.parentNode !== L) { L.innerHTML = ''; L.appendChild(cyHost); }
@@ -1255,7 +1255,6 @@
     W.className = (PC ? 'pcf ' : '') + 'cyw ' + (th === 'app' ? 'theme-basic theme-app own-seomir' : 'theme-' + th + ' own-' + (th === 'basic' ? 'seomir' : 'miso')) + (HOMPY ? ' win' : '');
     document.documentElement.classList.add('cyskinon');
     var cc = igCfg(who);
-    if (th === 'goth' && !cc.skin && !cc.point && !cc.cover) cc = Object.assign({}, cc, { skin: '#1c171b', point: '#ff3f9a', cover: '#4a4448' });      // 채미소 스킨: 핫핑크 테마가 기본
     ['--skin', '--a-his'].forEach(function (k) { if (cc.skin) W.style.setProperty(k, cc.skin); else W.style.removeProperty(k); });
     ['--point', '--link', '--a-acc', '--tab', '--tab-dark', '--a-mine'].forEach(function (k) { if (cc.point) W.style.setProperty(k, cc.point); else W.style.removeProperty(k); });
     var cvs = cc.cover ? { '--cv': cc.cover, '--cv-line': 'color-mix(in srgb,' + cc.cover + ',#000 22%)', '--cv-stitch': 'color-mix(in srgb,' + cc.cover + ' 35%,#fff)' }
@@ -1319,7 +1318,7 @@
         + '<tr><th>일촌명</th><td>' + inp('nick', cc0.nick, '', 12) + '</td></tr>'
         + '<tr><th>주소</th><td>' + inp('id', cc0.id, '', 30) + '</td></tr>'
         + '<tr><th>스킨</th><td><select data-adm="theme">' + [['app', '기본'], ['goth', '채미소']].concat(thm0 === 'basic' ? [['basic', '하늘색']] : []).map(function (o) { return '<option value="' + o[0] + '"' + (thm0 === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></td></tr>'
-        + '<tr><th>테마</th><td><select data-adm="pre"><option value="">직접 고르기</option>' + CYPRE.map(function (p, i) { return '<option value="' + i + '"' + ((cc0.skin || '') === p[1] && (cc0.point || '') === p[2] ? ' selected' : '') + '>' + p[0] + '</option>'; }).join('') + '</select></td></tr>'
+        + '<tr><th>테마</th><td><select data-adm="pre"><option value="">직접 고르기</option>' + CYPRE.map(function (p, i) { return '<option value="' + i + '"' + ((cc0.skin || '') === p[1] && (cc0.point || '') === p[2] && (!p[4] || p[4] === (thm0 === 'goth' ? 'goth' : 'app')) ? ' selected' : '') + '>' + p[0] + '</option>'; }).join('') + '</select></td></tr>'
         + '<tr><th>홈피 색</th><td><label>바탕 <input type="color" data-adm="skin" value="' + esc(cc0.skin || '#95bbea') + '"></label> <label style="margin-left:10px">포인트 <input type="color" data-adm="point" value="' + esc(cc0.point || '#930501') + '"></label> <label style="margin-left:10px">수첩 <input type="color" data-adm="cover" value="' + esc(cc0.cover || '#e6e6e6') + '"></label> <label style="margin-left:10px"><input type="checkbox" data-adm="colreset"' + (cc0.skin || cc0.point ? '' : ' checked') + '> 기본 색</label></td></tr>'
         + '</table><div style="text-align:right;margin-top:10px"><button class="btn" data-admsave>저장</button></div>';
     } else {
@@ -1341,7 +1340,7 @@
       + '<div class="rings">' + ring + ring + ring + ring + '</div><div class="panel left">' + left + '</div>'
       + '<div class="panel right"><div class="rscroll"><div class="sec on">' + body + '</div></div></div></div></div></div></div>';
     var rmW = $('#room', W); if (rmW && window.CYROOM) try { window.CYROOM.show(rmW, cyRoomOf(who).kind, cyLines(who), cyRoomPub(who)); } catch (e) { console.warn(e); }
-    $('.heads .title', W).textContent = c.title; $('.heads .url', W).textContent = isX ? '' : (igCfg(who).id || '');
+    $('.heads .title', W).textContent = c.title; var ad = isX ? (cyHome(who).addr || '') : (igCfg(who).id || (who === 'me' ? '' : who)); $('.heads .url', W).textContent = ad ? 'http://www.cyworld.com/' + ad : '';
     var ip = $('.intro', W); if (ip) ip.textContent = inf.intro || '';
     var ita = W.querySelector('textarea[data-adm="intro"]'); if (ita) ita.value = igCfg(who).intro || '';
     var ila = W.querySelector('textarea[data-adm="lines"]'); if (ila) ila.value = igCfg(who).lines || '';
@@ -1541,18 +1540,18 @@
       var b = e.target.closest('.cymg button'); if (!b) return; var m = b.textContent; closeLayer(); cySetMood(m);
     };
   }
-  var CYPRE = [['앱 테마', '', ''], ['하늘', '#cfe0f5', '#2f5f9e'], ['물빛', '#dcebf5', '#2f6f99'], ['크림', '#fff3d6', '#930501'], ['민트', '#d6eee4', '#2e7d64'], ['풀잎', '#e6f2e8', '#3f8a55'], ['라일락', '#f0e6f7', '#7c6bb1'], ['겨자', '#f7f0d4', '#a07f1f'], ['모래', '#ece3d3', '#7a5a3a'], ['회색', '#e6e6e6', '#333333'], ['밤', '#23252b', '#c9a227'], ['핫핑크', '#1c171b', '#ff3f9a', '#4a4448']];
+  var CYPRE = [['앱 테마', '', '', '', 'app'], ['하늘', '#cfe0f5', '#2f5f9e'], ['물빛', '#dcebf5', '#2f6f99'], ['크림', '#fff3d6', '#930501'], ['민트', '#d6eee4', '#2e7d64'], ['풀잎', '#e6f2e8', '#3f8a55'], ['라일락', '#f0e6f7', '#7c6bb1'], ['겨자', '#f7f0d4', '#a07f1f'], ['모래', '#ece3d3', '#7a5a3a'], ['회색', '#e6e6e6', '#333333'], ['밤', '#23252b', '#c9a227'], ['핫핑크', '', '', '', 'goth', '#1c171b', '#ff3f9a']];
   function cyPresetHTML(c) {
-    return '<div class="cypre">' + CYPRE.map(function (p, i) { var on = (c.skin || '') === p[1] && (c.point || '') === p[2]; return '<button type="button" data-pre="' + i + '"' + (on ? ' class="on"' : '') + '><i style="background:' + (p[1] || 'var(--bg)') + '"><em style="background:' + (p[2] || 'var(--acc)') + '"></em></i>' + p[0] + '</button>'; }).join('') + '</div>';
+    return '<div class="cypre">' + CYPRE.map(function (p, i) { var th = c.theme === 'goth' ? 'goth' : 'app', on = (c.skin || '') === p[1] && (c.point || '') === p[2] && (!p[4] || p[4] === th); return '<button type="button" data-pre="' + i + '"' + (on ? ' class="on"' : '') + '><i style="background:' + (p[5] || p[1] || 'var(--bg)') + '"><em style="background:' + (p[6] || p[2] || 'var(--acc)') + '"></em></i>' + p[0] + '</button>'; }).join('') + '</div>';
   }
   function cyThemeSheet(who) {        // 홈피에서 바로 색 바꾸기
     var c = igCfg(who), box = full('테마');
     box.innerHTML = '<div class="cyts">' + cyPresetHTML(c) + '<div class="cycol"><label>바탕 <input type="color" id="tsSkin" value="' + esc(c.skin || '#95bbea') + '"></label><label>포인트 <input type="color" id="tsPoint" value="' + esc(c.point || '#930501') + '"></label></div></div>';
-    async function save(skin, point, cover) {
-      try { cfg = await Core.modifyJSON(CFG, {}, function (d) { d.ig = d.ig || {}; var v = d.ig[who] = d.ig[who] || {}; if (skin) v.skin = skin; else delete v.skin; if (point) v.point = point; else delete v.point; if (cover !== undefined) { if (cover) v.cover = cover; else delete v.cover; } if (!Object.keys(v).length) delete d.ig[who]; return d; }, '홈피 테마'); } catch (e) { fail(e); return; }
+    async function save(skin, point, cover, theme) {
+      try { cfg = await Core.modifyJSON(CFG, {}, function (d) { d.ig = d.ig || {}; var v = d.ig[who] = d.ig[who] || {}; if (skin) v.skin = skin; else delete v.skin; if (point) v.point = point; else delete v.point; if (cover !== undefined) { if (cover) v.cover = cover; else delete v.cover; } if (theme) { if (theme === 'app') delete v.theme; else v.theme = theme; } if (!Object.keys(v).length) delete d.ig[who]; return d; }, '홈피 테마'); } catch (e) { fail(e); return; }
       renderInsta(); cySyncHomes(who);
     }
-    box.onclick = function (e) { var b = e.target.closest('[data-pre]'); if (!b) return; var p = CYPRE[+b.dataset.pre]; box.querySelectorAll('[data-pre]').forEach(function (x) { x.classList.toggle('on', x === b); }); $('#tsSkin', box).value = p[1] || '#95bbea'; $('#tsPoint', box).value = p[2] || '#930501'; save(p[1], p[2], p[3] || ''); };
+    box.onclick = function (e) { var b = e.target.closest('[data-pre]'); if (!b) return; var p = CYPRE[+b.dataset.pre]; box.querySelectorAll('[data-pre]').forEach(function (x) { x.classList.toggle('on', x === b); }); $('#tsSkin', box).value = p[1] || '#95bbea'; $('#tsPoint', box).value = p[2] || '#930501'; save(p[1], p[2], p[3] || '', p[4] || ''); };
     box.onchange = function (e) { if (e.target.type !== 'color') return; box.querySelectorAll('[data-pre]').forEach(function (x) { x.classList.remove('on'); }); save($('#tsSkin', box).value, $('#tsPoint', box).value); };
   }
   function cyRoomDec(t) {        // 티스토리 '미니룸' 글 코드 (ROOM:...:END) → 배치
@@ -1585,7 +1584,7 @@
     var sx = c.sex || '', thm = cyTheme(who), cs = { skin: c.skin || '', point: c.point || '', cover: c.cover || '' };
     $('#igeSkin', w).value = cs.skin || '#95bbea'; $('#igePoint', w).value = cs.point || '#930501'; $('#igeCover', w).value = cs.cover || '#e6e6e6'; $('#igeCover', w).oninput = function () { cs.cover = this.value; };
     $('#igeSkin', w).oninput = function () { cs.skin = this.value; }; $('#igePoint', w).oninput = function () { cs.point = this.value; };
-    $('.cypre', w).onclick = function (e) { var b = e.target.closest('[data-pre]'); if (!b) return; var p = CYPRE[+b.dataset.pre]; cs = { skin: p[1], point: p[2], cover: p[3] || '' }; $('#igeCover', w).value = p[3] || '#e6e6e6'; $('#igeSkin', w).value = p[1] || '#95bbea'; $('#igePoint', w).value = p[2] || '#930501'; w.querySelectorAll('[data-pre]').forEach(function (x) { x.classList.toggle('on', x === b); }); };
+    $('.cypre', w).onclick = function (e) { var b = e.target.closest('[data-pre]'); if (!b) return; var p = CYPRE[+b.dataset.pre]; cs = { skin: p[1], point: p[2], cover: p[3] || '' }; $('#igeCover', w).value = p[3] || '#e6e6e6'; if (p[4]) { thm = p[4]; $('#igeTh', w).value = p[4]; } $('#igeSkin', w).value = p[1] || '#95bbea'; $('#igePoint', w).value = p[2] || '#930501'; w.querySelectorAll('[data-pre]').forEach(function (x) { x.classList.toggle('on', x === b); }); };
     $('[data-colreset]', w).onclick = function () { cs = { skin: '', point: '', cover: '' }; $('#igeSkin', w).value = '#95bbea'; $('#igePoint', w).value = '#930501'; $('#igeCover', w).value = '#e6e6e6'; toast('기본 색으로 돌려요'); };
     $('#igeTh', w).onchange = function () { thm = this.value; };
     $('.cysx', w).onclick = function (e) { var b = e.target.closest('[data-sx]'); if (!b) return; sx = b.dataset.sx; w.querySelectorAll('[data-sx]').forEach(function (x) { x.classList.toggle('on', x === b); }); };
