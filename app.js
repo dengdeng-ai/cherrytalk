@@ -328,6 +328,10 @@
   function syncBar() {
     requestAnimationFrame(function () {
       var v = document.querySelector('.view:not([hidden])'), el = v && v.querySelector('.top'), c = '';
+      if (PC) {        // PC: 창 조절 버튼은 오른쪽 위에 있으니 그 밑에 있는 화면 색으로
+        var tb = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--tbh')) || 32, hit = document.elementFromPoint(innerWidth - 60, tb + 6);
+        var hv = hit && hit.closest('.view'); if (hv) { v = hv; el = hv.querySelector('.top') || hit; }
+      }
       [el, v, document.body].some(function (x) { if (!x) return false; var b = getComputedStyle(x).backgroundColor; if (b && b !== 'transparent' && !/rgba\([^)]*,\s*0\)$/.test(b)) { c = b; return true; } return false; });
       if (!c) return;
       document.querySelectorAll('meta[name=theme-color]').forEach(function (m) { m.setAttribute('content', c); });
@@ -676,7 +680,7 @@
   WIDE.addEventListener ? WIDE.addEventListener('change', applyWide) : WIDE.addListener(applyWide);
   document.documentElement.classList.toggle('wide', wide());
   var letterFrom = '';
-  function go(tab) {
+  function go(tab) { setTimeout(syncBar, 60);
     if (tab === 'vInsta' && PC && !HOMPY && !SOLO && ready) { popHompy(); return; }      // PC: 미니홈피는 따로 창
     if (tab !== 'vLetter') letterFrom = '';
     var prevTab = curTab; curTab = tab; setTimeout(syncBar, 0);
@@ -3323,7 +3327,7 @@
       return '<p class="' + (isNarr ? 'nn' : starred ? 'nd' : '') + '">' + esc(p).replace(/\*([^*\n]+)\*/g, '<em>$1</em>').replace(/\*/g, '').replace(/\n/g, '<br>') + '</p>';
     }).join('');
   }
-  function renderHead() {
+  function renderHead() { setTimeout(syncBar, 30);
     applyRoomBg();
     var x = roomInfo(room), A = $('#topAv');
     $('#vChat').classList.toggle('novel', !!x.novel); $('#vChat').classList.toggle('facechat', !!x.face && !x.novel); setTimeout(updSend, 0); mdlLabel();
