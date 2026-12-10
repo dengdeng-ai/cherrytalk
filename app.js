@@ -3950,6 +3950,18 @@
       if (TEXTK.indexOf(it.k) < 0) return false;
       return it.k !== 'letter' || (room === 'main' && !ms().letters[letterDay()]);
     });
+    if (roomInfo(room).face) {        // 현실방: 원래 아이콘 칸 그대로
+      layer.className = 'layer'; layer.innerHTML = '<div class="sheet plussheet"><i class="grab"></i><div class="plgrid"></div></div>'; layer.hidden = false;
+      var sh0 = $('.sheet', layer), gd = $('.plgrid', sh0); swipeDown(sh0, null, closeLayer);
+      var FORDER = ['album', 'pcard', 'cont', 'suggest', 'end', 'ooc', 'skip', 'start'];
+      items.sort(function (a, b) { return FORDER.indexOf(a.k) - FORDER.indexOf(b.k); }).forEach(function (it) {
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'pl';
+        b.innerHTML = '<span class="plic" style="background:' + it.bg + '"><svg viewBox="0 0 24 24">' + it.svg + '</svg></span><span></span>';
+        b.lastChild.textContent = it.label;
+        b.onclick = function () { if (it.k === 'album') { plusAct(it.k); return; } closeLayer(); plusAct(it.k); }; gd.appendChild(b);
+      });
+      return;
+    }
     layer.className = 'layer'; layer.innerHTML = '<div class="sheet plussheet pl2"><i class="grab"></i><div class="pltop"></div><div class="plgs"></div></div>'; layer.hidden = false;
     var sh = $('.sheet', layer), top = $('.pltop', sh), gs = $('.plgs', sh), by = {};
     swipeDown(sh, null, closeLayer);
