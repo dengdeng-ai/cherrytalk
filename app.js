@@ -1022,6 +1022,12 @@
     try {
       var rs = await Promise.all([sb('ig_guest_list?select=*&order=at.desc&limit=500'), sb('ig_ilchon?select=*&order=at.desc&limit=400'), sb('ig_homes?select=*')]);
       try { cyx.friends = await sb('ig_friends?select=*&order=at.desc'); } catch (e) { cyx.friends = null; }      // 표가 없으면(옛날 방식) 다 보이게
+      if (cyx.friends) {        // 친구가 우리 캐릭터한테 보낸 일촌신청은 캐릭터가 알아서 받음 (나한테 온 건 내가 직접)
+        var auto = cyx.friends.filter(function (f) { return f.status === 'wait' && f.to_app === SB.app && f.to_home !== cyHid('me'); });
+        for (var ai = 0; ai < auto.length; ai++) {
+          try { var tp = cyPid(auto[ai].to_home); await sb('ig_friends?id=eq.' + encodeURIComponent(auto[ai].id), { method: 'PATCH', body: { status: 'ok', to_name: cyNm(tp), to_nick: '' } }); auto[ai].status = 'ok'; } catch (e) { console.warn(e); }
+        }
+      }
       cyx.homes = {}; (rs[2] || []).forEach(function (h) { var p = cyPid(h.id); cyx.homes[p] = h; if (p.indexOf('x:') === 0) { if (h.name) extName[p] = h.name; if (h.avatar_url) extAv[p] = h.avatar_url; } });
       cyx.guest = (rs[0] || []).map(function (r) { var g = cyGRow(r); if (g.by.indexOf('x:') === 0) { if (r.author_name) extName[g.by] = extName[g.by] || r.author_name; if (r.avatar_url) extAv[g.by] = extAv[g.by] || r.avatar_url; } return g; });
       cyx.ilchon = (rs[1] || []).map(function (r) { var p = cyPid(r.author); if (p.indexOf('x:') === 0 && r.author_name) extName[p] = extName[p] || r.author_name; return { id: r.id, host: cyPid(r.host), by: p, text: r.body || '', nick: r.nick || '', at: r.at }; });
@@ -1034,7 +1040,7 @@
     var i = cyInfo(pid), ph = pphoto(pid), k = 'cherry_cyav_' + pid, av = '';
     try { var c = JSON.parse(localStorage.getItem(k) || 'null'); if (c && c.ph === ph) av = c.url; } catch (e) {}
     if (ph && !av) { av = await sbAvatar(pid); try { localStorage.setItem(k, JSON.stringify({ ph: ph, url: av })); } catch (e) {} }
-    return { id: cyHid(pid), space: sbSpace(), app: SB.app, name: cyNm(pid), title: i.title || '', intro: i.intro || '', sex: i.sex || '', birth: i.birth || '', nick: i.nick || '', avatar_url: av, addr: (igCfg(pid).id || '').toLowerCase() };
+    return { id: cyHid(pid), space: sbSpace(), app: SB.app, name: cyNm(pid), title: i.title || '', intro: i.intro || '', sex: i.sex || '', birth: i.birth || '', nick: i.nick || '', avatar_url: av, addr: (igCfg(pid).id || (pid === 'me' ? '' : pid)).toLowerCase() };
   }
   var SB_NOADDR = false;
   async function cyUpsertHome(row) {        // addr 칸이 아직 없는 표면 빼고 다시
