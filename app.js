@@ -783,22 +783,32 @@
     try { return await sbUpload('av_' + String(pid).replace(/[^a-z0-9_-]/gi, '_') + '.jpg', await blobOf(ph)); } catch (e) { return ''; }
   }
   function sbWho(pid) { return SB.app + ':' + pid; }
-  async function igShare(id) {
-    if (!sbSpace()) { toast('설정에서 공유 암호를 먼저 넣어 주세요'); return; }
+  async function igShare(id, quiet) {
+    if (!sbSpace()) { if (!quiet) toast('설정에서 공유 암호를 먼저 넣어 주세요'); return; }
     var x = igFind(id); if (!x || x.sbId) return;
-    toast('공유하는 중이에요');
+    if (!quiet) toast('공유하는 중이에요');
     try {
       var img = x.img ? await sbUpload(x.id + '.jpg', await blobOf(x.img)) : '';
       var row = { id: SB.app + '_' + x.id, space: sbSpace(), app: SB.app, author: sbWho(x.by), author_name: igWho(x.by), avatar_url: await sbAvatar(x.by), at: x.at, caption: x.caption || '', descr: x.desc || '', img_url: img, story: !!x.story };
       await sb('ig_posts', { method: 'POST', body: row, prefer: 'resolution=merge-duplicates' });
       igSave(function (d) { var y = d.posts.filter(function (z) { return z.id === id; })[0]; if (y) y.sbId = row.id; });
-      toast('친구랑 공유했어요');
-    } catch (e) { fail(e); }
+      if (!quiet) toast('친구랑 공유했어요');
+    } catch (e) { if (!quiet) fail(e); else console.warn(e); }
+  }
+  var cyShareBusy = false;
+  async function cyAutoShare() {        // 친구 앱 사람이랑 일촌인 캐릭터의 새 글은 알아서 공유 (친구 피드에도 뜨게)
+    if (cyShareBusy || !cyOn() || !cyx.friends) return; cyShareBusy = true;
+    try {
+      var linked = {}; cyx.friends.forEach(function (f) { if (f.status !== 'ok') return; if (f.from_app === SB.app && f.to_app !== SB.app) linked[cyPid(f.from_home)] = 1; if (f.to_app === SB.app && f.from_app !== SB.app) linked[cyPid(f.to_home)] = 1; });
+      var cut = new Date(Date.now() - 3 * 864e5).toISOString();
+      var todo = insta.posts.filter(function (x) { return x.by !== 'me' && !x.story && !x.sbId && !x.noShare && linked[x.by] && x.at > cut; }).slice(-3);
+      for (var i = 0; i < todo.length; i++) await igShare(todo[i].id, true);
+    } finally { cyShareBusy = false; }
   }
   async function igUnshare(id) {
     var x = igFind(id); if (!x || !x.sbId) return;
     try { await sb('ig_posts?id=eq.' + encodeURIComponent(x.sbId), { method: 'DELETE' }); } catch (e) { fail(e); return; }
-    igSave(function (d) { var y = d.posts.filter(function (z) { return z.id === id; })[0]; if (y) delete y.sbId; });
+    igSave(function (d) { var y = d.posts.filter(function (z) { return z.id === id; })[0]; if (y) { delete y.sbId; if (y.by !== 'me') y.noShare = true; } });
   }
   async function loadExt() {
     if (!sbSpace()) { ext.posts = []; return; }
@@ -1034,6 +1044,7 @@
       cyx.at = Date.now();
       if (curTab === 'vInsta' || wide()) renderInsta();
       if (!cySynced) { cySynced = true; cyMigrate(); cySyncHomes(); }
+      setTimeout(cyAutoShare, 1500);
     } catch (e) { console.warn(e); }
   }
   async function cyHomeRow(pid) {
