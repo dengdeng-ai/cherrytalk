@@ -1169,6 +1169,18 @@ def smile_note(cfg):
     return ''.join(f"- {x}\n" for x in out)
 
 
+NO_LOOK = ('그림체 · 화질 · 촬영 느낌 태그는 넣지 마(realistic, photorealistic, photo, camera phone, phone photo, flash photography, low resolution, jpeg artifacts, blurry, film grain 같은 것). '
+           '그림체는 따로 붙여. 무엇이 · 어디에 · 언제 · 어떤 구도인지만.')
+LOOK_RE = re.compile(r'^(?:\d+(?:\.\d+)?::)?\s*(?:photo\b.*|.*\bphoto(?:graph(?:y)?)?|photorealistic|realistic(?: lighting)?|hyperrealistic|camera phone|phone camera|smartphone photo|.*resolution|lowres|jpeg artifacts|(?:slightly )?blurry(?: background)?|film grain|flash photography|candid|grainy|noise|chromatic aberration|korean)\s*(?:::)?$', re.I)
+
+
+def drop_look(tags, style):
+    """그림체를 따로 정해 뒀으면 AI가 멋대로 붙인 사진 · 화질 태그는 빼기 (그림체랑 부딪혀서 그림이 이상해짐)"""
+    if not style:
+        return tags
+    return ', '.join(x.strip() for x in str(tags).split(',') if x.strip() and not LOOK_RE.match(x.strip()))
+
+
 def nai_prompt(cfg, desc, mine=False):
     """사진 설명 → NovelAI 태그. 본인이 찍힌 사진이면 외모 태그를 그대로 넣음 (mine: 사용자가 올린 사진, 'scene': 현실방 삽화)"""
     look = (cfg.get('nai_look') or '').strip()
@@ -1179,13 +1191,14 @@ def nai_prompt(cfg, desc, mine=False):
                f"- {C(cfg, 'ai_name')}이(가) 나오면 '1boy'와 이 외모 태그를 글자 그대로: {look or '(없음)'}\n"
                + (f"- {C(cfg, 'user_name')}이(가) 나오면 이 외모 태그를 글자 그대로: {ul}\n" if ul else f"- {C(cfg, 'user_name')}은(는) 얼굴 안 보이게(뒷모습, 손, 일부만). 외모 태그 넣지 마.\n") +
                f"- 둘 다 나오면 인원 태그 맞게. 장소·시간대·조명·구도·표정 태그를 넣어. {EXPR}\n" + smile_note(cfg) + f"- 노출이나 성적인 태그는 절대 넣지 마.\n"
-               f"- 시대: {'2004년 한국' if ERA == '2004' else '현재'}.")
+               f"- 시대: {'2004년 한국' if ERA == '2004' else '현재'}.\n- {NO_LOOK}")
         try:
             tags = ask_tags(cfg, ask)
         except SystemExit:
             return ''
         tags = re.sub(r'[\r\n]+', ' ', tags).strip().strip('`').strip()
         style = re.sub(r'[\r\n]+', ' ', str(cfg.get('nai_style') or '')).strip().strip(',')
+        tags = drop_look(tags, style)
         era = '2000s (style), y2k' if ERA == '2004' else ''
         return ', '.join(x for x in [style, tags, era, '' if style else 'masterpiece, best quality'] if x)
     if mine:
@@ -1194,13 +1207,14 @@ def nai_prompt(cfg, desc, mine=False):
                f"- 사람이 안 나오는 사진이면 'no humans'를 넣고 장면 태그만.\n" +
                (f"- 사람이 나오는 사진이면 그건 올린 사람({C(cfg, 'user_name')}) 본인이야(셀카, 거울샷, 누가 찍어 준 사진). 인원 태그(1girl 등)와 아래 외모 태그를 글자 그대로 넣어. 외모 태그: {(cfg.get('user_look') or '').strip()}\n- 다른 사람은 넣지 마. 설명에 다른 사람이 꼭 나오면 얼굴 안 보이게.\n" if (cfg.get('user_look') or '').strip() else
                 f"- 사람이 나와야 하면 얼굴은 안 보이게(손, 뒷모습, 실루엣 정도). 성별·외모 태그는 넣지 마.\n") +
-               f"- {EXPR}\n" + smile_note(cfg) + f"- 노출이나 성적인 태그는 절대 넣지 마. 요즘 폰 사진 느낌.")
+               f"- {EXPR}\n" + smile_note(cfg) + f"- 노출이나 성적인 태그는 절대 넣지 마.\n- {NO_LOOK}")
         try:
             tags = ask_tags(cfg, ask)
         except SystemExit:
             return ''
         tags = clean_tags(tags)
         style = re.sub(r'[\r\n]+', ' ', str(cfg.get('nai_style') or '')).strip().strip(',')
+        tags = drop_look(tags, style)
         return ', '.join(x for x in [style, tags, '2000s (style), y2k' if ERA == '2004' else '', '' if style else 'masterpiece, best quality'] if x)
     era = '2000s (style), y2k' if ERA == '2004' else ''
     ask = (f"메신저로 보낸 사진 설명을 NovelAI(danbooru 태그) 프롬프트로 바꿔. 영어 태그만 쉼표로, 한 줄로.\n"
@@ -1210,13 +1224,14 @@ def nai_prompt(cfg, desc, mine=False):
            f"- 보낸 사람 본인이 나오는 사진(셀카, 거울샷, 손이나 몸 일부)이면 '1boy'와 아래 외모 태그를 글자 그대로 넣어. 외모 태그: {look or '(없음)'}\n" +
            (f"- {C(cfg, 'user_name')}이(가) 같이 나오거나 {C(cfg, 'user_name')}을(를) 찍은 사진이면 그 사람 외모 태그도 글자 그대로 넣어(둘 다 나오면 인원 태그도 맞게). {C(cfg, 'user_name')} 외모 태그: {(cfg.get('user_look') or '').strip()}\n- 그 밖의 다른 사람은 넣지 마. {EXPR}\n" + smile_note(cfg) + f"- 노출이나 성적인 태그는 절대 넣지 마.\n" if (cfg.get('user_look') or '').strip() else
             f"- 다른 사람은 넣지 마. {EXPR}\n" + smile_note(cfg) + f"- 노출이나 성적인 태그는 절대 넣지 마.\n") +
-           f"- 시대: {'2004년 한국' if ERA == '2004' else '현재'}. 폰 사진 느낌.")
+           f"- 시대: {'2004년 한국' if ERA == '2004' else '현재'}.\n- {NO_LOOK}")
     try:
         tags = ask_tags(cfg, ask)
     except SystemExit:
         return ''
     tags = clean_tags(tags)
     style = re.sub(r'[\r\n]+', ' ', str(cfg.get('nai_style') or '')).strip().strip(',')
+    tags = drop_look(tags, style)
     return ', '.join(x for x in [style, tags, era, '' if style else 'masterpiece, best quality'] if x)
 
 
