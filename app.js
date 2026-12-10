@@ -2776,11 +2776,27 @@
     if (x.id === 'main' || (x.custom && made(x.id)) || (cfg.room_pin || []).indexOf(x.id) >= 0) return true;
     var st = stores[x.id]; return !!(st && (st.chat || []).length);
   }
+  var rsq = {};
+  document.addEventListener('click', function (e) {        // 채팅 · 현실 목록 검색
+    var b = e.target.closest('[data-rs]'); if (!b) return;
+    var L = document.getElementById(b.dataset.rs), bar = L && L.previousElementSibling && L.previousElementSibling.classList.contains('rsbar') ? L.previousElementSibling : null;
+    if (bar) { bar.remove(); rsq[L.id] = ''; renderRooms(); return; }
+    bar = document.createElement('div'); bar.className = 'rsbar'; bar.innerHTML = '<input type="text" enterkeyhint="search" placeholder="방 이름, 대화 내용" autocomplete="off">';
+    L.before(bar); var ip = bar.firstChild; ip.focus();
+    ip.oninput = function () { rsq[L.id] = ip.value; renderRooms(); };
+    ip.onkeydown = function (ev) { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); bar.remove(); rsq[L.id] = ''; renderRooms(); } };
+  });
   function renderRooms() { fillRooms($('#roomList'), false); fillRooms($('#faceList'), true); }
   function fillRooms(L, face) {
     if (!L) return;
     var pins = cfg.room_pin || [], favs = cfg.room_fav || {}, mutes = cfg.room_mute || {};
-    var list = roomList().filter(function (x) { return !!x.face === face && listed(x); }).map(function (x, i) { var l = lastOf(x.id), t = l ? Date.parse(l.at) || 0 : 0; return { x: x, i: i, t: Math.max(t, made(x.id)), pin: pins.indexOf(x.id) }; });
+    var q = (rsq[L.id] || '').trim().toLowerCase();
+    var hit = function (x) {        // 검색: 방 이름 · 대화 내용
+      if (!q) return true; if (String(x.name || '').toLowerCase().indexOf(q) >= 0) return true;
+      var ch = (stores[x.id] && stores[x.id].chat) || []; if (!ch.length) { var l0 = lastOf(x.id); ch = l0 ? [l0] : []; }
+      return ch.some(function (m) { return String(m.text || '').toLowerCase().indexOf(q) >= 0; });
+    };
+    var list = roomList().filter(function (x) { return !!x.face === face && listed(x) && hit(x); }).map(function (x, i) { var l = lastOf(x.id), t = l ? Date.parse(l.at) || 0 : 0; return { x: x, i: i, t: Math.max(t, made(x.id)), pin: pins.indexOf(x.id) }; });
     list.sort(function (a, b) {          // 고정한 방 먼저, 그다음 최근에 대화했거나 만든 순
       if ((a.pin >= 0) !== (b.pin >= 0)) return a.pin >= 0 ? -1 : 1;
       if (a.pin >= 0) return a.pin - b.pin;
@@ -2800,7 +2816,7 @@
         + (favOn ? '<svg class="rmark" viewBox="0 0 24 24">' + RICON.star + '</svg>' : '') + (muteOn ? '<svg class="rmark" viewBox="0 0 24 24">' + RICON.belloff + '</svg>' : '') + (pinOn ? '<svg class="rmark" viewBox="0 0 24 24">' + RICON.pin + '</svg>' : '') + '</b><span>' + esc(t) + '</span></div>'
         + '<div class="rside">' + (m ? '<time>' + (dayOf(m.at) === stamp().slice(0, 10) ? timeLabel(m.at) : (+m.at.slice(5, 7)) + '월 ' + (+m.at.slice(8, 10)) + '일') + '</time>' : '')
         + (function () { var n = unreadOf(x.id); return n ? '<i class="ucnt' + (muteOn ? ' mute' : '') + '">' + (n > 99 ? '99+' : n) + '</i>' : ''; })() + '</div>' + (busyR[x.id] ? '<i class="rdot"></i>' : '') + '</button></div>';
-    }).join('') || (face ? '<div class="empty" style="margin:40px auto"></div>' : '');
+    }).join('') || (q ? '<p class="rsnone">검색 결과가 없어요</p>' : face ? '<div class="empty" style="margin:40px auto"></div>' : '');
     badges();
     L.querySelectorAll('.av[data-pid]').forEach(function (el) { avatarHTML(el, el.dataset.pid); });
   }

@@ -60,7 +60,7 @@
 
   <!-- 방 목록 -->
   <section class="view" id="vRooms" hidden>
-    <header class="top"><b class="ttl">채팅</b><button class="ic" id="roomAdd" type="button" aria-label="새 채팅"><svg viewBox="0 0 24 24"><path d="M4 7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-6l-3.5 3v-3H7a3 3 0 0 1-3-3z"/><path d="M12 7.5v6M9 10.5h6"/></svg></button></header>
+    <header class="top"><b class="ttl">채팅</b><button class="ic rsb" type="button" data-rs="roomList" aria-label="검색"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg></button><button class="ic" id="roomAdd" type="button" aria-label="새 채팅"><svg viewBox="0 0 24 24"><path d="M4 7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-6l-3.5 3v-3H7a3 3 0 0 1-3-3z"/><path d="M12 7.5v6M9 10.5h6"/></svg></button></header>
     <div class="scroll" id="roomList"></div>
   </section>
 
@@ -97,7 +97,7 @@
     <div class="scroll" id="callList"></div>
   </section>
   <section class="view" id="vFace" hidden>
-    <header class="top"><b class="ttl">현실</b><button class="ic" id="bFaceNew" aria-label="새 현실 방"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></button></header>
+    <header class="top"><b class="ttl">현실</b><button class="ic rsb" type="button" data-rs="faceList" aria-label="검색"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg></button><button class="ic" id="bFaceNew" aria-label="새 현실 방"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></button></header>
     <div class="scroll" id="faceList"></div>
   </section>
   <section class="view" id="vLetter" hidden>
