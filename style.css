@@ -1965,3 +1965,4 @@ html.pc .inban{left:auto;right:16px;width:340px;top:calc(var(--tbh,0px) + 10px)}
 .cysplash svg{width:64px;height:64px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;animation:cysp .5s ease-out}
 .cysplash.out{opacity:0}
 @keyframes cysp{from{transform:scale(.85);opacity:0}}
+.cy2,.cy2 *,.cy2 button,.cy2 select,.cy2 input{font-family:var(--appfont,Pretendard),Pretendard,-apple-system,"Apple SD Gothic Neo",system-ui,sans-serif!important}      /* 폰 홈피: 제목 · 파도타기 · TODAY까지 전부 앱 글꼴 */
