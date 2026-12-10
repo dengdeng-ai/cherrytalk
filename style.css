@@ -1759,3 +1759,4 @@ html.cyskinon #igFeed{scrollbar-gutter:auto!important}
 .cy2>*{min-width:0;max-width:100%;box-sizing:border-box}
 .cy2 .c2t{overflow-wrap:anywhere}
 .cy2.dark .c2t{color:#fff}
+#vInsta:has(.cy2) #igFeed{scrollbar-gutter:stable both-edges!important}
