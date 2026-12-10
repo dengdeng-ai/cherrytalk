@@ -2132,6 +2132,9 @@ def ig_react_char(cfg, pid, post, rel):
     return c if c and c not in ('비워', '없음', '(없음)') else ''
 
 
+IG_MOB_PLUS = {'main': 2}       # 서미르: 댓글 많이 달리는 편
+
+
 def ig_mob(cfg, post):
     """모르는 학교 사람들(모브) 댓글 몇 개"""
     au = post.get('by')
@@ -2139,6 +2142,7 @@ def ig_mob(cfg, post):
     who = ig_name(cfg, au)
     ln = int(post.get('likeN') or 0)        # 인기(공감 수)에 따라 모브 댓글 수
     n = random.choice([0, 0, 1]) if ln < 10 else random.choice([0, 1, 2]) if ln < 30 else random.choice([1, 2, 3]) if ln < 80 else random.choice([2, 3, 4]) if ln < 200 else random.choice([3, 4, 5])
+    n += IG_MOB_PLUS.get(pid, 0) if au != 'me' else 0        # 원래 댓글 많이 달리는 애
     if not n:
         return []
     text, _ = ig_ask(cfg, pid, fix_josa(f"# 할 일\n이번엔 너 말고, {who}의 미니홈피 사진첩 글에 댓글을 다는 학교 사람들(일촌, 과 동기·선후배·동아리 사람 등) {n}명을 지어서 써.\n"
