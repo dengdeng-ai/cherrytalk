@@ -1754,3 +1754,8 @@ html.pc .cropper[style*=zoom],html.pc .cropper.z{top:calc(var(--tbh,0px) / var(-
 .cy2 .gbw button[type=submit]{height:38px!important;border-radius:10px!important;padding:0 16px!important;font:600 13px Pretendard,-apple-system,"Apple SD Gothic Neo",system-ui,sans-serif!important;background:var(--acc)!important;color:#fff!important}
 .cy2 .gbw .cysc{display:flex;align-items:center;gap:4px}
 html.cyskinon #igFeed{scrollbar-gutter:auto!important}
+#igFeed{overflow-x:hidden}
+.cy2{max-width:100%;box-sizing:border-box;overflow-x:clip}
+.cy2>*{min-width:0;max-width:100%;box-sizing:border-box}
+.cy2 .c2t{overflow-wrap:anywhere}
+.cy2.dark .c2t{color:#fff}

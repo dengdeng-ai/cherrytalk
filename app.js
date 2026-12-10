@@ -1480,6 +1480,8 @@
     var cc2 = igCfg(who), root2 = $('.cy2', L);
     if (cc2.point) { root2.style.setProperty('--acc', cc2.point); root2.style.setProperty('--mine', cc2.point); root2.style.setProperty('--tab', cc2.point); root2.style.setProperty('--mineInk', '#fff'); root2.style.setProperty('--tabInk', '#fff'); }
     L.style.background = cc2.skin || '';
+    var dk = /^#[0-9a-f]{6}$/i.test(cc2.skin || '') && (function (h) { var r = parseInt(h.substr(1, 2), 16), g = parseInt(h.substr(3, 2), 16), b = parseInt(h.substr(5, 2), 16); return (r * 299 + g * 587 + b * 114) / 1000 < 110; })(cc2.skin);
+    root2.classList.toggle('dark', !!dk);        // 바탕이 어두우면 위 제목 글씨 밝게
     $('.c2t', L).textContent = title; $('.c2nm', L).textContent = cyNm(who);
     var rm = $('#room', L); if (rm && window.CYROOM) try { window.CYROOM.show(rm, cyRoomOf(who).kind, cyLines(who), cyRoomPub(who)); } catch (e) { console.warn(e); }
     var ip = $('.cyintro', L); if (inf.intro) ip.textContent = inf.intro; else ip.remove();
