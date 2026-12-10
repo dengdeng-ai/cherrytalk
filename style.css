@@ -1621,3 +1621,20 @@ html.hompyw.cyskinon #igFeed{overflow:hidden}
 .cymw input{flex:1;min-width:0;height:38px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--field)}
 .cymw button{flex:none;padding:0 14px;border-radius:10px;background:var(--acc);color:var(--mineInk);font-weight:600}
 .c2mood{display:flex;align-items:center;justify-content:space-between;padding:11px 14px}
+.gbh{display:flex;justify-content:space-between;align-items:baseline;padding-bottom:7px;border-bottom:1px solid var(--ink);margin-bottom:10px}
+.gbh b{font-size:13px}.gbh span{font-size:11px;color:var(--sub)}
+.gbw{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;padding:0;border:0}
+.gbw textarea{flex:1;min-width:0;min-height:34px!important;height:34px;padding:7px 8px!important;border:1px solid var(--line)!important;border-radius:0!important;background:var(--card)!important;font-size:13px!important;resize:none}
+.gbw button[type=submit]{flex:none;height:34px!important;padding:0 12px!important;background:var(--ink)!important;color:var(--bg)!important;border:0!important;border-radius:0!important;font-size:12px;font-weight:600}
+.gbw .cysc{width:100%;justify-content:flex-end;font-size:11px}
+.gbe{border:1px solid var(--line)!important;margin-bottom:8px!important;border-radius:0}
+.gbe .cygh{display:flex;gap:6px;padding:5px 8px!important;background:var(--soft)!important;font-size:10.5px;color:var(--sub)}
+.gbe .cygh span{font:700 10.5px/1.4 var(--cyf)!important;color:var(--acc)!important}
+.gbe .cygh b{flex:1;min-width:0;color:var(--ink)!important;font-weight:600}
+.gbe .cygh button{margin-left:4px!important;font-size:13px!important;line-height:1;color:var(--sub)}
+.gbe .cygb{display:flex;gap:8px;padding:8px!important}
+.gbe .cygb .cyav.av{width:44px!important;height:44px;aspect-ratio:auto;border-radius:0!important;border:1px solid var(--line)}
+.gbe .cygt p{font-size:12.5px;line-height:1.6}
+.gbe .cygr{margin:0 8px 8px!important;padding:5px 8px 0!important;border-top:1px solid var(--line);background:none!important;font-size:12px;color:var(--sub)}
+.gbe .cygr b{color:var(--acc)!important;font-weight:600;margin-right:5px}
+.gbe .cygrb{margin:0 8px 8px!important}

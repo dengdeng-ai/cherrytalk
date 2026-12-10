@@ -1377,14 +1377,15 @@
       h += shown.length ? shown.map(cyPhotoHTML).join('') : '<div class="cye">아직 올린 사진이 없어요</div>';
     } else {
       var gs = cyGuest(who), host = cyNm(who);
-      h += '<form class="cygw"><textarea rows="3" maxlength="400" placeholder="방명록"></textarea><div class="cygwf"><label class="cysc"><input type="checkbox"> 비밀글</label><button type="submit">등록</button></div></form>';
+      h += '<div class="gbh"><b>방명록</b><span>' + gs.length + '</span></div>'
+        + '<form class="cygw gbw"><textarea rows="1" maxlength="400" placeholder="방명록"></textarea><button type="submit">확인</button><label class="cysc"><input type="checkbox"> 비밀글</label></form>';
       h += gs.length ? gs.map(function (g, i) {
         var mine = g.by === 'me', canDel = mine || who === 'me' || (!isX && g.host !== 'me');
-        return '<div class="cyg" data-cyg="' + esc(g.id) + '"><div class="cygh"><span>NO.' + (gs.length - i) + '</span><b>' + esc(cyNm(g.by)) + '</b>' + (g.secret ? '<i>비밀글</i>' : '') + '<em>(' + cyDate(g.at, g.text) + ')</em>'
-          + (canDel ? '<button type="button" data-cygdel="' + esc(g.id) + '">삭제</button>' : '') + '</div>'
-          + '<div class="cygb"><div class="av cyav" data-pid="' + esc(igAvPid(g.by)) + '"></div><div class="cygt"><p' + (g.hidden ? ' class="cysec"' : '') + '></p>'
-          + (g.reply && g.reply.text ? '<div class="cygr"><span></span> <b>(' + esc(host) + ')</b></div>' : (who === 'me' && !mine && !g.hidden ? '<button type="button" class="cygrb" data-cygrep="' + esc(g.id) + '">답글</button>' : ''))
-          + '</div></div></div>';
+        return '<div class="cyg gbe" data-cyg="' + esc(g.id) + '"><div class="cygh"><span>NO.' + (gs.length - i) + '</span><b>' + esc(cyNm(g.by)) + '</b>' + (g.secret ? '<i>비밀글</i>' : '') + '<em>' + cyDate(g.at, g.text) + '</em>'
+          + (canDel ? '<button type="button" data-cygdel="' + esc(g.id) + '" aria-label="삭제">×</button>' : '') + '</div>'
+          + '<div class="cygb"><div class="av cyav" data-pid="' + esc(igAvPid(g.by)) + '"></div><div class="cygt"><p' + (g.hidden ? ' class="cysec"' : '') + '></p></div></div>'
+          + (g.reply && g.reply.text ? '<div class="cygr"><b>ㄴ ' + esc(host) + '</b><span></span></div>' : (who === 'me' && !mine && !g.hidden ? '<button type="button" class="cygrb" data-cygrep="' + esc(g.id) + '">답글</button>' : ''))
+          + '</div>';
       }).join('') : '<div class="cye">아직 방명록이 없어요</div>';
     }
     h += (cyS.tab === 'home' || cyS.tab === 'feed' ? '' : '</section>') + '</div></div>';
@@ -1398,7 +1399,7 @@
     if (cyS.tab === 'photo') cyFillText(L, posts);
     if (cyS.tab === 'feed') L.classList.add('c2isfeed'); else L.classList.remove('c2isfeed');
     if (cyS.tab === 'home') cyIlchon(who).forEach(function (i) { var b = L.querySelector('[data-cyil="' + CSS.escape(i.id) + '"] .cyit'); if (b) b.textContent = cyStrip(i.text); });
-    if (cyS.tab === 'guest') cyGuest(who).forEach(function (g) { var b = L.querySelector('[data-cyg="' + CSS.escape(g.id) + '"]'); if (!b) return; $('.cygt p', b).textContent = g.hidden ? '비밀글입니다' : cyStrip(g.text); var r = $('.cygr span', b); if (r) r.textContent = 'ㄴ ' + g.reply.text; });
+    if (cyS.tab === 'guest') cyGuest(who).forEach(function (g) { var b = L.querySelector('[data-cyg="' + CSS.escape(g.id) + '"]'); if (!b) return; $('.cygt p', b).textContent = g.hidden ? '비밀글입니다' : cyStrip(g.text); var r = $('.cygr span', b); if (r) r.textContent = g.reply.text; });
     $('.cysf select', L).onchange = function () { haptic(); if (this.value === '__fr') { this.value = cyS.who; cyFrPage(); return; } cyGo(this.value, 'home'); };
     igFill(L); igActDot();
   }
