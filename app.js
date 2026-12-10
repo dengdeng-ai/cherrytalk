@@ -1683,7 +1683,7 @@
     var dl = e.target.closest('[data-igdel]'); if (dl) {
       var pid0 = dl.dataset.igdel, px = igFind(pid0), del = function () { ask('이 게시물을 지울까요?', '', '삭제', true).then(function (ok) { if (!ok) return; closeLayer(); igSave(function (d) { d.posts = d.posts.filter(function (y) { return y.id !== pid0; }); }); }); };
       var items = [];
-      if (px && px.by === 'me') items.push({ label: '수정', run: function () { setTimeout(function () { igPostNew(px); }, 60); } });
+      if (px && !px.ext) items.push({ label: '수정', run: function () { setTimeout(function () { igPostNew(px); }, 60); } });
       if (px && px.img && (px.desc || px.nai)) items.push({ label: '그림 다시 뽑기', run: function () { redrawPost(px, false); } }, { label: '프롬 고쳐서 그리기', run: function () { setTimeout(function () { redrawPost(px, true); }, 60); } });
       if (px && sbSpace()) items.push(px.sbId ? { label: '친구 공유 끄기', run: function () { igUnshare(pid0); } } : { label: '친구랑 공유', run: function () { igShare(pid0); } });
       items.push({ label: '삭제', del: true, run: function () { setTimeout(function () { if (px && px.sbId) igUnshare(pid0); del(); }, 60); } });
