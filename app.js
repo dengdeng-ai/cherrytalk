@@ -1943,17 +1943,23 @@
     };
     document.addEventListener('touchend', end, true); document.addEventListener('touchcancel', end, true);
   })();
-  (function () {          // 피드 당겨서 새로고침
-    var F = $('#igFeed'), sy = 0, dy = 0, on = false, busy = false, ind = document.createElement('div'); ind.className = 'igptr'; ind.innerHTML = '<i></i>';
+  function pullRefresh(F, fn) {     // 맨 위에서 아래로 끌면 새로고침
+    if (!F) return;
+    var sy = 0, dy = 0, on = false, busy = false, ind = document.createElement('div'); ind.className = 'igptr'; ind.innerHTML = '<i></i>';
+    F.parentNode.style.position = F.parentNode.style.position || 'relative';
     F.parentNode.insertBefore(ind, F);
     F.addEventListener('touchstart', function (e) { if (busy || F.scrollTop > 0 || e.touches.length !== 1) return; sy = e.touches[0].clientY; dy = 0; on = true; ind.style.top = F.offsetTop + 'px'; }, { passive: true });
     F.addEventListener('touchmove', function (e) { if (!on) return; dy = e.touches[0].clientY - sy; if (dy <= 0 || F.scrollTop > 0) { on = false; ind.style.transform = ''; ind.style.opacity = ''; return; } ind.style.transition = 'none'; ind.style.transform = 'translate(-50%,' + Math.min(70, dy * 0.45) + 'px)'; ind.style.opacity = String(Math.min(1, dy * 0.45 / 40)); ind.classList.toggle('ready', dy * 0.45 > 52); }, { passive: true });
     var end = async function () {
       if (!on) return; on = false; ind.style.transition = '';
-      if (dy * 0.45 > 52) { busy = true; ind.style.transform = 'translate(-50%,48px)'; ind.classList.add('spin'); haptic(); await loadInsta(); setTimeout(function () { ind.classList.remove('spin', 'ready'); ind.style.transform = ''; ind.style.opacity = ''; busy = false; }, 350); }
+      if (dy * 0.45 > 52) { busy = true; ind.style.transform = 'translate(-50%,48px)'; ind.classList.add('spin'); haptic(); try { await fn(); } catch (e) {} setTimeout(function () { ind.classList.remove('spin', 'ready'); ind.style.transform = ''; ind.style.opacity = ''; busy = false; }, 350); }
       else { ind.style.transform = ''; ind.style.opacity = ''; ind.classList.remove('ready'); }
     };
     F.addEventListener('touchend', end); F.addEventListener('touchcancel', end);
+  }
+  (function () {          // 피드 당겨서 새로고침
+    var F = $('#igFeed');
+    pullRefresh(F, function () { return loadInsta(); });
     var tt = $('#vInsta .igttl'); if (tt) tt.onclick = function () { if (cyS.who !== 'me') { cyGo('me', 'home'); return; } F.scrollTo({ top: 0, behavior: 'smooth' }); loadInsta(); };
   })();
   function igCompose(story) {
@@ -4925,6 +4931,16 @@
     $('.sx', sb).onclick = closeSearch;
   };
   $('#bReload').onclick = function () { if (!busyR[room]) reloadChat(); };
+  async function pullRooms() {
+    await Promise.all(roomList().map(function (x) { return x.id; }).map(function (id) { return Core.readJSON(RP(id), EMPTY()).then(function (x) { setStore(id, x.data); }).catch(function () {}); }));
+    previewAt = 0; renderRooms(); loadPreviews();
+  }
+  async function pullCfg() { var x = await Core.readJSON(CFG, {}); cfg = x.data || cfg; }
+  pullRefresh($('#roomList'), pullRooms);
+  pullRefresh($('#faceList'), pullRooms);
+  pullRefresh($('#friendList'), async function () { await pullCfg(); try { await loadCy(); } catch (e) {} renderFriends(); });
+  pullRefresh($('#letterList'), function () { return reloadRoom('main'); });
+  pullRefresh($('#setBody'), async function () { if (!$('#saveBar').hidden) { toast('저장하지 않은 변경이 있어요'); return; } await pullCfg(); renderSettings(); });
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState !== 'visible' || !ready) return;
     drainPush();
