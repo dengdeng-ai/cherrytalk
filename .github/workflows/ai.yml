@@ -14,7 +14,7 @@ on:
         required: true
         default: chat
         type: choice
-        options: [chat, letter, reply, memory, first, suggest, daily, insta]
+        options: [chat, letter, reply, memory, first, suggest, daily, insta, draw]
       room:
         description: '방 (main · 사람 id · 단톡 id)'
         required: false

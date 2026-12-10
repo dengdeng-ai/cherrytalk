@@ -1070,14 +1070,14 @@ def nai_prompt(cfg, desc, mine=False):
     return ', '.join(x for x in [style, tags, era, '' if style else 'masterpiece, best quality'] if x)
 
 
-def nai_draw(cfg, desc, mine=False):
+def nai_draw(cfg, desc, mine=False, prompt=None):
     """그림 한 장 → 저장소 경로. 못 그리면 None"""
     token = os.environ.get('NAI_TOKEN', '').strip()
     if not token or not cfg.get('nai_on'):
         return None
     import io
     import zipfile
-    prompt = nai_prompt(cfg, desc, mine)
+    prompt = (prompt or '').strip() or nai_prompt(cfg, desc, mine)
     if not prompt:
         return None
     selfie = '1boy' in prompt or '1girl' in prompt
@@ -1134,7 +1134,29 @@ def nai_draw(cfg, desc, mine=False):
     with open(path(rel), 'w', encoding='utf-8') as f:
         f.write(seal(data))
     print(f'[그림] {rel} ← {prompt[:120]}')
-    return {'img': rel, 'land': w > h}
+    return {'img': rel, 'land': w > h, 'nai': prompt}
+
+
+def make_redraw(store, cfg, key):
+    """그림 다시 뽑기 · 고친 프롬으로 다시 그리기 (key: 말풍선 id 또는 ig:게시물 id)"""
+    if key.startswith('ig:'):
+        gid = key[3:]
+        x = next((p for p in (load(INSTA, None) or {}).get('posts') or [] if p.get('id') == gid), None)
+        if not x:
+            return None
+        by = x.get('by')
+        pc = cfg if by == 'me' else person_cfg(cfg, by)
+        got = nai_draw(dict(pc, nai_on=True), x.get('desc') or x.get('caption') or '', mine=(by == 'me'), prompt=x.get('naiReq') or x.get('nai'))
+        return {'insta': [{'op': 'img', 'id': gid, 'img': (got or {}).get('img') or '', 'nai': (got or {}).get('nai') or '', 'redo': True}]}
+    it = next((r for r in store['chat'] if r.get('id') == key), None)
+    if not it:
+        return None
+    pc = cfg
+    if GROUP and it.get('who'):
+        pc = next((c for k, c in GROUP if k == it['who']), cfg)
+        pc = dict(pc, **{k: v for k, v in cfg.items() if k.startswith('nai_') and k != 'nai_look'})
+    got = nai_draw(dict(pc, nai_on=True), it.get('caption') or '', mine=('scene' if it.get('illu') else False), prompt=it.get('naiReq') or it.get('nai'))
+    return {'redraw': dict({'id': key}, **(got or {'fail': True}))}
 
 
 def draw_photos(cfg, items):
@@ -1784,6 +1806,7 @@ def ig_post(cfg, pid, data, story=False):
         got = nai_draw(pc, desc)
         if got and got.get('img'):
             post['img'] = got['img']
+            post['nai'] = got.get('nai') or ''
     return post
 
 
@@ -1910,7 +1933,7 @@ def make_insta(cfg, act='sync'):
             continue
         if post.get('by') == 'me' and post.get('desc') and not post.get('img') and not post.get('drawn') and cfg.get('nai_on'):     # 글로 설명한 사진은 그려서 붙임
             got = nai_draw(cfg, post['desc'], mine=True)
-            ops.append({'op': 'img', 'id': post['id'], 'img': (got or {}).get('img') or ''})
+            ops.append({'op': 'img', 'id': post['id'], 'img': (got or {}).get('img') or '', 'nai': (got or {}).get('nai') or ''})
         if post.get('by') == 'me' and post.get('story'):          # 내 스토리: 하트 · 스토리 답장(카톡)
             for pid in pp:
                 if pid in (post.get('handled') or []):
@@ -2010,8 +2033,12 @@ def apply_insta(ops):
             continue
         if o['op'] == 'img':
             x['drawn'] = True
+            x.pop('naiReq', None)
+            x.pop('drawing', None)
             if o.get('img'):
                 x['img'] = o['img']
+                if o.get('nai'):
+                    x['nai'] = o['nai']
             continue
         if o['op'] == 'handled':
             x.setdefault('handled', []).append(o['by'])
@@ -2101,6 +2128,14 @@ def apply(store, patch):
             store['daily'].pop(k, None)
     if 'photo_seen' in patch:
         store['photo_seen'] = patch['photo_seen']
+    rd = patch.get('redraw')
+    if rd:
+        for r in store['chat']:
+            if r.get('id') == rd['id']:
+                r.pop('naiReq', None)
+                r.pop('drawing', None)
+                if not rd.get('fail'):
+                    r.update({k: rd[k] for k in ('img', 'land', 'nai') if k in rd})
     ids = {r.get('id') for r in store['chat']}
     for r in patch.get('chat') or []:
         if r['id'] not in ids:
@@ -2259,7 +2294,7 @@ def refresh():
 def main():
     global TZ, ERA, ROOM
     ap = argparse.ArgumentParser()
-    ap.add_argument('mode', choices=['chat', 'letter', 'reply', 'memory', 'apply', 'push', 'first', 'suggest', 'daily', 'insta'])
+    ap.add_argument('mode', choices=['chat', 'letter', 'reply', 'memory', 'apply', 'push', 'first', 'suggest', 'daily', 'insta', 'draw'])
     ap.add_argument('patch', nargs='?')
     ap.add_argument('--date', default='')
     ap.add_argument('--force', action='store_true')
@@ -2365,6 +2400,8 @@ def main():
         patch = make_insta(cfg, a.date or 'sync')
     elif a.mode == 'daily':
         patch = make_daily(store, cfg, a.date, a.force)
+    elif a.mode == 'draw':
+        patch = make_redraw(store, cfg, a.date)
     else:
         mem = make_memory(store, cfg, force=True)
         patch = {'memory': mem} if mem else None

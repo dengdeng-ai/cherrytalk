@@ -1110,6 +1110,7 @@
       var pid0 = dl.dataset.igdel, px = igFind(pid0), del = function () { ask('이 게시물을 지울까요?', '', '삭제', true).then(function (ok) { if (!ok) return; closeLayer(); igSave(function (d) { d.posts = d.posts.filter(function (y) { return y.id !== pid0; }); }); }); };
       var items = [];
       if (px && px.by === 'me') items.push({ label: '수정', run: function () { setTimeout(function () { igPostNew(px); }, 60); } });
+      if (px && px.img && (px.desc || px.nai)) items.push({ label: '그림 다시 뽑기', run: function () { redrawPost(px, false); } }, { label: '프롬 고쳐서 그리기', run: function () { setTimeout(function () { redrawPost(px, true); }, 60); } });
       if (px && sbSpace()) items.push(px.sbId ? { label: '친구 공유 끄기', run: function () { igUnshare(pid0); } } : { label: '친구랑 공유', run: function () { igShare(pid0); } });
       items.push({ label: '삭제', del: true, run: function () { setTimeout(function () { if (px && px.sbId) igUnshare(pid0); del(); }, 60); } });
       menu(items); return true;
@@ -3104,11 +3105,36 @@
       { icon: 'del', label: '여러 개 삭제', del: true, run: function () { startCap(id, 'del'); } },
     ].concat(m.from === 'ai' && lastReply() && lastReply().ai.indexOf(m) >= 0 ? [{ icon: 'redo', label: '다시 답하기', run: function () { setTimeout(regenMenu, 60); } }] : []).concat([
       { icon: 'branch', label: '여기서 분기', run: function () { branchFrom(id); } },
-    ].concat(m.rc ? [{ icon: 'info', label: '영수증', run: function () { receipt(m); } }] : []).concat([
+    ].concat(m.from === 'ai' && m.img && (m.caption || m.nai) ? [
+      { icon: 'redo', label: '그림 다시 뽑기', run: function () { redrawMsg(m, false); } },
+      { icon: 'edit', label: '프롬 고쳐서 그리기', run: function () { setTimeout(function () { redrawMsg(m, true); }, 60); } }
+    ] : []).concat(m.rc ? [{ icon: 'info', label: '영수증', run: function () { receipt(m); } }] : []).concat([
       { icon: 'del', label: '삭제', del: true, run: function () { delMsg(id); } }
     ]));
     if (roomInfo(room).face) items = items.filter(function (it) { return it.icon !== 'reply'; });      // 현실방엔 답장 없음
     reactFor = m; if (el && !el.classList.contains('nvb')) popMenu(el, items); else menu(items); reactFor = null;   // 현실방 글은 말풍선처럼 띄우지 않고 메뉴만
+  }
+  // 그림 다시 뽑기 · 프롬 고쳐서 다시 그리기 (NovelAI)
+  async function nai2(m, edit) {
+    if (!edit) return '';
+    var v = await editBox('그림 프롬프트', m.nai || '');
+    if (v == null) return null; v = v.trim();
+    if (!v) { toast('프롬프트를 넣어 주세요'); return null; }
+    return v;
+  }
+  async function redrawMsg(m, edit) {
+    var pr = await nai2(m, edit); if (pr == null) return;
+    var r = room;
+    try { await Core.modifyJSON(RP(r), EMPTY(), function (d) { norm(d); d.chat.forEach(function (x) { if (x.id === m.id) { if (pr) x.naiReq = pr; else delete x.naiReq; x.drawing = true; } }); return d; }, '다시 그리기'); } catch (e) { fail(e); return; }
+    toast('다시 그리는 중이에요');
+    Core.runAI('draw', { room: r, date: m.id }).then(function (res) { if (res !== 'success') toast('그림을 못 그렸어요'); if (room === r) reloadChat(); }).catch(fail);
+  }
+  async function redrawPost(x, edit) {
+    var pr = await nai2(x, edit); if (pr == null) return;
+    igSave(function (d) { var y = d.posts.filter(function (z) { return z.id === x.id; })[0]; if (y) { if (pr) y.naiReq = pr; else delete y.naiReq; y.drawing = true; } }, function () {
+      toast('다시 그리는 중이에요');
+      Core.runAI('draw', { room: 'main', date: 'ig:' + x.id }).then(function (res) { if (res !== 'success') toast('그림을 못 그렸어요'); loadInsta(); }).catch(fail);
+    });
   }
   // 답마다 영수증
   function receipt(m) {
