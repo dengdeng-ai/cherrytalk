@@ -1638,3 +1638,19 @@ html.hompyw.cyskinon #igFeed{overflow:hidden}
 .gbe .cygr{margin:0 8px 8px!important;padding:5px 8px 0!important;border-top:1px solid var(--line);background:none!important;font-size:12px;color:var(--sub)}
 .gbe .cygr b{color:var(--acc)!important;font-weight:600;margin-right:5px}
 .gbe .cygrb{margin:0 8px 8px!important}
+.fdc{background:var(--card);border:1px solid var(--ink);padding:10px}
+.fdh{display:flex;align-items:center;justify-content:space-between;padding-bottom:7px;border-bottom:1px solid var(--ink)}
+.fdh>button:first-child{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--sub);padding:0}
+.fdh .av{width:22px;height:22px;border-radius:2px;font-size:9px}
+.fdh b{color:var(--ink);font-size:13px}
+.fdd{display:flex;justify-content:space-between;align-items:baseline;margin-top:10px;padding-bottom:5px;border-bottom:1px solid var(--line);font-size:10.5px;color:var(--sub)}
+.fdd b{color:var(--acc);font-weight:700}
+.fdt{margin-top:8px;font-size:13.5px;font-weight:700;word-break:keep-all}
+.fdp{margin-top:6px;padding:4px;background:var(--soft);border:1px solid var(--line)}
+.fdp .igph{aspect-ratio:4/3;border-radius:0}
+.fdp .igdesc{aspect-ratio:4/3}
+.fdc .cypc{margin:6px 0 0;font-size:12px;line-height:1.6;color:var(--sub);white-space:pre-wrap;word-break:keep-all}
+.fdf{display:flex;gap:5px;align-items:center;margin-top:8px;padding-top:5px;border-top:1px solid var(--line);font-size:10.5px;color:var(--sub)}
+.fdf button{font-size:10.5px;color:var(--sub);padding:0}.fdf button.on{color:var(--acc);font-weight:600}
+.fdc .cycs{margin-top:6px}
+.fdc .cyci{margin:6px 0 0}

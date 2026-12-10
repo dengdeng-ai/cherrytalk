@@ -886,7 +886,7 @@
   });
   // ── 미니홈피 (싸이월드 틀: 홈 · 사진첩 · 방명록 · 일촌평 · 오늘의 기분 · TODAY) ──
   //    방명록 · 일촌평 · 기분 · 홈 정보는 공유 암호가 있으면 Supabase(친구 앱과 같이), 없으면 체리톡 저장소
-  var cyS = { who: 'me', tab: 'feed', folder: '' }; try { Object.assign(cyS, JSON.parse(localStorage.getItem('cherry_cy') || '{}')); } catch (e) {}
+  var cyS = { who: 'me', tab: 'home', folder: '' }; try { Object.assign(cyS, JSON.parse(localStorage.getItem('cherry_cy') || '{}')); } catch (e) {}
   var MOODS = ['기쁨', '행복', '설렘', '신남', '평범', '심심', '멍', '피곤', '졸림', '귀찮음', '바쁨', '배고픔', '외로움', '우울', '슬픔', '짜증', '화남', '사랑'];
   var cyTo = {}, cyx = { guest: [], ilchon: [], homes: {}, friends: null, at: 0 }, cySynced = false;
   function cyKeep() { try { localStorage.setItem('cherry_cy', JSON.stringify({ who: cyS.who, tab: cyS.tab, folder: cyS.folder })); } catch (e) {} }
@@ -1076,6 +1076,18 @@
       + igPhoto(x) + '<p class="cypc"></p>'
       + '<div class="cypa"><button type="button" class="cylk' + (me ? ' on' : '') + '" data-iglike="' + esc(x.id) + '">공감' + (ln ? ' <b>' + ln + '</b>' : '') + '</button>' + (x.sbId && !x.ext ? '<span class="cyshr">친구 공유</span>' : '') + '</div>'
       + '<div class="cycs">' + cs.map(function (c) { return '<button type="button" class="cycm' + (c.to ? ' rep' : '') + '" data-cyc="' + esc(x.id) + '|' + esc(c.id) + '"><b>' + esc(cyNm(c.by)) + '</b><span class="cyct"></span><em>(' + cyDT(c.at, c.text).slice(2) + ')</em></button>'; }).join('') + '</div>'
+      + '<form class="cyci" data-cypost="' + esc(x.id) + '"><div class="cyto" hidden></div><input placeholder="댓글" maxlength="300" enterkeyhint="send"><button type="submit">확인</button></form></article>';
+  }
+  function cyFeedCard(x) {        // 피드: 싸이 사진첩 글 모양 (누구 홈피 글인지 위에)
+    var cs = x.comments || [], me = (x.likes || []).indexOf('me') >= 0, ln = (x.likes || []).length, d = cyWhen(x.at, x.caption), all = cyPosts(x.by), no = all.length - all.map(function (y) { return y.id; }).indexOf(x.id);
+    return '<article class="fdc" id="cyp-' + esc(x.id) + '" data-igp="' + esc(x.id) + '">'
+      + '<div class="fdh"><button type="button" data-cyhome="' + esc(x.by) + '"><span class="av" data-pid="' + esc(igAvPid(x.by)) + '"></span><b>' + esc(cyNm(x.by)) + '</b> 님의 미니홈피</button>'
+      + (!x.ext ? '<button type="button" class="cymo" data-igdel="' + esc(x.id) + '" aria-label="더 보기"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="18" cy="12" r="1.2" fill="currentColor" stroke="none"/></svg></button>' : '') + '</div>'
+      + '<div class="fdd"><span><b>' + cyDate(x.at, x.caption) + '</b> ' + ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()] + '.</span><span>사진첩 · ' + no + '/' + all.length + '</span></div>'
+      + '<div class="fdt">' + esc(cyTitle(x)) + '</div>'
+      + '<div class="fdp">' + igPhoto(x) + '</div><p class="cypc"></p>'
+      + '<div class="fdf"><button type="button" data-iglike="' + esc(x.id) + '"' + (me ? ' class="on"' : '') + '>공감 ' + ln + '</button><span>·</span><span>댓글 ' + cs.length + '</span></div>'
+      + (cs.length ? '<div class="cycs">' + cs.map(function (c) { return '<button type="button" class="cycm' + (c.to ? ' rep' : '') + '" data-cyc="' + esc(x.id) + '|' + esc(c.id) + '"><b>' + esc(cyNm(c.by)) + '</b><span class="cyct"></span><em>(' + cyDT(c.at, c.text).slice(2) + ')</em></button>'; }).join('') + '</div>' : '')
       + '<form class="cyci" data-cypost="' + esc(x.id) + '"><div class="cyto" hidden></div><input placeholder="댓글" maxlength="300" enterkeyhint="send"><button type="submit">확인</button></form></article>';
   }
   function cyFillText(root, list) {        // 글은 textContent로 (줄바꿈 그대로)
@@ -1332,7 +1344,7 @@
   function renderInsta() {
     var L = $('#igFeed'); if (!L) return;
     var ppl = cyPeople(), who = ppl.indexOf(cyS.who) >= 0 ? cyS.who : 'me', isX = String(who).indexOf('x:') === 0; cyS.who = who;
-    var shared = !isX || cyOn(), tabs = (who === 'me' ? [['feed', '피드']] : []).concat([['home', '홈']]).concat([['photo', '사진첩']]).concat(shared ? [['guest', '방명록']] : []);
+    var shared = !isX || cyOn(), tabs = [['home', '홈']].concat(who === 'me' ? [['feed', '새 글']] : []).concat([['photo', '사진첩']]).concat(shared ? [['guest', '방명록']] : []);
     if (cySkinOn() && !isX) tabs.push(['admin', '관리']);
     if (!tabs.some(function (t) { return t[0] === cyS.tab; })) cyS.tab = 'home';
     var td = cyToday(who), inf = cyInfo(who), posts = cyPosts(who), title = inf.title || (cyNm(who) + '의 미니홈피');
@@ -1343,7 +1355,7 @@
     document.documentElement.classList.remove('cyskinon');
     var ilc = ppl.length - 1, fav = cyIlchon(who).length;
     var h = '<div class="cy cy2"><div class="c2t"></div>'
-      + '<section class="c2c c2pf"' + (cyS.tab === 'feed' ? ' hidden' : '') + '><div class="c2top"><div class="av cyav" data-pid="' + esc(igAvPid(who)) + '"></div><div class="c2pi"><div class="c2td">TODAY <b>' + td.t + '</b> | ' + td.total.toLocaleString() + '</div>'
+      + '<section class="c2c c2pf"><div class="c2top"><div class="av cyav" data-pid="' + esc(igAvPid(who)) + '"></div><div class="c2pi"><div class="c2td">TODAY <b>' + td.t + '</b> | ' + td.total.toLocaleString() + '</div>'
       + '<div class="cynm"><b class="c2nm"></b>' + (inf.sex ? '<span>' + (inf.sex === 'm' ? '♂' : '♀') + '</span>' : '') + (inf.birth ? '<span>' + esc(inf.birth) + '</span>' : '') + '</div><p class="cyintro"></p></div></div>'
       + '<div class="c2row">' + (shared ? '<button type="button" class="c2md"' + (who === 'me' ? ' data-cymood' : '') + '>Today is.. <b>' + esc(cyMood(who)) + '</b></button>' : '<span></span>') + '<span class="c2ilc"><em>일촌</em> ' + ilc + ' <em>즐겨찾기</em> ' + fav + '</span></div>'
       + '<div class="c2row2"><label class="cysf"><select aria-label="파도타기">' + ppl.map(function (p) { var n = cyInfo(p).nick; return '<option value="' + esc(p) + '"' + (p === who ? ' selected' : '') + '>' + esc(cyNm(p) + (n ? ' (' + n + ')' : '')) + '</option>'; }).join('') + (cyOn() ? '<option value="__fr">일촌 관리</option>' : '') + '</select><span>파도타기</span></label>' + (isX ? '' : '<button type="button" class="cyadm" data-cyedit>관리</button>') + '</div></section>'
@@ -1370,8 +1382,7 @@
       }
     } else if (cyS.tab === 'feed') {
       var fl = cyFeed();
-      h += '<section class="c2c c2mood"><button type="button" class="c2md" data-cymood>Today is.. <b>' + esc(cyMood('me')) + '</b></button><span class="c2td">TODAY <b>' + td.t + '</b> | ' + td.total.toLocaleString() + '</span></section>';
-      h += fl.length ? '<div class="c2feed">' + fl.map(function (x) { return igPostHTML(x, false); }).join('') + '</div>' : '<section class="c2c"><div class="cye">일촌들 새 글이 없어요</div></section>';
+      h += fl.length ? '<div class="c2feed">' + fl.map(cyFeedCard).join('') + '</div>' : '<section class="c2c"><div class="cye">일촌들 새 글이 없어요</div></section>';
     } else if (cyS.tab === 'photo') {
       var shown = cyS.folder ? posts.filter(function (x) { return x.folder === cyS.folder; }) : posts;
       h += shown.length ? shown.map(cyPhotoHTML).join('') : '<div class="cye">아직 올린 사진이 없어요</div>';
@@ -1397,6 +1408,7 @@
     var rm = $('#room', L); if (rm && window.CYROOM) try { window.CYROOM.show(rm, cyRoomOf(who).kind, cyLines(who)); } catch (e) { console.warn(e); }
     var ip = $('.cyintro', L); if (inf.intro) ip.textContent = inf.intro; else ip.remove();
     if (cyS.tab === 'photo') cyFillText(L, posts);
+    if (cyS.tab === 'feed') cyFillText(L, cyFeed());
     if (cyS.tab === 'feed') L.classList.add('c2isfeed'); else L.classList.remove('c2isfeed');
     if (cyS.tab === 'home') cyIlchon(who).forEach(function (i) { var b = L.querySelector('[data-cyil="' + CSS.escape(i.id) + '"] .cyit'); if (b) b.textContent = cyStrip(i.text); });
     if (cyS.tab === 'guest') cyGuest(who).forEach(function (g) { var b = L.querySelector('[data-cyg="' + CSS.escape(g.id) + '"]'); if (!b) return; $('.cygt p', b).textContent = g.hidden ? '비밀글입니다' : cyStrip(g.text); var r = $('.cygr span', b); if (r) r.textContent = g.reply.text; });
