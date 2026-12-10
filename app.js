@@ -1256,7 +1256,7 @@
         + '<tr><th>홈피 제목</th><td>' + inp('title', cc0.title, (cc0.name || pid0n(who)) + '의 미니홈피') + '</td></tr>'
         + '<tr><th>소개</th><td><textarea data-adm="intro" rows="4" maxlength="200" style="width:100%;resize:vertical" placeholder="' + esc(inf.intro || '') + '"></textarea></td></tr>'
         + '<tr><th>성별</th><td>' + [['', '안 보이기'], ['m', '♂'], ['f', '♀']].map(function (o) { return '<label style="margin-right:10px"><input type="radio" name="admsx" value="' + o[0] + '"' + ((cc0.sex || '') === o[0] ? ' checked' : '') + '> ' + o[1] + '</label>'; }).join('') + '</td></tr>'
-        + (cyRoomOf(who) ? '<tr><th>미니미 대사</th><td><textarea data-adm="lines" rows="4" maxlength="400" style="width:100%;resize:vertical" placeholder="한 줄에 하나씩"></textarea></td></tr><tr><th>미니룸 배치</th><td><textarea data-adm="room" rows="2" style="width:100%;resize:vertical" placeholder="ROOM:...:END"></textarea></td></tr>' : '')
+        + (cyRoomOf(who) ? '<tr><th>미니미 대사</th><td><textarea data-adm="lines" rows="4" maxlength="400" style="width:100%;resize:vertical" placeholder="한 줄에 하나씩"></textarea></td></tr>' : '')
         + '<tr><th>생일</th><td>' + inp('birth', cc0.birth, '1981.12.25', 12) + '</td></tr>'
         + '<tr><th>일촌명</th><td>' + inp('nick', cc0.nick, '', 12) + '</td></tr>'
         + '<tr><th>주소</th><td>' + inp('id', cc0.id, '', 30) + '</td></tr>'
@@ -1504,7 +1504,7 @@
       + '<label class="igpef"><span>PC 스킨</span><select id="igeTh">' + [['app', '앱 테마'], ['basic', '하늘색'], ['goth', '검정']].map(function (o) { return '<option value="' + o[0] + '"' + (cyTheme(who) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>'
       + '<div class="igpef"><span>테마</span>' + cyPresetHTML(c) + '</div>'
       + '<div class="igpef"><span>홈피 색</span><div class="cycol"><label>바탕 <input type="color" id="igeSkin"></label><label>포인트 <input type="color" id="igePoint"></label><button type="button" data-colreset>기본</button></div></div>'
-      + (cyRoomOf(who) ? '<label class="igpef"><span>미니미 대사</span><textarea id="igeLines" rows="4" maxlength="400" placeholder="한 줄에 하나씩"></textarea></label><label class="igpef"><span>미니룸 배치</span><textarea id="igeRoom" rows="2" placeholder="ROOM:...:END"></textarea></label>' : '')
+      + (cyRoomOf(who) ? '<label class="igpef"><span>미니미 대사</span><textarea id="igeLines" rows="4" maxlength="400" placeholder="한 줄에 하나씩"></textarea></label>' : '')
       + '<label class="igpef"><span>생일</span><input id="igeBirth" maxlength="12" placeholder="1981.12.25"></label>'
       + '<label class="igpef"><span>일촌명</span><input id="igeNick" maxlength="12"></label>'
       + '<label class="igpef"><span>주소</span><input id="igeId" maxlength="30" autocapitalize="off" autocorrect="off" spellcheck="false"></label>';
