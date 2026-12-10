@@ -1726,3 +1726,5 @@ html.pc .cy{--cyf:var(--appfont,Pretendard),Pretendard,"Malgun Gothic",sans-seri
 .fdh .av{width:26px;height:26px;border-radius:10px}
 .fdp{padding:0;border:0;border-radius:10px;overflow:hidden;background:var(--soft)}
 .fdc .cyci input{border-radius:8px}
+.cysx button{display:inline-flex;align-items:center;justify-content:center;min-width:52px;height:36px;padding:0 14px;font-size:14px;line-height:1;font-family:Pretendard,-apple-system,"Apple SD Gothic Neo",system-ui,sans-serif}
+.cysx button[data-sx=m],.cysx button[data-sx=f]{font-size:17px;font-family:system-ui,sans-serif}
