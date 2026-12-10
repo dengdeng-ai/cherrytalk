@@ -2349,6 +2349,13 @@ def make_insta(cfg, act='sync'):
             cy.reply(g, r, ops)
     space = str(cfg.get('ig_space') or '').strip()
     if space:
+        try:                            # 나한테 온 일촌신청 알림 (한 번만)
+            done = set(data.get('fr_notified') or [])
+            for f in sb_req(space, f"ig_friends?select=*&status=eq.wait&to_home=eq.{SB_APP}:me") or []:
+                if f.get('id') and f['id'] not in done:
+                    ops.append({'op': 'frn', 'id': f['id'], 'name': f.get('from_name') or '친구', 'msg': f.get('msg') or ''})
+        except Exception as e:
+            print('[일촌신청 확인 실패]', type(e).__name__)
         try:
             ext_insta(cfg, space, data, pp, ops)
         except Exception as e:
@@ -2362,6 +2369,9 @@ def apply_insta(ops):
     by = {x.get('id'): x for x in posts}
     for o in ops:
         if o.get('sb'):                 # Supabase에 이미 씀 (알림용)
+            continue
+        if o['op'] == 'frn':
+            data['fr_notified'] = ((data.get('fr_notified') or []) + [o['id']])[-200:]
             continue
         if o['op'] == 'pfp':            # 캐릭터가 바꾼 프사 → 설정 파일 (예전 프사는 기록으로)
             c0 = load(CONFIG, None)
@@ -2603,6 +2613,8 @@ def push(cfg, patch):
     for o in (patch.get('insta') or [])[:6]:       # 인스타: 게시물·댓글
         if o['op'] == 'post' and not o['post'].get('story'):
             msgs.append({'title': ig_name(cfg, o['post']['by']), 'body': '사진첩: ' + clip(o['post'].get('title') or o['post'].get('caption') or o['post'].get('desc') or '', 80), 'room': 'insta', 'tag': o['post']['id']})
+        elif o['op'] == 'frn':
+            msgs.append({'title': o.get('name') or '친구', 'body': '일촌신청을 보냈어요' + (': ' + clip(o['msg'], 60) if o.get('msg') else ''), 'room': 'insta', 'tag': 'fr' + o['id']})
         elif o['op'] == 'guest':
             msgs.append({'title': ig_name(cfg, o['g']['by']), 'body': '방명록: ' + clip(o['g'].get('text') or '', 100), 'room': 'insta', 'tag': o['g']['id']})
         elif o['op'] == 'greply' and o.get('text'):

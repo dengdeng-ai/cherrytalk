@@ -906,15 +906,20 @@
       if (g.host === 'me' && g.by !== 'me') out.push({ id: 'g:' + g.id, by: g.by, at: g.at, kind: 'guest', text: g.text, host: 'me' });
       if (g.by === 'me' && g.reply && g.reply.text) out.push({ id: 'gr:' + g.id, by: g.host, at: g.reply.at, kind: 'greply', text: g.reply.text, host: g.host });
     });
-    (cyx.friends || []).forEach(function (f) { if (f.status === 'wait' && f.to_app === SB.app) out.push({ id: 'f:' + f.id, by: 'x:' + f.from_home, at: f.at, kind: 'fr', text: f.msg || '', host: 'me' }); });
+    (cyx.friends || []).forEach(function (f) {
+      if (f.status === 'wait' && f.to_app === SB.app && f.from_app !== SB.app) out.push({ id: 'f:' + f.id, by: 'x:' + f.from_home, at: f.at, kind: 'fr', text: f.msg || '', host: 'me' });
+      else if (f.status === 'ok' && f.to_app === SB.app && f.from_app !== SB.app) out.push({ id: 'fo:' + f.id, by: 'x:' + f.from_home, at: f.at, kind: 'frok', text: cyNm(cyPid(f.to_home)), host: 'me' });      // 친구 쪽에서 신청해서 일촌이 됨
+      else if (f.status === 'ok' && f.from_app === SB.app && f.to_app !== SB.app) out.push({ id: 'fo:' + f.id, by: 'x:' + f.to_home, at: f.at, kind: 'frok', text: cyNm(cyPid(f.from_home)), host: 'me' });      // 우리가 보낸 신청을 받아 줌
+    });
     cyAllIl().forEach(function (i) { if (i.host === 'me' && i.by !== 'me') out.push({ id: 'i:' + i.id + i.at, by: i.by, at: i.at, kind: 'ilchon', text: i.text, host: 'me' }); });
     return out.sort(function (a, b) { return a.at < b.at ? 1 : -1; }).slice(0, 80);
   }
   var igSeen = {}; try { igSeen = JSON.parse(localStorage.getItem('cherry_igseen') || '{}') || {}; } catch (e) {}
+  setInterval(function () { if (cyOn() && document.visibilityState === 'visible') loadCy().then(igActDot).catch(function () {}); }, 120000);      // 2분마다 일촌신청 · 방명록 새로 확인
   function igActDot() { var b = $('#igAct'); if (!b) return; var n = igActs().some(function (a) { return !igSeen[a.id]; }); b.classList.toggle('new', n); }
   $('#igAct') && ($('#igAct').onclick = function () {
     var list = igActs(), box = full('알림');
-    var W = { like: '님이 사진에 공감했어요', cmt: '님이 댓글을 남겼어요: ', rep: '님이 답글을 남겼어요: ', guest: '님이 방명록을 남겼어요: ', greply: '님이 방명록에 답글을 달았어요: ', ilchon: '님이 일촌평을 남겼어요: ', fr: '님이 일촌신청을 보냈어요' };
+    var W = { like: '님이 사진에 공감했어요', cmt: '님이 댓글을 남겼어요: ', rep: '님이 답글을 남겼어요: ', guest: '님이 방명록을 남겼어요: ', greply: '님이 방명록에 답글을 달았어요: ', ilchon: '님이 일촌평을 남겼어요: ', fr: '님이 일촌신청을 보냈어요', frok: '님과 일촌이 됐어요: ' };
     box.innerHTML = '<div class="igal">' + (list.length ? list.map(function (a) {
       var pic = a.post ? (a.post.img ? '<div class="igph" data-igimg="' + esc(a.post.img) + '"></div>' : '<div class="igph igdesc"></div>') : '';
       return '<button type="button" class="igar' + (igSeen[a.id] ? '' : ' new') + '"' + (a.post ? ' data-igaid="' + esc(a.post.id) + '"' : ' data-cyah="' + esc(a.host) + '" data-cyak="' + a.kind + '"') + '><div class="av" data-pid="' + esc(igAvPid(a.by)) + '"></div><p><b>' + esc(cyNm(a.by)) + '</b>' + W[a.kind] + (a.text ? esc(a.text) : '') + ' <span>' + igAgo(a.at) + '</span></p>' + pic + '</button>';
@@ -922,7 +927,7 @@
     igFill(box);
     list.forEach(function (a) { igSeen[a.id] = 1; }); var ks = Object.keys(igSeen); if (ks.length > 600) ks.slice(0, ks.length - 600).forEach(function (k) { delete igSeen[k]; });
     try { localStorage.setItem('cherry_igseen', JSON.stringify(igSeen)); } catch (e) {} igActDot();
-    box.onclick = function (e) { var r = e.target.closest('[data-igaid]'); if (r) { igDetail(r.dataset.igaid); return; } var h = e.target.closest('[data-cyah]'); if (h) { if (h.dataset.cyak === 'fr') { cyFrPage(); return; } closeLayer(); cyGo(h.dataset.cyah, h.dataset.cyak === 'ilchon' ? 'home' : 'guest'); } };
+    box.onclick = function (e) { var r = e.target.closest('[data-igaid]'); if (r) { igDetail(r.dataset.igaid); return; } var h = e.target.closest('[data-cyah]'); if (h) { if (h.dataset.cyak === 'fr' || h.dataset.cyak === 'frok') { cyFrPage(); return; } closeLayer(); cyGo(h.dataset.cyah, h.dataset.cyak === 'ilchon' ? 'home' : 'guest'); } };
   });
   // ── 미니홈피 (싸이월드 틀: 홈 · 사진첩 · 방명록 · 일촌평 · 오늘의 기분 · TODAY) ──
   //    방명록 · 일촌평 · 기분 · 홈 정보는 공유 암호가 있으면 Supabase(친구 앱과 같이), 없으면 체리톡 저장소
