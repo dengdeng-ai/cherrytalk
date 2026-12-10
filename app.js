@@ -1076,12 +1076,17 @@
     var cand = Object.keys(cyx.homes).filter(function (p) { return p.indexOf('x:') === 0 && !rel[p.slice(2)]; });
     var row = function (av, nm, sub, btns) { return '<div class="frr">' + av + '<div class="frn"><b>' + esc(nm) + '</b>' + (sub ? '<span>' + esc(sub) + '</span>' : '') + '</div>' + btns + '</div>'; };
     var avx = function (h) { return '<div class="av" data-pid="x:' + esc(h) + '"></div>'; };
+    var cyMoved = function (f) {      // 친구 홈피 아이디가 바뀌어서 옛 주소로 간 신청: 같은 이름 · 같은 칸(me, bomin…)의 새 주소
+      if (cyx.homes['x:' + f.to_home]) return '';
+      var tail = f.to_home.split(':')[1];
+      return (Object.keys(cyx.homes).filter(function (p) { return p.indexOf('x:') === 0 && p.split(':')[2] === tail && cyApp(p.slice(2)) !== SB.app && !rel[p.slice(2)] && (!f.to_name || cyx.homes[p].name === f.to_name); })[0] || '').slice(2);
+    };
     var offs = friendIds().filter(function (p) { return !(people()[p] || {}).removed && cyOff(p); });
     box.innerHTML = '<div class="frp"><form class="fradd"><input placeholder="홈피 주소" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="40"><button type="submit" class="pri">일촌신청</button></form>'
       + (cyx.friends ? '' : '<div class="cye">Supabase에 일촌 표가 아직 없어요</div>')
       + (SB_NOADDR ? '<div class="cye">홈피 주소가 친구한테 안 보여요. Supabase에서 hompy-all.sql을 실행해 주세요</div>' : '')
       + (inq.length ? '<h4>받은 신청</h4>' + inq.map(function (f) { return row(avx(f.from_home), f.from_name || '친구', (f.from_nick ? '일촌명 ' + f.from_nick : '') + (f.msg ? ' · ' + f.msg : ''), '<button type="button" class="pri" data-frok="' + esc(f.id) + '">수락</button><button type="button" data-frdel="' + esc(f.id) + '">거절</button>'); }).join('') : '')
-      + (outq.length ? '<h4>보낸 신청</h4>' + outq.map(function (f) { return row(avx(f.to_home), f.to_name || '친구', '기다리는 중 · ' + f.to_home, '<button type="button" data-frdel="' + esc(f.id) + '">취소</button>'); }).join('') : '')
+      + (outq.length ? '<h4>보낸 신청</h4>' + outq.map(function (f) { var nh = cyMoved(f); return row(avx(f.to_home), f.to_name || '친구', (nh ? '주소가 바뀜 · ' + nh : '기다리는 중 · ' + f.to_home), (nh ? '<button type="button" class="pri" data-frre="' + esc(f.id + '|' + nh) + '">다시 보내기</button>' : '') + '<button type="button" data-frdel="' + esc(f.id) + '">취소</button>'); }).join('') : '')
       + '<h4>일촌</h4>' + (ok.length ? ok.map(function (f) { var o = other(f); return row(avx(o.h), o.n || '친구', o.k ? '일촌명 ' + o.k : '', '<button type="button" data-frgo="x:' + esc(o.h) + '">홈피</button><button type="button" data-frdel="' + esc(f.id) + '">끊기</button>'); }).join('') : '<div class="cye">아직 일촌이 없어요</div>')
       + (cand.length ? '<h4>같은 공간의 홈피</h4>' + cand.map(function (p) { var h = cyx.homes[p]; return row(avx(p.slice(2)), h.name || '친구', h.title || '', '<button type="button" class="pri" data-frreq="' + esc(p.slice(2)) + '">일촌신청</button>'); }).join('') : '')
       + (offs.length ? '<h4>숨긴 홈피</h4>' + offs.map(function (p) { return row('<div class="av" data-pid="' + esc(igAvPid(p)) + '"></div>', cyNm(p), '', '<button type="button" data-fron="' + esc(p) + '">다시 보이기</button>'); }).join('') : '')
@@ -1106,6 +1111,11 @@
       try {
         if (b.dataset.frreq) {
           await cyFrReq(b.dataset.frreq);
+        } else if (b.dataset.frre) {
+          var pr = b.dataset.frre.split('|'), of = F.filter(function (x) { return x.id === pr[0]; })[0] || {};
+          await sb('ig_friends', { method: 'POST', body: { id: SB.app + '_' + uid('f'), space: sbSpace(), from_home: me, from_app: SB.app, from_name: cyNm('me'), from_nick: of.from_nick || '', to_home: pr[1], to_app: cyApp(pr[1]), to_name: (cyx.homes['x:' + pr[1]] || {}).name || '', status: 'wait', at: stamp() } });
+          await sb('ig_friends?id=eq.' + encodeURIComponent(pr[0]), { method: 'DELETE' });
+          toast('새 주소로 다시 보냈어요');
         } else if (b.dataset.frok) {
           var nk2 = await editLine('일촌명', ''); if (nk2 == null) return;
           await sb('ig_friends?id=eq.' + encodeURIComponent(b.dataset.frok), { method: 'PATCH', body: { status: 'ok', to_nick: nk2.trim().slice(0, 12), to_name: cyNm('me') } });
