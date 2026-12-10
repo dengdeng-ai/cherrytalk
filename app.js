@@ -1354,6 +1354,11 @@
     var ip = $('.intro', W); if (ip) ip.textContent = inf.intro || '';
     var ita = W.querySelector('textarea[data-adm="intro"]'); if (ita) ita.value = igCfg(who).intro || '';
     var ila = W.querySelector('textarea[data-adm="lines"]'); if (ila) ila.value = igCfg(who).lines || '';
+    W.querySelectorAll('textarea[data-adm]').forEach(function (t) {        // 관리 칸: 글 길이만큼 늘어나게 (칸 안 스크롤 없이)
+      t.style.resize = 'none'; t.style.overflow = 'hidden';
+      var fit = function () { t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; };
+      t.oninput = fit; requestAnimationFrame(fit);
+    });
     var ira = W.querySelector('textarea[data-adm="room"]'); if (ira) ira.value = igCfg(who).room || '';
     W.querySelectorAll('input[type=color][data-adm]').forEach(function (x) { x.oninput = function () { var r = W.querySelector('[data-adm="colreset"]'); if (r) r.checked = false; }; });
     cyIlchon(who).forEach(function (i) { var b = W.querySelector('[data-cyil="' + CSS.escape(i.id) + '"] .t'); if (b) b.textContent = cyStrip(i.text); });
