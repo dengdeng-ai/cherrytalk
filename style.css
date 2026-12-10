@@ -1738,3 +1738,4 @@ body:has(.igpe) .layer.mid{z-index:70}
 .cy2 .cyil button,.cy2 .cyci button[type=submit]{flex:none;height:36px;padding:0 14px;border:0;border-radius:10px;background:var(--acc);color:#fff;font:600 13px Pretendard,-apple-system,"Apple SD Gothic Neo",system-ui,sans-serif;white-space:nowrap}
 .cy2 .cyci .cyto{flex-basis:100%}
 .cy2 .cyci:has(.cyto:not([hidden])){flex-wrap:wrap}
+.igpeoff.sure{background:#c0392b;color:#fff;border-color:#c0392b}
