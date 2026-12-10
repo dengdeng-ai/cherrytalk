@@ -123,6 +123,7 @@
     try {
       if (navigator.vibrate && navigator.vibrate(10)) return;
       var ae = document.activeElement; if (!force && ae && (ae.tagName === 'TEXTAREA' || ae.tagName === 'INPUT')) return;      // 글 쓰는 중엔 안 함 (키보드 내려감)
+      if (hapEl && !hapEl.isConnected) hapEl = null;
       if (!hapEl) {
         hapEl = document.createElement('label'); hapEl.setAttribute('aria-hidden', 'true');
         hapEl.style.cssText = 'position:fixed;left:-200px;top:0;opacity:0;pointer-events:none';
@@ -4073,8 +4074,9 @@
     $('#fChat').insertBefore(q, $('#fChat').firstChild); tIn.focus();
   }
   (function () {
-    var sx = 0, sy = 0, dx = 0, on = false, lock = '', row = null;
+    var sx = 0, sy = 0, dx = 0, on = false, lock = '', row = null, rdy = false;
     log.addEventListener('touchstart', function (e) {
+      rdy = false; buzzed = false;
       if (capSel || e.touches.length !== 1) return;
       var r = e.target.closest('.row[id]'); if (!r || r.classList.contains('typing') || r.classList.contains('nvrow')) return;      // 현실방 글은 밀어서 답장 없음
       var t = e.touches[0]; if (t.clientX < 36) return;      // 왼쪽 끝은 뒤로가기
@@ -4088,19 +4090,19 @@
       e.preventDefault();
       dx = Math.max(-90, Math.min(0, mx)); if (dx < -60) dx = -60 + (dx + 60) * 0.3;
       row.style.transition = 'none'; row.style.transform = 'translateX(' + dx + 'px)';
-      row.classList.toggle('rready', dx < -48);
+      row.classList.toggle('rready', dx < -48); rdy = dx < -48;
     }, { passive: false });
     function end() {
       if (!on) return; on = false; if (lock !== 'x' || !row) return;
       var go = dx < -48, r = row;
       r.style.transition = 'transform .3s cubic-bezier(.2,1.3,.4,1)'; r.style.transform = ''; r.classList.remove('rready');
-      if (go) { if (!buzzed) hapReply(); var m = find(r.id.slice(2)); if (m) setReply(m); }
-      buzzed = false;
+      if (go) { if (!buzzed) { buzzed = true; hapReply(); } var m = find(r.id.slice(2)); if (m) setReply(m); }
+      setTimeout(function () { rdy = false; }, 400);
     }
     var buzzed = false;
     function hapReply() { var ae0 = document.activeElement; haptic(true); if (ae0 && ae0.focus && ae0 !== document.activeElement) ae0.focus({ preventScroll: true }); }
     // 아이폰은 pointerup 안에서 울려야 진동이 나는 경우가 있어 먼저 시도
-    log.addEventListener('pointerup', function (e) { if (e.pointerType === 'touch' && on && lock === 'x' && dx < -48) { buzzed = true; hapReply(); } });
+    log.addEventListener('pointerup', function (e) { if (e.pointerType === 'touch' && rdy && !buzzed) { buzzed = true; hapReply(); } });        // 터치 끝 순서와 상관없이 (밀기 끝나면 rdy 유지)
     log.addEventListener('touchend', end); log.addEventListener('touchcancel', end);
   })();
   var lastTap = { id: '', t: 0 }, nvTap = { id: '', t: 0 };
