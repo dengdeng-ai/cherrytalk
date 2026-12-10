@@ -1932,3 +1932,4 @@ html.pc .bar .pill .send[data-mode=cont]::after{content:'이어서'}
 .bar .pill .capf{display:none}
 #vChat.facechat .bar .pill .capf,#vChat.novel .bar .pill .capf{display:grid;width:36px;height:36px}
 .bar .pill .capf svg{width:20px;height:20px;stroke-width:1.7}
+.rside .rtm{display:inline-flex;align-items:center}
