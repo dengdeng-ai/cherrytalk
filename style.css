@@ -1896,3 +1896,4 @@ html.pc .pl2 .plr:hover,html.pc .pl2 .pltile:hover{background:var(--chip)}
 /* 현실방 지문: 내 지문은 내 말풍선 색으로 (누가 한 건지 구분) */
 #vChat .actrow.me .actl span,#vChat.facechat .actrow.me .actl span{color:color-mix(in srgb,var(--mine) 80%,var(--ink))}
 .actl,.actl span{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#vChat .actl .anm{font-style:normal;font-weight:600;color:color-mix(in srgb,var(--acc) 45%,var(--ink))}
