@@ -3488,7 +3488,7 @@
       else if (!m.img && !m.sticker) parts.push('<div class="ooc" data-id="' + esc(m.id) + '">OOC</div>');
       body = '<div class="col">' + (!me && first ? '<div class="nm">' + esc(pname(spk)) + '</div>' : '') + parts.join('') + '</div>';
       var unr = me && !busy && (!store.answered_upto || m.at > store.answered_upto) && vis(m.text + (m.img || m.money || m.sticker ? 'x' : '')) ? '<span class="unr">1</span>' : '';
-      if (roomInfo(room).face) showT = false;        // 현실방: 말풍선마다 시각 안 붙임
+      if (roomInfo(room).face) { showT = false; unr = ''; }        // 현실방: 말풍선마다 시각 안 붙임
       var meta = (showT || unr) ? '<div class="meta">' + unr + (showT ? '<span>' + timeLabel(m.at) + '</span>' : '') + '</div>' : '';
       var retry = me && failed[m.id] && (m._src || m) === lastMe ? '<button class="retry" type="button" data-retry="1" aria-label="다시 요청"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4v4h-4"/></svg></button>' : '';
       var pic = !me ? '<div class="pic">' + (first ? '<div class="av" data-pid="' + esc(spk) + '"></div>' : '') + '</div>' : '';
