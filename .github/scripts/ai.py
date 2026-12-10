@@ -990,6 +990,10 @@ def sticker_item(item):
     return item
 
 
+STK_GOT = ('\n- 상대가 보낸 (이모티콘: …)은 말끝에 붙는 표정 정도로만 받아. 그림 속 동작이나 모습을 짚거나 묻거나 해석하지 마(예: "드러누워 있는 건 뭔데", "그 표정은 뭐냐" 금지). '
+           '이모티콘은 없는 셈 치고 글로 한 말에만 답해. 이모티콘만 달랑 왔으면 짧게 넘기거나 하던 얘기를 이어.')
+
+
 def sticker_rule():
     if not stickers():
         return ''
@@ -1517,7 +1521,7 @@ def make_chat(store, cfg):
         extras.append('전화 걸기: 마지막 줄에 (전화). 이걸 안 썼으면 걸었다고 하지 마')
     stk = [r for r in pending if r.get('sticker')]
     if stk:
-        prompt += fix_josa(f"\n- {u}이(가) 이모티콘을 보냈어 ({', '.join(sticker_name(r['sticker']) + (' - ' + sticker_use(r['sticker']) if sticker_use(r['sticker']) else '') for r in stk)}). 그 뜻을 읽고 자연스럽게 받아.")
+        prompt += fix_josa(f"\n- {u}이(가) 이모티콘을 보냈어 ({', '.join(sticker_name(r['sticker']) for r in stk)}). 말끝에 붙은 표정 정도야.") + STK_GOT
     if not GROUP and not call_id:          # 호감: 지금 {user}를 어떻게 보는지 한 줄 (화면엔 메뉴 · 상태 줄에서만)
         la = last_aff(store, cfg)
         prompt += fix_josa(f"\n\n# 마음 기록\n" + (f"직전: {la}\n" if la else '') +
