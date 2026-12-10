@@ -1104,6 +1104,7 @@
     + '.cyw.win{padding:0!important;background-color:var(--skin)!important;background-image:var(--skin-img)!important;background-size:220px 220px!important;background-attachment:scroll!important}'
     + '.cyw.win #deco,.cyw.win .wingimg,.cyw.win::before{display:none!important}.cyw.win .skin{border-radius:0!important;box-shadow:none!important}'
     + '.lt-new{display:block;margin-top:10px;font-size:11px;color:#999;cursor:pointer}'
+    + '.hompy{width:1006px!important}.dotline{padding:14px 74px 18px 20px!important}.sidew{display:none!important}'
     + '.secret{font-style:normal}#roomCanvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none}#roomSvg.ghost{opacity:0}.room-ctrl{margin:0 0 14px}';
   function cyRoomOf(who) { return who === 'me' ? { kind: 'miso', name: '천사하우스 203호' } : who === 'main' ? { kind: 'seomir', name: '천사하우스 1층' } : null; }      // 미니룸: 나 · 서미르
   function cyLines(who) {        // 미니미 말풍선: 그 사람이 요즘 한 짧은 말
@@ -1209,7 +1210,6 @@
     }
     W.innerHTML = '<div id="deco"><img src="cy/deco1.png" style="right:-30px; top:170px; width:320px" alt=""><img src="cy/deco2.png" style="left:10px; bottom:40px; width:170px" alt=""><img src="cy/deco3.png" style="left:-50px; top:-40px; width:420px" alt=""><img src="cy/deco4.png" style="right:-30px; top:30px; width:150px" alt=""><img src="cy/deco5.png" style="left:-20px; top:40%; width:140px" alt=""><img src="cy/deco6.png" style="right:-30px; bottom:-30px; width:180px" alt=""><img src="cy/deco7.png" style="left:calc(50% + 220px); bottom:4px; width:96px" alt=""></div>'
       + '<div class="hompy"><img class="wingimg" src="cy/deco8.png" alt=""><div class="skin"><div class="dotline"><div class="cornerpic"></div><svg class="coversvg"></svg>'
-      + cySideHTML(who, isX, posts)
       + '<div class="heads"><div class="lh" id="counter">TODAY <b>' + c.td.t + '</b> | TOTAL ' + c.td.total.toLocaleString() + '</div><div class="rh"><span class="title"></span><span class="url"></span></div></div>'
       + '<div class="cols"><div class="tabs">' + tabs.map(function (t) { return '<div class="tab' + (t[0] === cyS.tab ? ' on' : '') + '" ' + (t[0] === 'edit' ? 'data-cyedit' : 'data-cytab="' + t[0] + '"') + '><span class="tx">' + t[1] + '</span></div>'; }).join('') + '</div>'
       + '<div class="rings">' + ring + ring + ring + ring + '</div><div class="panel left">' + left + '</div>'
