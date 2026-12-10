@@ -1938,12 +1938,14 @@ def ig_ask(cfg, pid, task, images=None):
     pc = person_cfg(cfg, pid)
     u = C(cfg, 'user_name')
     ctx = ig_ctx(cfg, pid)
-    prompt = (fix_josa(f"# 상황\n지금은 {now().strftime('%Y년 %m월 %d일 %H:%M')}, 요즘 시대야. 너({C(pc, 'ai_name')})는 싸이월드 미니홈피를 해. {u}이(가) 일촌이야.\n") +
+    y04 = cfg.get('cy_year') != 'now'
+    when = (now().strftime('2004년 %m월 %d일 %H:%M') + ', 2004년이야') if y04 else (now().strftime('%Y년 %m월 %d일 %H:%M') + ', 요즘 시대야')
+    prompt = (fix_josa(f"# 상황\n지금은 {when}. 너({C(pc, 'ai_name')})는 싸이월드 미니홈피를 해. {u}이(가) 일촌이야.\n") +
               (f"\n# {u}와(과) 요즘 있었던 일\n{ctx}\n" if ctx else '') + '\n' + task +
               "\n- 캐릭터 말투 그대로. 짧게, 이모티콘은 캐릭터가 쓸 법할 때만. 형식 밖의 말은 쓰지 마."
               "\n- 성격도 캐릭터 그대로. 그 캐릭터가 실제로 안 할 말은 쓰지 마. 특히 '내가 한심함' 같은 자기 비하, 자조, 감성 독백으로 꾸미지 마.")
     global ERA
-    old, ERA = ERA, 'now'
+    old, ERA = ERA, ('2004' if y04 else 'now')
     try:
         text, model = gemini(models(pc, 'light'), system_prompt(pc), fix_josa(prompt), temperature=float(C(cfg, 'temperature')), think_level='low', images=images)
     finally:
@@ -2081,7 +2083,8 @@ def ig_mob(cfg, post):
     au = post.get('by')
     pid = au if au != 'me' else 'main'
     who = ig_name(cfg, au)
-    n = random.choice([0, 1, 1, 2, 2, 3]) if au == 'main' else random.choice([0, 0, 1, 1, 2])
+    ln = int(post.get('likeN') or 0)        # 인기(공감 수)에 따라 모브 댓글 수
+    n = random.choice([0, 0, 1]) if ln < 10 else random.choice([0, 1, 2]) if ln < 30 else random.choice([1, 2, 3]) if ln < 80 else random.choice([2, 3, 4]) if ln < 200 else random.choice([3, 4, 5])
     if not n:
         return []
     text, _ = ig_ask(cfg, pid, fix_josa(f"# 할 일\n이번엔 너 말고, {who}의 미니홈피 사진첩 글에 댓글을 다는 학교 사람들(일촌, 과 동기·선후배·동아리 사람 등) {n}명을 지어서 써.\n"
@@ -2091,8 +2094,8 @@ def ig_mob(cfg, post):
                      "- 이름은 흔한 한국 이름 세 글자.\n\n"
                      "# 형식\n한 줄에 한 명씩:\n이름 | 댓글"), images=ig_img(post))
     out = []
-    for ln in text.split('\n'):
-        m = re.match(r'^\s*[-*·]?\s*([가-힣]{2,4})\s*[|｜:：]\s*(.+)$', ln)
+    for row in text.split('\n'):
+        m = re.match(r'^\s*[-*·]?\s*([가-힣]{2,4})\s*[|｜:：]\s*(.+)$', row)
         if m and len(out) < n:
             out.append((m.group(1), no_at(m.group(2))[:120]))
     return out
