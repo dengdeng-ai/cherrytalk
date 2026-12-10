@@ -1172,6 +1172,7 @@
         if (cyClick(e)) return; igFeedClick(e);
       });
       cySR.addEventListener('submit', cySubmit);
+      cySR.addEventListener('contextmenu', function (e) { var g = e.target.closest('[data-cywho]'); if (g) { e.preventDefault(); cyWhoMenu(g.dataset.cywho); } });
       cySR.addEventListener('change', function (e) { if (e.target.matches('.wave select') && e.target.value) { haptic(); if (e.target.value === '__fr') { e.target.value = ''; cyFrPage(); return; } cyGo(e.target.value, 'home'); } });
     }
     if (cyHost.parentNode !== L) { L.innerHTML = ''; L.appendChild(cyHost); }
@@ -1249,9 +1250,9 @@
         + '<form class="gb-write" data-cyf="gw"><div class="mm">' + cyMMsrc('me') + '</div><div class="f"><textarea maxlength="400"></textarea><div class="row"><label><input type="checkbox"> 비밀로 하기</label><button class="btn">확인</button></div></div></form>'
         + gs.map(function (g, i) {
           var mine = g.by === 'me', canDel = mine || who === 'me' || (!isX && g.host !== 'me');
-          return '<div class="gb" data-cyg="' + esc(g.id) + '"><div class="gb-h"><span><span class="no">NO.' + (gs.length - i) + '</span> <span class="who">' + esc(cyNm(g.by)) + '</span>' + (g.secret && !g.hidden ? ' <span class="gray">(비밀글)</span>' : '') + '</span><span class="gray">(' + cyDate(g.at, g.text) + ')<span class="act">'
+          return '<div class="gb" data-cyg="' + esc(g.id) + '" data-cywho="' + esc(g.by) + '"><div class="gb-h"><span><span class="no">NO.' + (gs.length - i) + '</span> <span class="who" data-cywho="' + esc(g.by) + '" style="cursor:pointer">' + esc(cyNm(g.by)) + '</span>' + (g.secret && !g.hidden ? ' <span class="gray">(비밀글)</span>' : '') + '</span><span class="gray">(' + cyDate(g.at, g.text) + ')<span class="act">'
             + (who === 'me' && !mine && !g.hidden && !(g.reply && g.reply.text) ? '<a data-cygrep="' + esc(g.id) + '">답글</a>' : '') + (canDel ? '<a data-cygdel="' + esc(g.id) + '">삭제</a>' : '') + '</span></span></div>'
-            + '<div class="gb-b"><div class="mm">' + cyMMsrc(g.by) + '</div><div class="txt">' + (g.hidden ? '<span class="secret">비밀글입니다.</span>' : '') + '</div></div>'
+            + '<div class="gb-b"><div class="mm" data-cywho="' + esc(g.by) + '" style="cursor:pointer">' + cyMMsrc(g.by) + '</div><div class="txt">' + (g.hidden ? '<span class="secret">비밀글입니다.</span>' : '') + '</div></div>'
             + (g.reply && g.reply.text ? '<div class="gb-r"><span class="who">' + esc(host) + '</span> : <span class="t"></span></div>' : '') + '</div>';
         }).join('');
     }
@@ -1397,9 +1398,9 @@
         + '<form class="cygw gbw"><textarea rows="1" maxlength="400" placeholder="방명록"></textarea><button type="submit">확인</button><label class="cysc"><input type="checkbox"> 비밀글</label></form>';
       h += gs.length ? gs.map(function (g, i) {
         var mine = g.by === 'me', canDel = mine || who === 'me' || (!isX && g.host !== 'me');
-        return '<div class="cyg gbe" data-cyg="' + esc(g.id) + '"><div class="cygh"><span>NO.' + (gs.length - i) + '</span><b>' + esc(cyNm(g.by)) + '</b>' + (g.secret ? '<i>비밀글</i>' : '') + '<em>' + cyDate(g.at, g.text) + '</em>'
+        return '<div class="cyg gbe" data-cyg="' + esc(g.id) + '" data-cywho="' + esc(g.by) + '"><div class="cygh"><span>NO.' + (gs.length - i) + '</span><b data-cywho="' + esc(g.by) + '">' + esc(cyNm(g.by)) + '</b>' + (g.secret ? '<i>비밀글</i>' : '') + '<em>' + cyDate(g.at, g.text) + '</em>'
           + (canDel ? '<button type="button" data-cygdel="' + esc(g.id) + '" aria-label="삭제">×</button>' : '') + '</div>'
-          + '<div class="cygb"><div class="av cyav" data-pid="' + esc(igAvPid(g.by)) + '"></div><div class="cygt"><p' + (g.hidden ? ' class="cysec"' : '') + '></p></div></div>'
+          + '<div class="cygb"><div class="av cyav" data-pid="' + esc(igAvPid(g.by)) + '" data-cywho="' + esc(g.by) + '"></div><div class="cygt"><p' + (g.hidden ? ' class="cysec"' : '') + '></p></div></div>'
           + (g.reply && g.reply.text ? '<div class="cygr"><b>ㄴ ' + esc(host) + '</b><span></span></div>' : (who === 'me' && !mine && !g.hidden ? '<button type="button" class="cygrb" data-cygrep="' + esc(g.id) + '">답글</button>' : ''))
           + '</div>';
       }).join('') : '<div class="cye">아직 방명록이 없어요</div>';
@@ -1480,7 +1481,15 @@
       w.remove(); renderInsta(); toast('저장했어요'); cySyncHomes(who);
     };
   }
+  function cyWhoMenu(who) {        // 이름 · 프사 누르면: 홈피 가기 / 프로필
+    if (!who) return;
+    var items = [{ label: '미니홈피 가기', run: function () { if (!layer.hidden) closeLayer(); cyGo(who, 'home'); } }];
+    if (String(who).indexOf('x:') !== 0 && who !== 'me' && typeof openFriend === 'function') items.push({ label: '프로필 보기', run: function () { setTimeout(function () { openFriend(who); }, 60); } });
+    if (String(who).indexOf('x:') !== 0 && who !== 'me') items.push({ label: '쪽지 보내기', run: function () { cyNote(who); } });
+    menu(items);
+  }
   function cyClick(e) {
+    var wh = e.target.closest('[data-cywho]'); if (wh && (wh.tagName !== 'DIV' || wh.classList.contains('av') || wh.classList.contains('mm'))) { cyWhoMenu(wh.dataset.cywho); return true; }
     var tb = e.target.closest('[data-cytab]'); if (tb) { cyGo(cyS.who, tb.dataset.cytab); return true; }
     var hm = e.target.closest('[data-cyhome]'); if (hm) { cyGo(hm.dataset.cyhome, 'home'); return true; }
     var fd = e.target.closest('[data-cyfold]'); if (fd) { cyS.folder = fd.dataset.cyfold; cyKeep(); renderInsta(); return true; }
@@ -1490,6 +1499,7 @@
     var cc = e.target.closest('[data-cyc]'); if (cc) {
       var pr = cc.dataset.cyc.split('|'), x = igFind(pr[0]); if (!x) return true; var c = (x.comments || []).filter(function (y) { return y.id === pr[1]; })[0]; if (!c) return true;
       var items = [];
+      if (c.by !== 'me') items.push({ label: cyNm(c.by) + ' 미니홈피', run: function () { cyGo(c.by, 'home'); } });
       if (c.by !== 'me') items.push({ label: '답글', run: function () { var f = cyRoot().querySelector('form[data-cypost="' + CSS.escape(pr[0]) + '"]'); if (!f) return; cyTo[pr[0]] = c.id; var t = $('.cyto', f); t.hidden = false; t.textContent = cyNm(c.by) + '에게 답글'; $('input', f).focus(); } });
       if (c.by === 'me' || x.by === 'me') items.push({ label: '삭제', del: true, run: function () { cyDelComment(pr[0], c.id); } });
       if (items.length) menu(items); return true;
@@ -1507,6 +1517,7 @@
     if (f.classList.contains('cygw') || k === 'gw') { var ta = $('textarea', f), t2 = ta.value.trim(); if (!t2) return; var sc = $('input[type=checkbox]', f).checked; ta.value = ''; cyGuestAdd(cyS.who, t2, sc); return; }
   }
   $('#igFeed').addEventListener('submit', cySubmit);
+  $('#igFeed').addEventListener('contextmenu', function (e) { var g = e.target.closest('[data-cywho]'); if (g) { e.preventDefault(); cyWhoMenu(g.dataset.cywho); } });
   async function igSave(fn, then) {
     fn(insta); renderInsta();
     try { insta = await Core.modifyJSON(INSTA, { posts: [] }, function (d) { d.posts = d.posts || []; fn(d); return d; }, '인스타'); insta.posts = insta.posts || []; renderInsta(); } catch (e) { fail(e); return; }
