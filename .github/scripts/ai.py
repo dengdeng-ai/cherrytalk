@@ -2126,7 +2126,8 @@ def ig_react_char(cfg, pid, post, rel):
     cm = '\n'.join(f"- {ig_name(cfg, c.get('by'))}: {c.get('text')}" for c in post.get('comments') or []) or '(없음)'
     text, _ = ig_ask(cfg, pid, fix_josa(f"# 할 일\n{au}이(가) 미니홈피 사진첩에 글을 올렸어. 너랑 {au}은(는) {rel}.\n"
                      f"- 제목: {post.get('title') or ''}\n- 사진: {post.get('desc') or '(첨부)'}\n- 글: {post.get('caption') or '(없음)'}\n- 달린 댓글:\n{cm}\n\n"
-                     "- 아는 사이답게 편하게. 한마디 할 게 없으면 안 달아도 돼. 이미 비슷한 말이 있으면 달지 마. @이름 붙이지 마.\n\n"
+                     "- 아는 사이답게 편하게. 한마디 할 게 없으면 안 달아도 돼. 이미 비슷한 말이 있으면 달지 마. @이름 붙이지 마.\n"
+                     "- 달린 댓글들 말투(ㅋㅋ, ~, ^^, 외계어 같은 거) 따라 하지 마. 네 말투 예시에 있는 습관만 써.\n\n"
                      "# 형식\n댓글: (달 거면 한 줄, 안 달면 비워)"), images=ig_img(post))
     c = no_at(ig_field(text, '댓글'))
     return c if c and c not in ('비워', '없음', '(없음)') else ''
@@ -2147,7 +2148,9 @@ def ig_mob(cfg, post):
         return []
     text, _ = ig_ask(cfg, pid, fix_josa(f"# 할 일\n이번엔 너 말고, {who}의 미니홈피 사진첩 글에 댓글을 다는 학교 사람들(일촌, 과 동기·선후배·동아리 사람 등) {n}명을 지어서 써.\n"
                      f"- 글쓴이: {who}\n- 제목: {post.get('title') or ''}\n- 사진: {post.get('desc') or '(첨부)'}\n- 글: {post.get('caption') or '(없음)'}\n\n"
-                     "- 2004년 대학생 싸이월드 댓글 느낌. 사람마다 말투 다르게. 짧게 한 줄. 이모티콘, 외계어는 그 사람이 쓸 법할 때만.\n"
+                     "- 2004년 대학생 싸이월드 댓글 느낌. 짧게 한 줄.\n"
+                     "- 사람마다 말투가 확실히 달라야 해: 단답하는 애, 깍듯한 존댓말 후배, 무뚝뚝한 남자 동기, 장난치는 애, 맞춤법 대충 쓰는 애 등. 다 같은 텐션으로 쓰지 마.\n"
+                     "- ㅋㅋ, ~, ^^, 외계어는 많아야 한 명. 나머지는 안 써.\n"
                      f"- {who}의 평판, 성격에 맞는 반응으로(무서워하는 후배, 친한 척하는 동기, 얼굴 보고 들어온 사람 등). @이름 붙이지 마.\n"
                      "- 이름은 흔한 한국 이름 세 글자.\n\n"
                      "# 형식\n한 줄에 한 명씩:\n이름 | 댓글"), images=ig_img(post))
