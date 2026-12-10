@@ -3315,6 +3315,7 @@
       if (m.callEnd && (m.callEnd.missed || all.some(function (x) { return x.incoming && x.call === m.callEnd.id; }))) { h.push('<div class="row him callrow" id="m-' + esc(m.id) + '"><div class="col"><div class="b callb"><button type="button" class="callcard" ' + (m.callEnd.missed ? 'data-callback="1"' : 'data-callv="' + esc(m.callEnd.id) + '"') + '><svg viewBox="0 0 24 24"><path d="M5 4.5h3l1.5 4-2 1.3a11 11 0 0 0 6.7 6.7l1.3-2 4 1.5v3a1.5 1.5 0 0 1-1.6 1.5A16 16 0 0 1 3.5 6.1 1.5 1.5 0 0 1 5 4.5z"/></svg><span><b>음성통화</b><small' + (m.callEnd.missed ? ' class="miss"' : '') + '>' + (m.callEnd.missed ? '부재중' : mmss(m.callEnd.sec || 0)) + '</small></span></button></div></div><div class="meta"><span>' + timeLabel(m.at) + '</span></div></div>'); return; }
       if (m.callEnd) { h.push('<div class="row ' + (m.from === 'me' ? 'me' : 'him') + ' callrow" id="m-' + esc(m.id) + '"><div class="col"><div class="b callb"><button type="button" class="callcard" data-callv="' + esc(m.callEnd.id) + '"><svg viewBox="0 0 24 24"><path d="M5 4.5h3l1.5 4-2 1.3a11 11 0 0 0 6.7 6.7l1.3-2 4 1.5v3a1.5 1.5 0 0 1-1.6 1.5A16 16 0 0 1 3.5 6.1 1.5 1.5 0 0 1 5 4.5z"/></svg><span><b>음성통화</b><small>' + (m.callEnd.sec ? mmss(m.callEnd.sec) : '취소') + '</small></span></button></div></div><div class="meta"><span>' + timeLabel(m.at) + '</span></div></div>'); return; }
       if (m.cont && info.face) return;
+      if (m.sceneStart) { h.push('<div class="day skipline scend scstart" data-id="' + esc(m.id) + '" data-scnote="' + esc(m.id) + '" id="m-' + esc(m.id) + '">장면 시작' + (m.note ? '<em class="scnote">' + esc(m.note) + '</em>' : '') + '</div>'); return; }
       if (m.sceneEnd) { h.push('<div class="day skipline scend" data-id="' + esc(m.id) + '" data-scnote="' + esc(m.id) + '" id="m-' + esc(m.id) + '">장면 끝' + (m.note ? '<em class="scnote">' + esc(m.note) + '</em>' : '') + '</div>'); return; }
       if (m.skip || m.cont) { h.push('<div class="day skipline" data-id="' + esc(m.id) + '" id="m-' + esc(m.id) + '"><svg viewBox="0 0 24 24">' + (m.skip ? '<circle cx="12" cy="12.5" r="7.5"/><path d="M12 8.5v4l2.5 2M10 3h4"/>' : '<path d="M6 6l6 6-6 6M13 6l6 6-6 6"/>') + '</svg>' + esc(m.skip || ('이어서 · ' + (m.contLabel || ''))) + '</div>'); return; }
       if (info.novel && m.illu && m.img) { h.push('<div class="row nvrow illurow" id="m-' + esc(m.id) + '"><div class="photo nvill' + (m.land ? ' land' : '') + '" data-img="' + esc(m.img) + '" data-id="' + esc(m.id) + '"></div></div>'); return; }      // 장면 삽화
@@ -3525,7 +3526,7 @@
   log.addEventListener('click', function (e) {        // 장면 끝 줄 누르면 다음 장면 지침 고치기
     var sn = e.target.closest('[data-scnote]'); if (!sn) return;
     var id = sn.dataset.scnote, m0 = store.chat.filter(function (x) { return x.id === id; })[0]; if (!m0) return;
-    var r = room; editBox('다음 장면 지침', m0.note || '', true).then(function (v) { if (v == null) return; v = v.trim().slice(0, 500);
+    var r = room; editBox(m0.sceneStart ? '이번 장면 지침' : '다음 장면 지침', m0.note || '', true).then(function (v) { if (v == null) return; v = v.trim().slice(0, 500);
       Core.modifyJSON(RP(r), EMPTY(), function (d) { norm(d); d.chat.forEach(function (x) { if (x.id === id) { if (v) x.note = v; else delete x.note; } }); return d; }, '장면 지침').then(function () { if (room === r) reloadChat(); }).catch(fail); });
   });
   log.addEventListener('pointerdown', function () { if (!capSel && ($('#stkPanel') || stkPick)) { stkPanel(false); if (stkPick) stkPrev(null); } });
@@ -3584,6 +3585,7 @@
       });
     (savesR[r] = savesR[r] || []).push(job);
     if (m.callEnd) return;
+    if (m.sceneStart) { job.then(function () { toast('새 장면을 시작했어요'); }, function () {}); return; }
     if (m.sceneEnd) { job.then(function () { Core.runAI('memory', { room: r }).catch(function () {}); }, function () {}); return; }      // 장면 끝: 기억에 접어 넣기
     if (!vis(m.text) && !m.img && !m.sticker && !m.skip && !m.cont && !m.money && !m.callStart) { job.then(function () { toast('다음 답부터 반영돼요'); }, function () {}); return; }
     if (m.call) { callHold(r); if (CALL) renderCall(); return; }   // 통화 중: 말 끝날 때까지 조금 기다렸다가
@@ -3817,6 +3819,7 @@
     { k: 'loc', label: '위치', bg: '#4a8a6a', svg: '<path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>' },
     { k: 'plan', label: '일정', bg: '#5b7fc2', svg: '<rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>' },
     { k: 'money', label: '송금', bg: '#3d7a5a', svg: '<rect x="3.5" y="6" width="17" height="12" rx="2.5"/><path d="M8 10l1.6 4.5L12 10l2.4 4.5L16 10M7.5 12h9"/>' },
+    { k: 'start', label: '장면 시작', bg: '#5d7a6a', svg: '<path d="M8 5.5v13l10.5-6.5z"/>' },
     { k: 'end', label: '장면 끝내기', bg: '#6f6a64', svg: '<rect x="6" y="6" width="12" height="12" rx="2.5"/>' },
     { k: 'ooc', label: 'OOC 지시', bg: '#8d6bc7', svg: '<path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5H10l-4 3v-3H5A1.5 1.5 0 0 1 3.5 15V7A1.5 1.5 0 0 1 5 5.5z"/><path d="M8.5 11h7"/>' },
     { k: 'skip', label: '스킵', bg: '#5f7d95', svg: '<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.6 2M10 3h4"/>' },
@@ -3824,7 +3827,7 @@
   ];
   $('#bPhoto').onclick = function () {
     var TEXTK = ['album', 'camera', 'pcard', 'gift', 'money', 'loc', 'plan', 'call', 'cap', 'letter'];      // 문자방
-    var FACEK = ['album', 'pcard', 'cont', 'suggest', 'ooc', 'skip', 'end'];      // 현실방
+    var FACEK = ['album', 'pcard', 'cont', 'suggest', 'ooc', 'skip', 'start', 'end'];      // 현실방
     var items = PLUS.filter(function (it) {
       if (PC && it.k === 'camera') return false;
       if (roomInfo(room).face) return FACEK.indexOf(it.k) >= 0;
@@ -3834,7 +3837,7 @@
     layer.className = 'layer'; layer.innerHTML = '<div class="sheet plussheet"><i class="grab"></i><div class="plgrid"></div></div>'; layer.hidden = false;
     var sh = $('.sheet', layer), gd = $('.plgrid', sh);
     swipeDown(sh, null, closeLayer);
-    var ORDER = ['album', 'camera', 'pcard', 'cont', 'suggest', 'call', 'cap', 'money', 'end', 'ooc', 'skip', 'letter', 'gift', 'loc', 'plan'];      // 원래 자리 그대로, 새로 생긴 건 뒤에
+    var ORDER = ['album', 'camera', 'pcard', 'cont', 'suggest', 'call', 'cap', 'money', 'start', 'end', 'ooc', 'skip', 'letter', 'gift', 'loc', 'plan'];      // 원래 자리 그대로, 새로 생긴 건 뒤에
     items.sort(function (a, b) { return ORDER.indexOf(a.k) - ORDER.indexOf(b.k); }).forEach(function (it) {
       var b = document.createElement('button'); b.type = 'button'; b.className = 'pl';
       b.innerHTML = '<span class="plic" style="background:' + it.bg + '"><svg viewBox="0 0 24 24">' + it.svg + '</svg></span><span></span>';
@@ -3843,6 +3846,13 @@
     });
   };
   async function endScene() { var lm = store.chat[store.chat.length - 1]; if (lm && lm.sceneEnd) { toast('이미 끝났어요'); return; } var nt = await editBox('다음 장면 지침', '', true); if (nt == null) return; var sm = { sceneEnd: true }; if (nt.trim()) sm.note = nt.trim().slice(0, 500); send(sm); toast('장면을 끝냈어요'); }
+  async function startScene() {        // 장면 시작: 앞 장면이 안 끝났으면 끝내고, 이번 장면 지침을 붙여 새로 시작
+    var nt = await editBox('이번 장면 지침', '', true); if (nt == null) return;
+    var lm = store.chat[store.chat.length - 1];
+    if (store.chat.length && !(lm && (lm.sceneEnd || lm.sceneStart))) send({ sceneEnd: true });
+    var sm = { sceneStart: true }; if (nt.trim()) sm.note = nt.trim().slice(0, 500);
+    send(sm);
+  }
   function plusAct(k) {
     if (k === 'album') { $('#fileIn').removeAttribute('capture'); $('#fileIn').click(); }
     else if (k === 'camera') { $('#fileIn').setAttribute('capture', 'environment'); $('#fileIn').click(); }
@@ -3857,6 +3867,7 @@
     else if (k === 'letter') { go('vLetter'); makeLetter(letterDay(), false); }
     else if (k === 'cont') setTimeout(contMenu, 180);
     else if (k === 'end') endScene();
+    else if (k === 'start') startScene();
     else if (k === 'regen') { if (!lastReply()) toast('다시 할 답장이 없어요'); else setTimeout(regenMenu, 180); }
     else if (k === 'skip') setTimeout(skipTime, 180);
     else if (k === 'money') setTimeout(moneyBox, 180);

@@ -613,7 +613,7 @@ def load_store():
         if r.get('hid'):
             continue                # 다시 답하기로 넘겨 둔 이전 답
         t = re.sub(r'[ \t]{2,}', ' ', OOC_RE.sub(' ', str(r.get('text') or ''))).strip()
-        if r.get('from') == 'me' and not t and not r.get('img') and not any(r.get(k) for k in ('skip', 'cont', 'regen', 'money', 'sticker', 'callStart', 'callEnd', 'sceneEnd')):
+        if r.get('from') == 'me' and not t and not r.get('img') and not any(r.get(k) for k in ('skip', 'cont', 'regen', 'money', 'sticker', 'callStart', 'callEnd', 'sceneEnd', 'sceneStart')):
             continue
         view.append(dict(r, text=t))
     s['view'] = view
@@ -657,6 +657,8 @@ def history(store, cfg, n=None, days=None):
             if (r['callEnd'] or {}).get('missed'):
                 return fix_josa(f"--- ({C(cfg, 'user_name')}이(가) 네 전화를 안 받음) ---")
             return f"--- (통화 끝 · {sec // 60}분 {sec % 60}초) ---" if sec else '--- (통화 안 됨) ---'
+        if r.get('sceneStart'):
+            return '--- (새 장면 시작) ---'
         if r.get('cont'):
             return f"--- (이어서 진행: {r.get('contLabel') or r['cont']}) ---"
         if r.get('skip'):
@@ -1680,14 +1682,34 @@ def call_id_peek(store, pending):
     return bool(cid) and not any(r.get('callEnd') and r.get('call') == cid for r in store['view'])
 
 
+def scene_note(store, cfg):
+    """현실방: 장면 시작(또는 장면 끝)에 적은 지침은 그 장면 내내 따름"""
+    if not FACE or not store['view']:
+        return ''
+    v = store['view']
+    ends = [i for i, r in enumerate(v) if r.get('sceneEnd')]
+    cur = v[ends[-1] + 1:] if ends else v
+    note = next((str(r.get('note') or '').strip() for r in reversed(cur) if r.get('sceneStart') and str(r.get('note') or '').strip()), '')
+    if not note and ends and len(cur):
+        note = str(v[ends[-1]].get('note') or '').strip()
+    if not note:
+        return ''
+    u = C(cfg, 'user_name')
+    return fix_josa(f"# 이번 장면 지침 ({u}이(가) 정함, 장면 끝까지 꼭 따라)\n{note}\n\n")
+
+
 def shift_note(store, cfg):
+    return scene_note(store, cfg) + _shift_note(store, cfg)
+
+
+def _shift_note(store, cfg):
     """짝 방에서 넘어온 직후: 이 방 예전 장면보다 짝 방의 최근 흐름을 따름"""
     pl, u = PAIR_LAST[0], C(cfg, 'user_name')
     if FACE and store['view'] and store['view'][-1].get('sceneEnd') is None and any(r.get('sceneEnd') for r in store['view']):
         last_end = max(r['at'] for r in store['view'] if r.get('sceneEnd'))
         if not [r for r in store['view'] if r.get('from') == 'ai' and r['at'] > last_end]:
             note = next((str(r.get('note') or '').strip() for r in reversed(store['view']) if r.get('sceneEnd')), '')
-            return fix_josa(f"# 새 장면\n앞 장면은 끝났어(기억에 있음). 위의 '바로 전까지 주고받은 문자' 다음 순간에서 새로 시작해(문자로 무슨 얘기를 했는지, 어디서 언제 보기로 했는지 이어서). 앞 장면의 장소·자세·분위기를 이어붙이지 마. {u}이(가) 방금 쓴 상황이 먼저.\n" + (f"# 이번 장면 지침 ({u}이(가) 정함, 꼭 따라)\n{note}\n" if note else '') + "\n")
+            return fix_josa(f"# 새 장면\n앞 장면은 끝났어(기억에 있음). 위의 '바로 전까지 주고받은 문자' 다음 순간에서 새로 시작해(문자로 무슨 얘기를 했는지, 어디서 언제 보기로 했는지 이어서). 앞 장면의 장소·자세·분위기를 이어붙이지 마. 장면 지침이 있으면 그게 먼저, 그다음 {u}이(가) 방금 쓴 상황.\n\n")
     if not FACE and PAIR_END[0]:
         mine = [r['at'] for r in store['view'] if r.get('from') == 'ai']
         if not mine or max(mine) < pl:
