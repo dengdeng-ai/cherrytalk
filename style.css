@@ -1774,3 +1774,7 @@ html.cyskinon #igFeed{scrollbar-gutter:auto!important}
 .mfull header .ic svg{width:20px;height:20px}
 .mfull .mfs{overflow-y:auto;min-height:0;flex:1}
 .cygr{display:flex;align-items:flex-start;gap:4px}.cygr span{flex:1}.cygr .gbic{flex:none;margin-top:-3px}
+/* PC: 따로 뜨는 전체 화면 창도 앱이랑 같은 배율 (글자 크기 맞게) */
+html.pc .igsn,html.pc .cropper,html.pc .viewer{zoom:var(--uiz)}
+html.pc .igsn{top:calc(var(--tbh,0px) / var(--uiz))!important}
+html.pc .cropper{top:calc(var(--tbh,0px) / var(--uiz))!important}
