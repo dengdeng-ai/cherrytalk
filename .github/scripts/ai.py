@@ -1182,16 +1182,16 @@ def nai_prompt(cfg, desc, mine=False):
         ask = (f"미니홈피 사진첩에 올린 사진 설명을 NovelAI(danbooru 태그) 프롬프트로 바꿔. 영어 태그만 쉼표로, 한 줄로.\n"
                f"사진 설명: {desc}\n"
                f"- 사람이 안 나오는 사진이면 'no humans'를 넣고 장면 태그만.\n" +
-               (f"- 올린 사람 본인이 나오는 사진이면 아래 외모 태그를 글자 그대로 넣어. 외모 태그: {(cfg.get('user_look') or '').strip()}\n- 다른 사람은 얼굴 안 보이게.\n" if (cfg.get('user_look') or '').strip() else
+               (f"- 사람이 나오는 사진이면 그건 올린 사람({C(cfg, 'user_name')}) 본인이야(셀카, 거울샷, 누가 찍어 준 사진). 인원 태그(1girl 등)와 아래 외모 태그를 글자 그대로 넣어. 외모 태그: {(cfg.get('user_look') or '').strip()}\n- 다른 사람은 넣지 마. 설명에 다른 사람이 꼭 나오면 얼굴 안 보이게.\n" if (cfg.get('user_look') or '').strip() else
                 f"- 사람이 나와야 하면 얼굴은 안 보이게(손, 뒷모습, 실루엣 정도). 성별·외모 태그는 넣지 마.\n") +
                f"- {EXPR}\n" + smile_note(cfg) + f"- 노출이나 성적인 태그는 절대 넣지 마. 요즘 폰 사진 느낌.")
         try:
             tags, _ = gemini(models(cfg, 'light'), '너는 이미지 프롬프트를 만드는 도구야. 태그 한 줄만 출력해.', ask, max_tokens=400, temperature=0.4, think_level='off')
         except SystemExit:
             return ''
-        tags = re.sub(r'[\r\n]+', ' ', tags).strip().strip('`').strip()
+        tags = clean_tags(tags)
         style = re.sub(r'[\r\n]+', ' ', str(cfg.get('nai_style') or '')).strip().strip(',')
-        return ', '.join(x for x in [style, tags, '' if style else 'masterpiece, best quality'] if x)
+        return ', '.join(x for x in [style, tags, '2000s (style), y2k' if ERA == '2004' else '', '' if style else 'masterpiece, best quality'] if x)
     era = '2000s (style), y2k' if ERA == '2004' else ''
     ask = (f"메신저로 보낸 사진 설명을 NovelAI(danbooru 태그) 프롬프트로 바꿔. 영어 태그만 쉼표로, 한 줄로.\n"
            f"사진 설명: {desc}\n"
@@ -1205,9 +1205,21 @@ def nai_prompt(cfg, desc, mine=False):
         tags, _ = gemini(models(cfg, 'light'), '너는 이미지 프롬프트를 만드는 도구야. 태그 한 줄만 출력해.', ask, max_tokens=400, temperature=0.4, think_level='off')
     except SystemExit:
         return ''
-    tags = re.sub(r'[\r\n]+', ' ', tags).strip().strip('`').strip()
+    tags = clean_tags(tags)
     style = re.sub(r'[\r\n]+', ' ', str(cfg.get('nai_style') or '')).strip().strip(',')
     return ', '.join(x for x in [style, tags, era, '' if style else 'masterpiece, best quality'] if x)
+
+
+def clean_tags(t):
+    """AI가 준 태그 줄 정리: 번호(1. 2)) · 목록 기호 · 따옴표 · 설명 문장 빼기"""
+    t = str(t or '').strip().strip('`')
+    lines = [l for l in t.splitlines() if l.strip()]
+    if len(lines) > 1:            # 여러 줄이면 쉼표 많은 줄(진짜 태그 줄)을 고름
+        lines = [max(lines, key=lambda l: l.count(','))]
+    t = lines[0] if lines else ''
+    t = re.sub(r'^\s*(?:태그|tags?|prompt)\s*[:：]\s*', '', t, flags=re.I)
+    t = re.sub(r'(^|,)\s*(?:\d+[.)]|[-*•·])\s+', r'\1 ', t)
+    return ', '.join(x.strip().strip('"\'') for x in t.split(',') if x.strip())
 
 
 def nai_draw(cfg, desc, mine=False, prompt=None):
