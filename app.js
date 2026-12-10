@@ -1555,7 +1555,7 @@
     L.innerHTML = h;
     var cc2 = igCfg(who), root2 = $('.cy2', L);
     if (cyTheme(who) === 'goth' && !cc2.skin && !cc2.point) cc2 = Object.assign({}, cc2, { skin: '#1c171b', point: '#ff3f9a' });      // 채미소 스킨: 핫핑크가 기본
-    if (cc2.point) { root2.style.setProperty('--acc', cc2.point); root2.style.setProperty('--mine', cc2.point); root2.style.setProperty('--tab', cc2.point); root2.style.setProperty('--mineInk', '#fff'); root2.style.setProperty('--tabInk', '#fff'); }
+    if (cc2.point) { root2.style.setProperty('--acc', cc2.point); root2.style.setProperty('--mine', cc2.point); root2.style.setProperty('--tab', cc2.point); root2.style.setProperty('--pt', cc2.point); root2.style.setProperty('--mineInk', '#fff'); root2.style.setProperty('--tabInk', '#fff'); }
     L.style.background = cc2.skin || '';
     var dk = /^#[0-9a-f]{6}$/i.test(cc2.skin || '') && (function (h) { var r = parseInt(h.substr(1, 2), 16), g = parseInt(h.substr(3, 2), 16), b = parseInt(h.substr(5, 2), 16); return (r * 299 + g * 587 + b * 114) / 1000 < 110; })(cc2.skin);
     root2.classList.toggle('dark', !!dk);        // 바탕이 어두우면 위 제목 글씨 밝게
@@ -1607,7 +1607,7 @@
   function cyPaint(el, who) {        // 홈피 위에 뜨는 창: 그 홈피 테마 색으로
     if (!el) return el;
     var c = igCfg(who || cyS.who); if (cyTheme(who || cyS.who) === 'goth' && !c.point) c = Object.assign({}, c, { point: '#ff3f9a' });
-    if (c.point) { ['--acc', '--mine', '--tab'].forEach(function (k) { el.style.setProperty(k, c.point); }); el.style.setProperty('--mineInk', '#fff'); el.style.setProperty('--tabInk', '#fff'); el.style.setProperty('--accSoft', 'color-mix(in srgb,' + c.point + ' 12%,var(--card))'); }
+    if (c.point) { ['--acc', '--mine', '--tab', '--pt'].forEach(function (k) { el.style.setProperty(k, c.point); }); el.style.setProperty('--mineInk', '#fff'); el.style.setProperty('--tabInk', '#fff'); el.style.setProperty('--accSoft', 'color-mix(in srgb,' + c.point + ' 12%,var(--card))'); }
     return el;
   }
   function cyThemeSheet(who) {        // 홈피에서 바로 색 바꾸기
