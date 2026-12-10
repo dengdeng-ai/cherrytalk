@@ -1700,3 +1700,11 @@ html.pc .cy{--cyf:var(--appfont,Pretendard),Pretendard,"Malgun Gothic",sans-seri
 .row.actrow{justify-content:center;margin:6px 0}
 .actl{max-width:84%;display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:6px;text-align:center;font-size:13.5px;line-height:1.5;color:var(--sub);word-break:keep-all;cursor:default}
 .actl em{font-style:normal;font-size:10.5px;opacity:.75}
+
+.cypre{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:8px 0}
+.cypre button{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:12px;color:var(--sub);padding:6px 0;border:1px solid transparent;border-radius:10px}
+.cypre button.on{border-color:var(--acc);color:var(--ink)}
+.cypre i{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);display:flex;align-items:flex-end;justify-content:flex-end;overflow:hidden}
+.cypre em{width:14px;height:14px;border-radius:50%;margin:0 2px 2px 0;border:1px solid rgba(255,255,255,.6)}
+.cyts{padding:14px 16px}
+.c2row2 .cyadm+.cyadm{margin-left:10px}
