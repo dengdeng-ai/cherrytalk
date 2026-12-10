@@ -1658,3 +1658,35 @@ html.hompyw.cyskinon #igFeed{overflow:hidden}
 .fdf button{font-size:10.5px;color:var(--sub);padding:0}.fdf button.on{color:var(--acc);font-weight:600}
 .fdc .cycs{margin-top:6px}
 .fdc .cyci{margin:6px 0 0}
+/* 폰 미니홈피: 글씨 크게 · 진하게 (작아서 안 보이던 것) */
+.cy2{font-size:14px;--sub2:color-mix(in srgb,var(--ink) 62%,var(--bg))}
+.cy2 .c2t{font-size:14px}
+.cy2 .c2td{font-size:11.5px}
+.cy2 .c2pi .cynm b{font-size:17px}
+.cy2 .c2pi .cyintro{font-size:13.5px;color:var(--sub2)}
+.cy2 .c2row{font-size:13.5px}
+.cy2 .c2md{font-size:12px}.cy2 .c2md b{font-size:14.5px}
+.cy2 .c2ilc em{font-size:12px}
+.cy2 .cysf{font-size:12px;padding:5px 8px}
+.cy2 .cyadm{font-size:12.5px}
+.cy2 .cytab button{font-size:12.5px;padding:9px 0}
+.cy2 .c2cnt button{font-size:15px}.cy2 .c2cnt em{font-size:12.5px}
+.cy2 .c2h{font-size:14px}.cy2 .c2h span{font-size:13px}
+.cy2 .cyls button{font-size:14px;padding:5px 0}
+.cy2 .cyls i{font-size:12.5px;color:var(--sub2)}
+.cy2 .cyls em{font-size:11.5px;color:var(--sub2)}
+.cy2 .cyi{font-size:14px}.cy2 .cyi b,.cy2 .cyi em{font-size:12.5px}
+.cy2 .cye{font-size:13.5px}
+.cy2 .cymore{font-size:12px}
+.cy2 .cycm{font-size:13.5px}.cy2 .cycm em{font-size:11.5px}
+.cy2 .cypt b{font-size:14.5px}.cy2 .cypt span{font-size:11.5px}
+.cy2 .cypc{font-size:13.5px}
+.cy2 .cylk{font-size:12.5px}
+.cy2 .fdh b{font-size:14.5px}.cy2 .fdh>button:first-child{font-size:13px}
+.cy2 .fdd{font-size:12px}.cy2 .fdt{font-size:15px}.cy2 .fdc .cypc{font-size:13.5px;color:var(--sub2)}
+.cy2 .fdf,.cy2 .fdf button{font-size:12px}
+.cy2 .gbh b{font-size:14.5px}.cy2 .gbh span{font-size:12.5px}
+.cy2 .gbe .cygh{font-size:12px}.cy2 .gbe .cygh span{font-size:12px!important}
+.cy2 .gbe .cygt p{font-size:14px}.cy2 .gbe .cygr{font-size:13.5px}
+.cy2 .cy input,.cy2 input,.cy2 textarea{font-size:14px}
+.cy2 .cyil button,.cy2 .cyci button[type=submit]{font-size:12.5px}
