@@ -1178,7 +1178,18 @@ def drop_look(tags, style):
     """그림체를 따로 정해 뒀으면 AI가 멋대로 붙인 사진 · 화질 태그는 빼기 (그림체랑 부딪혀서 그림이 이상해짐)"""
     if not style:
         return tags
-    return ', '.join(x.strip() for x in str(tags).split(',') if x.strip() and not LOOK_RE.match(x.strip()))
+    out, inside = [], False
+    for x in str(tags).split(','):
+        x = x.strip()
+        if not x:
+            continue
+        n = x.count('::')
+        if not inside and not n and LOOK_RE.match(x):        # 가중치 묶음(1.5::… ::, -1::… ::) 안 태그는 건드리지 않음
+            continue
+        out.append(x)
+        if n % 2:
+            inside = not inside
+    return ', '.join(out)
 
 
 def nai_prompt(cfg, desc, mine=False):
