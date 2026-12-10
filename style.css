@@ -1883,3 +1883,5 @@ html.pc .pl2 .plr:hover,html.pc .pl2 .pltile:hover{background:var(--chip)}
 .igpnti{flex:none;margin:12px 16px 0;padding:10px 0;background:transparent;border:0;border-bottom:1px solid rgba(255,255,255,.18);border-radius:0;color:#fff;font:inherit;font-size:17px;font-weight:600;outline:0;width:auto}
 .igpnti.igpnfd{margin-top:0;font-size:14px;font-weight:400}
 .igpnti::placeholder{color:rgba(255,255,255,.5)}
+.cysx button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}
+.cysx button[data-sx=m],.cysx button[data-sx=f]{padding:0;width:52px}

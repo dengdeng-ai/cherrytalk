@@ -1633,7 +1633,7 @@
       + '<label class="igpef"><span>이름</span><input id="igeName" maxlength="30"></label>'
       + '<label class="igpef"><span>홈피 제목</span><input id="igeTitle" maxlength="40"></label>'
       + '<label class="igpef"><span>소개</span><textarea id="igeIntro" rows="3" maxlength="200"></textarea></label>'
-      + '<div class="igpef"><span>성별</span><div class="cysx">' + [['', '안 보이기'], ['m', '♂'], ['f', '♀']].map(function (o) { return '<button type="button" data-sx="' + o[0] + '"' + ((c.sex || '') === o[0] ? ' class="on"' : '') + '>' + o[1] + '</button>'; }).join('') + '</div></div>'
+      + '<div class="igpef"><span>성별</span><div class="cysx">' + [['', '안 보이기'], ['m', '<svg viewBox="0 0 24 24" aria-label="남"><circle cx="10" cy="14" r="5.5"/><path d="M14 10l6-6M15 4h5v5"/></svg>'], ['f', '<svg viewBox="0 0 24 24" aria-label="여"><circle cx="12" cy="9" r="5.5"/><path d="M12 14.5V21M9 18h6"/></svg>']].map(function (o) { return '<button type="button" data-sx="' + o[0] + '"' + ((c.sex || '') === o[0] ? ' class="on"' : '') + '>' + o[1] + '</button>'; }).join('') + '</div></div>'
       + '<label class="igpef"><span>스킨</span><select id="igeTh">' + [['app', '기본'], ['goth', '채미소']].concat(cyTheme(who) === 'basic' ? [['basic', '하늘색']] : []).map(function (o) { return '<option value="' + o[0] + '"' + (cyTheme(who) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>'
       + '<div class="igpef"><span>테마</span>' + cyPresetHTML(c) + '</div>'
       + '<div class="igpef"><span>홈피 색</span><div class="cycol"><label>바탕 <input type="color" id="igeSkin"></label><label>포인트 <input type="color" id="igePoint"></label><label>수첩 <input type="color" id="igeCover"></label><button type="button" data-colreset>기본</button></div></div>'
@@ -1844,28 +1844,33 @@
     b.setAttribute('aria-label', back ? '뒤로' : '사진 올리기');
     b.innerHTML = back ? '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>';
   }
-  (function () {          // 폰: 왼쪽 가장자리에서 오른쪽으로 밀면 홈피 뒤로
-    var V = $('#vInsta'), F = $('#igFeed'), sx = 0, sy = 0, dx = 0, on = false, locked = false;
-    V.addEventListener('touchstart', function (e) {
-      if (PC || !cyHist.length || e.touches.length !== 1 || !layer.hidden) return;
+  (function () {          // 폰: 왼쪽 가장자리에서 오른쪽으로 밀면 뒤로 (떠 있는 홈피 창은 닫기, 홈피는 전 화면으로)
+    var sx = 0, sy = 0, dx = 0, on = false, locked = false, T = null, act = null;
+    var OV = '.igpe,.igsn,.igsl';
+    document.addEventListener('touchstart', function (e) {
+      on = false; if (PC || e.touches.length !== 1 || !layer.hidden) return;
       var t = e.touches[0]; if (t.clientX > 40) return;
+      var ovs = document.querySelectorAll(OV), ov = ovs[ovs.length - 1];
+      if (ov) { T = ov; act = function () { var xb = ov.querySelector('[aria-label="닫기"],[aria-label="뒤로"],[data-x],[data-close]'); if (xb) xb.click(); else ov.remove(); }; }
+      else if (curTab === 'vInsta' && !$('#vInsta').hidden && cyHist.length) { T = $('#igFeed'); act = function () { haptic(); cyBack(); }; }
+      else return;
       sx = t.clientX; sy = t.clientY; dx = 0; on = true; locked = false;
-    }, { passive: true });
-    V.addEventListener('touchmove', function (e) {
+    }, { passive: true, capture: true });
+    document.addEventListener('touchmove', function (e) {
       if (!on) return;
       var t = e.touches[0], mx = t.clientX - sx, my = t.clientY - sy;
-      if (!locked) { if (Math.abs(my) > 10 && Math.abs(my) > Math.abs(mx)) { on = false; return; } if (mx < 8) return; locked = true; F.style.transition = 'none'; }
+      if (!locked) { if (Math.abs(my) > 10 && Math.abs(my) > Math.abs(mx)) { on = false; return; } if (mx < 8) return; locked = true; T.style.transition = 'none'; }
       dx = Math.max(0, mx); e.preventDefault();
-      F.style.transform = 'translateX(' + dx + 'px)'; F.style.opacity = String(1 - Math.min(dx / V.offsetWidth, 1) * .5);
-    }, { passive: false });
+      T.style.transform = 'translateX(' + dx + 'px)';
+    }, { passive: false, capture: true });
     var end = function () {
       if (!on) return; on = false; if (!locked) return;
-      var go = dx > Math.min(110, V.offsetWidth * .28);
-      F.style.transition = 'transform .18s ease-out, opacity .18s ease-out';
-      if (go) { F.style.transform = 'translateX(' + V.offsetWidth + 'px)'; F.style.opacity = '0'; setTimeout(function () { F.style.transition = 'none'; F.style.transform = ''; F.style.opacity = ''; haptic(); cyBack(); }, 170); }
-      else { F.style.transform = ''; F.style.opacity = ''; }
+      var el = T, go = dx > Math.min(110, innerWidth * .28);
+      el.style.transition = 'transform .18s ease-out';
+      if (go) { el.style.transform = 'translateX(' + innerWidth + 'px)'; setTimeout(function () { el.style.transition = 'none'; el.style.transform = ''; act(); }, 170); }
+      else el.style.transform = '';
     };
-    V.addEventListener('touchend', end); V.addEventListener('touchcancel', end);
+    document.addEventListener('touchend', end, true); document.addEventListener('touchcancel', end, true);
   })();
   (function () {          // 피드 당겨서 새로고침
     var F = $('#igFeed'), sy = 0, dy = 0, on = false, busy = false, ind = document.createElement('div'); ind.className = 'igptr'; ind.innerHTML = '<i></i>';
