@@ -2411,7 +2411,7 @@
     var h = '<div class="rihead"><div class="' + (x.group ? 'gav big' : 'av huge') + '" id="riAv"></div><b></b></div>';
     var curM = (cfg.room_model || {})[r], mName = curM ? ((AI_MODELS.filter(function (o) { return o[0] === curM; })[0] || [0, curM])[1]) : '기본';
     if (x.face) {          // 현실방: 소설에 맞는 메뉴
-      h += '<div class="ricard">' + riRow('search', '대화 검색') + riRow('cap', '대화 캡처') + riRow('bm', '북마크') + riRow('mem', '기억') + riRow('model', '모델 · ' + mName) + riRow('text', '화면') + riRow('end', '장면 끝내기') + (x.group ? '' : riRow('style', '문체 지침')) + riRow('reload', '새로고침') + '</div>';
+      h += '<div class="ricard">' + riRow('search', '대화 검색') + riRow('cap', '대화 캡처') + riRow('bm', '북마크') + riRow('mem', '기억') + riRow('model', '모델 · ' + mName) + riRow('text', '화면') + (x.face ? riRow('end', '장면 끝내기') : '') + (x.group ? '' : riRow('style', '문체 지침')) + riRow('reload', '새로고침') + '</div>';
     } else {
       h += '<div class="ricard">' + riRow('photo', '사진') + (photos.length ? '<div class="ristrip"></div>' : '') + '</div>';
       h += '<div class="ricard">' + riRow('search', '대화 검색') + riRow('cap', '대화 캡처') + riRow('call', '통화') + riRow('regen', '다시 답하기') + riRow('model', '모델 · ' + mName) + riRow('bm', '북마크') + riRow('mem', '기억') + riRow('heart', '반응 모아 보기') + riRow('reload', '새로고침') + riRow('bg', '배경 사진') + (r === 'main' ? riRow('letter', '편지') : '') + '</div>';
