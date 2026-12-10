@@ -787,7 +787,7 @@
     opt = opt || {}; var h = { apikey: SB.key, 'x-space': sbSpace(), 'x-app': SB.app, 'Content-Type': 'application/json' };
     if (opt.prefer) h.Prefer = opt.prefer;
     var r = await fetch(SB.url + '/rest/v1/' + path, { method: opt.method || 'GET', headers: h, body: opt.body ? JSON.stringify(opt.body) : undefined });
-    if (!r.ok) throw new Error('공유 미니홈피 ' + r.status);
+    if (!r.ok) { var em = ''; try { em = (await r.json()).message || ''; } catch (e) {} var er = new Error('공유 미니홈피 ' + r.status); er.detail = em; er.status = r.status; throw er; }
     return r.status === 204 ? null : r.json().catch(function () { return null; });
   }
   async function sbUpload(name, blob) {
@@ -997,6 +997,7 @@
   }
   function cyFrPage() {        // 일촌 관리: 받은 신청 · 보낸 신청 · 일촌 · 신청할 수 있는 홈피
     if (!cyOn()) { toast('설정에서 친구 홈피 공유 암호를 먼저 넣어 주세요'); return; }
+    if (!cyFrPage.synced) { cyFrPage.synced = true; var na = SB_NOADDR; cyPutHome('me', {}).then(function () { if (SB_NOADDR !== na && $('.fradd')) cyFrPage(); }).catch(function (e) { console.warn(e); }); }      // 내 홈피 주소를 한 번 더 올려 둠
     var box = midFull('일촌 관리'), F = cyx.friends || [], me = cyHid('me'); cyPaint(box.parentNode);
     var other = function (f) { return f.from_app === SB.app ? { h: f.to_home, n: f.to_name, k: f.to_nick } : { h: f.from_home, n: f.from_name, k: f.from_nick }; };
     var inq = F.filter(function (f) { return f.status === 'wait' && f.to_app === SB.app; }), outq = F.filter(function (f) { return f.status === 'wait' && f.from_app === SB.app; }), ok = F.filter(function (f) { return f.status === 'ok' && (f.from_app === SB.app || f.to_app === SB.app); });
@@ -1007,6 +1008,7 @@
     var offs = friendIds().filter(function (p) { return !(people()[p] || {}).removed && cyOff(p); });
     box.innerHTML = '<div class="frp"><form class="fradd"><input placeholder="홈피 주소" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="40"><button type="submit" class="pri">일촌신청</button></form>'
       + (cyx.friends ? '' : '<div class="cye">Supabase에 일촌 표가 아직 없어요</div>')
+      + (SB_NOADDR ? '<div class="cye">홈피 주소가 친구한테 안 보여요. Supabase에서 hompy-all.sql을 실행해 주세요</div>' : '')
       + (inq.length ? '<h4>받은 신청</h4>' + inq.map(function (f) { return row(avx(f.from_home), f.from_name || '친구', (f.from_nick ? '일촌명 ' + f.from_nick : '') + (f.msg ? ' · ' + f.msg : ''), '<button type="button" class="pri" data-frok="' + esc(f.id) + '">수락</button><button type="button" data-frdel="' + esc(f.id) + '">거절</button>'); }).join('') : '')
       + (outq.length ? '<h4>보낸 신청</h4>' + outq.map(function (f) { return row(avx(f.to_home), f.to_name || '친구', '기다리는 중', '<button type="button" data-frdel="' + esc(f.id) + '">취소</button>'); }).join('') : '')
       + '<h4>일촌</h4>' + (ok.length ? ok.map(function (f) { var o = other(f); return row(avx(o.h), o.n || '친구', o.k ? '일촌명 ' + o.k : '', '<button type="button" data-frgo="x:' + esc(o.h) + '">홈피</button><button type="button" data-frdel="' + esc(f.id) + '">끊기</button>'); }).join('') : '<div class="cye">아직 일촌이 없어요</div>')
@@ -1090,10 +1092,19 @@
     return { id: cyHid(pid), space: sbSpace(), app: SB.app, name: cyNm(pid), title: i.title || '', intro: i.intro || '', sex: i.sex || '', birth: i.birth || '', nick: i.nick || '', avatar_url: av, addr: (igCfg(pid).id || (pid === 'me' ? '' : pid)).toLowerCase(), theme: cyTheme(pid) === 'app' ? '' : cyTheme(pid), skin: igCfg(pid).skin || '', point: igCfg(pid).point || '', cover: igCfg(pid).cover || '' };
   }
   var SB_NOADDR = false;
-  async function cyUpsertHome(row) {        // addr 칸이 아직 없는 표면 빼고 다시
-    if (SB_NOADDR) { row = Object.assign({}, row); ['addr', 'theme', 'skin', 'point', 'cover'].forEach(function (k) { delete row[k]; }); }
-    try { await sb('ig_homes?on_conflict=id', { method: 'POST', body: row, prefer: 'resolution=merge-duplicates' }); }
-    catch (e) { if (!SB_NOADDR && (row.addr !== undefined || row.theme !== undefined) && / 400$/.test(String(e && e.message || e))) { SB_NOADDR = true; return cyUpsertHome(row); } throw e; }
+  var SB_NOCOL = {};
+  async function cyUpsertHome(row) {        // 표에 아직 없는 칸만 빼고 다시 (주소는 되도록 살림)
+    row = Object.assign({}, row); Object.keys(SB_NOCOL).forEach(function (k) { delete row[k]; });
+    for (var tries = 0; tries < 8; tries++) {
+      try { await sb('ig_homes?on_conflict=id', { method: 'POST', body: row, prefer: 'resolution=merge-duplicates' }); return; }
+      catch (e) {
+        if (e.status !== 400) throw e;
+        var m = String(e.detail || '').match(/'([a-z_]+)' column/), k = m && m[1];
+        if (k && k in row) { SB_NOCOL[k] = 1; delete row[k]; if (k === 'addr') SB_NOADDR = true; continue; }
+        if (!SB_NOADDR) { SB_NOADDR = true; ['addr', 'theme', 'skin', 'point', 'cover'].forEach(function (c) { SB_NOCOL[c] = 1; delete row[c]; }); continue; }
+        throw e;
+      }
+    }
   }
   async function cySyncHomes(only) {        // 우리 쪽 홈 정보(이름·제목·소개·프사)를 친구도 보게
     if (!cyOn()) return;
