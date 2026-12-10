@@ -4509,13 +4509,18 @@
     e.stopPropagation(); e.preventDefault();
     if (log.dataset.capdrag) return;
     var id = r.id.slice(2);
-    var one = Object.keys(capSel); if (one.length === 1 && !capSel[id]) capLast = one[0];
-    if ((e.shiftKey || (one.length === 1 && !capSel[id])) && capLast) {            // Shift+클릭: 마지막으로 누른 것부터 여기까지
-      var rows = [].slice.call(log.querySelectorAll('.row[id]:not(.typing)')), a = rows.findIndex(function (x) { return x.id === 'm-' + capLast; }), b = rows.indexOf(r);
-      if (a >= 0) { for (var i = Math.min(a, b); i <= Math.max(a, b); i++) capSel[rows[i].id.slice(2)] = 1; capLast = id; paintCap(); return; }
+    var rows = [].slice.call(log.querySelectorAll('.row[id]:not(.typing)')), b = rows.indexOf(r);
+    var on = rows.map(function (x, k) { return capSel[x.id.slice(2)] ? k : -1; }).filter(function (k) { return k >= 0; });
+    var setR = function (a, z) { capSel = {}; for (var k = Math.min(a, z); k <= Math.max(a, z); k++) capSel[rows[k].id.slice(2)] = 1; };
+    if (!on.length) capSel[id] = 1;                                   // 처음: 하나
+    else if (on.length === 1) { if (on[0] === b) delete capSel[id]; else setR(on[0], b); }        // 둘째: 거기까지 한 번에
+    else {                                                             // 그다음: 바깥 누르면 늘리고, 안쪽 누르면 가까운 끝을 거기로
+      var lo = on[0], hi = on[on.length - 1];
+      if (b < lo) setR(b, hi); else if (b > hi) setR(lo, b);
+      else if (b === lo) setR(lo + 1, hi); else if (b === hi) setR(lo, hi - 1);
+      else if (b - lo <= hi - b) setR(b, hi); else setR(lo, b);
     }
-    capLast = id;
-    if (capSel[id]) delete capSel[id]; else capSel[id] = 1; haptic(); paintCap();
+    capLast = id; haptic(); paintCap();
   }, true);
   var capLast = null;
   // 드래그로 한 번에 고르기: 왼쪽 동그라미 줄에서 끌거나, 말풍선을 잠깐 누르고 끌면 범위 선택
