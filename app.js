@@ -967,8 +967,17 @@
   var igSeen = {}; try { igSeen = JSON.parse(localStorage.getItem('cherry_igseen') || '{}') || {}; } catch (e) {}
   setInterval(function () { if (cyOn() && document.visibilityState === 'visible') loadCy().then(igActDot).catch(function () {}); }, 120000);      // 2분마다 일촌신청 · 방명록 새로 확인
   function igActDot() { var b = $('#igAct'); if (!b) return; var n = igActs().some(function (a) { return !igSeen[a.id]; }); b.classList.toggle('new', n); }
-  $('#igAct') && ($('#igAct').onclick = function () {
-    var list = igActs(), box = full('알림');
+  $('#igAct') && ($('#igAct').onclick = function igActOpen(again) {
+    var list = igActs(), box = again === true && layer.querySelector('.igactbox') ? layer.querySelector('.igactbox') : full('알림'); box.classList.add('igactbox');
+    if (again !== true) {        // 위에서 당기면 새로고침
+      var sy0 = 0, pulling = false, busy0 = false;
+      box.addEventListener('touchstart', function (e) { pulling = box.scrollTop <= 0 && !busy0; sy0 = e.touches[0].clientY; }, { passive: true });
+      box.addEventListener('touchmove', function (e) { if (!pulling) return; var d = e.touches[0].clientY - sy0; box.style.transform = d > 0 ? 'translateY(' + Math.min(60, d * 0.4) + 'px)' : ''; }, { passive: true });
+      box.addEventListener('touchend', function (e) {
+        if (!pulling) return; pulling = false; var d = (e.changedTouches[0] || {}).clientY - sy0; box.style.transition = 'transform .2s'; box.style.transform = ''; setTimeout(function () { box.style.transition = ''; }, 220);
+        if (d > 90) { busy0 = true; haptic(); Promise.all([loadInsta(), loadCy()]).catch(function () {}).then(function () { busy0 = false; if (layer.querySelector('.igactbox')) igActOpen(true); }); }
+      });
+    }
     var W = { like: '님이 사진에 공감했어요', cmt: '님이 댓글을 남겼어요: ', rep: '님이 답글을 남겼어요: ', guest: '님이 방명록을 남겼어요: ', greply: '님이 방명록에 답글을 달았어요: ', ilchon: '님이 일촌평을 남겼어요: ', fr: '님이 일촌신청을 보냈어요', frok: '님과 일촌이 됐어요: ' };
     box.innerHTML = '<div class="igal">' + (list.length ? list.map(function (a) {
       var pic = a.post ? (a.post.img ? '<div class="igph" data-igimg="' + esc(a.post.img) + '"></div>' : '<div class="igph igdesc"></div>') : '';
