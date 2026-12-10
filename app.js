@@ -2886,9 +2886,10 @@
   // 대면 탭: 누르면 열기, 꾹 누르거나 우클릭하면 방 메뉴
   (function () {
     var F = $('#faceList'); if (!F) return; var fp = null, fl = false;
-    F.addEventListener('click', function (e) { var b = e.target.closest('[data-room]'); if (!b) return; if (fl) { fl = false; return; } if (pcNarrow()) { document.querySelectorAll('[data-room].sel').forEach(function (x) { x.classList.remove('sel'); }); b.classList.add('sel'); return; } openRoom(b.dataset.room); });      // PC 작은 창: 한 번 누르면 고르기, 두 번 눌러야 열림
+    F.addEventListener('click', function (e) { var b = e.target.closest('[data-room]'); if (!b) return; if (fl) { fl = false; return; } if (rwSwiped) return; if (openRw) { closeRw(); return; } if (pcNarrow()) { document.querySelectorAll('[data-room].sel').forEach(function (x) { x.classList.remove('sel'); }); b.classList.add('sel'); return; } openRoom(b.dataset.room); });      // PC 작은 창: 한 번 누르면 고르기, 두 번 눌러야 열림
     F.addEventListener('pointerdown', function (e) { var b = e.target.closest('[data-room]'); if (!b) return; fl = false; if (PC) return; fp = setTimeout(function () { fp = null; fl = true; haptic(); roomMenu(b.dataset.room, b); }, 450); });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { F.addEventListener(ev, function () { clearTimeout(fp); fp = null; }); });
+    var fpx = 0, fpy = 0; F.addEventListener('pointerdown', function (e) { fpx = e.clientX; fpy = e.clientY; }, true); F.addEventListener('pointermove', function (e) { if (fp && Math.abs(e.clientX - fpx) + Math.abs(e.clientY - fpy) > 10) { clearTimeout(fp); fp = null; } });      // 밀면 꾹 누르기 취소
     F.addEventListener('contextmenu', function (e) { var b = e.target.closest('[data-room]'); if (b) { e.preventDefault(); clearTimeout(fp); fl = true; roomMenu(b.dataset.room, b); } });
     $('#bFaceNew') && ($('#bFaceNew').onclick = function () { newChat({ face: true }); });
   })();
@@ -2901,8 +2902,8 @@
   // 채팅 목록 옆으로 밀기: 오른쪽으로 → 즐겨찾기·알림·고정, 왼쪽으로 → 읽음·나가기
   var openRw = null, rwSwiped = false;
   function closeRw(except) { document.querySelectorAll('.rwrap.sw .room').forEach(function (b) { if (b !== except) { b.style.transition = 'transform .25s cubic-bezier(.2,.9,.3,1.1)'; b.style.transform = ''; var w = b.parentNode; setTimeout(function () { if (!b.style.transform) w.classList.remove('sw'); }, 270); } }); if (!except) openRw = null; }
-  (function () {
-    var L = $('#roomList'), sx = 0, sy = 0, dx = 0, base = 0, on = false, lock = '', btn = null, t0 = 0;
+  ['roomList', 'faceList'].forEach(function (lid, li) {        // 채팅 · 현실 목록: 옆으로 밀면 즐겨찾기 · 알림 · 고정 / 읽음 · 나가기
+    var L = $('#' + lid), sx = 0, sy = 0, dx = 0, base = 0, on = false, lock = '', btn = null, t0 = 0; if (!L) return;
     L.addEventListener('touchstart', function (e) {
       var b = e.target.closest('.room'); if (!b || e.touches.length !== 1) return;
       if (e.target.closest('.racts')) return;
@@ -2930,7 +2931,7 @@
       openRw = to ? btn : null; if (to) haptic(); else setTimeout(function () { if (!btn.style.transform) w.classList.remove('sw'); }, 330);
     }
     L.addEventListener('touchend', end); L.addEventListener('touchcancel', end);
-    document.addEventListener('touchstart', function (e) { if (openRw && !e.target.closest('.rwrap')) closeRw(); }, { passive: true });
+    if (!li) document.addEventListener('touchstart', function (e) { if (openRw && !e.target.closest('.rwrap')) closeRw(); }, { passive: true });
     L.addEventListener('click', async function (e) {
       var a = e.target.closest('[data-ra]'); if (!a) return;
       e.stopPropagation();
@@ -2948,7 +2949,7 @@
         toast(k === 'pin' ? ((cfg.room_pin || []).indexOf(r) >= 0 ? '위에 고정했어요' : '고정 풀었어요') : k === 'fav' ? ((cfg.room_fav || {})[r] ? '즐겨찾기 했어요' : '즐겨찾기 뺐어요') : ((cfg.room_mute || {})[r] ? '알림 껐어요' : '알림 켰어요'));
       } catch (err) { fail(err); }
     }, true);
-  })();
+  });
   var roomPress = null, roomLong = false;
   $('#roomList').addEventListener('click', function (e) { var b = e.target.closest('[data-room]'); if (!b) return; if (roomLong) { roomLong = false; return; } if (rwSwiped) return; if (openRw) { closeRw(); return; } if (pcNarrow()) { document.querySelectorAll('[data-room].sel').forEach(function (x) { x.classList.remove('sel'); }); b.classList.add('sel'); return; } openRoom(b.dataset.room); });      // PC 작은 창: 한 번 누르면 고르기, 두 번 눌러야 열림
   $('#roomList').addEventListener('pointerdown', function (e) {
