@@ -804,14 +804,14 @@
     try {
       var linked = {}; cyx.friends.forEach(function (f) { if (f.status !== 'ok') return; if (f.from_app === SB.app && f.to_app !== SB.app) linked[cyPid(f.from_home)] = 1; if (f.to_app === SB.app && f.from_app !== SB.app) linked[cyPid(f.to_home)] = 1; });
       var cut = new Date(Date.now() - 3 * 864e5).toISOString();
-      var todo = insta.posts.filter(function (x) { return x.by !== 'me' && !x.story && !x.sbId && !x.noShare && linked[x.by] && x.at > cut; }).slice(-3);
+      var todo = insta.posts.filter(function (x) { return !x.story && !x.sbId && !x.noShare && (linked[x.by] || x.by === 'me') && x.at > cut; }).slice(-3);
       for (var i = 0; i < todo.length; i++) await igShare(todo[i].id, true);
     } finally { cyShareBusy = false; }
   }
   async function igUnshare(id) {
     var x = igFind(id); if (!x || !x.sbId) return;
     try { await sb('ig_posts?id=eq.' + encodeURIComponent(x.sbId), { method: 'DELETE' }); } catch (e) { fail(e); return; }
-    igSave(function (d) { var y = d.posts.filter(function (z) { return z.id === id; })[0]; if (y) { delete y.sbId; if (y.by !== 'me') y.noShare = true; } });
+    igSave(function (d) { var y = d.posts.filter(function (z) { return z.id === id; })[0]; if (y) { delete y.sbId; y.noShare = true; } });
   }
   async function loadExt() {
     if (!sbSpace()) { ext.posts = []; return; }
