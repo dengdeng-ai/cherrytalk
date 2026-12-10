@@ -2458,7 +2458,7 @@ def make_insta(cfg, act='sync'):
                     ops.append({'op': 'like', 'id': post['id'], 'by': pid})
                 if c:
                     ops.append({'op': 'comment', 'id': post['id'], 'comment': {'id': new_id('c'), 'by': pid, 'text': c, 'at': stamp()}})
-        if not post.get('story') and not post.get('crowd') and not post.get('ext') and mins(post['at'], stamp()) < 3 * 24 * 60 and act == 'auto':
+        if not post.get('story') and not post.get('crowd') and not post.get('ext') and mins(post['at'], stamp()) < 3 * 24 * 60 and act in ('auto', 'sync'):      # 예약 실행이 밀려도 앱에서 깨울 때 달리게
             ops.append({'op': 'crowd', 'id': post['id']})        # 모브 · 아는 캐릭터 댓글 (글마다 한 번)
             for q in pp:
                 rel = ig_knows(cfg, q, post.get('by')) if post.get('by') != 'me' else ''
