@@ -3176,6 +3176,13 @@
     if (from > 0) h.push('<div class="more">이전 대화</div>');
     var lastDay = from > 0 ? dayOf(all[from - 1].at) : '';
     var lastMe = null; for (var k = all.length - 1; k >= 0; k--) if (all[k].from === 'me') { lastMe = all[k]; break; }
+    if (!info.novel) rows = [].concat.apply([], rows.map(function (m) {        // *행동* 섞인 말: 행동은 가운데 줄, 말은 말풍선으로 나눠서
+      var t = vis(m.text || '');
+      if (m.img || m.sticker || m.money || m.reply || m.igStory != null || !/\*[^*\n]+\*/.test(t) || ACT_RE.test(t.trim()) || PHOTO_RE.test(t)) return [m];
+      var segs = t.split(/(\*[^*\n]+\*)/).map(function (x) { return x.trim(); }).filter(function (x) { return x && x.replace(/\*/g, '').trim(); });
+      if (segs.length < 2) return [m];
+      return segs.map(function (sg, k) { var o = Object.assign({}, m, { text: sg, _src: m }); if (k < segs.length - 1) { delete o.react; delete o.fav; delete o.bm; } return o; });
+    }));
     rows.forEach(function (m, i) {
       var prev = i ? rows[i - 1] : (from ? all[from - 1] : null), next = rows[i + 1];
       var d = dayOf(m.at);
@@ -3251,7 +3258,7 @@
       body = '<div class="col">' + (!me && first ? '<div class="nm">' + esc(pname(spk)) + '</div>' : '') + parts.join('') + '</div>';
       var unr = me && !busy && (!store.answered_upto || m.at > store.answered_upto) && vis(m.text + (m.img || m.money || m.sticker ? 'x' : '')) ? '<span class="unr">1</span>' : '';
       var meta = (showT || unr) ? '<div class="meta">' + unr + (showT ? '<span>' + timeLabel(m.at) + '</span>' : '') + '</div>' : '';
-      var retry = me && failed[m.id] && m === lastMe ? '<button class="retry" type="button" data-retry="1" aria-label="다시 요청"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4v4h-4"/></svg></button>' : '';
+      var retry = me && failed[m.id] && (m._src || m) === lastMe ? '<button class="retry" type="button" data-retry="1" aria-label="다시 요청"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4v4h-4"/></svg></button>' : '';
       var pic = !me ? '<div class="pic">' + (first ? '<div class="av" data-pid="' + esc(spk) + '"></div>' : '') + '</div>' : '';
       h.push('<div class="row ' + (me ? 'me' : 'him') + (first ? ' first' : '') + '" id="m-' + esc(m.id) + '">' + pic + body + meta + retry + '</div>');
     });
