@@ -1546,3 +1546,6 @@ html.kt #vChat .row .b::after{display:none}
 .cyby{display:flex;align-items:center;gap:5px;flex:none;font-size:11px;color:var(--pt);padding:0;max-width:40%}
 .cyby .av{width:20px;height:20px;border-radius:2px;font-size:9px}
 .cymore{float:right;font:10px/1.4 Galmuri9,var(--cyf);color:var(--sub);padding:0}
+@font-face{font-family:'DosSammul';src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_eight@1.0/DOSSaemmul.woff') format('woff');font-weight:normal;font-display:swap}
+.cyhost{min-height:100%}
+html.wide.cywide #igFeed{background:none}
