@@ -4617,7 +4617,7 @@
       store.chat.forEach(function (m) {
         if (!capSel[m.id]) return;
         var src = document.getElementById('m-' + m.id); if (!src) return;
-        var c = src.cloneNode(true); c.removeAttribute('id'); c.classList.remove('capon', 'shit', 'scur', 'flash'); c.querySelectorAll('.unr,.retry').forEach(function (x) { x.remove(); });
+        var c = src.cloneNode(true); c.removeAttribute('id'); c.classList.remove('capon', 'shit', 'scur', 'flash'); c.style.transform = ''; c.style.transition = ''; c.style.opacity = ''; c.querySelectorAll('.unr,.retry').forEach(function (x) { x.remove(); });
         inner.appendChild(c);
       });
       // 아이폰은 blob 주소 그림을 캡처에 못 넣어서, 그림을 전부 data 주소로 바꿔 둠
