@@ -3457,7 +3457,7 @@
       }
       var act0 = vis(m.text).trim();
       if (!m.img && !m.sticker && !m.money && ACT_RE.test(act0)) {        // 행동 지문: 가운데 한 줄 (시각 같이)
-        h.push('<div class="row actrow" id="m-' + esc(m.id) + '"><div class="actl" data-id="' + esc(m.id) + '"><span>' + esc(act0.slice(1, -1).trim()) + '</span></div></div>');
+        h.push('<div class="row actrow ' + (m.from === 'me' ? 'me' : 'him') + '" id="m-' + esc(m.id) + '"><div class="actl" data-id="' + esc(m.id) + '"><span>' + esc(act0.slice(1, -1).trim()) + '</span></div></div>');
         return;
       }
       var first = !prev || isActM(prev) || prev.from !== m.from || (prev.who || '') !== (m.who || '') || dayOf(prev.at) !== d;
