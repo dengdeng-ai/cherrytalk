@@ -1779,3 +1779,24 @@ html.pc .igsn,html.pc .cropper,html.pc .viewer{zoom:var(--uiz)}
 html.pc .igsn{top:calc(var(--tbh,0px) / var(--uiz))!important}
 html.pc .cropper{top:calc(var(--tbh,0px) / var(--uiz))!important}
 html.pc [data-room].sel{background:var(--accSoft)}
+/* + 메뉴: 카톡처럼 위 큰 칸 두 개, 밑에 묶음 목록 */
+.pl2{padding:10px 14px calc(14px + env(safe-area-inset-bottom));max-height:84vh;overflow-y:auto;background:var(--bg)}
+.pl2 .pltop{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 10px}
+.pltile{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:16px;height:84px;padding:14px 16px;border-radius:18px;background:var(--card);color:var(--ink);border:0;text-align:left}
+.pltile.dk{background:#1f1f22;color:#fff}
+.pltile svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pltile b{font-size:15px}
+.plg{background:var(--card);border-radius:18px;padding:4px 0;margin-bottom:10px}
+.plr{display:flex;align-items:center;gap:12px;width:100%;padding:10px 16px;border:0;background:none;color:var(--ink);font-size:14.5px;text-align:left}
+.plr:active{background:var(--chip)}
+.plri{width:30px;height:30px;border-radius:9px;background:var(--chip);display:grid;place-items:center;flex:none}
+.plri svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+/* 선물 · 위치 · 일정 카드 */
+.shc{position:relative;width:210px;border-radius:14px;overflow:hidden;background:var(--card);border:1px solid var(--line);user-select:none;-webkit-user-select:none}
+.shch{display:flex;align-items:center;gap:7px;padding:10px 12px;font-size:12.5px;font-weight:600;color:#fff}
+.shch svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.shc-g .shch{background:#c0524a}.shc-l .shch{background:#4a8a6a}.shc-p .shch{background:#5b7fc2}
+.shcb{padding:12px;display:flex;flex-direction:column;gap:3px}
+.shcb b{font-size:14.5px;color:var(--ink);word-break:keep-all}
+.shcb span{font-size:12.5px;color:var(--sub)}
+.pl2 .plr{display:flex!important;flex-direction:row!important;justify-content:flex-start!important;align-items:center!important;gap:12px!important}.pl2 .pltile{display:flex!important;flex-direction:column!important;align-items:flex-start!important}

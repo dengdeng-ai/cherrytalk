@@ -18,6 +18,12 @@
   };
   var OOC_RE = /\*\s*OOC\s*[:：][\s\S]*?\*/gi;
   var PHOTO_RE = /^\(\s*사진\s*[:：]\s*([^()]+?)\s*\)$/;
+  var SHARE_RE = /^\(\s*(선물|위치|일정)\s*[:：]\s*([^()]+?)\s*\)$/;      // 선물 · 위치 · 일정 카드
+  var SHARE_IC = { '선물': '<rect x="4" y="9" width="16" height="11" rx="2"/><path d="M3 9h18v-3H3zM12 6v14M12 6c-1.5-3-5-3-5-.5S12 6 12 6zm0 0c1.5-3 5-3 5-.5S12 6 12 6z"/>', '위치': '<path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>', '일정': '<rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4M8.5 14l2 2 4-4"/>' };
+  function shareCard(kind, body, m, heart) {
+    var sub = kind === '선물' ? '선물이 도착했어요' : kind === '위치' ? '위치를 보냈어요' : '일정을 공유했어요', parts = String(body).split(/\s*[·|]\s*/);
+    return '<div class="shc shc-' + ({ '선물': 'g', '위치': 'l', '일정': 'p' }[kind]) + '" data-id="' + esc(m.id) + '">' + heart + '<div class="shch"><svg viewBox="0 0 24 24">' + SHARE_IC[kind] + '</svg><span>' + esc(sub) + '</span></div><div class="shcb"><b>' + esc(parts[0]) + '</b>' + (parts[1] ? '<span>' + esc(parts.slice(1).join(' · ')) + '</span>' : '') + '</div></div>';
+  }
 
   var PEOPLE_DEF = { chanhee: '임찬희', bomin: '류보민', wooju: '비우주', yuri: '표유리', beom: '차범' };
   var REL_DEF = {"main": "임찬희: 해담중·해담고 동창이자 대학 동기. 늘 같이 담배 피우는 편한 사이\n류보민: 천사하우스 1층 하숙생. 가끔 같이 술 마심. '바쁘고 능숙한 형'으로 여기고, 이성관계로 혼자 멋대로 동질감 느낌\n표유리: 소문으로 별명만 아는 사이('미친개'와 '공주'). 직접 본 적 없음", "chanhee": "서미르: 해담중·해담고 동창이자 대학 동기. 늘 같이 담배 피우는 편한 사이", "bomin": "서미르: 천사하우스 주인 아들. 귀여운 후배로 여김. 가끔 아는 바에 같이 술 마시러 감", "wooju": "표유리: 친척. 자기가 표청문 집을 나간 해에 그 집에 들어온 애. 독한 녀석이라 생각함. 친하지도 나쁘지도 않음", "yuri": "비우주: 친척. 할아버지 집에 먼저 살다 나간 사람. 친하지도 나쁘지도 않음\n서미르: 소문으로 별명만 아는 사이('공주'와 '미친개'). 직접 본 적 없음", "beom": ""};      // 캐릭터끼리 관계 기본값
@@ -2770,7 +2776,7 @@
       return a.i - b.i;
     });
     L.innerHTML = list.map(function (o) { return o.x; }).map(function (x) {
-      var m = lastOf(x.id), t = m ? (m.callEnd ? '음성통화' + (m.callEnd.sec ? ' ' + mmss(m.callEnd.sec) : '') : vis(m.text).replace(/\*/g, '').replace(/\s+/g, ' ').trim() || (m.money ? '송금 ' + won(m.money.amt) : m.sticker ? '이모티콘' : '사진')) : '';
+      var m = lastOf(x.id), t = m ? (m.callEnd ? '음성통화' + (m.callEnd.sec ? ' ' + mmss(m.callEnd.sec) : '') : vis(m.text).replace(SHARE_RE, function (_, k) { return k === '선물' ? '선물' : k === '위치' ? '위치' : '일정'; }).replace(/\*/g, '').replace(/\s+/g, ' ').trim() || (m.money ? '송금 ' + won(m.money.amt) : m.sticker ? '이모티콘' : '사진')) : '';
       if (m && x.group && m.from === 'ai' && m.who) t = pname(m.who) + ': ' + t;
       var pics = x.group ? '<div class="gav">' + x.members.slice(0, 2).map(function (pid) { return '<div class="av" data-pid="' + esc(pid) + '"></div>'; }).join('') + '</div>' : '<div class="av" data-pid="' + esc(x.pid) + '"></div>';
       var pinOn = pins.indexOf(x.id) >= 0, favOn = !!favs[x.id], muteOn = !!mutes[x.id];
@@ -3356,8 +3362,9 @@
       var parts = [];
       if (m.sticker) parts.push('<div class="stk" data-id="' + esc(m.id) + '">' + (m.reply ? '<div class="quote" data-qgo="' + esc(m.reply.id) + '"><b>' + esc(m.reply.who) + '</b><span>' + esc(m.reply.text) + '</span></div>' : '') + stkImg(m.sticker) + heart + '</div>');
       if (m.img) parts.push('<div class="photo' + (m.land ? ' land' : '') + '" data-img="' + esc(m.img) + '" data-id="' + esc(m.id) + '">' + heart + '</div>');
-      var pm = PHOTO_RE.exec(t);
-      if (pm) parts.push('<div class="pcard" data-id="' + esc(m.id) + '">' + heart + '<svg viewBox="0 0 24 24"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.8l1.2-2h5l1.2 2h1.8A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.3"/></svg><span>' + esc(pm[1]) + '</span></div>');
+      var pm = PHOTO_RE.exec(t), sc = SHARE_RE.exec(t);
+      if (sc) parts.push(shareCard(sc[1], sc[2], m, heart));
+      else if (pm) parts.push('<div class="pcard" data-id="' + esc(m.id) + '">' + heart + '<svg viewBox="0 0 24 24"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.8l1.2-2h5l1.2 2h1.8A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.3"/></svg><span>' + esc(pm[1]) + '</span></div>');
       else if (t && /\*[^*\n]+\*/.test(t) && !m.reply && m.igStory == null) {      // 행동 지문: *…* 는 별표 없이 따로 한 줄 말풍선
         var segs = t.split(/(\*[^*\n]+\*)/).map(function (x) { return x.trim(); }).filter(Boolean);
         segs.forEach(function (sg, si) { var act = /^\*[^*\n]+\*$/.test(sg), tx = act ? sg.slice(1, -1).trim() : sg.replace(/^\*+|\*+$/g, '').trim(); if (tx) parts.push('<div class="b' + (act ? ' act' : '') + '" data-id="' + esc(m.id) + '">' + (act ? esc(tx) : linky(tx)) + (si === segs.length - 1 ? heart : '') + '</div>'); });
@@ -3787,6 +3794,9 @@
     { k: 'suggest', label: '자동 답변', bg: '#7a8a9e', svg: '<path d="M12 3.5l1.8 4.7 4.7 1.8-4.7 1.8L12 16.5l-1.8-4.7L5.5 10l4.7-1.8z"/><path d="M18.5 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>' },
     { k: 'call', label: '전화', bg: '#3f8f6b', svg: '<path d="M5 4.5h3l1.5 4-2 1.3a11 11 0 0 0 6.7 6.7l1.3-2 4 1.5v3a1.5 1.5 0 0 1-1.6 1.5A16 16 0 0 1 3.5 6.1 1.5 1.5 0 0 1 5 4.5z"/>' },
     { k: 'cap', label: '캡처', bg: '#4f6b8a', svg: '<path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/>' },
+    { k: 'gift', label: '선물하기', bg: '#c0524a', svg: '<rect x="4" y="9" width="16" height="11" rx="2"/><path d="M3 9h18v-3H3zM12 6v14"/>' },
+    { k: 'loc', label: '위치', bg: '#4a8a6a', svg: '<path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>' },
+    { k: 'plan', label: '일정', bg: '#5b7fc2', svg: '<rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>' },
     { k: 'money', label: '송금', bg: '#3d7a5a', svg: '<rect x="3.5" y="6" width="17" height="12" rx="2.5"/><path d="M8 10l1.6 4.5L12 10l2.4 4.5L16 10M7.5 12h9"/>' },
     { k: 'end', label: '장면 끝내기', bg: '#6f6a64', svg: '<rect x="6" y="6" width="12" height="12" rx="2.5"/>' },
     { k: 'ooc', label: 'OOC 지시', bg: '#8d6bc7', svg: '<path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5H10l-4 3v-3H5A1.5 1.5 0 0 1 3.5 15V7A1.5 1.5 0 0 1 5 5.5z"/><path d="M8.5 11h7"/>' },
@@ -3800,14 +3810,18 @@
       if (it.k === 'skip' || it.k === 'suggest' || it.k === 'end') return false;      // 장면 끝내기는 현실방에만      // 대면 방: 이어서 진행, 자동 답변, OOC 지시만
       return (it.k !== 'letter' || (room === 'main' && !ms().letters[letterDay()])) && !(PC && it.k === 'camera');
     });
-    layer.className = 'layer'; layer.innerHTML = '<div class="sheet plussheet"><i class="grab"></i><div class="plgrid"></div></div>'; layer.hidden = false;
-    var sh = $('.sheet', layer), gd = $('.plgrid', sh);
+    layer.className = 'layer'; layer.innerHTML = '<div class="sheet plussheet pl2"><i class="grab"></i><div class="pltop"></div><div class="plgs"></div></div>'; layer.hidden = false;
+    var sh = $('.sheet', layer), top = $('.pltop', sh), gs = $('.plgs', sh);
     swipeDown(sh, null, closeLayer);
-    items.forEach(function (it) {
-      var b = document.createElement('button'); b.type = 'button'; b.className = 'pl';
-      b.innerHTML = '<span class="plic" style="background:' + it.bg + '"><svg viewBox="0 0 24 24">' + it.svg + '</svg></span><span></span>';
-      b.lastChild.textContent = it.label;
-      b.onclick = function () { if (it.k === 'album' || it.k === 'camera') { plusAct(it.k); return; } closeLayer(); plusAct(it.k); }; gd.appendChild(b);
+    var by = {}; items.forEach(function (it) { by[it.k] = it; });
+    var run = function (it) { if (it.k === 'album' || it.k === 'camera') { plusAct(it.k); return; } closeLayer(); plusAct(it.k); };
+    ['camera', 'album'].forEach(function (k) { var it = by[k]; if (!it) return; var b = document.createElement('button'); b.type = 'button'; b.className = 'pltile' + (k === 'camera' ? ' dk' : ''); b.innerHTML = '<svg viewBox="0 0 24 24">' + it.svg + '</svg><b></b>'; b.lastChild.textContent = k === 'album' ? '앨범' : it.label; b.onclick = function () { run(it); }; top.appendChild(b); });
+    if (!top.children.length) top.remove();
+    [['gift', 'money'], ['pcard', 'loc', 'plan'], ['cont', 'suggest', 'call', 'cap', 'letter'], ['ooc', 'skip', 'end']].forEach(function (g) {
+      var list = g.filter(function (k) { return by[k]; }); if (!list.length) return;
+      var box = document.createElement('div'); box.className = 'plg';
+      list.forEach(function (k) { var it = by[k], b = document.createElement('button'); b.type = 'button'; b.className = 'plr'; b.innerHTML = '<span class="plri"><svg viewBox="0 0 24 24">' + it.svg + '</svg></span><span></span>'; b.lastChild.textContent = it.label; b.onclick = function () { run(it); }; box.appendChild(b); });
+      gs.appendChild(box);
     });
   };
   function endScene() { var lm = store.chat[store.chat.length - 1]; if (lm && lm.sceneEnd) { toast('이미 끝났어요'); return; } send({ sceneEnd: true }); toast('장면을 끝냈어요'); }
@@ -3828,6 +3842,9 @@
     else if (k === 'regen') { if (!lastReply()) toast('다시 할 답장이 없어요'); else setTimeout(regenMenu, 180); }
     else if (k === 'skip') setTimeout(skipTime, 180);
     else if (k === 'money') setTimeout(moneyBox, 180);
+    else if (k === 'gift') setTimeout(function () { editLine('무슨 선물을 보낼까요?', '').then(function (v) { v = (v || '').replace(/[()]/g, ' ').trim(); if (v) send({ text: '(선물: ' + v + ')' }); }); }, 180);
+    else if (k === 'loc') setTimeout(function () { editLine('어디예요?', '').then(function (v) { v = (v || '').replace(/[()]/g, ' ').trim(); if (v) send({ text: '(위치: ' + v + ')' }); }); }, 180);
+    else if (k === 'plan') setTimeout(async function () { var w = await editLine('언제요?', ''); if (w == null || !w.trim()) return; var v = await editLine('무슨 일정이에요?', ''); if (v == null || !v.trim()) return; send({ text: '(일정: ' + v.replace(/[()·]/g, ' ').trim() + ' · ' + w.replace(/[()·]/g, ' ').trim() + ')' }); }, 180);
     else if (k === 'suggest') autoReply();
     else if (k === 'call') { SND.start(); setTimeout(function () { callFrom(room); }, 150); }
     else if (k === 'cap') { var lm = store.chat[store.chat.length - 1]; startCap(lm && lm.id); }
