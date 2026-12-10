@@ -4056,6 +4056,10 @@
   }
   // 답장: 말풍선을 왼쪽으로 밀면 그 말에 답장
   var replyTo = null;
+  tIn.addEventListener('keydown', function (e) {        // 빈 입력창에서 지우기: 답장 → 이모티콘 미리보기 순서로 없애기
+    if (e.key !== 'Backspace' || tIn.value || e.isComposing) return;
+    if (replyTo) { setReply(null); e.preventDefault(); } else if (stkPick) { stkPrev(null); e.preventDefault(); }
+  });
   function setReply(m) {
     var old = $('#fChat .rq'); if (old) old.remove();
     if (!m) { replyTo = null; return; }
