@@ -3537,7 +3537,14 @@
   }, { passive: false });
   $('#fChat').addEventListener('submit', function (e) {
     e.preventDefault(); var v = tIn.value.trim(); if (!ready) return;
-    if (!v && !stkPick) { if (roomInfo(room).face && !busyR[room]) { haptic(); send({ cont: 'basic', contLabel: '계속' }); } return; }
+    if (!v && !stkPick) {
+      if (roomInfo(room).face && !busyR[room]) {
+        haptic(); var lm = store.chat[store.chat.length - 1], r0 = room;
+        if (lm && lm.from === 'me' && !lm.sceneEnd && !lm.sceneStart && !lm.cont) { clearTimeout(timers[r0]); timers[r0] = null; fire(r0); }      // 현실방: 다 쳤으면 빈 칸 전송으로 답 받기
+        else send({ cont: 'basic', contLabel: '계속' });      // 이미 답이 와 있으면 이어서 진행
+      }
+      return;
+    }
     tIn.value = ''; grow(tIn, 130); updSend(); keepDraft();
     if (stkPick) { var sk = { sticker: stkPick, text: '' }; if (replyTo && !v) { sk.reply = replyTo; setReply(null); } stkPrev(null); send(sk); if (!v) return; }
     if (roomInfo(room).face && !roomInfo(room).novel && /\*[^*\n]+\*/.test(v) && !ACT_RE.test(v.trim())) {      // 현실방: *행동* 이랑 말을 따로 (행동은 가운데 줄로)
@@ -3755,6 +3762,7 @@
     if (m.sceneEnd) { job.then(function () { Core.runAI('memory', { room: r }).catch(function () {}); }, function () {}); return; }      // 장면 끝: 기억에 접어 넣기
     if (!vis(m.text) && !m.img && !m.sticker && !m.skip && !m.cont && !m.money && !m.callStart) { job.then(function () { toast('다음 답부터 반영돼요'); }, function () {}); return; }
     if (m.call) { callHold(r); if (CALL) renderCall(); return; }   // 통화 중: 말 끝날 때까지 조금 기다렸다가
+    if (roomInfo(r).face && !m.cont && !m.skip) return;        // 현실방: 자동으로 답 안 함 (빈 칸 전송 누르면 답)
     clearTimeout(timers[r]); timers[r] = setTimeout(function () { timers[r] = null; fire(r); }, 5000);
   }
   // 아직 치는 중이면 답장 부르는 걸 미룸 (한 마디만 읽고 답하는 것 방지)
