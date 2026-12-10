@@ -3368,8 +3368,9 @@
     }).join('');
   }
   function actNames(t, mine) {        // 캐릭터 지문: 이름만 살짝 진하게 (누구 행동인지)
-    var h = esc(t); if (mine) return h;
-    var x = roomInfo(room), ns = (x.group ? x.members : [x.pid || 'main']).map(function (p) { return pname(p); }).filter(Boolean);
+    var h = esc(t), x = roomInfo(room);
+    var ns = mine ? [pname(roomMe(room)), (cfg.user_name || '')].filter(Boolean) : (x.group ? x.members : [x.pid || 'main']).map(function (p) { return pname(p); }).filter(Boolean);
+    ns = ns.filter(function (n, i) { return ns.indexOf(n) === i; });
     ns.sort(function (a, b) { return b.length - a.length; }).forEach(function (n) { var en = esc(n); h = h.split(en).join('\u0000' + en + '\u0001'); });
     return h.replace(/\u0000/g, '<b class="anm">').replace(/\u0001/g, '</b>');
   }
