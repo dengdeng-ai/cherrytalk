@@ -657,6 +657,8 @@
     curTab = tab; setTimeout(syncBar, 0);
     if (wide() && tab !== 'vChat') leftTab = tab;
     ['vFriends', 'vRooms', 'vChat', 'vCall', 'vFace', 'vInsta', 'vLetter', 'vSet'].forEach(function (t) { $('#' + t).hidden = wide() ? !(t === 'vChat' || t === leftTab) : t !== tab; });
+    document.documentElement.classList.toggle('cywide', wide() && tab === 'vInsta');      // PC: 미니홈피는 가운데 넓게
+    if (wide() && tab === 'vInsta') $('#vChat').hidden = true;
     if (wide() && tab === 'vChat' && leftTab === 'vRooms') renderRooms();
     if (tab === 'vFriends') renderFriends();
     if (tab === 'vCall') { renderCalls(); loadPreviews(); }
@@ -1038,7 +1040,7 @@
     var folders = posts.reduce(function (o, x) { if (x.folder && o.indexOf(x.folder) < 0) o.push(x.folder); return o; }, []);
     if (cyS.folder && folders.indexOf(cyS.folder) < 0) cyS.folder = '';
     var h = '<div class="cy"><div class="cyskin"><div class="cyst">'
-      + '<div class="cytop"><span class="cytd">TODAY <b>' + td.t + '</b><i></i>TOTAL ' + td.total.toLocaleString() + '</span><b class="cyttl"></b></div>'
+      + '<div class="cytop"><span class="cytd">TODAY <b>' + td.t + '</b><i></i>TOTAL ' + td.total.toLocaleString() + '</span><b class="cyttl"></b>' + (!isX && igCfg(who).id ? '<span class="cyaddr">' + esc(igCfg(who).id) + '</span>' : '') + '</div>'
       + '<div class="cygrid"><section class="cypn cyleft">'
       + (shared ? '<button type="button" class="cymd"' + (who === 'me' ? ' data-cymood' : '') + '>TODAY IS... - <b>' + esc(cyMood(who)) + '</b></button>' : '')
       + '<div class="cypf"><div class="av cyav" data-pid="' + esc(igAvPid(who)) + '"></div><div class="cypi"><p class="cyintro"></p>'

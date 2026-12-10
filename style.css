@@ -1520,8 +1520,17 @@ html.kt #vChat .row .b::after{display:none}
 .cysx button{padding:5px 12px;border:1px solid var(--line);border-radius:8px}
 .cysx button.on{border-color:var(--acc);color:var(--acc)}
 /* 넓을 때: 왼쪽 프로필 · 고리 · 본문 · 오른쪽 세로 탭 */
+@media (min-width:900px){
+  html.wide.cywide .app,html.wide.cywide.fold .app{grid-template-columns:76px 1fr}
+  html.wide.cywide #vInsta{grid-column:2;border-right:0;overflow:hidden}
+}
+.cyaddr{flex:none;font:10px/1 Galmuri9,var(--cyf);opacity:.7}
 @container (min-width:700px){
-  .cy{padding:14px}
+  .cy{padding:24px 20px 40px;max-width:940px;margin:0 auto}
+  .cyskin{padding:12px;border-radius:16px}
+  .cyst{padding:10px 12px 14px;border-radius:12px}
+  .cytop{padding:2px 6px 10px}
+  .cytop .cyttl{text-align:center}
   .cygrid{display:grid;grid-template-columns:200px 14px 1fr 60px;gap:0;align-items:start}
   .cygrid>.cyleft{order:0}
   .cytab{order:0;flex-direction:column;gap:3px;margin:12px 0 0 -1px}
