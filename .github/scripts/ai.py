@@ -822,6 +822,8 @@ def stickers():
                 _STK = json.load(f)
         except Exception:
             _STK = []
+        if (load(CONFIG, None) or {}).get('stk_base_off'):
+            _STK = []
         mine = (load('data/stickers.json', None) or {}).get('items') or []      # 내가 넣은 이모티콘
         _STK = _STK + [{'id': x['id'], 'name': x['name'], 'use': x.get('use', '')} for x in mine if x.get('name') and not x.get('removed')]
     return _STK
@@ -856,28 +858,71 @@ def gemini_vision(prompt, img, mime='image/png'):
     return None
 
 
+def gemini_vision_many(prompt, imgs):
+    """그림 여러 장 한 번에 (무료 키는 분당 요청 수가 적어서)"""
+    key = os.environ.get('GEMINI_API_KEY', '').strip()
+    if not key:
+        print('[이모티콘] GEMINI_API_KEY 가 없어요')
+        return None
+    parts = [{'text': prompt}]
+    for i, (raw, mime) in enumerate(imgs):
+        parts += [{'text': f'[{i + 1}번]'}, {'inline_data': {'mime_type': mime, 'data': base64.b64encode(raw).decode()}}]
+    body = {'contents': [{'parts': parts}], 'generationConfig': {'responseMimeType': 'application/json', 'temperature': 0.4}}
+    for m in GEMINI_MODELS:
+        for attempt in range(2):
+            req = urllib.request.Request(f'https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent', data=json.dumps(body).encode(), method='POST',
+                                         headers={'Content-Type': 'application/json', 'x-goog-api-key': key})
+            try:
+                with urllib.request.urlopen(req, timeout=90) as r:
+                    d = json.loads(r.read().decode())
+                t = ''.join(p.get('text', '') for p in ((d.get('candidates') or [{}])[0].get('content') or {}).get('parts') or [])
+                return json.loads(re.sub(r'^```(?:json)?|```$', '', t.strip()).strip())
+            except urllib.error.HTTPError as e:
+                print(f'[이모티콘] {m}: HTTP {e.code} {e.read()[:200]!r}')
+                if e.code == 429 and attempt == 0:
+                    time.sleep(25)
+                    continue
+                if e.code in (401, 403):
+                    return None
+                break
+            except Exception as e:
+                print(f'[이모티콘] {m}: {type(e).__name__}')
+                break
+    return None
+
+
 def make_stickers():
-    """이름 없는 내 이모티콘에 이름 · 쓸 때 붙이기"""
+    """이름 없는 내 이모티콘에 이름 · 쓸 때 붙이기 (8장씩 묶어서, 한 번 돌 때 최대 12묶음)"""
     items = (load('data/stickers.json', None) or {}).get('items') or []
     have = [x['name'] for x in stickers() if x.get('name')]
+    todo = [x for x in items if not x.get('name') and not x.get('removed') and x.get('img')]
     out = []
-    for x in items:
-        if x.get('name') or x.get('removed') or not x.get('img'):
+    for k in range(0, min(len(todo), 96), 8):
+        group, imgs = [], []
+        for x in todo[k:k + 8]:
+            try:
+                with open(path(x['img']), encoding='utf-8') as f:
+                    raw = unseal(f.read())
+            except OSError:
+                continue
+            group.append(x)
+            imgs.append((raw, 'image/png' if raw[:4] == b'\x89PNG' else 'image/jpeg'))
+        if not group:
             continue
-        try:
-            with open(path(x['img']), encoding='utf-8') as f:
-                raw = unseal(f.read())
-        except OSError:
+        got = gemini_vision_many(f'메신저 이모티콘 그림 {len(group)}장이야. 순서대로 한국어 JSON 배열 하나로만 답해: [{{"name": 이름(2~8자, 표정·행동·기분이 바로 떠오르게, 예: 등돌림, 출근완, 초롱초롱), "use": 언제 쓰는지(한 줄, 예: 삐졌을 때, 말 안 섞을 때)}}, ...]. 그림 속 글자가 있으면 이름에 반영해. 이름끼리 겹치지 않게. '
+                                 + ('이미 있는 이름과도 겹치지 않게: ' + ', '.join(have[-80:]) if have else ''), imgs)
+        if isinstance(got, dict):
+            got = next((v for v in got.values() if isinstance(v, list)), [])
+        if not isinstance(got, list):
             continue
-        mime = 'image/png' if raw[:4] == b'\x89PNG' else 'image/jpeg'
-        got = gemini_vision('메신저 이모티콘 그림이야. 한국어 JSON 하나로만 답해: {"name": 이모티콘 이름(2~8자, 표정·행동·기분이 바로 떠오르게, 예: 등돌림, 출근완, 초롱초롱), "use": 언제 쓰는지(한 줄, 예: 삐졌을 때, 말 안 섞을 때)}. 그림 속 글자가 있으면 이름에 반영해. '
-                            + ('이미 있는 이름과 겹치지 않게: ' + ', '.join(have[-60:]) if have else ''), raw, mime)
-        if not isinstance(got, dict) or not str(got.get('name') or '').strip():
-            continue
-        nm = re.sub(r'\s+', ' ', str(got['name'])).strip()[:20]
-        out.append({'id': x['id'], 'name': nm, 'use': str(got.get('use') or '').strip()[:60]})
-        have.append(nm)
-        print(f'[이모티콘] {x["id"]} → {nm}')
+        for x, g in zip(group, got):
+            if not isinstance(g, dict) or not str(g.get('name') or '').strip():
+                continue
+            nm = re.sub(r'\s+', ' ', str(g['name'])).strip()[:20]
+            out.append({'id': x['id'], 'name': nm, 'use': str(g.get('use') or '').strip()[:60]})
+            have.append(nm)
+        print(f'[이모티콘] {len(out)}개 이름 붙임')
+        time.sleep(5)
     return {'stickers': out} if out else None
 
 

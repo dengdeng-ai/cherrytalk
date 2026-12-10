@@ -3175,7 +3175,7 @@
       }
       var act0 = vis(m.text).trim();
       if (!m.img && !m.sticker && !m.money && ACT_RE.test(act0)) {        // 행동 지문: 가운데 한 줄 (시각 같이)
-        h.push('<div class="row actrow" id="m-' + esc(m.id) + '"><div class="actl" data-id="' + esc(m.id) + '"><span>' + esc(act0.slice(1, -1).trim()) + '</span><em>' + timeLabel(m.at) + '</em></div></div>');
+        h.push('<div class="row actrow" id="m-' + esc(m.id) + '"><div class="actl" data-id="' + esc(m.id) + '"><span>' + esc(act0.slice(1, -1).trim()) + '</span></div></div>');
         return;
       }
       var first = !prev || isActM(prev) || prev.from !== m.from || (prev.who || '') !== (m.who || '') || dayOf(prev.at) !== d;
@@ -3258,23 +3258,59 @@
   // ---------------------------------------------------------------- 이모티콘
   var STK = [{"id": "d01", "name": "등돌림"}, {"id": "d02", "name": "백허그"}, {"id": "d03", "name": "광기 질주"}, {"id": "d04", "name": "출근완"}, {"id": "d05", "name": "퇴그니 ㅎㅎ"}, {"id": "d06", "name": "초롱초롱"}, {"id": "d07", "name": "선글라스 통화"}, {"id": "d08", "name": "엎드려 흐뭇"}, {"id": "d09", "name": "식은땀"}, {"id": "d10", "name": "들썩들썩"}, {"id": "d11", "name": "긁적"}, {"id": "d12", "name": "헤드폰"}, {"id": "d13", "name": "Hi"}, {"id": "d14", "name": "꼭 가야됩니까"}, {"id": "d15", "name": "근육 자랑"}, {"id": "d16", "name": "삿대질 싸움"}, {"id": "d17", "name": "뿌듯"}, {"id": "d18", "name": "물벼락"}, {"id": "d19", "name": "뿌아앙 오열"}, {"id": "d20", "name": "혼자 뚱뚱"}, {"id": "d21", "name": "손하트"}, {"id": "d22", "name": "신나는 춤"}, {"id": "d23", "name": "엄지척"}, {"id": "d24", "name": "째려봄"}, {"id": "d25", "name": "발악"}, {"id": "d26", "name": "엉엉"}, {"id": "d27", "name": "시무룩"}, {"id": "d28", "name": "눈물"}, {"id": "d29", "name": "어깨 으쓱"}, {"id": "d30", "name": "기둥 뒤 엿보기"}, {"id": "d31", "name": "졸림"}, {"id": "d32", "name": "훌쩍"}, {"id": "d33", "name": "토닥토닥"}, {"id": "d34", "name": "빡쳐서 돌진"}], stkPick = null;
   var USTK = [], USTKF = 'data/stickers.json';      // 내가 넣은 이모티콘 (암호화 저장)
-  function stkAll() { return STK.concat(USTK.filter(function (x) { return !x.removed; })); }
+  function stkAll() { return (cfg.stk_base_off ? [] : STK).concat(USTK.filter(function (x) { return !x.removed; })); }
   function stkU(id) { for (var i = 0; i < USTK.length; i++) if (USTK[i].id === id) return USTK[i]; return null; }
   function stkName(id) { var u = stkU(id); if (u) return u.name || '이모티콘'; for (var i = 0; i < STK.length; i++) if (STK[i].id === id) return STK[i].name; return '이모티콘'; }
   function stkSrc(id) { return 'stickers/' + String(id).replace(/[^a-z0-9]/gi, '') + '.png?v=2'; }
   function stkImg(id, extra) { var u = stkU(id); return u ? '<img data-ustk="' + esc(u.img) + '" alt="' + esc(u.name || '') + '"' + (extra || '') + '>' : '<img src="' + stkSrc(id) + '" alt=""' + (extra || '') + '>'; }
   function fillUstk(root) { (root || document).querySelectorAll('img[data-ustk]:not([src])').forEach(function (im) { Core.imageURL(im.dataset.ustk).then(function (u) { if (u) im.src = u; }).catch(function () {}); }); }
   function loadUstk() { return Core.readJSON(USTKF, { items: [] }).then(function (x) { USTK = ((x.data || {}).items) || []; }).catch(function () {}); }
-  async function stkAdd() {        // 이모티콘 넣기: 그림 고르면 올리고, Gemini가 이름 · 쓸 때를 붙임
-    var fi = document.createElement('input'); fi.type = 'file'; fi.accept = 'image/*'; fi.multiple = true;
+  function stkAddMenu() {
+    var items = [{ label: '이모티콘 넣기', run: function () { stkAdd(false); } }, { label: '전부 지우고 새로 넣기', del: true, run: function () { stkAdd(true); } }];
+    items.push({ label: cfg.stk_base_off ? '기본 이모티콘 다시 보이기' : '기본 이모티콘 숨기기', run: function () { stkBase(!cfg.stk_base_off); } });
+    menu(items);
+  }
+  async function stkBase(off) {
+    try { cfg = await Core.modifyJSON(CFG, {}, function (d) { if (off) d.stk_base_off = true; else delete d.stk_base_off; return d; }, '이모티콘'); } catch (e) { fail(e); return; }
+    if ($('#stkPanel')) { stkPanel(false); stkPanel(true); }
+  }
+  async function stkFiles(list) {        // 그림 여러 장 · zip 풀어서 그림만
+    var out = [];
+    for (var i = 0; i < list.length; i++) {
+      var f = list[i];
+      if (/\.zip$/i.test(f.name) || f.type === 'application/zip' || f.type === 'application/x-zip-compressed') {
+        if (!window.JSZip) await new Promise(function (ok, no) { var sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
+        var z = await window.JSZip.loadAsync(f), names = Object.keys(z.files).filter(function (n) { return !z.files[n].dir && /\.(png|jpe?g|gif|webp)$/i.test(n) && !/__MACOSX|(^|\/)\./.test(n); }).sort();
+        for (var j = 0; j < names.length; j++) { var bl = await z.files[names[j]].async('blob'); out.push({ file: new File([bl], names[j].split('/').pop(), { type: /\.png$/i.test(names[j]) ? 'image/png' : /\.gif$/i.test(names[j]) ? 'image/gif' : /\.webp$/i.test(names[j]) ? 'image/webp' : 'image/jpeg' }), pack: names[j].indexOf('/') > 0 ? names[j].split('/')[0] : f.name.replace(/\.zip$/i, '') }); }
+      } else if (/^image\//.test(f.type)) out.push({ file: f, pack: '' });
+    }
+    return out;
+  }
+  async function stkAdd(wipe) {        // 이모티콘 넣기: 그림(여러 장) · zip 고르면 올리고, Gemini가 이름 · 쓸 때를 붙임
+    var fi = document.createElement('input'); fi.type = 'file'; fi.accept = 'image/*,.zip,application/zip'; fi.multiple = true;
     fi.onchange = async function () {
-      var fs = [].slice.call(fi.files || []).slice(0, 20); if (!fs.length) return;
-      toast('이모티콘을 올리는 중이에요'); var add = [];
-      for (var i = 0; i < fs.length; i++) { try { var up = await Core.uploadImage(fs[i], 'stickers', { png: true, max: 360 }); add.push({ id: uid('u'), img: up.path, name: '', use: '', at: stamp() }); } catch (e) { fail(e); } }
-      if (!add.length) return;
-      try { var d = await Core.modifyJSON(USTKF, { items: [] }, function (x) { x.items = (x.items || []).concat(add); return x; }, '이모티콘'); USTK = d.items || []; } catch (e) { fail(e); return; }
-      stkPanel(false); stkPanel(true); toast('이름을 붙이는 중이에요');
-      Core.runAI('stickers', { room: 'main' }).then(function (r) { if (r !== 'success') toast('이름을 못 붙였어요'); return loadUstk(); }).then(function () { if ($('#stkPanel')) { stkPanel(false); stkPanel(true); } }).catch(function () {});
+      var fs; try { fs = (await stkFiles([].slice.call(fi.files || []))).slice(0, 300); } catch (e) { fail(e); return; }
+      if (!fs.length) { toast('그림을 못 찾았어요'); return; }
+      if (wipe && !(await ask('지금 있는 이모티콘을 전부 지우고 ' + fs.length + '개로 바꿀까요?', '', '바꾸기', true))) return;
+      var add = [];
+      for (var i = 0; i < fs.length; i++) {
+        if (i % 10 === 0) toast('이모티콘을 올리는 중이에요 (' + i + '/' + fs.length + ')');
+        try { var up = await Core.uploadImage(fs[i].file, 'stickers', { png: true, max: 360 }); add.push({ id: uid('u'), img: up.path, name: '', use: '', pack: fs[i].pack, at: stamp() }); } catch (e) { console.warn(e); }
+      }
+      if (!add.length) { toast('못 올렸어요'); return; }
+      try {
+        var d = await Core.modifyJSON(USTKF, { items: [] }, function (x) { x.items = x.items || []; if (wipe) x.items.forEach(function (y) { y.removed = true; }); x.items = x.items.concat(add); return x; }, '이모티콘'); USTK = d.items || [];
+        if (wipe && !cfg.stk_base_off) await stkBase(true);
+      } catch (e) { fail(e); return; }
+      stkPanel(false); stkPanel(true); toast(add.length + '개 넣었어요. 이름을 붙이는 중이에요');
+      var run = function (n) {
+        Core.runAI('stickers', { room: 'main' }).then(function (r) { return loadUstk().then(function () { return r; }); }).then(function (r) {
+          if ($('#stkPanel')) { stkPanel(false); stkPanel(true); }
+          var left = USTK.filter(function (x) { return !x.removed && !x.name; }).length;
+          if (r === 'success' && left && n < 6) run(n + 1); else if (left) toast('이름 못 붙인 게 ' + left + '개 있어요');
+        }).catch(function () {});
+      };
+      run(0);
     };
     fi.click();
   }
@@ -3314,7 +3350,7 @@
     pn.addEventListener('contextmenu', function (e) { var b = e.target.closest('[data-stk]'); if (b && stkU(b.dataset.stk)) { e.preventDefault(); stkEdit(b.dataset.stk); } });
     var hold = null; pn.addEventListener('pointerdown', function (e) { var b = e.target.closest('[data-stk]'); if (!b || !stkU(b.dataset.stk)) return; hold = setTimeout(function () { hold = 'done'; haptic(); stkEdit(b.dataset.stk); }, 550); });
     ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { pn.addEventListener(ev, function () { if (hold && hold !== 'done') clearTimeout(hold); }); });
-    pn.addEventListener('click', function (e) { if (hold === 'done') { hold = null; return; } if (e.target.closest('.stkadd')) { stkAdd(); return; } var b = e.target.closest('[data-stk]'); if (!b) return; haptic(); if (stkPick === b.dataset.stk) { $('#fChat').requestSubmit(); return; } stkPrev(b.dataset.stk); });
+    pn.addEventListener('click', function (e) { if (hold === 'done') { hold = null; return; } if (e.target.closest('.stkadd')) { stkAddMenu(); return; } var b = e.target.closest('[data-stk]'); if (!b) return; haptic(); if (stkPick === b.dataset.stk) { $('#fChat').requestSubmit(); return; } stkPrev(b.dataset.stk); });
     if (log.scrollHeight - log.scrollTop - log.clientHeight < 80) setTimeout(function () { log.scrollTop = log.scrollHeight; }, 30);
   }
   $('#bStk').addEventListener('click', function () { stkPanel(); });
