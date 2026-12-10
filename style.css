@@ -1690,3 +1690,5 @@ html.hompyw.cyskinon #igFeed{overflow:hidden}
 .cy2 .gbe .cygt p{font-size:14px}.cy2 .gbe .cygr{font-size:13.5px}
 .cy2 .cy input,.cy2 input,.cy2 textarea{font-size:14px}
 .cy2 .cyil button,.cy2 .cyci button[type=submit]{font-size:12.5px}
+/* PC(윈도우)에선 굴림 대신 앱 글꼴 (굴림이 작게 줄면 깨져 보여서) */
+html.pc .cy{--cyf:var(--appfont,Pretendard),Pretendard,"Malgun Gothic",sans-serif}

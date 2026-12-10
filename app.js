@@ -1130,6 +1130,7 @@
     + '.lt-new{display:block;margin-top:10px;font-size:11px;color:#999;cursor:pointer}'
     + '.hompy{width:1006px!important}.dotline{padding:14px 74px 18px 20px!important}.sidew{display:none!important}'
     + '.cyadm td{vertical-align:middle}.cyadm input:not([type=radio]):not([type=checkbox]):not([type=color]),.cyadm textarea{border:1px solid #bbb;padding:3px 5px;font:inherit}.cyadm input[type=color]{width:28px;height:20px;padding:0;border:1px solid #bbb;vertical-align:middle}'
+    + '.cyw.pcf{font-family:var(--appfont,Pretendard),Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif!important;-webkit-font-smoothing:antialiased}.cyw.pcf input,.cyw.pcf textarea,.cyw.pcf select,.cyw.pcf button,.cyw.pcf .btn{font-family:inherit!important}.cyw.pcf.theme-basic .grunge,.cyw.pcf.theme-basic #counter{font-family:inherit!important}'
     + '.secret{font-style:normal}#roomCanvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none}#roomSvg.ghost{opacity:0}.room-ctrl{margin:0 0 14px}';
   function cyRoomOf(who) { return who === 'me' ? { kind: 'miso', name: '천사하우스 203호' } : who === 'main' ? { kind: 'seomir', name: '천사하우스 1층' } : null; }      // 미니룸: 나 · 서미르
   function cyLines(who) {        // 미니미 말풍선: 그 사람이 요즘 한 짧은 말
@@ -1177,7 +1178,7 @@
   function cySkin(L, c) {
     var who = c.who, isX = c.isX, inf = c.inf, posts = c.posts, shared = c.shared, th = cyTheme(who);
     var R = cyShadow(L), W = $('.cyw', R); L.style.background = '';
-    W.className = 'cyw ' + (th === 'app' ? 'theme-basic theme-app own-seomir' : 'theme-' + th + ' own-' + (th === 'basic' ? 'seomir' : 'miso')) + (HOMPY ? ' win' : '');
+    W.className = (PC ? 'pcf ' : '') + 'cyw ' + (th === 'app' ? 'theme-basic theme-app own-seomir' : 'theme-' + th + ' own-' + (th === 'basic' ? 'seomir' : 'miso')) + (HOMPY ? ' win' : '');
     document.documentElement.classList.add('cyskinon');
     var cc = igCfg(who);
     ['--skin', '--a-his'].forEach(function (k) { if (cc.skin) W.style.setProperty(k, cc.skin); else W.style.removeProperty(k); });
