@@ -925,6 +925,40 @@ def gemini_vision_many(prompt, imgs):
     return None
 
 
+GEMINI_FREE_OFF = []        # 이번 실행에서 무료 한도에 걸리면 나머지는 바로 Claude로
+
+
+def gemini_free(system, prompt, temperature=0.9, images=None):
+    """Google Gemini 무료 키로 글 받기. 키가 없거나 한도에 걸리면 None (부른 쪽이 Claude로 대신)"""
+    key = os.environ.get('GEMINI_API_KEY', '').strip()
+    if not key or GEMINI_FREE_OFF:
+        return None
+    parts = [{'inline_data': {'mime_type': m, 'data': d}} for m, d in images or []] + [{'text': prompt}]
+    for m in GEMINI_MODELS:
+        gc = {'temperature': max(0.0, min(2.0, float(temperature))), 'maxOutputTokens': 1200}
+        if m.startswith('gemini-2.5'):
+            gc['thinkingConfig'] = {'thinkingBudget': 0}
+        body = {'systemInstruction': {'parts': [{'text': system}]}, 'contents': [{'role': 'user', 'parts': parts}], 'generationConfig': gc}
+        req = urllib.request.Request(f'https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent', data=json.dumps(body).encode(), method='POST',
+                                     headers={'Content-Type': 'application/json', 'x-goog-api-key': key})
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                d = json.loads(r.read().decode())
+            t = ''.join(p.get('text', '') for p in ((d.get('candidates') or [{}])[0].get('content') or {}).get('parts') or []).strip()
+            if t:
+                print(f'[무료] {m}')
+                return t
+        except urllib.error.HTTPError as e:
+            print(f'[무료] {m}: HTTP {e.code} {e.read()[:160]!r}')
+            if e.code in (401, 403):
+                GEMINI_FREE_OFF.append(1)
+                return None
+        except Exception as e:
+            print(f'[무료] {m}: {type(e).__name__}')
+    GEMINI_FREE_OFF.append(1)        # 다 막혔으면 이번 실행 동안은 안 부름
+    return None
+
+
 def make_stickers():
     """이름 없는 내 이모티콘에 이름 · 쓸 때 붙이기 (8장씩 묶어서, 한 번 돌 때 최대 12묶음)"""
     items = (load('data/stickers.json', None) or {}).get('items') or []
@@ -2080,7 +2114,7 @@ def ext_insta(cfg, space, data, pp, ops):
             print(f"[공유 인스타] {pid} → {p['author_name']}: {'좋아요 ' if like else ''}{'댓글' if c else ''}")
 
 
-def ig_ask(cfg, pid, task, images=None):
+def ig_ask(cfg, pid, task, images=None, free=False):
     pc = person_cfg(cfg, pid)
     u = C(cfg, 'user_name')
     ctx = ig_ctx(cfg, pid)
@@ -2093,7 +2127,8 @@ def ig_ask(cfg, pid, task, images=None):
     global ERA
     old, ERA = ERA, ('2004' if y04 else 'now')
     try:
-        text, model = gemini(models(pc, 'light'), system_prompt(pc), fix_josa(prompt), temperature=float(C(cfg, 'temperature')), think_level='low', images=images)
+        got = gemini_free(system_prompt(pc), fix_josa(prompt), temperature=float(C(cfg, 'temperature')), images=images) if free else None        # 모르는 사람 댓글 · 방명록: 무료 먼저
+        text, model = (got, 'gemini-free') if got else gemini(models(pc, 'light'), system_prompt(pc), fix_josa(prompt), temperature=float(C(cfg, 'temperature')), think_level='low', images=images)
     finally:
         ERA = old
     return text.strip(), model
@@ -2288,7 +2323,7 @@ def ig_mob(cfg, post):
                      f"- {IG_MOB_WHO.get(pid, '') if au != 'me' else ''}\n"
                      f"- {who}의 평판, 성격에 맞는 반응으로(무서워하는 후배, 친한 척하는 동기, 얼굴 보고 들어온 사람 등). @이름 붙이지 마.\n"
                      "- 이름은 흔한 한국 이름 세 글자.\n\n"
-                     "# 형식\n한 줄에 한 명씩:\n이름 | 댓글"), images=ig_img(post))
+                     "# 형식\n한 줄에 한 명씩:\n이름 | 댓글"), images=ig_img(post), free=True)
     out = []
     for row in text.split('\n'):
         m = re.match(r'^\s*[-*·]?\s*([가-힣]{2,4})\s*[|｜:：]\s*(.+)$', row)
@@ -2397,7 +2432,7 @@ def ig_mob_guest(cfg, host, old):
                      f"- {who}의 평판, 성격에 맞는 사람으로. {IG_MOB_WHO.get(host, '')}\n"
                      "- 2004년 싸이월드 방명록 느낌. 1~2줄. 사람마다 말투 다르게(ㅋㅋ, ~, 외계어는 그 사람이 쓸 법할 때만).\n"
                      f"# 최근 방명록 (겹치지 않게, 말투 따라 하지 말고)\n{old}\n\n"
-                     "# 형식\n이름: (싸이 닉네임. 실명 세 글자도 되고, 특수문자 섞은 2004년식 닉도 돼. 10자 안쪽)\n방명록: (줄을 나누려면 / )"))
+                     "# 형식\n이름: (싸이 닉네임. 실명 세 글자도 되고, 특수문자 섞은 2004년식 닉도 돼. 10자 안쪽)\n방명록: (줄을 나누려면 / )"), free=True)
     nm, v = ig_field(text, '이름'), ig_field(text, '방명록')
     nm = re.sub(r'\s+', '', nm or '')[:10]
     if not nm or nm in ('없음', '(없음)') or not v or v in ('없음', '(없음)'):
