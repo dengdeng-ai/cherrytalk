@@ -1691,3 +1691,7 @@ html.pc:not(.wide) .layer>.full{height:100%}
 .cy2 .cyil button,.cy2 .cyci button[type=submit]{font-size:12.5px}
 /* PC(윈도우)에선 굴림 대신 앱 글꼴 (굴림이 작게 줄면 깨져 보여서) */
 html.pc .cy{--cyf:var(--appfont,Pretendard),Pretendard,"Malgun Gothic",sans-serif}
+.c2ilc button{padding:0;font-size:inherit;color:inherit}
+.frrb{width:100%;text-align:left}
+.frmng{display:block;margin:16px auto 0;padding:8px 16px;border:1px solid var(--line);border-radius:10px;font-size:13.5px;color:var(--sub)}
+.c2pf .cyav{cursor:zoom-in}
