@@ -814,7 +814,13 @@
     var m = /^me@(.+)$/.exec(String(pid)); return (cfg.ign || {})[m ? 'me:' + m[1] : pid] || {};
   }
   var IGN_FOL = { main: [1380, 38], bomin: [2640, 96], beom: [846, 512], chanhee: [402, 388], wooju: [263, 141], yuri: [97, 64] };        // 팔로워 · 팔로잉 기본값 (프로필 편집에서 바꿀 수 있음)
-  function ignFol(pid) { var c = ignCfg(pid), d = IGN_FOL[pid] || (ignIsMe(pid) ? [284, 301] : [150, 150]); return [c.fol != null && c.fol !== '' ? +c.fol : d[0], c.fing != null && c.fing !== '' ? +c.fing : d[1]]; }
+  function ignFol(pid) { var c = ignCfg(pid), d = IGN_FOL[pid] || (ignIsMe(pid) ? ignMeFol(pid) : [150, 150]); return [c.fol != null && c.fol !== '' ? +c.fol : d[0], c.fing != null && c.fing !== '' ? +c.fing : d[1]]; }
+  function ignMeFol(pid) {        // 내 계정 기본값: 첫 프로필은 284 · 301, 다른 프로필은 프로필마다 다른 숫자
+    var m = /^me@(.+)$/.exec(String(pid)), k = m ? m[1] : '';
+    if (!k || ignPs().indexOf(k) <= 0) return [284, 301];
+    var h = 7; for (var i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) % 100003;
+    return [58 + h % 340, 72 + (h * 7) % 290];
+  }
   function ignBase(pid) { var m = /^me@(.+)$/.exec(String(pid)); return m ? 'me:' + m[1] : pid; }        // 이름 · 프사 기본값은 그 페르소나 것
   function ignIsMe(pid) { return /^me(@|$)/.test(String(pid)); }
   function ignDp(x) { return x.by === 'me' && x.acct && ignPs().indexOf(x.acct) >= 0 ? 'me@' + x.acct : x.by; }      // 글에 보일 계정
