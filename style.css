@@ -2034,3 +2034,4 @@ html.pc .inban{left:auto;right:16px;width:340px;top:calc(var(--tbh,0px) + 10px)}
 .ignac i{display:grid;place-items:center;border:1.5px dashed var(--line);color:var(--sub);font-style:normal;font-size:22px}
 .ignac span{font-size:11.5px;color:var(--sub);max-width:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .igndel{display:block;margin:22px auto 0;font-size:13px;color:var(--sub)}.igndel.sure{color:#c0392b;font-weight:700}
+.igsn.igpn .igshr,.igsn.igpn .igshr *,.igsn.igpn .igdrw,.igsn.igpn .igdrw *{color:var(--ink)}
