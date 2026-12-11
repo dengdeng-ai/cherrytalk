@@ -4278,13 +4278,15 @@
       if (!on) return; on = false; if (lock !== 'x' || !row) return;
       var go = dx < -48, r = row;
       r.style.transition = 'transform .3s cubic-bezier(.2,1.3,.4,1)'; r.style.transform = ''; r.classList.remove('rready');
-      if (go) { if (!buzzed) hapReply(); var m = find(r.id.slice(2)); if (m) setReply(m); }        // 여기서 울려도 buzzed는 안 세움: 아이폰이 손 뗌(pointerup)을 이보다 늦게 주면 거기서 한 번 더 시도
+      if (go) { if (!buzzed) { hdbg.push('HAP@te'); hapReply(); } var m = find(r.id.slice(2)); if (m) setReply(m); setTimeout(function () { toast('진동 확인 ' + hdbg.join(' ')); }, 350); }        // 여기서 울려도 buzzed는 안 세움: 아이폰이 손 뗌(pointerup)을 이보다 늦게 주면 거기서 한 번 더 시도
       setTimeout(function () { rdy = false; }, 400);
     }
     var buzzed = false;
     function hapReply() { var ae0 = document.activeElement; haptic(true); if (ae0 && ae0.focus && ae0 !== document.activeElement) ae0.focus({ preventScroll: true }); }
     // 아이폰은 pointerup 안에서 울려야 진동이 나는 경우가 있어 먼저 시도
-    var hapUp = function (e) { if (e.pointerType === 'touch' && rdy && !buzzed) { buzzed = true; hapReply(); } };
+    var hdbg = [];        // (임시) 진동 원인 찾기: 밀어서 답장할 때 어떤 신호가 어떤 순서로 왔는지 잠깐 보여 줌
+    ['pointerdown', 'pointerup', 'pointercancel', 'touchend', 'touchcancel'].forEach(function (ev) { document.addEventListener(ev, function (e) { if (ev === 'pointerdown') hdbg = []; if (e.pointerType && e.pointerType !== 'touch') return; hdbg.push(({ pointerdown: 'pd', pointerup: 'pu', pointercancel: 'pc', touchend: 'te', touchcancel: 'tc' })[ev] + (rdy ? '+' : '') + (navigator.userActivation ? (navigator.userActivation.isActive ? 'A' : 'a') : '')); }, true); });
+    var hapUp = function (e) { if (e.pointerType === 'touch' && rdy && !buzzed) { buzzed = true; hdbg.push('HAP@pu'); hapReply(); } };
     log.addEventListener('pointerup', hapUp); document.addEventListener('pointerup', hapUp, true);        // 터치 끝 순서와 상관없이 (밀기 끝나면 rdy 유지)
     log.addEventListener('touchend', end); log.addEventListener('touchcancel', end);
   })();
