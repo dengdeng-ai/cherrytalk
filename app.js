@@ -1917,7 +1917,7 @@
       if (c.by !== 'me' && !mob) items.push({ label: cyNm(c.by) + ' 미니홈피', run: function () { cyGo(c.by, 'home'); } });
       if (c.by !== 'me') items.push({ label: '답글', run: function () { var f = cyRoot().querySelector('form[data-cypost="' + CSS.escape(pr[0]) + '"]'); if (!f) return; cyTo[pr[0]] = c.id; var t = $('.cyto', f); t.hidden = false; t.textContent = cyNm(c.by) + '에게 답글'; $('input', f).focus(); } });
       if (!x.ext) items.push({ label: '수정', run: function () { setTimeout(async function () { var v = await editBox('댓글 수정', c.text || '', true); if (v == null || !v.trim()) return; igSave(function (d) { var p = d.posts.filter(function (y) { return y.id === pr[0]; })[0]; var cm = p && (p.comments || []).filter(function (y) { return y.id === c.id; })[0]; if (cm) { cm.text = v.trim().slice(0, 300); cm.edited = true; } }); }, 60); } });
-      if (c.by === 'me' || x.by === 'me' || !x.ext) items.push({ label: '삭제', del: true, run: function () { cyDelComment(pr[0], c.id); } });
+      if (c.by === 'me' || x.by === 'me' || !x.ext || String(c.by).indexOf('x:') !== 0) items.push({ label: '삭제', del: true, run: function () { cyDelComment(pr[0], c.id); } });
       if (items.length) menu(items); return true;
     }
     var to = e.target.closest('.cyto'); if (to) { var f0 = to.closest('form'); delete cyTo[f0.dataset.cypost]; to.hidden = true; return true; }
