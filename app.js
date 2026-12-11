@@ -966,7 +966,7 @@
     return out.sort(function (a, b) { return a.at < b.at ? 1 : -1; }).slice(0, 80);
   }
   var igSeen = {}; try { igSeen = JSON.parse(localStorage.getItem('cherry_igseen') || '{}') || {}; } catch (e) {}
-  setInterval(function () { if (cyOn() && document.visibilityState === 'visible') loadCy().then(igActDot).catch(function () {}); }, 120000);      // 2분마다 일촌신청 · 방명록 새로 확인
+  setInterval(function () { if (document.visibilityState !== 'visible') return; Promise.all([curTab === 'vInsta' ? loadInsta() : null, cyOn() ? loadCy() : null]).then(igActDot).catch(function () {}); }, 120000);      // 2분마다 일촌신청 · 방명록 새로 확인
   function igActDot() { var b = $('#igAct'); if (!b) return; var n = igActs().some(function (a) { return !igSeen[a.id]; }); b.classList.toggle('new', n); }
   $('#igAct') && ($('#igAct').onclick = function igActOpen(again) {
     var list = igActs(), box = again === true && layer.querySelector('.igactbox') ? layer.querySelector('.igactbox') : full('알림'); box.classList.add('igactbox');
@@ -979,6 +979,7 @@
         if (d > 90) { busy0 = true; haptic(); Promise.all([loadInsta(), loadCy()]).catch(function () {}).then(function () { busy0 = false; if (layer.querySelector('.igactbox')) igActOpen(true); }); }
       });
     }
+    if (again !== true) Promise.all([loadInsta(), loadCy()]).catch(function () {}).then(function () { if (layer.querySelector('.igactbox')) igActOpen(true); });      // 열 때마다 새로 받아서 다시 그림
     var W = { like: '님이 사진에 공감했습니다', cmt: '님이 댓글을 남겼습니다: ', rep: '님이 답글을 남겼습니다: ', guest: '님이 방명록을 남겼습니다: ', greply: '님이 방명록에 답글을 달았습니다: ', ilchon: '님이 일촌평을 남겼습니다: ', fr: '님이 일촌신청을 보냈습니다', frok: '님과 일촌이 됐습니다: ' };
     box.innerHTML = '<div class="igal">' + (list.length ? list.map(function (a) {
       var pic = a.post ? (a.post.img ? '<div class="igph" data-igimg="' + esc(a.post.img) + '"></div>' : '<div class="igph igdesc"></div>') : '';
