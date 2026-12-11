@@ -1166,11 +1166,12 @@
   function cyFrPage() {        // 일촌 관리: 받은 신청 · 보낸 신청 · 일촌 · 신청할 수 있는 홈피
     if (!cyOn()) { toast('설정에서 친구 홈피 공유 암호를 먼저 넣어 주세요'); return; }
     if (!cyFrPage.synced) { cyFrPage.synced = true; var na = SB_NOADDR; cyPutHome('me', {}).then(function () { if (SB_NOADDR !== na && $('.fradd')) cyFrPage(); }).catch(function (e) { console.warn(e); }); }      // 내 홈피 주소를 한 번 더 올려 둠
-    var box = midFull('일촌 관리'), F = cyx.friends || [], me = cyHid('me'); cyPaint(box.parentNode);
-    var other = function (f) { return f.from_app === SB.app ? { h: f.to_home, n: f.to_name, k: f.to_nick } : { h: f.from_home, n: f.from_name, k: f.from_nick }; };
+    var hvw = String(cyS.who).indexOf('x:') === 0 ? 'me' : cyS.who, hv = cyHid(hvw);        // 지금 보고 있는 우리 쪽 홈피(내 홈피 · 캐릭터 홈피)의 일촌만
+    var box = midFull(hvw === 'me' ? '일촌 관리' : cyNm(hvw) + ' 일촌'), F = (cyx.friends || []).filter(function (f) { return f.from_home === hv || f.to_home === hv; }), me = cyHid('me'); cyPaint(box.parentNode);
+    var other = function (f) { return f.from_home === hv ? { h: f.to_home, n: f.to_name, k: f.to_nick } : { h: f.from_home, n: f.from_name, k: f.from_nick }; };
     var inq = F.filter(function (f) { return f.status === 'wait' && f.to_app === SB.app; }), outq = F.filter(function (f) { return f.status === 'wait' && f.from_app === SB.app; }), ok = F.filter(function (f) { return f.status === 'ok' && (f.from_app === SB.app || f.to_app === SB.app); });
     var rel = {}; F.forEach(function (f) { if (f.from_app === SB.app || f.to_app === SB.app) rel[other(f).h] = 1; });
-    var cand = Object.keys(cyx.homes).filter(function (p) { return p.indexOf('x:') === 0 && !rel[p.slice(2)]; });
+    var cand = hvw !== 'me' ? [] : Object.keys(cyx.homes).filter(function (p) { return p.indexOf('x:') === 0 && !rel[p.slice(2)]; });
     (function () {        // 친구 앱 주소가 바뀌어서 같은 홈피가 옛 주소로 여러 개 남은 것: 제일 최근에 올라온 것만
       var best = {};
       cand.forEach(function (p) { var h = cyx.homes[p], k = (h.name || '') + '|' + (p.split(':')[2] || ''), t = String(h.updated_at || h.mood_at || ''); if (!best[k] || t > best[k].t) best[k] = { p: p, t: t }; });
@@ -1193,7 +1194,7 @@
       + (cand.length ? '<h4>같은 공간의 홈피</h4>' + cand.map(function (p) { var h = cyx.homes[p]; return row(avx(p.slice(2)), h.name || '친구', (h.addr ? '@' + h.addr : p.slice(2)) + (h.title ? ' · ' + h.title : ''), '<button type="button" data-frgo="' + esc(p) + '">홈피</button><button type="button" class="pri" data-frreq="' + esc(p.slice(2)) + '">일촌신청</button>'); }).join('') : '')
       + (offs.length ? '<h4>숨긴 홈피</h4>' + offs.map(function (p) { return row('<div class="av" data-pid="' + esc(igAvPid(p)) + '"></div>', cyNm(p), '', '<button type="button" data-fron="' + esc(p) + '">다시 보이기</button>'); }).join('') : '')
       + '</div>';
-    igFill(box);
+    igFill(box); if (hvw !== 'me') $('.fradd', box).style.display = 'none';        // 신청은 내 홈피에서만
     $('.fradd', box).onsubmit = async function (e) {        // 주소로 일촌신청
       e.preventDefault();
       var v = $('input', this).value.trim().replace(/^@/, '').toLowerCase(); if (!v) return;
