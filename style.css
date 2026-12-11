@@ -2043,3 +2043,5 @@ html.ignth-dark{--bg:#000!important;--bar:#000!important;--card:#121212!importan
 html.ignth-light .ignedit,html.ignth-dark .ignedit{background:var(--chip)}
 html.ignth-dark #vInsta .igph.igdesc{background:#161616;color:#a0a0a0}html.ignth-dark #vInsta .igph.igdesc span{color:#cfcfcf}html.ignth-light #vInsta .igph.igdesc{background:#f2f2f2}
 .igsv .igph.igdesc{background:#1c1c1e!important;color:#c9c9cc!important;min-height:46vh}.igsv .igph.igdesc span{color:#e8e8ea!important;font-size:15px;line-height:1.6;padding:0 24px}.igsv .igph.igdesc svg{stroke:#8e8e93!important}
+.b > .hsw{position:absolute;left:0;top:0;width:100%;height:100%;margin:0;opacity:0;z-index:3}
+#log.hswoff .hsw{pointer-events:none}
