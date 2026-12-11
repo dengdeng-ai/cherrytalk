@@ -3783,7 +3783,7 @@
   // ---------------------------------------------------------------- 이모티콘
   var STK = [{"id": "d01", "name": "등돌림"}, {"id": "d02", "name": "백허그"}, {"id": "d03", "name": "광기 질주"}, {"id": "d04", "name": "출근완"}, {"id": "d05", "name": "퇴그니 ㅎㅎ"}, {"id": "d06", "name": "초롱초롱"}, {"id": "d07", "name": "선글라스 통화"}, {"id": "d08", "name": "엎드려 흐뭇"}, {"id": "d09", "name": "식은땀"}, {"id": "d10", "name": "들썩들썩"}, {"id": "d11", "name": "긁적"}, {"id": "d12", "name": "헤드폰"}, {"id": "d13", "name": "Hi"}, {"id": "d14", "name": "꼭 가야됩니까"}, {"id": "d15", "name": "근육 자랑"}, {"id": "d16", "name": "삿대질 싸움"}, {"id": "d17", "name": "뿌듯"}, {"id": "d18", "name": "물벼락"}, {"id": "d19", "name": "뿌아앙 오열"}, {"id": "d20", "name": "혼자 뚱뚱"}, {"id": "d21", "name": "손하트"}, {"id": "d22", "name": "신나는 춤"}, {"id": "d23", "name": "엄지척"}, {"id": "d24", "name": "째려봄"}, {"id": "d25", "name": "발악"}, {"id": "d26", "name": "엉엉"}, {"id": "d27", "name": "시무룩"}, {"id": "d28", "name": "눈물"}, {"id": "d29", "name": "어깨 으쓱"}, {"id": "d30", "name": "기둥 뒤 엿보기"}, {"id": "d31", "name": "졸림"}, {"id": "d32", "name": "훌쩍"}, {"id": "d33", "name": "토닥토닥"}, {"id": "d34", "name": "빡쳐서 돌진"}], stkPick = null;
   var USTK = [], USTKF = 'data/stickers.json';      // 내가 넣은 이모티콘 (암호화 저장)
-  function stkAll() { return (cfg.stk_base_off ? [] : STK).concat(USTK.filter(function (x) { return !x.removed; })); }
+  function stkAll() { return USTK.filter(function (x) { return !x.removed; }); }        // 기본 이모티콘은 없앰 (STK는 예전 대화에 남은 것 이름 · 그림용)
   function stkU(id) { for (var i = 0; i < USTK.length; i++) if (USTK[i].id === id) return USTK[i]; return null; }
   function stkName(id) { var u = stkU(id); if (u) return u.name || '이모티콘'; for (var i = 0; i < STK.length; i++) if (STK[i].id === id) return STK[i].name; return '이모티콘'; }
   function stkSrc(id) { return 'stickers/' + String(id).replace(/[^a-z0-9]/gi, '') + '.png?v=2'; }
@@ -3792,7 +3792,6 @@
   function loadUstk() { return Core.readJSON(USTKF, { items: [] }).then(function (x) { USTK = ((x.data || {}).items) || []; }).catch(function () {}); }
   function stkAddMenu() {
     var items = [{ label: '이모티콘 넣기', run: function () { stkAdd(false); } }, { label: '전부 지우고 새로 넣기', del: true, run: function () { stkAdd(true); } }];
-    items.push({ label: cfg.stk_base_off ? '기본 이모티콘 다시 보이기' : '기본 이모티콘 숨기기', run: function () { stkBase(!cfg.stk_base_off); } });
     menu(items);
   }
   async function stkBase(off) {
@@ -3825,7 +3824,6 @@
       if (!add.length) { toast('못 올렸습니다'); return; }
       try {
         var d = await Core.modifyJSON(USTKF, { items: [] }, function (x) { x.items = x.items || []; if (wipe) x.items.forEach(function (y) { y.removed = true; }); x.items = x.items.concat(add); return x; }, '이모티콘'); USTK = d.items || [];
-        if (wipe && !cfg.stk_base_off) await stkBase(true);
       } catch (e) { fail(e); return; }
       stkPanel(false); stkPanel(true); toast(add.length + '개 넣었습니다. 이름을 붙이는 중입니다');
       var run = function (n) {

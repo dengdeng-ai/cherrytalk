@@ -851,13 +851,7 @@ _STK = None
 def stickers():
     global _STK
     if _STK is None:
-        try:
-            with open('stickers/list.json', encoding='utf-8') as f:
-                _STK = json.load(f)
-        except Exception:
-            _STK = []
-        if (load(CONFIG, None) or {}).get('stk_base_off'):
-            _STK = []
+        _STK = []        # 기본 이모티콘은 없앰: 내가 넣은 것만
         mine = (load('data/stickers.json', None) or {}).get('items') or []      # 내가 넣은 이모티콘
         _STK = _STK + [{'id': x['id'], 'name': x['name'], 'use': x.get('use', '')} for x in mine if x.get('name') and not x.get('removed')]
     return _STK
