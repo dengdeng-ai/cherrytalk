@@ -898,7 +898,7 @@
     try {
       var linked = {}; cyx.friends.forEach(function (f) { if (f.status !== 'ok') return; if (f.from_app === SB.app && f.to_app !== SB.app) linked[cyPid(f.from_home)] = 1; if (f.to_app === SB.app && f.from_app !== SB.app) linked[cyPid(f.to_home)] = 1; });
       var cut = new Date(Date.now() - 3 * 864e5).toISOString();
-      var todo = insta.posts.filter(function (x) { return !x.story && x.era !== 'now' && !x.sbId && !x.noShare && (linked[x.by] || x.by === 'me') && x.at > cut; }).slice(-3);
+      var todo = insta.posts.filter(function (x) { return !x.story && x.era !== 'now' && !x.sbId && !x.noShare && !cyOff(x.by) && x.at > cut; }).slice(-6);        // 일촌이 아니어도 올려 둠: 친구가 파도타기로 들어오면 보이게 (피드에 띄울지는 친구 앱이 일촌 보고 정함)
       for (var i = 0; i < todo.length; i++) await igShare(todo[i].id, true);
       // 공유한 뒤에 그림이 그려졌거나 다시 그려진 글: 친구 쪽에도 그림을 올려 줌 (친구 앱이 따로 안 그려도 되게)
       var late = insta.posts.filter(function (x) { return x.sbId && !x.ext && x.img && x.sbImg !== x.img && x.at > cut; }).slice(-3);
