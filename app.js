@@ -870,14 +870,17 @@
     return r.status === 204 ? null : r.json().catch(function () { return null; });
   }
   async function sbUpload(name, blob) {
-    var r = await fetch(SB.url + '/storage/v1/object/ig/' + encodeURIComponent(sbSpace()) + '/' + name, { method: 'POST', headers: { apikey: SB.key, 'Content-Type': blob.type || 'image/jpeg', 'x-upsert': 'true' }, body: blob });
-    if (!r.ok) throw new Error('사진 공유 ' + r.status);
+    // 덮어쓰기(x-upsert)는 저장소 select · update 권한까지 필요해서 막힘 → 새 파일로만 올리고, 같은 이름이 이미 있으면 그걸 씀
+    var r = await fetch(SB.url + '/storage/v1/object/ig/' + encodeURIComponent(sbSpace()) + '/' + name, { method: 'POST', headers: { apikey: SB.key, 'Content-Type': blob.type || 'image/jpeg' }, body: blob });
+    if (!r.ok) { var tx = ''; try { tx = await r.text(); } catch (e) {} if (!/duplicate|already exists/i.test(tx)) { console.warn('사진 공유 실패', r.status, tx.slice(0, 160)); throw new Error('사진 공유 ' + r.status); } }
     return SB.url + '/storage/v1/object/public/ig/' + encodeURIComponent(sbSpace()) + '/' + name;
   }
+  function sbTag(t) { var h = 0; t = String(t); for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) >>> 0; return h.toString(36); }        // 파일 이름에 붙일 짧은 표시 (그림이 바뀌면 이름도 바뀜)
   async function blobOf(path) { var u = await Core.imageURL(path); var r = await fetch(u); return r.blob(); }
   async function sbAvatar(pid) {
     var ph = pphoto(pid); if (!ph) return '';
-    try { return await sbUpload('av_' + String(pid).replace(/[^a-z0-9_-]/gi, '_') + '.jpg', await blobOf(ph)); } catch (e) { return ''; }
+    var ck = 'sbav:' + sbSpace() + ':' + ph; try { var c0 = sessionStorage.getItem(ck); if (c0) return c0; } catch (e) {}
+    try { var u = await sbUpload('av_' + String(pid).replace(/[^a-z0-9_-]/gi, '_') + '_' + sbTag(ph) + '.jpg', await blobOf(ph)); try { sessionStorage.setItem(ck, u); } catch (e) {} return u; } catch (e) { console.warn('프사 공유 실패', e); return ''; }
   }
   function sbWho(pid) { return SB.app + ':' + pid; }
   var SB_NOTITLE = false;
@@ -886,7 +889,7 @@
     var x = igFind(id); if (!x || x.sbId) return;
     if (!quiet) toast('공유하는 중입니다');
     try {
-      var img = x.img ? await sbUpload(x.id + '.jpg', await blobOf(x.img)) : '';
+      var img = x.img ? await sbUpload(x.id + '_' + sbTag(x.img) + '.jpg', await blobOf(x.img)) : '';
       var row = { id: SB.app + '_' + x.id, space: sbSpace(), app: SB.app, author: sbWho(x.by), author_name: igWho(x.by), avatar_url: await sbAvatar(x.by), at: x.at, caption: x.caption || '', descr: x.desc || '', img_url: img, story: !!x.story };
       if (x.title && !SB_NOTITLE) row.title = x.title;
       try { await sb('ig_posts', { method: 'POST', body: row, prefer: 'resolution=merge-duplicates' }); }
@@ -894,6 +897,10 @@
       igSave(function (d) { var y = d.posts.filter(function (z) { return z.id === id; })[0]; if (y) { y.sbId = row.id; if (img) y.sbImg = x.img; } });
       if (!quiet) toast('친구랑 공유했습니다');
     } catch (e) { if (!quiet) fail(e); else console.warn(e); }
+  }
+  async function cyAvFix() {        // 프사 주소가 비어 있는 우리 쪽 홈피: 프사를 다시 올려서 친구한테도 보이게 (한 번)
+    var ps = ['me'].concat(friendIds().filter(function (p) { return !(people()[p] || {}).removed && !cyOff(p); }));
+    for (var i = 0; i < ps.length; i++) { try { if (!(cyx.homes[ps[i]] || {}).avatar_url && pphoto(ps[i])) await cyPutHome(ps[i], {}); } catch (e) { console.warn(e); } }
   }
   var cyShareBusy = false;
   async function cyAutoShare() {        // 친구 앱 사람이랑 일촌인 캐릭터의 새 글은 알아서 공유 (친구 피드에도 뜨게)
@@ -907,7 +914,7 @@
       var late = insta.posts.filter(function (x) { return x.sbId && !x.ext && x.img && x.sbImg !== x.img && x.at > cut; }).slice(-3);
       for (var j = 0; j < late.length; j++) {
         try {
-          var y0 = late[j], u = await sbUpload(y0.id + '.jpg', await blobOf(y0.img));
+          var y0 = late[j], u = await sbUpload(y0.id + '_' + sbTag(y0.img) + '.jpg', await blobOf(y0.img));
           var got = await sb('ig_posts?id=eq.' + encodeURIComponent(y0.sbId), { method: 'PATCH', body: { img_url: u + '?v=' + Date.now() }, prefer: 'return=representation' });
           if (!got || !got.length) { console.warn('공유 글 그림 갱신이 안 됨 (ig_posts 수정 권한)'); continue; }
           await igSave((function (pid, im) { return function (d) { var y = d.posts.filter(function (z) { return z.id === pid; })[0]; if (y) y.sbImg = im; }; })(y0.id, y0.img));
@@ -1281,6 +1288,7 @@
       if (curTab === 'vInsta' || wide()) renderInsta();
       if (!cySynced) { cySynced = true; cyMigrate(); cySyncHomes(); }
       setTimeout(cyAutoShare, 1500);
+      if (!cyAvFix.done) { cyAvFix.done = true; setTimeout(cyAvFix, 4000); }
     } catch (e) { console.warn(e); }
   }
   async function cyHomeRow(pid) {
