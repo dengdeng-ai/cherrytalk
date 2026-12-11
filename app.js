@@ -2671,6 +2671,16 @@
       else if (k === '카페') { S.babble(5, .035); swell(S.noise('brown'), 900, .05, .04, 2); S.noise('white').connect(S.filt('bandpass', 600, 1.2)).connect(S.out(.012)); blips(2600, function () { ping(2400 + Math.random() * 1800, .02, .25); }); }
       else if (k === '시끄러운 술자리') { S.babble(8, .05); swell(S.noise('brown'), 1200, .1, .08, 1.2); S.noise('white').connect(S.filt('bandpass', 700, 1)).connect(S.out(.03)); blips(1500, function () { ping(2000 + Math.random() * 2500, .03, .3); }); }
       else if (k === '편의점') { room(.04); S.babble(1, .03); S.noise('white').connect(S.filt('bandpass', 180, 10)).connect(S.out(.012)); blips(7000, function () { ping(1318, .02, .25); setTimeout(function () { ping(1046, .02, .4); }, 260); }); }
+      else if (k === '지하철') { S.noise('brown').connect(S.filt('lowpass', 220)).connect(S.out(.16)); swell(S.noise('white'), 1400, .01, .03, 1.6); S.babble(2, .015); blips(9000, function () { ping(880, .018, .35); setTimeout(function () { ping(660, .018, .5); }, 380); }); }
+      else if (k === '버스 안') { S.noise('brown').connect(S.filt('lowpass', 180)).connect(S.out(.13)); swell(S.noise('brown'), 420, .03, .05, 2.2); S.babble(2, .018); blips(11000, function () { ping(1175, .02, .3); }); }
+      else if (k === '바닷가') { swell(S.noise('white'), 700, .01, .09, 5); swell(S.noise('brown'), 300, .05, .06, 7); blips(8000, function () { ping(2600 + Math.random() * 500, .01, .35); setTimeout(function () { ping(2300 + Math.random() * 400, .008, .4); }, 300); }); }
+      else if (k === '공원') { room(.025); swell(S.noise('white'), 500, .006, .02, 3.5); S.babble(1, .012); blips(1800, function () { var f = 3200 + Math.random() * 1600; ping(f, .012, .09); setTimeout(function () { ping(f * 1.12, .012, .09); }, 110); setTimeout(function () { ping(f * .95, .01, .12); }, 230); }); }
+      else if (k === '밤길') { room(.03); swell(S.noise('white'), 350, .004, .015, 4); blips(700, function () { ping(4300 + Math.random() * 300, .006, .05); setTimeout(function () { ping(4300 + Math.random() * 300, .006, .05); }, 70); }); blips(14000, function () { swell(S.noise('brown'), 500, .0, .08, 2); }); }
+      else if (k === '부엌') { room(.04); S.noise('white').connect(S.filt('highpass', 2600)).connect(S.out(.012)); S.noise('white').connect(S.filt('bandpass', 140, 9)).connect(S.out(.012)); blips(2400, function () { ping(1900 + Math.random() * 1500, .016, .08); }); blips(6500, function () { ping(700 + Math.random() * 200, .012, .12); }); }
+      else if (k === '도서관') { room(.02); blips(5200, function () { var n = S.noise('white'), g = c.createGain(), t = c.currentTime; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.02, t + .08); g.gain.exponentialRampToValueAtTime(.0001, t + .5); n.connect(S.filt('highpass', 2500)).connect(g).connect(S.bus); }); blips(9000, function () { ping(180, .02, .12); }); }
+      else if (k === '강의실') { S.babble(6, .03); room(.05); blips(4200, function () { ping(300 + Math.random() * 120, .02, .1); }); blips(7000, function () { ping(2200 + Math.random() * 900, .012, .2); }); }
+      else if (k === 'PC방') { S.babble(3, .02); S.noise('white').connect(S.filt('bandpass', 200, 6)).connect(S.out(.02)); room(.04); blips(260, function () { ping(1700 + Math.random() * 700, .005, .03); }); blips(5200, function () { ping(520 + Math.random() * 300, .012, .3); }); }
+      else if (k === '노래방') { S.babble(4, .04); swell(S.noise('brown'), 160, .1, .1, .5); blips(600, function () { ping([262, 330, 392, 440, 523][Math.floor(Math.random() * 5)], .02, .45); }); }
       else room(.04);
     }
   };
@@ -2783,7 +2793,7 @@
     if ((wide() || pcNarrow()) && !SOLO) { popCall(room, inc); return; }       // PC: 통화는 따로 창으로
     var r = room, info = roomInfo(r), id = inc || uid('c'), who = info.group ? info.name : pname(info.pid || 'main');
     var ov = document.createElement('div'); ov.className = 'callov';
-    ov.innerHTML = '<div class="chead"><div class="av huge" id="cAv"></div><b></b><small id="cTime">거는 중</small></div>'
+    ov.innerHTML = '<button type="button" class="cmini" id="cMini" aria-label="작게"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><div class="chead"><div class="av huge" id="cAv"></div><b></b><small id="cTime">거는 중</small></div>'
       + '<div class="cscript" id="cScript"></div>'
       + '<form class="cbar" id="cForm"><button type="button" class="cmic" id="cMic" aria-label="말하기"><svg viewBox="0 0 24 24"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button>'
       + '<input id="cIn" autocomplete="off" placeholder="말하기"><button type="submit" class="csend" aria-label="보내기"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></form>'
@@ -2798,8 +2808,11 @@
     var tick = function () { var t = $('#cTime'); if (!t || !CALL) return; t.textContent = CALL.t0 ? mmss((Date.now() - CALL.t0) / 1000) : '거는 중'; };
     CALL.tick = setInterval(tick, 1000);
     var inp = ov.querySelector('#cIn');
-    ov.querySelector('#cForm').onsubmit = function (e) { e.preventDefault(); var v = inp.value.trim(); if (!v) return; inp.value = ''; send({ call: id, text: v }); renderCall(); };
+    ov.querySelector('#cForm').onsubmit = function (e) { e.preventDefault(); var v = inp.value.trim(); if (!v) { inp.focus(); return; } inp.value = ''; send({ call: id, text: v }); renderCall(); inp.focus(); };        // 보내도 키보드는 그대로
+    ov.querySelectorAll('#cForm button[type=submit], #cForm .send').forEach(function (bt) { ['mousedown', 'touchend'].forEach(function (ev) { bt.addEventListener(ev, function (e) { if (document.activeElement !== inp) return; e.preventDefault(); if (ev === 'touchend') ov.querySelector('#cForm').requestSubmit ? ov.querySelector('#cForm').requestSubmit() : ov.querySelector('#cForm').dispatchEvent(new Event('submit', { cancelable: true })); }); }); });        // 보내기 버튼을 눌러도 입력창 초점이 안 빠지게
     ov.querySelector('#cHang').onclick = endCall;
+    ov.querySelector('#cMini').onclick = function (e) { e.stopPropagation(); inp.blur(); ov.classList.add('mini'); setTimeout(syncBar, 0); };        // 통화 창 내리기: 위에 작은 알약으로
+    ov.addEventListener('click', function (e) { if (!ov.classList.contains('mini')) return; e.preventDefault(); e.stopPropagation(); ov.classList.remove('mini'); setTimeout(syncBar, 0); renderCall(); var sc0 = $('#cScript'); if (sc0) sc0.scrollTop = sc0.scrollHeight; }, true);
     inp.addEventListener('input', function () { var r0 = CALL && CALL.room; if (r0 && timers[r0]) callHold(r0); });      // 아직 치는 중이면 기다림
     var SR = window.SpeechRecognition || window.webkitSpeechRecognition, mic = ov.querySelector('#cMic');
     if (!SR) mic.hidden = true;
@@ -2816,8 +2829,8 @@
     if (!CALL || room !== CALL.room) return;
     var sc = $('#cScript'); if (!sc) return;
     if (!CALL.hung && store.chat.some(function (m) { return m.call === CALL.id && m.hang; })) { CALL.hung = 1; var hc = CALL; setTimeout(function () { if (CALL === hc) endCall(true); }, 1800); }
-    if (!CALL.ambOn && store.chat.some(function (m) { return m.call === CALL.id && m.from === 'ai'; })) { if (!CALL.t0) CALL.t0 = Date.now(); CALL.ambOn = 1; haptic(); var a0 = store.chat.filter(function (m) { return m.call === CALL.id && m.amb; })[0]; SND.amb(a0 ? a0.amb : '실내'); SND.life(); CALL.cued = {}; store.chat.forEach(function (m) { if (m.call === CALL.id) CALL.cued[m.id] = 1; }); }
-    if (CALL.ambOn && CALL.cued) store.chat.forEach(function (m) { if (m.call === CALL.id && m.from === 'ai' && !CALL.cued[m.id]) { CALL.cued[m.id] = 1; SND.cue(m.text); } });
+    if (!CALL.ambOn && store.chat.some(function (m) { return m.call === CALL.id && m.from === 'ai'; })) { if (!CALL.t0) CALL.t0 = Date.now(); CALL.ambOn = 1; haptic(); var a0 = store.chat.filter(function (m) { return m.call === CALL.id && m.amb; })[0]; CALL.ambK = a0 ? a0.amb : '실내'; SND.amb(CALL.ambK); SND.life(); CALL.cued = {}; store.chat.forEach(function (m) { if (m.call === CALL.id) CALL.cued[m.id] = 1; }); }
+    if (CALL.ambOn && CALL.cued) store.chat.forEach(function (m) { if (m.call === CALL.id && m.from === 'ai' && !CALL.cued[m.id]) { CALL.cued[m.id] = 1; if (m.amb && CALL.ambK && m.amb !== CALL.ambK) { CALL.ambK = m.amb; SND.amb(m.amb); SND.life(); } SND.cue(m.text); } });        // 통화 중에 자리를 옮기면 배경 소리도 바뀜
     var near = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 80;
     sc.innerHTML = scriptHTML(CALL.id) + (busyR[CALL.room] || timers[CALL.room] ? '<div class="cl him wait"><span class="cdots"><i></i><i></i><i></i></span></div>' : '');
     if (near) sc.scrollTop = sc.scrollHeight;
