@@ -1076,6 +1076,11 @@
     var inq = F.filter(function (f) { return f.status === 'wait' && f.to_app === SB.app; }), outq = F.filter(function (f) { return f.status === 'wait' && f.from_app === SB.app; }), ok = F.filter(function (f) { return f.status === 'ok' && (f.from_app === SB.app || f.to_app === SB.app); });
     var rel = {}; F.forEach(function (f) { if (f.from_app === SB.app || f.to_app === SB.app) rel[other(f).h] = 1; });
     var cand = Object.keys(cyx.homes).filter(function (p) { return p.indexOf('x:') === 0 && !rel[p.slice(2)]; });
+    (function () {        // 친구 앱 주소가 바뀌어서 같은 홈피가 옛 주소로 여러 개 남은 것: 제일 최근에 올라온 것만
+      var best = {};
+      cand.forEach(function (p) { var h = cyx.homes[p], k = (h.name || '') + '|' + (p.split(':')[2] || ''), t = String(h.updated_at || h.mood_at || ''); if (!best[k] || t > best[k].t) best[k] = { p: p, t: t }; });
+      cand = cand.filter(function (p) { var h = cyx.homes[p]; return best[(h.name || '') + '|' + (p.split(':')[2] || '')].p === p; });
+    })();
     var row = function (av, nm, sub, btns) { return '<div class="frr">' + av + '<div class="frn"><b>' + esc(nm) + '</b>' + (sub ? '<span>' + esc(sub) + '</span>' : '') + '</div>' + btns + '</div>'; };
     var avx = function (h) { return '<div class="av" data-pid="x:' + esc(h) + '"></div>'; };
     var cyMoved = function (f) {      // 친구 홈피 아이디가 바뀌어서 옛 주소로 간 신청: 같은 이름 · 같은 칸(me, bomin…)의 새 주소
@@ -1090,7 +1095,7 @@
       + (inq.length ? '<h4>받은 신청</h4>' + inq.map(function (f) { return row(avx(f.from_home), f.from_name || '친구', (f.from_nick ? '일촌명 ' + f.from_nick : '') + (f.msg ? ' · ' + f.msg : ''), '<button type="button" class="pri" data-frok="' + esc(f.id) + '">수락</button><button type="button" data-frdel="' + esc(f.id) + '">거절</button>'); }).join('') : '')
       + (outq.length ? '<h4>보낸 신청</h4>' + outq.map(function (f) { var nh = cyMoved(f); return row(avx(f.to_home), f.to_name || '친구', (nh ? '주소가 바뀜 · ' + nh : '기다리는 중 · ' + f.to_home), (nh ? '<button type="button" class="pri" data-frre="' + esc(f.id + '|' + nh) + '">다시 보내기</button>' : '') + '<button type="button" data-frdel="' + esc(f.id) + '">취소</button>'); }).join('') : '')
       + '<h4>일촌</h4>' + (ok.length ? ok.map(function (f) { var o = other(f); return row(avx(o.h), o.n || '친구', o.k ? '일촌명 ' + o.k : '', '<button type="button" data-frgo="x:' + esc(o.h) + '">홈피</button><button type="button" data-frdel="' + esc(f.id) + '">끊기</button>'); }).join('') : '<div class="cye">아직 일촌이 없습니다</div>')
-      + (cand.length ? '<h4>같은 공간의 홈피</h4>' + cand.map(function (p) { var h = cyx.homes[p]; return row(avx(p.slice(2)), h.name || '친구', h.title || '', '<button type="button" class="pri" data-frreq="' + esc(p.slice(2)) + '">일촌신청</button>'); }).join('') : '')
+      + (cand.length ? '<h4>같은 공간의 홈피</h4>' + cand.map(function (p) { var h = cyx.homes[p]; return row(avx(p.slice(2)), h.name || '친구', (h.addr ? '@' + h.addr : p.slice(2)) + (h.title ? ' · ' + h.title : ''), '<button type="button" class="pri" data-frreq="' + esc(p.slice(2)) + '">일촌신청</button>'); }).join('') : '')
       + (offs.length ? '<h4>숨긴 홈피</h4>' + offs.map(function (p) { return row('<div class="av" data-pid="' + esc(igAvPid(p)) + '"></div>', cyNm(p), '', '<button type="button" data-fron="' + esc(p) + '">다시 보이기</button>'); }).join('') : '')
       + '</div>';
     igFill(box);
