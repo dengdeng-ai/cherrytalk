@@ -2089,6 +2089,31 @@ def ext_share(cfg, space, data, ops):
     if not linked:
         return
     off = {k for k, v in (cfg.get('ig') or {}).items() if isinstance(v, dict) and v.get('off')}        # 홈피에서 숨긴 사람
+    try:          # 프사 주소가 빈 우리 쪽 홈피: 프사를 올려서 채움 (친구 앱은 ig_homes.avatar_url을 봄)
+        hs = {h.get('id'): h for h in (sb_req(space, f"ig_homes?select=id,avatar_url&app=eq.{SB_APP}") or [])}
+        ppl = cfg.get('people') or {}
+        for pid in sorted(linked):
+            hid = f'{SB_APP}:{pid}'
+            if hid not in hs or hs[hid].get('avatar_url'):
+                continue
+            if pid == 'me':
+                pk = (cfg.get('room_persona') or {}).get('main') or ''
+                ph = cfg.get('user_photo') or ((cfg.get('personas') or {}).get(pk) or {}).get('photo') or ''
+            else:
+                ph = cfg.get('ai_photo') if pid == 'main' else (ppl.get(pid) or {}).get('ai_photo')
+            if not ph:
+                print(f'[공유] {pid} 프사 없음 (설정에 사진이 없음)')
+                continue
+            with open(path(ph), encoding='utf-8') as f0:
+                raw = unseal(f0.read())
+            nm = urllib.parse.quote(space, safe='') + '/av_' + re.sub(r'[^a-z0-9_-]', '_', pid) + '_' + format(int(time.time()), 'x') + '.jpg'
+            rq = urllib.request.Request(SB_URL + '/storage/v1/object/ig/' + nm, data=raw, method='POST', headers={'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Content-Type': 'image/jpeg'})
+            with urllib.request.urlopen(rq, timeout=60) as r:
+                r.read()
+            got = sb_req(space, 'ig_homes?id=eq.' + urllib.parse.quote(hid, safe=''), 'PATCH', {'avatar_url': SB_URL + '/storage/v1/object/public/ig/' + nm}, 'return=representation')
+            print(f"[공유] {pid} 프사 {'올림' if got else '올렸는데 홈피 줄 수정이 막힘'}")
+    except Exception as e:
+        print(f'[공유] 프사 실패 {type(e).__name__} {getattr(e, "code", "")} {(e.read()[:160] if hasattr(e, "read") else "")!r}')
     new = [o['post'] for o in ops if o.get('op') == 'post']
     old = [x for x in (data.get('posts') or [])[-40:] if mins(x.get('at') or stamp(), stamp()) < 3 * 24 * 60]
     todo = [x for x in old + new if not x.get('story') and x.get('era') != 'now' and not x.get('sbId') and not x.get('noShare') and x.get('by') in linked and x.get('by') not in off][-4:]
