@@ -1670,7 +1670,7 @@ def make_chat(store, cfg):
         if target and em and not re.search(r'[A-Za-z0-9가-힣]', em):
             react = {'id': target['id'], 'emoji': em[:8]}
             print(f'[반응] {em}')
-    if re.sub(r'[\s()（）.]', '', text) in ('읽씹', ''):
+    if re.sub(r'[\s()（）.…·~]', '', text) in ('읽씹', ''):          # '…'만 쓴 것도 읽씹으로 침 (말풍선 안 보냄)
         print('[읽씹]')
         out = {'chat': [], 'answered_upto': max(r['at'] for r in pending)}
         if react:
@@ -1938,6 +1938,7 @@ def make_first(store, cfg):
               f"# 쓰는 법\n{names(cfg, P(cfg, 'chat', '짧은 말풍선 1~3개. 메신저처럼 자연스럽게.'))}\n"
               f"- 말풍선마다 줄을 바꿔. 메시지 본문만, 최대 {C(cfg, 'max_bubbles')}줄.\n"
               + ("- 읽씹에 대한 반응은 캐릭터마다 달라: 신경 안 쓰는 척 딴 얘기로 툭 건드리기, 짧게 한마디 찌르기, 대놓고 뭐라 하기, 아예 쿨하게 용건만 다시. 네 성격에 맞는 걸로 1~2개. 구구절절 따지거나 매달리진 마.\n"
+                 "- '…', '...', '?', '.'처럼 기호만 달랑 보내지 마. 보낼 거면 말로 해.\n"
                  "- 마지막에 네가 한 말이 답이 필요 없는 말(인사, 잘 자 등)이었으면 읽씹으로 치지 말고 그냥 새 얘기를 꺼내.\n" if ign else
                  "- 먼저 연락하는 이유는 캐릭터답게 사소하고 자연스럽게 (지금 하는 일, 문득 생각난 것, 용건 하나). 1~2개면 충분.\n"
                  "- 앞에서 끝난 얘기를 굳이 다시 꺼내지 마. 연락 없었던 걸 따지거나 서운해하지 마.\n") +
@@ -1951,7 +1952,11 @@ def make_first(store, cfg):
     at = stamp()
     if not GROUP and cfg.get('ai_call', True) and re.fullmatch(r'\s*\(\s*전화\s*(?:걸기|걺|검)?\s*\)\s*', text or ''):
         return {'chat': [{'id': new_id('a'), 'from': 'ai', 'text': '', 'at': at, 'model': model, 'first': True, 'ring': new_id('c')}]}
-    items = draw_photos(cfg, [{'id': new_id('a'), 'from': 'ai', 'text': b, 'at': at, 'model': model, 'first': True} for b in bubbles(cfg, text)])
+    bs = [b for b in bubbles(cfg, text) if re.sub(r'[\s.…·~?!]', '', b)]        # 기호만 있는 말풍선은 안 보냄
+    if not bs:
+        print('[먼저] 기호만 와서 안 보냄')
+        return None
+    items = draw_photos(cfg, [{'id': new_id('a'), 'from': 'ai', 'text': b, 'at': at, 'model': model, 'first': True} for b in bs])
     return {'chat': items}
 
 
