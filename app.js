@@ -4264,11 +4264,19 @@
       var hsReset = function (x) { if (!x) return; x.style.left = ''; x.style.width = ''; x.style.transform = ''; x.checked = true; };
       log.addEventListener('change', function (e) { if (e.target.classList && e.target.classList.contains('hsw')) { e.stopPropagation(); e.target.checked = true; } }, true);
       log.addEventListener('mousedown', function (e) { if (e.target.classList && e.target.classList.contains('hsw')) e.preventDefault(); }, true);        // 눌러도 입력창 초점(키보드)이 안 빠지게
+      var hsUnder = function (t, x, y, sh) { log.classList.add('hswoff'); var el = document.elementFromPoint(x, y); log.classList.remove('hswoff'); if (el && el !== t) el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window, clientX: x, clientY: y, shiftKey: !!sh })); };
+      var hsP = null;        // 그냥 누를 때: 아이폰이 스위치를 눌러서 진동을 내지 않게 탭 자체를 막고, 밑에 있는 대상에 직접 눌림을 넘김
+      log.addEventListener('touchstart', function (e) { var t = e.target; hsP = t.classList && t.classList.contains('hsw') && e.touches.length === 1 ? { t: t, x: e.touches[0].clientX, y: e.touches[0].clientY, at: Date.now() } : null; }, { passive: true, capture: true });
+      log.addEventListener('touchend', function (e) {
+        var p = hsP; hsP = null; if (!p || e.target !== p.t) return; var c = e.changedTouches[0];
+        if (Math.abs(c.clientX - p.x) > 10 || Math.abs(c.clientY - p.y) > 10) return;        // 밀었으면 그대로 (스위치가 진동을 냄)
+        if (e.cancelable) e.preventDefault(); p.t.checked = true;
+        if (Date.now() - p.at < 440) hsUnder(p.t, c.clientX, c.clientY);        // 꾹 누른 건 메뉴가 이미 떴으니 눌림을 또 넘기지 않음
+      }, { passive: false, capture: true });
       log.addEventListener('click', function (e) {        // 스위치가 가로챈 탭은 밑에 있는 진짜 대상(말풍선 · 링크 · 사진)으로 넘김
         var t = e.target; if (!t.classList || !t.classList.contains('hsw')) return;
         e.preventDefault(); e.stopImmediatePropagation(); t.checked = true;
-        log.classList.add('hswoff'); var el = document.elementFromPoint(e.clientX, e.clientY); log.classList.remove('hswoff');
-        if (el && el !== t) el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window, clientX: e.clientX, clientY: e.clientY, shiftKey: e.shiftKey }));
+        hsUnder(t, e.clientX, e.clientY, e.shiftKey);
       }, true);
     }
     var sx = 0, sy = 0, dx = 0, on = false, lock = '', row = null, rdy = false;
