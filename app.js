@@ -2203,11 +2203,17 @@
     var i = 0, v = document.createElement('div'); v.className = 'viewer igsv'; document.body.appendChild(v);
     var draw = function () {
       var x = list[i];
-      v.innerHTML = '<div class="igsbar">' + list.map(function (_, k) { return '<i' + (k <= i ? ' class="on"' : '') + '></i>'; }).join('') + '</div><div class="igsh"><div class="av" data-pid="' + esc(igAvPid(who === 'me' && list[i] ? ignDp(list[i]) : who)) + '"></div><b>' + esc(igWho(who === 'me' && list[i] ? ignDp(list[i]) : who)) + '</b><span>' + igAgo(x.at) + '</span>' + (who === 'me' ? '<button type="button" class="igsadd">추가</button>' : '') + '<button type="button" class="igsdel">삭제</button></div>' + igPhoto(x) + (x.caption ? '<div class="igstx">' + esc(x.caption) + '</div>' : '');
+      v.innerHTML = '<div class="igsbar">' + list.map(function (_, k) { return '<i' + (k <= i ? ' class="on"' : '') + '></i>'; }).join('') + '</div><div class="igsh"><div class="av" data-pid="' + esc(igAvPid(who === 'me' && list[i] ? ignDp(list[i]) : who)) + '"></div><b>' + esc(igWho(who === 'me' && list[i] ? ignDp(list[i]) : who)) + '</b><span>' + igAgo(x.at) + '</span>' + (who === 'me' ? '<button type="button" class="igsadd">추가</button>' : '') + '<button type="button" class="igsdel igsmore" aria-label="더 보기">수정</button></div>' + igPhoto(x) + (x.caption ? '<div class="igstx">' + esc(x.caption) + '</div>' : '');
       igFill(v);
     };
     draw();
-    v.onclick = function (e) { if (e.target.closest('.igsdel')) { var id = list[i].id; v.remove(); igSave(function (d) { d.posts = d.posts.filter(function (y) { return y.id !== id; }); }); toast('지웠습니다'); return; }
+    v.onclick = function (e) { if (e.target.closest('.igsdel')) {        // 스토리 고치기: 그림 다시 · 태그 · 글 · 삭제
+        var x = list[i], id = x.id, items = []; v.remove();
+        if (x.img && (x.desc || x.nai)) items.push({ label: '다시 그리기', run: function () { redrawPost(x, false); } }, { label: '태그 고쳐서 그리기', run: function () { setTimeout(function () { redrawPost(x, true); }, 60); } });
+        if (!x.img && x.desc) items.push({ label: '그림 그리기', run: function () { igSave(function (d) { var y = d.posts.filter(function (z) { return z.id === id; })[0]; if (!y) return; delete y.noDraw; delete y.drawn; delete y.nai; delete y.naiReq; y.drawing = true; }, function () { toast('그리는 중입니다'); Core.runAI('draw', { room: 'main', date: 'ig:' + id }).then(function (res) { if (res !== 'success') toast('그림을 못 그렸습니다'); loadInsta(); }).catch(fail); }); } });
+        items.push({ label: '글 수정', run: function () { setTimeout(async function () { var t = await editBox('스토리 글', x.caption || '', true); if (t == null) return; igSave(function (d) { var y = d.posts.filter(function (z) { return z.id === id; })[0]; if (y) y.caption = t.trim().slice(0, 300); }); }, 60); } });
+        items.push({ label: '삭제', del: true, run: function () { igSave(function (d) { d.posts = d.posts.filter(function (y) { return y.id !== id; }); }); toast('지웠습니다'); } });
+        menu(items); return; }
       if (e.target.closest('.igsadd')) { v.remove(); igCompose(true); return; } if (e.clientX < innerWidth / 3 && i > 0) { i--; draw(); } else if (i < list.length - 1) { i++; draw(); } else v.remove(); };
   }
 
