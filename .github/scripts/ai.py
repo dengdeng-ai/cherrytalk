@@ -2878,11 +2878,11 @@ def push(cfg, patch):
         if o['op'] == 'greply':
             return o.get('id') in my_g or bool(o.get('by_me'))
         return True
-    for o in [x for x in ins_ops if x.get('op') not in ('comment', 'greply') or for_me(x)][:6]:       # 인스타: 게시물·댓글 (캐릭터 글에 달린 남의 댓글은 안 알림)
+    for o in [x for x in ins_ops if x.get('op') not in ('comment', 'greply') or for_me(x)][:20]:       # 인스타: 게시물·댓글 (캐릭터 글에 달린 남의 댓글은 안 알림)
         if o['op'] == 'post' and not o['post'].get('story'):
             msgs.append({'title': ig_name(cfg, o['post']['by']), 'body': '사진첩: ' + clip(o['post'].get('title') or o['post'].get('caption') or o['post'].get('desc') or '', 80), 'room': 'insta', 'tag': o['post']['id']})
         elif o['op'] == 'frn':
-            msgs.append({'title': o.get('name') or '친구', 'body': '일촌신청을 보냈어요' + (': ' + clip(o['msg'], 60) if o.get('msg') else ''), 'room': 'insta', 'tag': 'fr' + o['id']})
+            msgs.append({'title': o.get('name') or '친구', 'body': '일촌신청을 보냈습니다' + (': ' + clip(o['msg'], 60) if o.get('msg') else ''), 'room': 'insta', 'tag': 'fr' + o['id']})
         elif o['op'] == 'guest' and o['g'].get('host') == 'me':
             msgs.append({'title': ig_name(cfg, o['g']['by']), 'body': '방명록: ' + clip(o['g'].get('text') or '', 100), 'room': 'insta', 'tag': o['g']['id']})
         elif o['op'] == 'greply' and o.get('text'):
@@ -2893,6 +2893,10 @@ def push(cfg, patch):
             msgs.append({'title': ig_name(cfg, o['by']), 'body': clip(' '.join(m['text'] for m in o['items']), 120), 'room': o['room'], 'tag': o['items'][0]['id']})
         elif o['op'] == 'comment':
             msgs.append({'title': ig_name(cfg, o['comment']['by']), 'body': '댓글: ' + clip(o['comment'].get('text') or '', 100), 'room': 'insta', 'tag': o['comment']['id']})
+    igm = [m for m in msgs if m.get('room') == 'insta']
+    if len(igm) > 1:          # 홈피 소식은 한 번에 여러 개 오면 알림 하나로 묶기
+        lines = [f"{m['title']} · {m['body']}" for m in igm[:4]] + ([f'외 {len(igm) - 4}개'] if len(igm) > 4 else [])
+        msgs = [m for m in msgs if m.get('room') != 'insta'] + [{'title': f'미니홈피 새 소식 {len(igm)}개', 'body': '\n'.join(lines), 'room': 'insta', 'tag': 'ig' + str(int(time.time()))}]
     if patch.get('letter'):
         msgs.append({'title': C(cfg, 'ai_name'), 'body': '편지가 왔어', 'room': 'main', 'letter': True})
     if patch.get('reply'):
