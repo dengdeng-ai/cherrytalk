@@ -1044,6 +1044,12 @@
     if (x.img) return '<div class="igph" data-igimg="' + esc(x.img) + '"></div>';
     return '<div class="igph igdesc"><svg viewBox="0 0 24 24"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.8l1.2-2h5l1.2 2h1.8A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.3"/></svg><span>' + esc(x.desc || '') + '</span></div>';
   }
+  function igQuote(m) {        // 스토리 · 게시물 보고 온 DM: 인스타처럼 어디에 답한 건지 위에 붙임 (그 반응의 첫 말풍선에만)
+    if ((m.igStory == null && m.igPost == null) || m !== store.chat.filter(function (y) { return y.ig === m.ig; })[0]) return '';
+    var st = m.igStory != null, x = insta.posts.filter(function (y) { return y.id === m.ig; })[0], tx = (st ? m.igStory : m.igPost) || '';
+    setTimeout(function () { igFill(document.getElementById('vChat') || document.body); }, 0);
+    return '<div class="quote igq" data-igq="' + esc(m.ig) + '">' + (x && x.img ? '<i class="igqt" data-igimg="' + esc(x.img) + '"></i>' : '') + '<div><b>' + (st ? '스토리에 답장했습니다' : '게시물에 답장했습니다') + '</b>' + (tx ? '<span>' + esc(tx) + '</span>' : '') + '</div></div>';
+  }
   function igFill(root) {
     root.querySelectorAll('[data-igimg]').forEach(function (el) {
       var k = el.dataset.igimg; if (el.firstChild) return;
@@ -3880,7 +3886,7 @@
     if (info.face && !info.novel) rows = rows.map(function (m) { var t = vis(m.text || ''); if (!t || m.img || m.sticker || m.money || ACT_RE.test(t.trim()) || !/["“”]/.test(t)) return m; var parts = t.split(/(\*[^*\n]+\*)/).map(function (x) { return /^\*[^*\n]+\*$/.test(x) ? x : unq(x); }); return Object.assign({}, m, { text: parts.join(' ').replace(/\s{2,}/g, ' ').trim(), _src: m._src || m }); });
     if (!info.novel) rows = [].concat.apply([], rows.map(function (m) {        // *행동* 섞인 말: 행동은 가운데 줄, 말은 말풍선으로 나눠서
       var t = vis(m.text || '');
-      if (m.img || m.sticker || m.money || m.reply || m.igStory != null || !/\*[^*\n]+\*/.test(t) || ACT_RE.test(t.trim()) || PHOTO_RE.test(t)) return [m];
+      if (m.img || m.sticker || m.money || m.reply || m.igStory != null || m.igPost != null || !/\*[^*\n]+\*/.test(t) || ACT_RE.test(t.trim()) || PHOTO_RE.test(t)) return [m];
       var segs = t.split(/(\*[^*\n]+\*)/).map(function (x) { return x.trim(); }).filter(function (x) { return x && x.replace(/\*/g, '').trim(); });
       if (segs.length < 2) return [m];
       return segs.map(function (sg, k) { var o = Object.assign({}, m, { text: sg, _src: m }); if (k < segs.length - 1) { delete o.react; delete o.fav; delete o.bm; } return o; });
@@ -3952,11 +3958,11 @@
       var pm = PHOTO_RE.exec(t), sc = SHARE_RE.exec(t);
       if (sc) parts.push(shareCard(sc[1], sc[2], m, heart));
       else if (pm) parts.push('<div class="pcard" data-id="' + esc(m.id) + '">' + heart + '<svg viewBox="0 0 24 24"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.8l1.2-2h5l1.2 2h1.8A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.3"/></svg><span>' + esc(pm[1]) + '</span></div>');
-      else if (t && /\*[^*\n]+\*/.test(t) && !m.reply && m.igStory == null) {      // 행동 지문: *…* 는 별표 없이 따로 한 줄 말풍선
+      else if (t && /\*[^*\n]+\*/.test(t) && !m.reply && m.igStory == null && m.igPost == null) {      // 행동 지문: *…* 는 별표 없이 따로 한 줄 말풍선
         var segs = t.split(/(\*[^*\n]+\*)/).map(function (x) { return x.trim(); }).filter(Boolean);
         segs.forEach(function (sg, si) { var act = /^\*[^*\n]+\*$/.test(sg), tx = act ? sg.slice(1, -1).trim() : sg.replace(/^\*+|\*+$/g, '').trim(); if (tx) parts.push('<div class="b' + (act ? ' act' : '') + '" data-id="' + esc(m.id) + '">' + (act ? esc(tx) : linky(tx)) + (si === segs.length - 1 ? heart : '') + '</div>'); });
       }
-      else if (t) parts.push('<div class="b" data-id="' + esc(m.id) + '">' + (m.igStory != null && m === store.chat.filter(function (y) { return y.ig === m.ig; })[0] ? '<div class="quote igq"><b>스토리에 답장</b><span>' + esc(m.igStory || '사진') + '</span></div>' : '') + (m.reply ? '<div class="quote" data-qgo="' + esc(m.reply.id) + '"><b>' + esc(m.reply.who) + '</b><span>' + esc(m.reply.text) + '</span></div>' : '') + linky(t) + heart + '</div>');
+      else if (t) parts.push('<div class="b" data-id="' + esc(m.id) + '">' + igQuote(m) + (m.reply ? '<div class="quote" data-qgo="' + esc(m.reply.id) + '"><b>' + esc(m.reply.who) + '</b><span>' + esc(m.reply.text) + '</span></div>' : '') + linky(t) + heart + '</div>');
       else if (m.money) parts.push(moneyHTML(m, me));
       else if (!m.img && !m.sticker) parts.push('<div class="ooc" data-id="' + esc(m.id) + '">OOC</div>');
       body = '<div class="col">' + (!me && first ? '<div class="nm">' + esc(pname(spk)) + '</div>' : '') + parts.join('') + '</div>';
@@ -4441,6 +4447,7 @@
       }
       lastTap = { id: tid, t: now2 };
     }
+    var iq = e.target.closest('[data-igq]'); if (iq) { var px = insta.posts.filter(function (y) { return y.id === iq.dataset.igq; })[0]; if (!px) { toast('지워진 글입니다'); return; } if (px.story) { go('vInsta'); if (igEra !== 'now') igSetEra('now'); if (igLive(px)) igStory(px.by); else igStory(ignDp(px), true); } else igDetail(px.id); return; }
     var qg = e.target.closest('[data-qgo]'); if (qg) { jumpTo(qg.dataset.qgo); return; }
     var cv = e.target.closest('[data-callv]'); if (cv) { callScript(cv.dataset.callv); return; }
     var cb = e.target.closest('[data-callback]'); if (cb) { SND.start(); callFrom(room); return; }

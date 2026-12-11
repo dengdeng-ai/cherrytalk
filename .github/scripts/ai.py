@@ -2768,7 +2768,7 @@ def make_insta(cfg, act='sync'):
                 has = any(g.get('id') == rid for g in cfg.get('rooms') or []) or rid == 'main'
                 if dm and random.random() < (0.9 if IG_NOW else 0.6) and (has or IG_NOW) and not any(o.get('op') == 'dm' and o.get('room') == rid for o in ops):
                     at = stamp()
-                    ops.append({'op': 'dm', 'room': rid, 'by': pid, 'mk': not has, 'items': [{'id': new_id('a'), 'from': 'ai', 'text': t1[:300], 'at': at, 'first': True, 'ig': post['id']} for t1 in dm]})
+                    ops.append({'op': 'dm', 'room': rid, 'by': pid, 'mk': not has, 'items': [{'id': new_id('a'), 'from': 'ai', 'text': t1[:300], 'at': at, 'first': True, 'ig': post['id'], **({'igPost': (post.get('caption') or post.get('title') or post.get('desc') or '')[:60]} if IG_NOW else {})} for t1 in dm]})
                 if c and (any(x.get('by') not in ('me', None) and not x.get('to') for x in post.get('comments') or []) or any(o.get('op') == 'comment' and o.get('id') == post['id'] for o in ops)):
                     c = ''      # 친구 댓글은 한 게시물에 한 명만
                 ops.append({'op': 'handled', 'id': post['id'], 'by': pid})
