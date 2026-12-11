@@ -20,7 +20,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -2612,6 +2612,10 @@ def make_insta(cfg, act='sync'):
     return {'insta': ops} if ops else None
 
 
+LATER = 'data/ig_later.json'
+DRIP_OPS = ('post', 'comment', 'guest', 'greply', 'ilchon')      # 캐릭터 글 · 댓글 · 방명록: 한꺼번에 말고 띄엄띄엄
+
+
 def apply_insta(ops):
     data = load(INSTA, None) or {'posts': []}
     posts = data.setdefault('posts', [])
@@ -2893,10 +2897,6 @@ def push(cfg, patch):
             msgs.append({'title': ig_name(cfg, o['by']), 'body': clip(' '.join(m['text'] for m in o['items']), 120), 'room': o['room'], 'tag': o['items'][0]['id']})
         elif o['op'] == 'comment':
             msgs.append({'title': ig_name(cfg, o['comment']['by']), 'body': '댓글: ' + clip(o['comment'].get('text') or '', 100), 'room': 'insta', 'tag': o['comment']['id']})
-    igm = [m for m in msgs if m.get('room') == 'insta']
-    if len(igm) > 1:          # 홈피 소식은 한 번에 여러 개 오면 알림 하나로 묶기
-        lines = [f"{m['title']} · {m['body']}" for m in igm[:4]] + ([f'외 {len(igm) - 4}개'] if len(igm) > 4 else [])
-        msgs = [m for m in msgs if m.get('room') != 'insta'] + [{'title': f'미니홈피 새 소식 {len(igm)}개', 'body': '\n'.join(lines), 'room': 'insta', 'tag': 'ig' + str(int(time.time()))}]
     if patch.get('letter'):
         msgs.append({'title': C(cfg, 'ai_name'), 'body': '편지가 왔어', 'room': 'main', 'letter': True})
     if patch.get('reply'):
@@ -2968,7 +2968,7 @@ def refresh():
 def main():
     global TZ, ERA, ROOM
     ap = argparse.ArgumentParser()
-    ap.add_argument('mode', choices=['chat', 'letter', 'reply', 'memory', 'apply', 'push', 'first', 'suggest', 'daily', 'insta', 'draw', 'stickers'])
+    ap.add_argument('mode', choices=['chat', 'letter', 'reply', 'memory', 'apply', 'push', 'first', 'suggest', 'daily', 'insta', 'draw', 'stickers', 'drip'])
     ap.add_argument('patch', nargs='?')
     ap.add_argument('--date', default='')
     ap.add_argument('--force', action='store_true')
@@ -2997,6 +2997,27 @@ def main():
         TZ = ZoneInfo(C(cfg, 'timezone'))
     except Exception:
         pass
+    if a.mode == 'drip':            # 나중으로 미룬 홈피 댓글 하나 꺼내기: 때가 됐으면 patch로, 아니면 기다릴 초를 찍음
+        lt = load(LATER, None) or {'items': []}
+        its = sorted(lt.get('items') or [], key=lambda x: x.get('due') or '')
+        if not its:
+            print('WAIT=-1')
+            return
+        x = its[0]
+        try:
+            w = int((datetime.fromisoformat(x['due']) - datetime.now(timezone.utc)).total_seconds())
+        except Exception:
+            w = 0
+        if w > 0:
+            print(f'WAIT={w}')
+            return
+        o = x['op']
+        for k in ('post', 'comment', 'g', 'i'):
+            if isinstance(o.get(k), dict) and o[k].get('at'):
+                o[k]['at'] = stamp()
+        write_plain(a.out, {'insta': [o], 'later_done': [x.get('key')]})
+        print('WAIT=0')
+        return
     if a.mode == 'push':
         try:
             with open(a.patch, encoding='utf-8') as f:
@@ -3013,6 +3034,11 @@ def main():
             return
         if patch.get('insta'):
             apply_insta(patch['insta'])
+        if patch.get('later') or patch.get('later_done'):
+            lt = load(LATER, None) or {'items': []}
+            done = set(patch.get('later_done') or [])
+            lt['items'] = [x for x in lt.get('items') or [] if x.get('key') not in done] + [dict(x, key=x.get('key') or ('l' + str(random.getrandbits(40)))) for x in patch.get('later') or []]
+            write(LATER, lt)
         if patch.get('stickers'):
             sd = load('data/stickers.json', None) or {'items': []}
             nm = {x['id']: x for x in patch['stickers']}
@@ -3032,7 +3058,7 @@ def main():
                     hs['memory_log'] = lg[-40:]
                 hs['memory'] = dict(old, summary=patch['memory'].get('summary', ''), at=patch['memory'].get('at') or stamp())
                 write(host, hs)
-        if any(k not in ('usage', 'status', 'insta', 'stickers') for k in patch):
+        if any(k not in ('usage', 'status', 'insta', 'stickers', 'later', 'later_done') for k in patch):
             write(STORE, apply(load_store(), patch))
         if patch.get('status'):            # 캐릭터가 바꾼 상메 → 설정 파일
             c0 = load(CONFIG, None)
@@ -3100,6 +3126,18 @@ def main():
             items[-1]['rc'] = {'model': last['model'], 'in': sum(c['in'] for c in USAGE), 'out': sum(c['out'] for c in USAGE),
                                'cr': sum(c.get('cr', 0) for c in USAGE), 'cw': sum(c.get('cw', 0) for c in USAGE),
                                'n': len(USAGE), 'chars': sum(len(r.get('text') or '') for r in items)}
+    if patch and patch.get('insta'):          # 홈피 댓글 · 방명록은 한꺼번에 말고 몇 분씩 띄엄띄엄 (첫 개만 바로)
+        now_ops, later, t = [], [], 0
+        for o in patch['insta']:
+            if o.get('op') in DRIP_OPS and not o.get('sb') and any(x.get('op') in DRIP_OPS and not x.get('sb') for x in now_ops):
+                t += random.randint(180, 540)
+                if t <= 22 * 60:
+                    later.append({'due': (datetime.now(timezone.utc) + timedelta(seconds=t)).isoformat(timespec='seconds'), 'op': o})
+                    continue
+            now_ops.append(o)
+        if later:
+            patch['insta'], patch['later'] = now_ops, later
+            print(f'[천천히] {len(later)}개는 나중에')
     if patch and a.out:
         write_plain(a.out, patch)
         print('만들었어요.')

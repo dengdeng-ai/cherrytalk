@@ -44,15 +44,16 @@ on:
 permissions:
   contents: write
 
-# 한 번에 하나씩 (메시지 여러 번 보내도 차례로)
-concurrency:
-  group: ai-${{ inputs.room || 'main' }}${{ inputs.mode == 'suggest' && '-s' || '' }}${{ inputs.mode == 'chat' && inputs.wait == '0' && '-now' || '' }}
-  cancel-in-progress: false
-
 jobs:
   run:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # 한 번에 하나씩 (메시지 여러 번 보내도 차례로)
+    concurrency:
+      group: ai-${{ inputs.room || 'main' }}${{ inputs.mode == 'suggest' && '-s' || '' }}${{ inputs.mode == 'chat' && inputs.wait == '0' && '-now' || '' }}
+      cancel-in-progress: false
+    outputs:
+      drip: ${{ steps.save.outputs.drip || steps.ig.outputs.drip }}
     env:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       VAULT_KEY: ${{ secrets.VAULT_KEY }}
@@ -82,7 +83,9 @@ jobs:
           python .github/scripts/ai.py "${args[@]}"
 
       - name: 저장
+        id: save
         run: |
+          grep -q '"later"' "$RUNNER_TEMP/patch.json" 2>/dev/null && echo 'drip=1' >> "$GITHUB_OUTPUT"
           [ -f "$RUNNER_TEMP/patch.json" ] || { echo '저장할 것 없음'; exit 0; }
           git config user.name 'ai-bot'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
@@ -101,6 +104,7 @@ jobs:
           exit 1
 
       - name: 인스타 · 하루 결산 (한 시간마다 돌 때)
+        id: ig
         if: ${{ always() && github.event_name == 'schedule' }}
         run: |
           git config user.name 'ai-bot'
@@ -109,6 +113,7 @@ jobs:
           rm -f "$RUNNER_TEMP/insta.json"
           python .github/scripts/ai.py insta --room main --date auto --out "$RUNNER_TEMP/insta.json" || true
           if [ -f "$RUNNER_TEMP/insta.json" ]; then
+            grep -q '"later"' "$RUNNER_TEMP/insta.json" && echo 'drip=1' >> "$GITHUB_OUTPUT"
             for i in 1 2 3 4 5; do
               git fetch -q origin "$GITHUB_REF_NAME"; git reset -q --hard FETCH_HEAD
               python .github/scripts/ai.py apply "$RUNNER_TEMP/insta.json" --room main
@@ -131,4 +136,44 @@ jobs:
               git push -q origin "HEAD:$GITHUB_REF_NAME" && break
               sleep $((i * 3))
             done
+          done
+
+  # 홈피 댓글 · 방명록을 몇 분씩 띄엄띄엄 올리고 알림 (채팅 답장 줄을 막지 않게 따로 돎)
+  drip:
+    needs: run
+    if: ${{ always() && needs.run.outputs.drip == '1' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: ai-drip
+      cancel-in-progress: false
+    env:
+      VAULT_KEY: ${{ secrets.VAULT_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q cryptography pywebpush pillow
+      - name: 천천히 올리기
+        run: |
+          git config user.name 'ai-bot'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          end=$(( $(date +%s) + 25 * 60 ))
+          while [ "$(date +%s)" -lt "$end" ]; do
+            git fetch -q origin "$GITHUB_REF_NAME" && git reset -q --hard FETCH_HEAD
+            rm -f "$RUNNER_TEMP/one.json"
+            w=$(python .github/scripts/ai.py drip --room main --out "$RUNNER_TEMP/one.json" | sed -n 's/^WAIT=//p' | tail -1)
+            [ -z "$w" ] || [ "$w" -lt 0 ] && break
+            if [ "$w" -gt 0 ]; then sleep $(( w > 600 ? 600 : w )); continue; fi
+            [ -f "$RUNNER_TEMP/one.json" ] || break
+            for i in 1 2 3 4 5; do
+              git fetch -q origin "$GITHUB_REF_NAME"; git reset -q --hard FETCH_HEAD
+              python .github/scripts/ai.py apply "$RUNNER_TEMP/one.json" --room main
+              git add data; git diff --cached --quiet && break
+              git commit -q -m "AI: 홈피"
+              git push -q origin "HEAD:$GITHUB_REF_NAME" && { python .github/scripts/ai.py push "$RUNNER_TEMP/one.json" --room main || true; break; }
+              sleep $((i * 3))
+            done
+            sleep 5
           done
