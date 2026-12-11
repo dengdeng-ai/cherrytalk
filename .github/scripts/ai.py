@@ -1504,7 +1504,7 @@ def make_chat(store, cfg):
         prompt += fix_josa(f'\n- {u}이(가) 사진을 보냈어 (첨부). 사진을 직접 보고 그 내용에 맞게 반응해.')
     pend_txt = ' '.join(str(r.get('text') or '') for r in (store.get('view') or store.get('chat') or [])[-12:] if r.get('from') == 'me')
     if re.search(r'\(\s*(선물|위치|일정)\s*[:：]', pend_txt):
-        prompt += fix_josa(f'\n- {u}의 메시지가 (선물: ...)이면 {u}이(가) 너한테 그걸 선물로 보낸 거야. (위치: ...)면 지금 있는 곳이나 보자는 장소를 지도 위치로 보낸 거고, (일정: 내용 · 언제)면 그 약속을 같이 잡자고 일정을 공유한 거야. 성격대로 반응해. 괄호 형식은 따라 쓰지 마.')
+        prompt += fix_josa(f'\n- {u}의 메시지가 (선물: ...)이면 {u}이(가) 너한테 그걸 선물로 보낸 거야. (위치: ...)면 지금 있는 곳이나 보자는 장소를 지도 위치로 보낸 거고, (일정: 내용 · 언제)면 그 약속을 같이 잡자고 일정을 공유한 거야. (링크: 제목 · 주소)면 볼 만한 링크를 보낸 거야(주소 내용을 네가 열어 본 건 아니니까 제목이랑 주소로 짐작만 해). 선물 · 위치 뒤에 · 로 붙은 말은 같이 보낸 한마디야. 성격대로 반응해. 괄호 형식은 따라 쓰지 마.')
     pic_now = pic_seen = None
     if not FACE:                         # 내 프사가 바뀌었으면 알아보게
         pc = (cfg.get('personas') or {}).get(cfg.get('_persona') or '', {}) if cfg.get('_persona') else None

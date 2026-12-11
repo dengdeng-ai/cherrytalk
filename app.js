@@ -18,11 +18,12 @@
   };
   var OOC_RE = /\*\s*OOC\s*[:：][\s\S]*?\*/gi;
   var PHOTO_RE = /^\(\s*사진\s*[:：]\s*([^()]+?)\s*\)$/;
-  var SHARE_RE = /^\(\s*(선물|위치|일정)\s*[:：]\s*([^()]+?)\s*\)$/;      // 선물 · 위치 · 일정 카드
-  var SHARE_IC = { '선물': '<rect x="4" y="9" width="16" height="11" rx="2"/><path d="M3 9h18v-3H3zM12 6v14M12 6c-1.5-3-5-3-5-.5S12 6 12 6zm0 0c1.5-3 5-3 5-.5S12 6 12 6z"/>', '위치': '<path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>', '일정': '<rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4M8.5 14l2 2 4-4"/>' };
+  var SHARE_RE = /^\(\s*(선물|위치|일정|링크)\s*[:：]\s*([^()]+?)\s*\)$/;      // 선물 · 위치 · 일정 카드
+  var SHARE_IC = { '선물': '<rect x="4" y="9" width="16" height="11" rx="2"/><path d="M3 9h18v-3H3zM12 6v14M12 6c-1.5-3-5-3-5-.5S12 6 12 6zm0 0c1.5-3 5-3 5-.5S12 6 12 6z"/>', '위치': '<path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>', '일정': '<rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4M8.5 14l2 2 4-4"/>', '링크': '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>' };
   function shareCard(kind, body, m, heart) {
-    var sub = kind === '선물' ? '선물이 도착했습니다' : kind === '위치' ? '위치를 보냈습니다' : '일정을 공유했습니다', parts = String(body).split(/\s*[·|]\s*/);
-    return '<div class="shc shc-' + ({ '선물': 'g', '위치': 'l', '일정': 'p' }[kind]) + '" data-id="' + esc(m.id) + '">' + heart + '<div class="shch"><svg viewBox="0 0 24 24">' + SHARE_IC[kind] + '</svg><span>' + esc(sub) + '</span></div><div class="shcb"><b>' + esc(parts[0]) + '</b>' + (parts[1] ? '<span>' + esc(parts.slice(1).join(' · ')) + '</span>' : '') + '</div></div>';
+    var sub = kind === '선물' ? '선물이 도착했습니다' : kind === '위치' ? '위치를 보냈습니다' : kind === '링크' ? '링크를 보냈습니다' : '일정을 공유했습니다', parts = String(body).split(/\s*[·|]\s*/);
+    var url = kind === '링크' ? (parts.filter(function (x) { return /^https?:\/\//i.test(x); })[0] || '') : '';
+    return '<div class="shc shc-' + ({ '선물': 'g', '위치': 'l', '일정': 'p', '링크': 'k' }[kind]) + '" data-id="' + esc(m.id) + '"' + (url ? ' data-shurl="' + esc(url) + '"' : '') + '>' + heart + '<div class="shch"><svg viewBox="0 0 24 24">' + SHARE_IC[kind] + '</svg><span>' + esc(sub) + '</span></div><div class="shcb"><b>' + esc(parts[0]) + '</b>' + (parts[1] ? '<span>' + esc(parts.slice(1).join(' · ')) + '</span>' : '') + '</div></div>';
   }
 
   var PEOPLE_DEF = { chanhee: '임찬희', bomin: '류보민', wooju: '비우주', yuri: '표유리', beom: '차범' };
@@ -2701,7 +2702,7 @@
     Object.keys(stores).forEach(function (r) { ((stores[r] || {}).chat || []).forEach(function (m) { if (m.callEnd) recs.push({ r: r, m: m }); }); });
     recs.sort(function (a, b) { return a.m.at < b.m.at ? 1 : -1; });
     var h = '';
-    if (recs.length) h += '<div class="fsub">최근 통화</div>' + recs.slice(0, 30).map(function (o) {
+    if (recs.length) h += '<div class="fsub cbkh"><span>최근 통화</span><button type="button" data-callbk>전체 백업</button></div>' + recs.slice(0, 30).map(function (o) {
       var x = roomInfo(o.r), sec = o.m.callEnd.sec;
       return '<button class="frow callrec" type="button" data-callroom="' + esc(o.r) + '" data-cid="' + esc(o.m.callEnd.id) + '"><div class="av" data-pid="' + esc(x.group ? '' : (x.pid || 'main')) + '"></div><div class="ft"><b' + (sec ? '' : ' class="missed"') + '>' + esc(x.name) + '</b><span>' + (sec ? '음성통화 ' + mmss(sec) : '취소') + ' · ' + esc((+o.m.at.slice(5, 7)) + '/' + (+o.m.at.slice(8, 10)) + ' ' + timeLabel(o.m.at)) + '</span></div>'
         + '<i class="cgo" data-callgo="' + esc(o.r) + '"><svg viewBox="0 0 24 24"><path d="M5 4.5h3l1.5 4-2 1.3a11 11 0 0 0 6.7 6.7l1.3-2 4 1.5v3a1.5 1.5 0 0 1-1.6 1.5A16 16 0 0 1 3.5 6.1 1.5 1.5 0 0 1 5 4.5z"/></svg></i></button>';
@@ -2713,6 +2714,7 @@
     L.querySelectorAll('.av[data-pid]').forEach(function (el) { if (el.dataset.pid) avatarHTML(el, el.dataset.pid); else cherryAv(el); });
   }
   $('#callList') && $('#callList').addEventListener('click', async function (e) {
+    if (e.target.closest('[data-callbk]')) { callBackupAll(); return; }
     var g = e.target.closest('[data-callgo]'), rec = e.target.closest('.callrec');
     if (g && (g.classList.contains('cgo') || !rec)) { haptic(); SND.start(); if (pcNarrow()) { popCall(g.dataset.callgo); return; } await openRoom(g.dataset.callgo); setTimeout(function () { callFrom(room); }, 250); return; }
     if (rec) { await openRoom(rec.dataset.callroom); setTimeout(function () { callScript(rec.dataset.cid); }, 200); }
@@ -2853,9 +2855,64 @@
     if (room === c.room) send({ callEnd: { id: c.id, sec: Math.round(sec) }, call: c.id, text: '' });
     if (SOLO && /[?&](call|ring)=/.test(location.search)) setTimeout(function () { window.close(); }, 1200);
   }
-  function callScript(id) {
-    var box = full('통화 내용'); box.innerHTML = '<div class="cscript static">' + (scriptHTML(id) || '<p class="note pad">대화 없이 끝난 통화</p>') + '</div>';
+  function callText(r, id) {        // 통화 한 통을 글로 (백업 · 복사용)
+    var c = (stores[r] || {}).chat || [], info = roomInfo(r), end = c.filter(function (m) { return m.callEnd && m.callEnd.id === id; })[0], first = c.filter(function (m) { return m.call === id; })[0];
+    var at = (first || end || {}).at || '', head = '[' + info.name + '] ' + at.slice(0, 10) + ' ' + at.slice(11, 16) + (end && end.callEnd.sec ? ' · ' + mmss(end.callEnd.sec) : ' · 취소');
+    var lines = c.filter(function (m) { return m.call === id && !m.callEnd && vis(m.text); }).map(function (m) { return (m.from === 'me' ? pname(roomMe(r)) : pname(info.group ? (m.who || 'main') : (info.pid || 'main'))) + ': ' + vis(m.text); });
+    return head + '\n' + (lines.join('\n') || '(대화 없이 끝난 통화)');
   }
+  function saveText(name, text) {
+    var blob = new Blob([text], { type: 'text/plain;charset=utf-8' }), file = null; try { file = new File([blob], name, { type: 'text/plain' }); } catch (e) {}
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file] }).catch(function () {}); return; }
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+  function callBackupAll() {
+    var recs = []; Object.keys(stores).forEach(function (r) { ((stores[r] || {}).chat || []).forEach(function (m) { if (m.callEnd) recs.push({ r: r, m: m }); }); });
+    if (!recs.length) { toast('통화 기록이 없습니다'); return; }
+    recs.sort(function (a, b) { return a.m.at < b.m.at ? -1 : 1; });
+    saveText('체리톡_통화_' + stamp().slice(0, 10).replace(/-/g, '') + '.txt', recs.map(function (o) { return callText(o.r, o.m.callEnd.id); }).join('\n\n────────\n\n'));
+  }
+  function callScript(id) {
+    var box = full('통화 내용'), r = room; box.innerHTML = '<div class="cscript static">' + (scriptHTML(id) || '<p class="note pad">대화 없이 끝난 통화</p>') + '</div><div class="acts cbk"><button type="button" class="btn" data-cbk="copy">복사</button><button type="button" class="btn" data-cbk="save">저장</button></div>';
+    box.onclick = function (e) { var b = e.target.closest('[data-cbk]'); if (!b) return; var t = callText(r, id); if (b.dataset.cbk === 'copy') navigator.clipboard.writeText(t).then(function () { toast('복사했습니다'); }, function () { toast('복사를 못 했습니다'); }); else saveText('체리톡_통화_' + (t.slice(t.indexOf('] ') + 2, t.indexOf('] ') + 12).replace(/-/g, '')) + '.txt', t); };
+  }
+  // 선물 · 위치 · 일정 · 링크 보내기 창 (종류마다 칸이 다름)
+  function shareBox(kind) {
+    var RK = 'sh_recent_' + kind, rec = []; try { rec = JSON.parse(localStorage.getItem(RK) || '[]') || []; } catch (e) {}
+    var clean = function (v) { return String(v || '').replace(/[()·|]/g, ' ').replace(/\s+/g, ' ').trim(); };
+    var chips = function (list) { return list.length ? '<div class="shq">' + list.map(function (x) { return '<button type="button" data-shq="' + esc(x) + '">' + esc(x) + '</button>'; }).join('') + '</div>' : ''; };
+    var uniq = function (a) { return a.filter(function (x, i) { return x && a.indexOf(x) === i; }); };
+    var T = { gift: '선물', loc: '위치', plan: '일정', link: '링크' }[kind], h = '<div class="box mbox shbox"><h3>' + T + '</h3>';
+    if (kind === 'gift') h += '<input class="mi2 sh1" maxlength="30" placeholder="선물">' + chips(uniq(rec.concat(['커피', '케이크', '꽃다발', '초콜릿', '치킨', '아이스크림'])).slice(0, 8)) + '<input class="mi2 sh2" maxlength="40" placeholder="한마디">';
+    else if (kind === 'loc') h += '<input class="mi2 sh1" maxlength="30" placeholder="장소">' + chips(uniq(rec.concat(['집', '학교', '회사', '카페', '편의점', '역 앞'])).slice(0, 8)) + '<div class="shseg"><button type="button" class="on" data-shm="">지금 여기</button><button type="button" data-shm="여기서 보자">여기서 보자</button><button type="button" data-shm="여기로 와">여기로 와</button></div>';
+    else if (kind === 'plan') { var n = new Date(), d0 = ymd(n);
+      h += '<input class="mi2 sh1" maxlength="30" placeholder="일정">' + chips(uniq(rec.concat(['밥', '영화', '카페', '산책', '술'])).slice(0, 7))
+        + '<div class="shrow"><input class="mi2 shd" type="date" value="' + d0 + '" min="' + d0 + '"><input class="mi2 sht" type="time" value=""></div>'
+        + '<div class="shseg shday"><button type="button" data-shday="0" class="on">오늘</button><button type="button" data-shday="1">내일</button><button type="button" data-shday="2">모레</button><button type="button" data-shday="w">이번 주말</button></div>'; }
+    else h += '<input class="mi2 sh1" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="300" placeholder="https://"><button type="button" class="shpaste">붙여넣기</button><input class="mi2 sh2" maxlength="40" placeholder="제목">';
+    h += '<div class="acts"><button class="btn" type="button">취소</button><button class="btn pri" type="button">보내기</button></div></div>';
+    layer.className = 'layer mid'; layer.innerHTML = h; layer.hidden = false;
+    var a = $('.sh1', layer), b2 = $('.sh2', layer), bs = layer.querySelectorAll('.acts button'), mode = '';
+    layer.querySelectorAll('[data-shq]').forEach(function (q) { q.onclick = function () { a.value = q.dataset.shq; haptic(); }; });
+    layer.querySelectorAll('[data-shm]').forEach(function (q) { q.onclick = function () { mode = q.dataset.shm; layer.querySelectorAll('[data-shm]').forEach(function (x) { x.classList.toggle('on', x === q); }); }; });
+    layer.querySelectorAll('[data-shday]').forEach(function (q) { q.onclick = function () { var d = new Date(), k = q.dataset.shday; if (k === 'w') d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7)); else d.setDate(d.getDate() + +k); $('.shd', layer).value = ymd(d); layer.querySelectorAll('[data-shday]').forEach(function (x) { x.classList.toggle('on', x === q); }); }; });
+    if ($('.shd', layer)) $('.shd', layer).onchange = function () { layer.querySelectorAll('[data-shday]').forEach(function (x) { x.classList.remove('on'); }); };
+    if ($('.shpaste', layer)) $('.shpaste', layer).onclick = function () { try { navigator.clipboard.readText().then(function (t) { t = String(t || '').trim(); if (t) a.value = t; }, function () { a.focus(); }); } catch (e) { a.focus(); } };
+    a.focus(); bs[0].onclick = closeLayer;
+    bs[1].onclick = function () {
+      var v = clean(a.value), out = '';
+      if (kind === 'link') { v = String(a.value || '').trim().replace(/[()\s]/g, ''); if (v && !/^https?:\/\//i.test(v)) v = 'https://' + v; if (!/^https?:\/\/[^.\s]+\.[^\s]+/i.test(v)) { a.focus(); return; } var tt = clean(b2.value); out = '(링크: ' + (tt ? tt + ' · ' : '') + v + ')'; }
+      else { if (!v) { a.focus(); return; }
+        if (kind === 'gift') { var ms0 = clean(b2.value); out = '(선물: ' + v + (ms0 ? ' · ' + ms0 : '') + ')'; }
+        else if (kind === 'loc') out = '(위치: ' + v + (mode ? ' · ' + mode : '') + ')';
+        else { var dv = $('.shd', layer).value, tv = $('.sht', layer).value, d = dv ? new Date(dv + 'T00:00') : new Date(), w = (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + '일월화수목금토'[d.getDay()] + '요일';
+          if (tv) { var hh = +tv.split(':')[0], mm = tv.split(':')[1]; w += ' ' + (hh < 12 ? '오전' : '오후') + ' ' + (hh % 12 || 12) + '시' + (mm !== '00' ? ' ' + (+mm) + '분' : ''); }
+          out = '(일정: ' + v + ' · ' + w + ')'; }
+        try { localStorage.setItem(RK, JSON.stringify(uniq([v].concat(rec)).slice(0, 5))); } catch (e) {} }
+      closeLayer(); send({ text: out });
+    };
+  }
+  document.addEventListener('click', function (e) { var c = e.target.closest('.shc[data-shurl]'); if (!c || (typeof capSel !== 'undefined' && capSel)) return; try { window.open(c.dataset.shurl, '_blank', 'noopener'); } catch (er) {} });
   function moneyBox() {
     layer.className = 'layer mid';
     layer.innerHTML = '<div class="box mbox"><h3>송금</h3><div class="mamt"><input class="mi1" inputmode="numeric" autocomplete="off" placeholder="0"><span>원</span></div>'
@@ -3186,7 +3243,7 @@
       return a.i - b.i;
     });
     L.innerHTML = list.map(function (o) { return o.x; }).map(function (x) {
-      var m = lastOf(x.id), t = m ? (m.callEnd ? '음성통화' + (m.callEnd.sec ? ' ' + mmss(m.callEnd.sec) : '') : vis(m.text).replace(SHARE_RE, function (_, k) { return k === '선물' ? '선물' : k === '위치' ? '위치' : '일정'; }).replace(/\*/g, '').replace(/\s+/g, ' ').trim() || (m.money ? '송금 ' + won(m.money.amt) : m.sticker ? '이모티콘' : '사진')) : '';
+      var m = lastOf(x.id), t = m ? (m.callEnd ? '음성통화' + (m.callEnd.sec ? ' ' + mmss(m.callEnd.sec) : '') : vis(m.text).replace(SHARE_RE, function (_, k) { return k; }).replace(/\*/g, '').replace(/\s+/g, ' ').trim() || (m.money ? '송금 ' + won(m.money.amt) : m.sticker ? '이모티콘' : '사진')) : '';
       if (m && x.group && m.from === 'ai' && m.who) t = pname(m.who) + ': ' + t;
       var pics = x.group ? '<div class="gav">' + x.members.slice(0, 2).map(function (pid) { return '<div class="av" data-pid="' + esc(pid) + '"></div>'; }).join('') + '</div>' : '<div class="av" data-pid="' + esc(x.pid) + '"></div>';
       var pinOn = pins.indexOf(x.id) >= 0, favOn = !!favs[x.id], muteOn = !!mutes[x.id];
@@ -4365,6 +4422,7 @@
     { k: 'cap', label: '캡처', bg: '#4f6b8a', svg: '<path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/>' },
     { k: 'gift', label: '선물하기', bg: '#c0524a', svg: '<rect x="4" y="9" width="16" height="11" rx="2"/><path d="M3 9h18v-3H3zM12 6v14"/>' },
     { k: 'loc', label: '위치', bg: '#4a8a6a', svg: '<path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>' },
+    { k: 'link', label: '링크', bg: '#7a6bb0', svg: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>' },
     { k: 'plan', label: '일정', bg: '#5b7fc2', svg: '<rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>' },
     { k: 'money', label: '송금', bg: '#3d7a5a', svg: '<rect x="3.5" y="6" width="17" height="12" rx="2.5"/><path d="M8 10l1.6 4.5L12 10l2.4 4.5L16 10M7.5 12h9"/>' },
     { k: 'start', label: '장면 시작', bg: '#5d7a6a', svg: '<path d="M8 5.5v13l10.5-6.5z"/>' },
@@ -4374,7 +4432,7 @@
     { k: 'letter', label: '오늘 편지', bg: '#d65b5b', svg: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M4 7l8 6 8-6"/>' }
   ];
   $('#bPhoto').onclick = function () {
-    var TEXTK = ['album', 'camera', 'pcard', 'gift', 'money', 'loc', 'plan', 'call', 'cap', 'letter'];      // 문자방
+    var TEXTK = ['album', 'camera', 'pcard', 'gift', 'money', 'loc', 'plan', 'link', 'call', 'cap', 'letter'];      // 문자방
     var FACEK = ['album', 'pcard', 'cap', 'cont', 'suggest', 'ooc', 'skip', 'start', 'end'];      // 현실방
     var items = PLUS.filter(function (it) {
       if (PC && it.k === 'camera') return false;
@@ -4393,7 +4451,7 @@
     big.forEach(function (k) { var it = by[k], b = document.createElement('button'); b.type = 'button'; b.className = 'pltile'; b.innerHTML = ic(it) + '<b></b>'; b.lastChild.textContent = k === 'album' ? '앨범' : it.label; b.onclick = function () { run(k); }; top.appendChild(b); });
     var GROUPS = roomInfo(room).face
       ? [['pcard', 'cap'], ['cont', 'suggest', 'skip'], ['ooc'], ['start', 'end']]
-      : [['gift', 'money'], ['pcard', 'cap', 'letter'], ['call'], ['loc', 'plan']];
+      : [['gift', 'money'], ['pcard', 'cap', 'letter'], ['call'], ['loc', 'plan', 'link']];
     GROUPS.forEach(function (g) {
       g = g.filter(function (k) { return by[k]; }); if (!g.length) return;
       var box = document.createElement('div'); box.className = 'plg';
@@ -4438,9 +4496,7 @@
     else if (k === 'regen') { if (!lastReply()) toast('다시 할 답장이 없습니다'); else setTimeout(regenMenu, 180); }
     else if (k === 'skip') setTimeout(skipTime, 180);
     else if (k === 'money') setTimeout(moneyBox, 180);
-    else if (k === 'gift') setTimeout(function () { editLine('무슨 선물을 보내시겠습니까?', '').then(function (v) { v = (v || '').replace(/[()]/g, ' ').trim(); if (v) send({ text: '(선물: ' + v + ')' }); }); }, 180);
-    else if (k === 'loc') setTimeout(function () { editLine('어디입니까?', '').then(function (v) { v = (v || '').replace(/[()]/g, ' ').trim(); if (v) send({ text: '(위치: ' + v + ')' }); }); }, 180);
-    else if (k === 'plan') setTimeout(async function () { var w = await editLine('언제입니까?', ''); if (w == null || !w.trim()) return; var v = await editLine('무슨 일정입니까?', ''); if (v == null || !v.trim()) return; send({ text: '(일정: ' + v.replace(/[()·]/g, ' ').trim() + ' · ' + w.replace(/[()·]/g, ' ').trim() + ')' }); }, 180);
+    else if (k === 'gift' || k === 'loc' || k === 'plan' || k === 'link') setTimeout(function () { shareBox(k); }, 180);
     else if (k === 'suggest') autoReply();
     else if (k === 'call') { SND.start(); setTimeout(function () { callFrom(room); }, 150); }
     else if (k === 'cap') { var lm = store.chat[store.chat.length - 1]; startCap(lm && lm.id); }
@@ -5338,11 +5394,12 @@
     archive: '<rect x="3.5" y="4.5" width="17" height="4.5" rx="1"/><path d="M5 9v9.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9"/><path d="M10 13h4"/>',
     letter: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M4 7l8 6 8-6"/>',
     device: '<rect x="6.5" y="3" width="11" height="18" rx="2.8"/><path d="M10.8 6h2.4"/>',
-    cal: '<rect x="4" y="5.5" width="16" height="14.5" rx="3"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>'
+    cal: '<rect x="4" y="5.5" width="16" height="14.5" rx="3"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
+    call: '<path d="M5 4.5h3l1.5 4-2 1.3a11 11 0 0 0 6.7 6.7l1.3-2 4 1.5v3a1.5 1.5 0 0 1-1.6 1.5A16 16 0 0 1 3.5 6.1 1.5 1.5 0 0 1 5 4.5z"/>'
   };
   function homeHTML() {
     var items = [['look', '화면', 'icon'], ['prompt', '대화 규칙', 'icon']];
-    items = items.concat([['group', '단톡방', 'icon'], ['ai', 'AI', 'icon'], ['memory', '기억', 'icon'], ['nai', '그림', 'icon'], ['usage', '사용량', 'icon'], ['archive', '보관함', 'icon'], ['letter', '편지', 'icon'], ['cal', '캘린더', 'icon'], ['device', '이 기기', 'icon']]);
+    items = items.concat([['group', '단톡방', 'icon'], ['ai', 'AI', 'icon'], ['memory', '기억', 'icon'], ['nai', '그림', 'icon'], ['usage', '사용량', 'icon'], ['archive', '보관함', 'icon'], ['letter', '편지', 'icon'], ['cal', '캘린더', 'icon'], ['call', '통화', 'icon'], ['device', '이 기기', 'icon']]);
     return '<div class="shome"' + (curSec ? ' hidden' : '') + '><div class="me"><div class="av big" id="meAv"></div><div><b></b><span>' + esc(Core.repo()) + '</span></div></div><div class="sgrid">'
       + items.map(function (it) {
         var ic = it[2] === 'icon' ? '<svg viewBox="0 0 24 24">' + ICON[it[0]] + '</svg>' : '<div class="av" data-pf="' + esc(it[2]) + '"></div>';
@@ -5461,7 +5518,7 @@
     var B = $('#setBody'); B.innerHTML = hh + h;
     var me = B.querySelector('.shome .me b'); me.textContent = draft.user_name || '나'; avatarHTML($('#meAv'), 'me');
     var labels = B.querySelectorAll('.gi');
-    labels.forEach(function (b) { var k = b.dataset.sec; b.querySelector('.gl').textContent = ({ prompt: '대화 규칙', profile: '기본', look: '화면', group: '단톡방', ai: 'AI', memory: '기억', nai: '그림', usage: '사용량', archive: '보관함', letter: '편지', cal: '캘린더', device: '이 기기' })[k]; });
+    labels.forEach(function (b) { var k = b.dataset.sec; b.querySelector('.gl').textContent = ({ prompt: '대화 규칙', profile: '기본', look: '화면', group: '단톡방', ai: 'AI', memory: '기억', nai: '그림', usage: '사용량', archive: '보관함', letter: '편지', cal: '캘린더', call: '통화', device: '이 기기' })[k]; });
     $('#setTitle').textContent = curSec ? (secTitles[curSec] || '설정') : '설정'; $('#setBack').hidden = !curSec;
     B.querySelectorAll('[data-pf]').forEach(function (el) { avatarHTML(el, el.dataset.pf); });
     ktInfo(); pushInfo();
@@ -5516,7 +5573,7 @@
   });
   var pickFor = 'main';
   setBody.addEventListener('click', async function (e) {
-    var gi = e.target.closest('[data-sec]'); if (gi) { if (gi.dataset.sec === 'letter') { letterFrom = 'vSet'; go('vLetter'); return; } if (gi.dataset.sec === 'cal') { planAll(); return; } showSec(gi.dataset.sec); return; }
+    var gi = e.target.closest('[data-sec]'); if (gi) { if (gi.dataset.sec === 'letter') { letterFrom = 'vSet'; go('vLetter'); return; } if (gi.dataset.sec === 'cal') { planAll(); return; } if (gi.dataset.sec === 'call') { callBack = 'vSet'; go('vCall'); try { renderCalls(); } catch (er) {} return; } showSec(gi.dataset.sec); return; }
     var pk = e.target.closest('[data-pick]'); if (pk) { pickFor = pk.dataset.pick; $('#pfIn').click(); return; }
     var pb = e.target.closest('#palRow [data-pal]'); if (pb) { setPal(pb.dataset.pal); document.querySelectorAll('#palRow button').forEach(function (b) { b.setAttribute('aria-pressed', b === pb); }); return; }
     var mb = e.target.closest('#modeSeg [data-mode]'); if (mb) { setMode(mb.dataset.mode); document.querySelectorAll('#modeSeg button').forEach(function (b) { b.setAttribute('aria-pressed', b === mb); }); return; }

@@ -2049,3 +2049,14 @@ html.ignth-dark #vInsta .igph.igdesc{background:#161616;color:#a0a0a0}html.ignth
 .callov.mini .cscript,.callov.mini .cbar,.callov.mini .chang,.callov.mini .cmini,.callov.mini .chead .av{display:none}
 .callov.mini .chead{flex-direction:row;gap:8px;padding:0;align-items:baseline}
 .callov.mini .chead b{font-size:14px}.callov.mini .chead small{font-size:12.5px;opacity:.8}
+.shbox .mi2{margin-bottom:8px}
+.shbox .shq{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.shbox .shq button{padding:6px 11px;border-radius:14px;background:var(--chip);font-size:13px;color:var(--ink)}
+.shbox .shseg{display:flex;gap:6px;margin:0 0 10px}
+.shbox .shseg button{flex:1;padding:8px 0;border-radius:10px;background:var(--chip);font-size:13px;color:var(--sub)}
+.shbox .shseg button.on{background:var(--acc);color:var(--mineInk,#fff)}
+.shbox .shrow{display:flex;gap:8px}.shbox .shrow .mi2{flex:1;min-width:0}
+.shbox .shpaste{display:block;margin:-2px 0 8px auto;font-size:12.5px;color:var(--acc)}
+.shc-k .shch{background:#7a6bb0}.shc[data-shurl]{cursor:pointer}.shc-k .shcb span{word-break:break-all}
+.fsub.cbkh{display:flex;justify-content:space-between;align-items:center}.fsub.cbkh button{font-size:12.5px;color:var(--acc);padding:2px 0}
+.acts.cbk{padding:10px 16px calc(14px + env(safe-area-inset-bottom));justify-content:flex-end}
