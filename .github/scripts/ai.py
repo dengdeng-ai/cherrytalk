@@ -2112,7 +2112,7 @@ def ext_share(cfg, space, data, ops):
             else:
                 print('[공유] 그림 붙이기 막힘: ig_posts 수정 권한 없음')
         except Exception as e:
-            print(f'[공유] 그림 붙이기 실패 {type(e).__name__} {getattr(e, "code", "")} {(e.read()[:200] if hasattr(e, "read") else "")!r} {getattr(e, "url", "")[-60:]}')
+            print(f'[공유] 그림 붙이기 실패 {type(e).__name__} {getattr(e, "code", "")} {(e.read()[:200] if hasattr(e, "read") else "")!r}')
     av = {}
     for x in todo:
         pid, img = x['by'], ''
@@ -2144,7 +2144,7 @@ def ext_share(cfg, space, data, ops):
                 ops.append({'op': 'sbid', 'id': x['id'], 'sbId': row['id'], 'sbImg': x.get('img') if img else ''})
             print(f"[공유] {pid} 글 올림")
         except Exception as e:
-            print(f'[공유] 실패 {type(e).__name__} {getattr(e, "code", "")} {(e.read()[:200] if hasattr(e, "read") else "")!r} {getattr(e, "url", "")[-60:]}')
+            print(f'[공유] 실패 {type(e).__name__} {getattr(e, "code", "")} {(e.read()[:200] if hasattr(e, "read") else "")!r}')
 
 
 def ext_insta(cfg, space, data, pp, ops):
