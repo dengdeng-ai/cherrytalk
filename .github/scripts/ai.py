@@ -2182,7 +2182,10 @@ def ig_post(cfg, pid, data, story=False):
     recent = '\n'.join(f"- {x.get('caption') or ''} ({x.get('desc') or '사진'})" for x in mine) or '(없음)'
     kind = '스토리(24시간 뒤 사라지는 가벼운 순간)' if story else '게시물'
     today_sp = [n for k, n in special_days(cfg, 0)]
+    pc0 = person_cfg(cfg, pid)
+    nm = str((cfg.get('ai_real') if pid == 'main' else ((cfg.get('people') or {}).get(pid) or {}).get('real')) or C(pc0, 'ai_name') or '').strip() or '그 사람'
     text, model = ig_ask(cfg, pid, f"# 할 일\n미니홈피 사진첩에 사진 하나 올려. 요즘 네 일상에서 있을 법한 걸로.\n"
+                         f"- '사진:' 줄은 남이 사진을 보고 적은 설명이야. '나', '내'라고 쓰지 말고 네가 나오면 이름({nm})으로 적어. '글:'은 평소 네 말투 그대로.\n"
                          "- 가끔은 네가 나온 사진도 돼(셀카, 거울샷, 친구가 찍어 준 사진, 손이나 발만 나온 사진). 얼마나 자주 올릴지는 네 성격대로. 셀카 같은 거 안 찍는 성격이면 거의 안 올려. 네가 나오면 '사진:'에 셀카 · 거울샷처럼 분명히 적어.\n" +
                          (f"# 오늘은 {', '.join(today_sp)}\n그날다운 걸 올릴 수도 있어(캐릭터가 그런 걸 챙기는 사람이면).\n" if today_sp else '') +
                          f"# 네가 최근 올린 것 (겹치지 않게)\n{recent}\n\n# 형식\n사진: (무엇을 찍은 사진인지 한 줄)\n제목: (사진첩 제목, 짧게)\n글: ({'짧게, 없으면 비워도 돼' if story else '사진 밑에 쓸 말 한두 줄, 없으면 비워도 돼'})"
@@ -2190,6 +2193,9 @@ def ig_post(cfg, pid, data, story=False):
     desc, cap = ig_field(text, '사진'), ig_field(text, '글')
     if not desc:
         return None
+    desc = re.sub(r'(?<![가-힣])나(?=[\s(,.)]|$)', nm, desc)        # 그래도 '나'라고 쓰면 이름으로
+    desc = re.sub(r'(?<![가-힣])(?:내|나의)(?=\s)', nm + '의', desc)
+    desc = re.sub(r'(?<![가-힣])(?:내가|나는|난)(?=\s)', nm + (lambda c: '이' if (ord(c) - 0xAC00) % 28 else '가')(nm[-1]) if '가' <= nm[-1] <= '힣' else nm, desc)
     post = {'id': new_id('g'), 'by': pid, 'at': stamp(), 'desc': desc, 'caption': cap, 'likes': [], 'comments': [], 'model': model}
     ttl = ig_field(text, '제목')
     if ttl and ttl not in ('없음', '(없음)'):
