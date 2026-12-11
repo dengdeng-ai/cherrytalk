@@ -969,7 +969,7 @@
     if (igN.who) {
       var mine = all.filter(function (x) { return ignDp(x) === igN.who; }), isMe = ignIsMe(igN.who);
       var accts = isMe && ignPs().length ? ['me'].concat(ignPs().map(function (k) { return 'me@' + k; })) : [];
-      h = '<div class="ign"><div class="ignb"><button type="button" class="ic" data-ignback aria-label="뒤로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><b>' + esc(igWho(igN.who)) + '</b></div>';
+      h = '<div class="ign">';        // 뒤로는 위 왼쪽 버튼 · 왼쪽 끝에서 밀기
       if (igN.list) h += mine.map(function (x) { return igPostHTML(x); }).join('');
       else h += '<div class="igpf"><div class="igpfh"><div class="av" data-pid="' + esc(igAvPid(igN.who)) + '"' + (insta.posts.some(function (x) { return x.story && x.by === igN.who && igLive(x); }) ? ' data-igstory="' + esc(igN.who) + '"' : '') + '></div><div class="ignct"><b>' + mine.length + '</b><span>게시물</span></div></div><div class="ignnm">' + esc(igName(igN.who)) + '</div>' + (ignCfg(igN.who).bio ? '<p class="ignbio">' + esc(ignCfg(igN.who).bio) + '</p>' : '') + '<div class="ignbtns"><button type="button" class="ignedit" data-ignedit="' + esc(igN.who) + '">프로필 편집</button>' + (!isMe ? '<button type="button" class="ignedit" data-igaskpost="' + esc(igN.who) + '">새 글 받기</button>' : '<button type="button" class="ignedit" data-ignth>테마</button>') + '</div>' + (accts.length ? '<div class="ignac">' + accts.map(function (a) { return '<button type="button" data-ignacct="' + esc(a) + '"' + (a === igN.who ? ' class="on"' : '') + '><div class="av" data-pid="' + esc(a) + '"></div><span>' + esc(igWho(a)) + '</span></button>'; }).join('') + '</div>' : '') + '</div>'
         + (mine.length ? '<div class="igpfg igng">' + mine.map(function (x) { return '<button type="button" data-ignopen="' + esc(x.id) + '">' + (x.img ? '<div class="igph" data-igimg="' + esc(x.img) + '"></div>' : '<div class="igph igdesc"><span>' + esc(x.desc || x.caption || '') + '</span></div>') + '</button>'; }).join('') + '</div>' : '<div class="ignempty"><i><svg viewBox="0 0 24 24"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.8l1.2-2h5l1.2 2h1.8A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.3"/></svg></i><b>아직 게시물이 없습니다</b></div>');
@@ -2023,7 +2023,7 @@
       if (px && px.img && (px.desc || px.nai)) items.push({ label: '다시 그리기', run: function () { redrawPost(px, false); } }, { label: '태그 고쳐서 그리기', run: function () { setTimeout(function () { redrawPost(px, true); }, 60); } });
       if (px && !px.ext && px.img && px.desc) items.push({ label: '그림 빼기', run: function () { igSave(function (d) { var y = d.posts.filter(function (z) { return z.id === pid0; })[0]; if (!y) return; delete y.img; delete y.drawing; y.noDraw = true; }, function () { if ($('.igdet')) igDetail(pid0, true); toast('그림을 뺐습니다'); }); } });
       else if (px && !px.ext && !px.img && px.desc && !px.drawing) items.push({ label: '그림 그리기', run: function () { igSave(function (d) { var y = d.posts.filter(function (z) { return z.id === pid0; })[0]; if (!y) return; delete y.noDraw; delete y.drawn; delete y.nai; delete y.naiReq; y.drawing = true; }, function () { toast('그리는 중입니다'); Core.runAI('draw', { room: 'main', date: 'ig:' + pid0 }).then(function (res) { if (res !== 'success') toast('그림을 못 그렸습니다'); loadInsta(); }).catch(fail); }); } });
-      if (px && sbSpace()) items.push(px.sbId ? { label: '친구 공유 끄기', run: function () { igUnshare(pid0); } } : { label: '친구랑 공유', run: function () { igShare(pid0); } });
+      if (px && sbSpace() && px.era !== 'now') items.push(px.sbId ? { label: '친구 공유 끄기', run: function () { igUnshare(pid0); } } : { label: '친구랑 공유', run: function () { igShare(pid0); } });
       items.push({ label: '삭제', del: true, run: function () { setTimeout(function () { if (px && px.sbId) igUnshare(pid0); del(); }, 60); } });
       menu(items); return true;
     }
@@ -2050,9 +2050,9 @@
     if (igFeedClick(e)) return;
     var sb = e.target.closest('[data-igstory]'); if (sb) { var who = sb.dataset.igstory, has = insta.posts.some(function (x) { return x.story && x.by === who && igLive(x); }); if (who === 'me' && !has) igCompose(true); else igStory(who); }
   });
-  $('#igNew').onclick = function () { if (PC && cyHist.length) { haptic(); cyBack(); return; } igCompose(false); };
+  $('#igNew').onclick = function () { if (igEra === 'now' ? !!igN.who : (PC && cyHist.length)) { haptic(); cyBack(); return; } igCompose(false); };
   function cyNewBtn() {        // 위 왼쪽: 지나온 데가 있으면 뒤로, 아니면 사진 올리기
-    var b = $('#igNew'); if (!b) return; var back = PC && cyHist.length > 0;        // 폰은 뒤로가기 버튼 대신 밀어서
+    var b = $('#igNew'); if (!b) return; var back = igEra === 'now' ? !!igN.who : PC && cyHist.length > 0;        // 폰은 뒤로가기 버튼 대신 밀어서
     b.setAttribute('aria-label', back ? '뒤로' : '사진 올리기');
     b.innerHTML = back ? '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>';
   }
@@ -2064,7 +2064,7 @@
       var t = e.touches[0]; if (t.clientX > 40) return;
       var ovs = document.querySelectorAll(OV), ov = ovs[ovs.length - 1];
       if (ov) { T = ov; act = function () { var xb = ov.querySelector('[aria-label="닫기"],[aria-label="뒤로"],[data-x],[data-close]'); if (xb) xb.click(); else ov.remove(); }; }
-      else if (curTab === 'vInsta' && !$('#vInsta').hidden && cyHist.length) { T = $('#igFeed'); act = function () { haptic(); cyBack(); }; }
+      else if (curTab === 'vInsta' && !$('#vInsta').hidden && (igEra === 'now' ? !!igN.who : cyHist.length)) { T = $('#igFeed'); act = function () { haptic(); cyBack(); }; }
       else return;
       sx = t.clientX; sy = t.clientY; dx = 0; on = true; locked = false;
       document.addEventListener('touchmove', mv, { passive: false, capture: true });        // 밀기 시작했을 때만 붙임: 늘 붙여 두면 다른 밀기(답장 · 방 메뉴) 끝의 진동이 안 남
