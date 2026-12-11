@@ -2754,12 +2754,22 @@ def make_insta(cfg, act='sync'):
             ops.append({'op': 'img', 'id': post['id'], 'img': (got or {}).get('img') or '', 'nai': (got or {}).get('nai') or ''})
         cfgq = wear_persona(cfg, post.get('acct') or '', cfg) if post.get('by') == 'me' else cfg        # 내 글은 올린 프로필의 사람으로 보고 반응
         pers = (cfgq.get('_persona') or '') if post.get('by') == 'me' else ''
-        ppr = [q for q in ppq if any(persona_of(cfg, rid) == pers for rid, _, _ in one_rooms(cfg, q))] if pers else ppq        # 다른 프로필로 올린 글: 그 프로필로 채팅하는 방이 있는 애만 아는 사이
+        ppr = ppq
+        if pers:        # 다른 프로필로 올린 글: 그 프로필을 아는 애만 (그 프로필로 채팅하는 방이 있거나, 프로필 설정 · 관계 칸에 이름이 나옴)
+            pz = (cfg.get('personas') or {}).get(pers) or {}
+            ptxt = f"{pz.get('info') or ''}\n{pz.get('rel') or ''}"
+            def _nm(q):
+                pcq = person_cfg(cfg, q)
+                return [n for n in {str(C(pcq, 'ai_name') or '').strip(), str((cfg.get('ai_real') if q == 'main' else ((cfg.get('people') or {}).get(q) or {}).get('real')) or '').strip()} if len(n) >= 2]
+            ppr = [q for q in ppq if any(persona_of(cfg, rid) == pers for rid, _, _ in one_rooms(cfg, q)) or any(n in ptxt or n[1:] in ptxt for n in _nm(q))]
+            if post.get('by') == 'me' and mins(post['at'], stamp()) < 24 * 60:
+                print(f"[인스타] 내 글({'스토리' if post.get('story') else '게시물'}) 프로필 {pers}: 아는 사람 {ppr or '없음'}")
         if post.get('by') == 'me' and post.get('story'):          # 내 스토리: 하트 · 스토리 답장(카톡)
             for pid in ppr:
                 if pid in (post.get('handled') or []):
                     continue
                 like, dm = ig_react_story(cfgq, pid, post)
+                print(f"[인스타] {pid} 내 스토리 봄: 하트 {'O' if like else 'X'} · 답장 {len(dm)}줄")
                 ops.append({'op': 'handled', 'id': post['id'], 'by': pid})
                 if like:
                     ops.append({'op': 'like', 'id': post['id'], 'by': pid, 'story': True})
