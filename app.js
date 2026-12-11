@@ -1986,15 +1986,17 @@
       else if (curTab === 'vInsta' && !$('#vInsta').hidden && cyHist.length) { T = $('#igFeed'); act = function () { haptic(); cyBack(); }; }
       else return;
       sx = t.clientX; sy = t.clientY; dx = 0; on = true; locked = false;
+      document.addEventListener('touchmove', mv, { passive: false, capture: true });        // 밀기 시작했을 때만 붙임: 늘 붙여 두면 다른 밀기(답장 · 방 메뉴) 끝의 진동이 안 남
     }, { passive: true, capture: true });
-    document.addEventListener('touchmove', function (e) {
+    var mv = function (e) {
       if (!on) return;
       var t = e.touches[0], mx = t.clientX - sx, my = t.clientY - sy;
       if (!locked) { if (Math.abs(my) > 10 && Math.abs(my) > Math.abs(mx)) { on = false; return; } if (mx < 8) return; locked = true; T.style.transition = 'none'; }
       dx = Math.max(0, mx); e.preventDefault();
       T.style.transform = 'translateX(' + dx + 'px)';
-    }, { passive: false, capture: true });
+    };
     var end = function () {
+      document.removeEventListener('touchmove', mv, { capture: true });
       if (!on) return; on = false; if (!locked) return;
       var el = T, go = dx > Math.min(110, innerWidth * .28);
       el.style.transition = 'transform .18s ease-out';
@@ -3012,8 +3014,8 @@
   }
   ['vRooms', 'vFace'].forEach(function (vid) {        // 목록 빈 곳 · 탭 줄을 손가락 따라 끌어서 2004 / 현대
     var V = document.getElementById(vid), L = V && V.querySelector('.scroll'), sx = 0, sy = 0, dx = 0, on = false, lock = ''; if (!V || !L) return;
-    V.addEventListener('touchstart', function (e) { on = false; if (e.touches.length !== 1 || e.target.closest('.rwrap,.room,.rsbar,input,.top')) return; sx = e.touches[0].clientX; sy = e.touches[0].clientY; dx = 0; lock = ''; on = true; }, { passive: true });
-    V.addEventListener('touchmove', function (e) {
+    V.addEventListener('touchstart', function (e) { on = false; if (e.touches.length !== 1 || e.target.closest('.rwrap,.room,.rsbar,input,.top')) return; sx = e.touches[0].clientX; sy = e.touches[0].clientY; dx = 0; lock = ''; on = true; V.addEventListener('touchmove', mv, { passive: false }); }, { passive: true });
+    var mv = function (e) {
       if (!on) return;
       var mx = e.touches[0].clientX - sx, my = e.touches[0].clientY - sy;
       if (!lock) { if (Math.abs(mx) < 8 && Math.abs(my) < 8) return; lock = Math.abs(mx) > Math.abs(my) ? 'x' : 'y'; }
@@ -3022,8 +3024,9 @@
       var can = mx < 0 ? roomEra !== 'now' : roomEra === 'now';
       dx = can ? mx : mx * 0.2;
       L.style.transition = 'none'; L.style.transform = 'translateX(' + dx + 'px)'; L.style.opacity = can ? String(1 - Math.min(0.6, Math.abs(dx) / L.offsetWidth)) : '';
-    }, { passive: false });
+    };
     var end = function () {
+      V.removeEventListener('touchmove', mv);
       if (!on) return; on = false; if (lock !== 'x') return;
       var w = L.offsetWidth, can = dx < 0 ? roomEra !== 'now' : roomEra === 'now';
       if (can && Math.abs(dx) > Math.min(90, w * 0.25)) {
