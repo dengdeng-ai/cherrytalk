@@ -5524,6 +5524,7 @@
       + '<label class="sw">가끔 읽씹<input type="checkbox" data-k="allow_ignore"' + (draft.allow_ignore ? ' checked' : '') + '></label>'
       + '<label class="sw">현대 방 인터넷 검색<input type="checkbox" data-k="web_search"' + (draft.web_search ? ' checked' : '') + '></label>'
       + fld('ig_space', '친구 홈피 공유 암호', {})
+      + '<div class="fld"><label for="f-cy_freq">미니홈피 캐릭터 글</label><select id="f-cy_freq" data-k="cy_freq">' + [['', '성격대로'], ['often', '자주'], ['daily', '하루 한 번쯤'], ['rare', '이틀에 한 번쯤'], ['off', '안 올림']].map(function (o) { return '<option value="' + o[0] + '"' + ((draft.cy_freq || '') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>'
       + '<div class="fld"><label for="f-ig_now">인스타(현재) 캐릭터 글</label><select id="f-ig_now" data-k="ig_now">' + [['', '하루 한 번쯤'], ['often', '자주'], ['off', '안 올림']].map(function (o) { return '<option value="' + o[0] + '"' + ((draft.ig_now || '') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>'
       + '<div class="fld"><label for="f-cy_year">홈피 날짜</label><select id="f-cy_year" data-k="cy_year">' + [['', '2004년'], ['now', '지금']].map(function (o) { return '<option value="' + o[0] + '"' + ((draft.cy_year || '') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>'
       + '<div class="two">' + fld('max_chat_replies_per_day', '하루 답장 한도', { num: 1, min: 1, max: 999 }) + fld('max_letter_replies', '편지 답글 한도', { num: 1, min: 0, max: 50 }) + '</div>'
@@ -5708,7 +5709,7 @@
     try {
       cfg = await Core.modifyJSON(CFG, {}, function (d) {
         // 고친 칸만 반영
-        var keys = ['ai_name', 'user_name', 'timezone', 'ai_photo', 'temperature', 'max_bubbles', 'one_sentence', 'max_chat_replies_per_day', 'max_letter_replies', 'memory_every', 'memory_chars', 'history', 'history_days', 'models.main', 'models.light', 'reply_delay', 'allow_ignore', 'first_msg', 'quiet_from', 'quiet_to', 'ai_react', 'nai_on', 'ai_status', 'web_search', 'ig_space', 'cy_year', 'ig_now', 'nai_style', 'nai_neg', 'nai_model', 'nai_sampler', 'nai_steps', 'nai_scale', 'nai_rescale', 'nai_seed', 'nai_size', 'loose_space']
+        var keys = ['ai_name', 'user_name', 'timezone', 'ai_photo', 'temperature', 'max_bubbles', 'one_sentence', 'max_chat_replies_per_day', 'max_letter_replies', 'memory_every', 'memory_chars', 'history', 'history_days', 'models.main', 'models.light', 'reply_delay', 'allow_ignore', 'first_msg', 'quiet_from', 'quiet_to', 'ai_react', 'nai_on', 'ai_status', 'web_search', 'ig_space', 'cy_year', 'ig_now', 'cy_freq', 'nai_style', 'nai_neg', 'nai_model', 'nai_sampler', 'nai_steps', 'nai_scale', 'nai_rescale', 'nai_seed', 'nai_size', 'loose_space']
           .concat(FIELDS.map(function (f) { return f.k; })).concat(['rooms', 'prompt.group']);
         keys.forEach(function (k) { if (JSON.stringify(get(mine, k)) !== JSON.stringify(get(base, k))) set(d, k, get(mine, k)); });
         return d;

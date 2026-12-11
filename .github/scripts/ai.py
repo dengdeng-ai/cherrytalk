@@ -2659,7 +2659,9 @@ def make_insta(cfg, act='sync'):
                 gp = mins(last, stamp()) / 60 if last else 99          # 몇 시간 만인지로 정함 (예약 실행이 들쭉날쭉해도)
                 gs = mins(lasts, stamp()) / 60 if lasts else 99
                 gap = ig_gap(cfg, pid)
-                if gp > gap and random.random() < min(0.9, (gp - gap) / (gap * 2)):      # 캐릭터마다 올리는 간격이 다름
+                cf = cfg.get('cy_freq') or ''          # 설정: 미니홈피 글 빈도
+                gap = gap / 2 if cf == 'often' else max(20, gap * 6) if cf == 'daily' else max(44, gap * 12) if cf == 'rare' else gap
+                if cf != 'off' and gp > gap and random.random() < min(0.9, (gp - gap) / (gap * 2)):      # 캐릭터마다 올리는 간격이 다름
                     p = ig_post(cfg, pid, data)
                     if p:
                         ops.append({'op': 'post', 'post': p}); print(f'[인스타] {pid} 게시물')
