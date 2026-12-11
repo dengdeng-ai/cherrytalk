@@ -851,8 +851,9 @@ PHOTO_RULE = ('- 아주 가끔(대화 여러 번에 한 번 정도), 상황에 �
 SENT_END = re.compile(r'(?<=[.!?…~])\s+(?=\S)')
 
 
-def clean(text):
-    text = re.sub(r'\*[^*\n]+\*', '', text)
+def clean(text, keep=False):
+    if not keep:          # 메신저 방: 행동 지문(*…*)은 뺌. 통화는 그대로 둠
+        text = re.sub(r'\*[^*\n]+\*', '', text)
     lines = []
     for l in text.split('\n'):
         t = l.strip()
@@ -1064,10 +1065,14 @@ def sticker_rule():
             f'보낼 땐 말풍선 하나를 통째로 (이모티콘: 이름) 형식으로. 이름은 괄호 앞 이름만 쓰고, 괄호 안 용도에 맞을 때만. 목록: {names}')
 
 
-def bubbles(cfg, text):
+def bubbles(cfg, text, keep=False):
     limit = int(C(cfg, 'max_bubbles'))
     name = re.escape(C(cfg, 'ai_name'))
-    text = PHOTO.sub(lambda m: f'\n(사진: {m.group(1).strip()})\n', clean(text))
+    raw = text
+    text = clean(raw, keep)
+    if not text.strip():          # 행동 지문만 써서 다 지워졌으면 그 지문이라도 보냄 ('…'만 가는 것 방지)
+        text = clean(raw, True)
+    text = PHOTO.sub(lambda m: f'\n(사진: {m.group(1).strip()})\n', text)
     parts = []
     for p in re.split(r'\n+', text):
         p = re.sub(rf'^{name}\s*[:：]\s*', '', p.strip()).strip().strip('"“”').strip()
@@ -1761,7 +1766,7 @@ def make_chat(store, cfg):
     elif GROUP:
         items = [sticker_item(money_item({'id': new_id('a'), 'from': 'ai', 'who': w, 'text': b, 'at': at, 'model': model})) for w, b in group_bubbles(cfg, text)]
     else:
-        items = [sticker_item(money_item({'id': new_id('a'), 'from': 'ai', 'text': b, 'at': at, 'model': model})) for b in bubbles(cfg, text)]
+        items = [sticker_item(money_item({'id': new_id('a'), 'from': 'ai', 'text': b, 'at': at, 'model': model})) for b in bubbles(cfg, text, keep=bool(call_id))]
     if ring:
         items.append({'id': new_id('a'), 'from': 'ai', 'text': '', 'at': stamp(), 'model': model, 'ring': new_id('c')})
     if call_id:
