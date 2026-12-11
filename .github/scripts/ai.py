@@ -667,6 +667,9 @@ def history(store, cfg, n=None, days=None):
         if r.get('skip'):
             return f"--- (시간 건너뜀: {r['skip']}) ---"
         t = f"[{r['at'][5:16].replace('T', ' ')}] {who(cfg, r)}{' (통화)' if r.get('call') else ''}: "
+        if r.get('from') == 'me' and r.get('ig') and ('igStory' in r or 'igPost' in r):        # 인스타 스토리 · 게시물을 인용해서 보낸 말
+            ref = ' / '.join(x for x in [r.get('igDesc') or '', r.get('igStory') or r.get('igPost') or ''] if x)
+            t += f"(↪ 네가 인스타에 올린 {'스토리' if 'igStory' in r else '게시물'}[{clip(ref, 120) or '사진'}]를 보고 거기에 답장) "
         if r.get('reply'):
             rp = r['reply']
             t += f"(↪ {rp.get('who')}의 '{clip(rp.get('text') or '', 40)}'에 답장) "
@@ -2389,7 +2392,7 @@ def ig_react(cfg, pid, post):
                      f"- 사진: {post.get('desc') or '(첨부)'}\n- 글: {post.get('caption') or '(없음)'}\n- 달린 댓글:\n{cm}\n\n"
                      "- 실제처럼 해. 대부분은 그냥 보고 넘기거나 공감만 눌러. 댓글은 네 성격상 진짜 한마디 하고 싶을 때만, 열 번에 한두 번 정도.\n"
                      "- 이미 다른 사람이 비슷한 말을 했으면 댓글 달지 마.\n\n"
-                     + ("- 게시물 보고 DM으로 따로 말 걸고 싶으면(직접 묻고 싶은 게 있거나, 댓글로 하기엔 사적인 말, 놀리고 싶을 때) '카톡' 칸에 DM 말풍선 1~2줄. 가까운 사이면 종종 해. 댓글 대신 DM만 보내도 돼.\n\n" if IG_NOW else
+                     + ("- 게시물 보고 DM으로 따로 말 걸고 싶으면(직접 묻고 싶은 게 있거나, 댓글로 하기엔 사적인 말, 놀리고 싶을 때) '카톡' 칸에 DM 말풍선 1~2줄. 거의 안 해, 진짜 그럴 때만.\n\n" if IG_NOW else
                         "- 홈피 보고 카톡으로 따로 말 걸고 싶으면(직접 묻고 싶은 게 있거나, 댓글로 하기엔 사적인 말일 때) 카톡에 쓸 말풍선 1~2줄. 거의 안 해, 진짜 그럴 때만.\n\n") +
                      "# 형식\n좋아요: 예 또는 아니오\n댓글: (달 거면 한 줄, 안 달면 비워)\n카톡: (보낼 거면 말풍선마다 / 로 나눠서, 안 보내면 비워)"), images=ig_img(post))
     like = ig_field(text, '좋아요').startswith('예')
@@ -2766,7 +2769,7 @@ def make_insta(cfg, act='sync'):
                 like, c, dm = ig_react(cfg, pid, post)
                 rid = f'{pid}-now' if IG_NOW else pid        # 인스타 글은 지금 시대 방(DM), 미니홈피 글은 2004 방
                 has = any(g.get('id') == rid for g in cfg.get('rooms') or []) or rid == 'main'
-                if dm and random.random() < (0.9 if IG_NOW else 0.6) and (has or IG_NOW) and not any(o.get('op') == 'dm' and o.get('room') == rid for o in ops):
+                if dm and random.random() < 0.6 and (has or IG_NOW) and not any(o.get('op') == 'dm' and o.get('room') == rid for o in ops):
                     at = stamp()
                     ops.append({'op': 'dm', 'room': rid, 'by': pid, 'mk': not has, 'items': [{'id': new_id('a'), 'from': 'ai', 'text': t1[:300], 'at': at, 'first': True, 'ig': post['id'], **({'igPost': (post.get('caption') or post.get('title') or post.get('desc') or '')[:60]} if IG_NOW else {})} for t1 in dm]})
                 if c and (any(x.get('by') not in ('me', None) and not x.get('to') for x in post.get('comments') or []) or any(o.get('op') == 'comment' and o.get('id') == post['id'] for o in ops)):
