@@ -292,7 +292,7 @@
   };
 
   async function start(tab) {
-    $('#setup').hidden = true; $('#tabs').hidden = false; ready = true; setTimeout(tagPush, 4000);
+    $('#setup').hidden = true; $('#tabs').hidden = false; ready = true; setTimeout(tagPush, 4000); setTimeout(pullRead, 1500); setInterval(function () { if (document.visibilityState === 'visible') pullRead(); }, 90000);
     document.documentElement.classList.add('boot');      // 불러오기 전엔 목록 안 보이게 (이름이 'AI'로 뜨는 거 막기)
     go(SOLO ? 'vChat' : HOMPY ? 'vInsta' : (tab || 'vRooms'));
     try { await load(); } finally { document.documentElement.classList.remove('boot'); }
@@ -2904,6 +2904,24 @@
   });
   function saveRead() { try { var o = JSON.parse(localStorage.getItem('cherry_read') || '{}') || {}; Object.keys(o).forEach(function (k) { if (!readAt[k] || o[k] > readAt[k]) readAt[k] = o[k]; }); localStorage.setItem('cherry_read', JSON.stringify(readAt)); } catch (e) {} }
   function lastAt(r) { var c = (stores[r] || {}).chat || []; return c.length ? c[c.length - 1].at : ''; }
+  // 읽음 표시를 기기끼리 맞추기: 폰에서 읽은 방은 컴 · 다른 브라우저에서도 읽은 걸로 (data/read.json)
+  var READ = 'data/read.json', readSent = {}, readT = 0;
+  function pushRead() {
+    clearTimeout(readT);
+    readT = setTimeout(function () {
+      var nw = Object.keys(readAt).filter(function (k) { return readAt[k] && (!readSent[k] || readAt[k] > readSent[k]); }); if (!nw.length || !ready) return;
+      Core.modifyJSON(READ, {}, function (d) { nw.forEach(function (k) { if (!d[k] || readAt[k] > d[k]) d[k] = readAt[k]; }); return d; }, '읽음').then(function (d) { Object.keys(d || {}).forEach(function (k) { readSent[k] = d[k]; }); }).catch(function () {});
+    }, 4000);
+  }
+  async function pullRead() {
+    try {
+      var d = ((await Core.readJSON(READ, {})) || {}).data || {}, ch = false;
+      Object.keys(d).forEach(function (k) { readSent[k] = d[k]; if (!readAt[k] || d[k] > readAt[k]) { readAt[k] = d[k]; ch = true; } });
+      if (!ch) return;
+      saveRead(); if (typeof renderRooms === 'function') renderRooms(); badges();
+      navigator.serviceWorker.getRegistration().then(function (reg) { if (reg && reg.getNotifications) reg.getNotifications().then(function (ns) { ns.forEach(function (n) { var r = (n.data || {}).room; if (r && d[r] && (!n.timestamp || new Date(d[r]).getTime() >= n.timestamp - 60000)) n.close(); }); }); }).catch(function () {});      // 다른 기기에서 읽은 방 알림은 걷어내기
+    } catch (e) {}
+  }
   function unreadOf(r) {
     var c = (stores[r] || {}).chat; if (!c || !c.length) return 0;
     if (readAt[r] === undefined) { readAt[r] = lastAt(r); saveRead(); return 0; }
@@ -2911,7 +2929,7 @@
     return n;
   }
   function markRead(r) {
-    var a = lastAt(r); if (a && readAt[r] !== a) { readAt[r] = a; saveRead(); } badges();
+    var a = lastAt(r); if (a && readAt[r] !== a) { readAt[r] = a; saveRead(); pushRead(); } badges();
     try { navigator.serviceWorker.getRegistration().then(function (reg) { if (reg && reg.getNotifications) reg.getNotifications().then(function (ns) { ns.forEach(function (n) { if ((n.data || {}).room === r) n.close(); }); }); }).catch(function () {}); } catch (e) {}
   }
   function badges() {
@@ -4990,6 +5008,7 @@
   };
   $('#bReload').onclick = function () { if (!busyR[room]) reloadChat(); };
   async function pullRooms() {
+    pullRead();
     await Promise.all(roomList().map(function (x) { return x.id; }).map(function (id) { return Core.readJSON(RP(id), EMPTY()).then(function (x) { setStore(id, x.data); }).catch(function () {}); }));
     previewAt = 0; renderRooms(); loadPreviews();
   }
@@ -5001,7 +5020,7 @@
   pullRefresh($('#setBody'), async function () { if (!$('#saveBar').hidden) { toast('저장하지 않은 변경이 있습니다'); return; } await pullCfg(); renderSettings(); });
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState !== 'visible' || !ready) return;
-    drainPush();
+    drainPush(); pullRead();
     if (!busyR[room]) reloadChat(); else peek(room, true);
     Object.keys(busyR).forEach(function (r) { if (busyR[r] && r !== room) peek(r, true); });
     if (room !== 'main' && !busyR.main && !letterBusy) reloadRoom('main');
