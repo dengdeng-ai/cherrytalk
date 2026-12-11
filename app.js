@@ -2815,7 +2815,7 @@
     ov.querySelector('#cForm').onsubmit = function (e) { e.preventDefault(); var v = inp.value.trim(); if (!v) { inp.focus(); return; } inp.value = ''; send({ call: id, text: v }); renderCall(); inp.focus(); };        // 보내도 키보드는 그대로
     ov.querySelectorAll('#cForm button[type=submit], #cForm .send').forEach(function (bt) { ['mousedown', 'touchend'].forEach(function (ev) { bt.addEventListener(ev, function (e) { if (document.activeElement !== inp) return; e.preventDefault(); if (ev === 'touchend') ov.querySelector('#cForm').requestSubmit ? ov.querySelector('#cForm').requestSubmit() : ov.querySelector('#cForm').dispatchEvent(new Event('submit', { cancelable: true })); }); }); });        // 보내기 버튼을 눌러도 입력창 초점이 안 빠지게
     ov.querySelector('#cHang').onclick = endCall;
-    ov.querySelector('#cMini').onclick = function (e) { e.stopPropagation(); inp.blur(); ov.classList.add('mini'); setTimeout(syncBar, 0); };        // 통화 창 내리기: 위에 작은 알약으로
+    ov.querySelector('#cMini').onclick = function (e) { e.stopPropagation(); inp.blur(); ov.classList.add('mini'); setTimeout(syncBar, 0); var sc1 = $('#cScript'); if (sc1) setTimeout(function () { sc1.scrollTop = sc1.scrollHeight; }, 0); };        // 통화 창 내리기: 위에 작은 알약으로
     ov.addEventListener('click', function (e) { if (!ov.classList.contains('mini')) return; e.preventDefault(); e.stopPropagation(); ov.classList.remove('mini'); setTimeout(syncBar, 0); renderCall(); var sc0 = $('#cScript'); if (sc0) sc0.scrollTop = sc0.scrollHeight; }, true);
     inp.addEventListener('input', function () { var r0 = CALL && CALL.room; if (r0 && timers[r0]) callHold(r0); });      // 아직 치는 중이면 기다림
     var SR = window.SpeechRecognition || window.webkitSpeechRecognition, mic = ov.querySelector('#cMic');
@@ -2837,7 +2837,7 @@
     if (CALL.ambOn && CALL.cued) store.chat.forEach(function (m) { if (m.call === CALL.id && m.from === 'ai' && !CALL.cued[m.id]) { CALL.cued[m.id] = 1; if (m.amb && CALL.ambK && m.amb !== CALL.ambK) { CALL.ambK = m.amb; SND.amb(m.amb); SND.life(); } SND.cue(m.text); } });        // 통화 중에 자리를 옮기면 배경 소리도 바뀜
     var near = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 80;
     sc.innerHTML = scriptHTML(CALL.id) + (busyR[CALL.room] || timers[CALL.room] ? '<div class="cl him wait"><span class="cdots"><i></i><i></i><i></i></span></div>' : '');
-    if (near) sc.scrollTop = sc.scrollHeight;
+    if (near || (CALL.ov && CALL.ov.classList.contains('mini'))) sc.scrollTop = sc.scrollHeight;        // 내려 둔 창은 늘 마지막 말이 보이게
   }
   function callHold(r) {        // 통화: 마지막으로 말하거나 치고 5초 조용하면 답 (말하는 중엔 안 끊음)
     clearTimeout(timers[r]);
