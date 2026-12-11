@@ -1047,8 +1047,11 @@
   function igCanDM(x) { return x && !x.ext && x.by !== 'me' && String(x.by).indexOf('mob:') !== 0 && String(x.by).indexOf('x:') !== 0; }
   async function igDM(x, text) {        // 스토리 · 게시물을 인용해서 그 사람 채팅방(지금 시대)으로 보냄
     text = (text || '').trim(); if (!text || !igCanDM(x)) return;
-    var pid = x.by, nid = pid + '-now';
-    if (!(cfg.rooms || []).some(function (g) { return g.id === nid; })) await saveRooms(function (rs) { if (rs.some(function (g) { return g.id === nid; })) return; var g0 = { id: nid, name: pname(pid), members: [pid], era: 'now' }; if (ignCur() !== 'me') g0.persona = ignCur().slice(3); rs.push(g0); });        // 새 방은 지금 쓰는 인스타 프로필로
+    var pid = x.by, nid = pid + '-now', meK = ignCur() === 'me' ? 'me' : 'me:' + ignCur().slice(3);
+    var cands = (cfg.rooms || []).filter(function (g) { return (g.members || []).length === 1 && g.members[0] === pid && !g.face && !g.self && roomMe(g.id) === meK; });        // 그 프로필로 그 사람과 쓰던 방이 있으면 거기로
+    var old0 = pid === 'main' ? 'main' : pid, pick = cands.filter(function (g) { return g.era === 'now'; })[0] || (meK !== 'me' ? cands[0] || (roomMe(old0) === meK ? { id: old0 } : null) : null);
+    if (pick) nid = pick.id;
+    else if (!(cfg.rooms || []).some(function (g) { return g.id === nid; })) await saveRooms(function (rs) { if (rs.some(function (g) { return g.id === nid; })) return; var g0 = { id: nid, name: pname(pid), members: [pid], era: 'now' }; if (ignCur() !== 'me') g0.persona = ignCur().slice(3); rs.push(g0); });        // 새 방은 지금 쓰는 인스타 프로필로
     await openRoom(nid);
     var ex = { text: text.slice(0, 1000), ig: x.id, igDesc: (x.desc || '').slice(0, 160) }; ex[x.story ? 'igStory' : 'igPost'] = (x.caption || x.title || x.desc || '').slice(0, 60);
     send(ex);

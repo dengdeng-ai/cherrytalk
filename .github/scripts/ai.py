@@ -708,6 +708,25 @@ def one_rooms(cfg, pid):
     return out
 
 
+def dm_room(cfg, pid, pers, now=True):
+    """홈피 · 인스타 보고 말 걸 방: 그 프로필로 그 사람과 쓰던 1:1 방 먼저. (방 id, 이미 있는지). 보낼 데가 없으면 (None, False)"""
+    ids = {g.get('id') for g in cfg.get('rooms') or []}
+    cands = []
+    for rid, era, face in one_rooms(cfg, pid):
+        if not face and (rid in ids or rid in ('main', pid)) and persona_of(cfg, rid) == pers and rid not in [c[0] for c in cands]:
+            cands.append((rid, era))
+    want = 'now' if now else '2004'
+    for rid, era in cands:
+        if era == want:
+            return rid, True
+    if pers and cands:          # 그 프로필로 쓰는 방이 다른 시대 것뿐이면 거기로 (새 방을 또 파지 않음)
+        return cands[0][0], True
+    rid = f'{pid}-now'
+    if now and rid not in ids:
+        return rid, False
+    return None, False
+
+
 PAIR_LAST = ['']
 PAIR_END = [False]
 
@@ -2773,9 +2792,8 @@ def make_insta(cfg, act='sync'):
                 ops.append({'op': 'handled', 'id': post['id'], 'by': pid})
                 if like:
                     ops.append({'op': 'like', 'id': post['id'], 'by': pid, 'story': True})
-                rid = f'{pid}-now'
-                has = any(g.get('id') == rid for g in cfg.get('rooms') or [])
-                if dm and (not has or persona_of(cfg, rid) == pers) and not any(o.get('op') == 'dm' and o.get('room') == rid for o in ops):      # 다른 프로필로 쓰는 방이면 안 보냄
+                rid, has = dm_room(cfg, pid, pers, True)
+                if dm and rid and not any(o.get('op') == 'dm' and o.get('room') == rid for o in ops):      # 다른 프로필로 쓰는 방이면 안 보냄
                     at = stamp()
                     ops.append({'op': 'dm', 'room': rid, 'by': pid, 'story': True, 'mk': not has, 'persona': pers, 'items': [{'id': new_id('a'), 'from': 'ai', 'text': t1[:300], 'at': at, 'first': True, 'ig': post['id'], 'igStory': (post.get('caption') or post.get('desc') or '')[:60]} for t1 in dm]})
         if post.get('by') == 'me' and not post.get('story'):
@@ -2783,9 +2801,8 @@ def make_insta(cfg, act='sync'):
                 if pid in (post.get('handled') or []):
                     continue
                 like, c, dm = ig_react(cfgq, pid, post)
-                rid = f'{pid}-now' if IG_NOW else pid        # 인스타 글은 지금 시대 방(DM), 미니홈피 글은 2004 방
-                has = any(g.get('id') == rid for g in cfg.get('rooms') or []) or rid == 'main'
-                if dm and random.random() < (0.9 if IG_NOW else 0.6) and (has or IG_NOW) and (not has or persona_of(cfg, rid) == pers) and not any(o.get('op') == 'dm' and o.get('room') == rid for o in ops):
+                rid, has = dm_room(cfg, pid, pers, IG_NOW)        # 인스타 글은 지금 시대 방(DM), 미니홈피 글은 2004 방
+                if dm and rid and random.random() < (0.9 if IG_NOW else 0.6) and not any(o.get('op') == 'dm' and o.get('room') == rid for o in ops):
                     at = stamp()
                     ops.append({'op': 'dm', 'room': rid, 'by': pid, 'mk': not has, 'persona': pers, 'items': [{'id': new_id('a'), 'from': 'ai', 'text': t1[:300], 'at': at, 'first': True, 'ig': post['id'], **({'igPost': (post.get('caption') or post.get('title') or post.get('desc') or '')[:60]} if IG_NOW else {})} for t1 in dm]})
                 if c and (any(x.get('by') not in ('me', None) and not x.get('to') for x in post.get('comments') or []) or any(o.get('op') == 'comment' and o.get('id') == post['id'] for o in ops)):
