@@ -2240,6 +2240,23 @@
       igFill(v);
     };
     draw();
+    (function () {        // 아래로 쓸면 닫기
+      var y0 = 0, x0 = 0, dy = 0, drag = 0, on = 0;
+      v.addEventListener('touchstart', function (e) { on = e.touches.length === 1; drag = 0; dy = 0; y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; }, { passive: true });
+      v.addEventListener('touchmove', function (e) {
+        if (!on) return; dy = e.touches[0].clientY - y0; var dx = e.touches[0].clientX - x0;
+        if (!drag) { if (dy > 12 && dy > Math.abs(dx) * 1.3) drag = 1; else { if (Math.abs(dx) > 14 || dy < -12) on = 0; return; } }
+        if (e.cancelable) e.preventDefault();
+        v.style.transition = 'none'; v.style.transform = 'translateY(' + Math.max(0, dy) + 'px)'; v.style.opacity = String(Math.max(.3, 1 - dy / 500));
+      }, { passive: false });
+      var end = function () {
+        if (!drag) return; drag = 0; on = 0;
+        v.style.transition = 'transform .2s,opacity .2s';
+        if (dy > 90) { v.style.transform = 'translateY(100%)'; v.style.opacity = '0'; setTimeout(function () { v.remove(); }, 200); }
+        else { v.style.transform = ''; v.style.opacity = ''; }
+      };
+      v.addEventListener('touchend', end); v.addEventListener('touchcancel', end);
+    })();
     v.onclick = function (e) { if (e.target.closest('.igsdel')) {        // 스토리 고치기: 그림 다시 · 태그 · 글 · 삭제
         var x = list[i], id = x.id, items = []; v.remove();
         if (x.img && (x.desc || x.nai)) items.push({ label: '다시 그리기', run: function () { redrawPost(x, false); } }, { label: '태그 고쳐서 그리기', run: function () { setTimeout(function () { redrawPost(x, true); }, 60); } });
