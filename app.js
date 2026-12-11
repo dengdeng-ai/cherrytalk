@@ -4917,6 +4917,9 @@
     function stop(e) {
       clearTimeout(holdT); holdT = 0; sr = null;
       if (!dr) return; cancelAnimationFrame(raf);
+      if (!dr.moved) {        // 끌지 않고 뗐으면 그냥 누른 것: 되돌리고 톡 눌렀을 때 규칙(처음 → 끝까지 한 번에)대로
+        var sid = dr.start.id.slice(2), sel0 = dr.base; if (!dr.on) sel0[sid] = 1; capSel = sel0; dr = null; paintCap(); return;
+      }
       dr = null; log.dataset.capdrag = '1'; setTimeout(function () { delete log.dataset.capdrag; }, 400);
     }
     log.addEventListener('touchend', stop); log.addEventListener('touchcancel', stop);
