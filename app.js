@@ -1654,7 +1654,7 @@
     if (cySkinOn() && !isX) tabs.push(['admin', '관리']);
     if (!tabs.some(function (t) { return t[0] === cyS.tab; })) cyS.tab = 'home';
     var td = cyToday(who), inf = cyInfo(who), posts = cyPosts(who), title = inf.title || (cyNm(who) + '의 미니홈피');
-    var tl = $('#vInsta .igttl'); if (tl) tl.textContent = igEra === 'now' ? '인스타' : '미니홈피';
+    var tl = $('#vInsta .igttl'); if (tl) tl.textContent = igEra === 'now' ? 'Instagram' : '미니홈피';
     var tbl = document.querySelector('#tabs button[data-tab=vInsta] span'); if (tbl) tbl.textContent = igEra === 'now' ? '인스타' : '홈피';
     $('#vInsta').classList.toggle('ignow', igEra === 'now');
     if (igEra === 'now') { cyNewBtn(); igNowRender(L); igActDot(); return; }
