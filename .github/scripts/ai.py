@@ -2328,15 +2328,15 @@ def ig_post(cfg, pid, data, story=False):
     try:
         n = int(re.sub(r'[^0-9]', '', ig_field(text, '좋아요')) or 0)
         if pid == 'main':        # 서미르: 학교에서 얼굴로 유명한 인기남. 본인이 적게 적어도 이 정도는 들름
-            n = min(max(n, random.randint(22, 34)), 45)
+            n = min(max(n, random.randint(18, 26)), 30)
         elif pid == 'yuri':      # 표유리: 조용한 계정
             n = min(n, random.randint(2, 7))
         elif pid == 'wooju':     # 비우주: 아는 사람만 들르는 정도
             n = min(n, random.randint(4, 11))
         elif pid == 'beom':      # 차범: 서미르보다는 늘 아래
             n = min(n, random.randint(9, 18))
-        elif pid == 'bomin':     # 류보민: 꽤 인기 있는 편
-            n = min(max(n, random.randint(15, 24)), 30)
+        elif pid == 'bomin':     # 류보민: 제일 인기 많음
+            n = min(max(n, random.randint(34, 46)), 58)
         if n > 0 and not story:
             post['likeN'] = min(n, 5000000)
     except ValueError:
@@ -2451,7 +2451,7 @@ def ig_react_char(cfg, pid, post, rel):
     return c if c and c not in ('비워', '없음', '(없음)') else ''
 
 
-IG_MOB_PLUS = {'main': 1, 'bomin': 1}       # 서미르: 댓글 많이 달리는 편
+IG_MOB_PLUS = {'main': 1, 'bomin': 2}       # 서미르: 댓글 많이 달리는 편
 
 
 def ig_mob(cfg, post):
@@ -2572,7 +2572,7 @@ def ig_guest(cfg, pid, data):
     return '' if v in ('', '없음', '(없음)') else '\n'.join(x.strip() for x in v.split('/') if x.strip())[:400]
 
 
-IG_GUEST_MOB = {'main': 0.15, 'bomin': 0.1}      # 모르는 사람이 방명록 남기는 정도 (한 번 돌 때 확률)
+IG_GUEST_MOB = {'main': 0.12, 'bomin': 0.2}      # 모르는 사람이 방명록 남기는 정도 (한 번 돌 때 확률)
 IG_MOB_WHO = {'main': '서미르는 학교에서 얼굴로 유명한 인기남이야. 홈피엔 여자가 많이 와. 아는 누나, 과 후배, 예전에 썸 탔던 애, 연락 끊긴 애, 파도타기로 들어온 다른 과 애, 친구가 보여 줘서 구경 온 애 등. 은근히 관심 보이거나 말 한번 걸어 보려는 글이 섞여. 남자는 있어도 한 명.'}
 
 
@@ -2708,7 +2708,7 @@ def make_insta(cfg, act='sync'):
             hl = [g for g in gl if g.get('host') == host]
             old = '\n'.join(f"- {g.get('by_name') or ig_name(cfg, g.get('by'))}: {g.get('text')}" for g in hl[:5]) or '(없음)'
             lm = max([g['at'] for g in hl if str(g.get('by')).startswith('mob:')] or [''])
-            if (not lm or mins(lm, stamp()) > (4 if host == 'main' else 6 if host == 'bomin' else 10) * 60) and random.random() < IG_GUEST_MOB.get(host, 0.04):
+            if (not lm or mins(lm, stamp()) > (4 if host == 'bomin' else 6 if host == 'main' else 10) * 60) and random.random() < IG_GUEST_MOB.get(host, 0.04):
                 nm, v = ig_mob_guest(cfg, host, old)
                 if nm:
                     cy.add_guest('mob:' + nm, v, ops, host=host); print(f'[홈피] 모브 {nm} → {host} 방명록')
