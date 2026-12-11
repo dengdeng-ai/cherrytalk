@@ -2038,3 +2038,7 @@ html.pc .inban{left:auto;right:16px;width:340px;top:calc(var(--tbh,0px) + 10px)}
 .igpn .igdrw{margin:6px 16px 0}
 .ignbtns{display:flex;gap:8px;margin:12px 18px 0}.ignbtns .ignedit{flex:1;width:auto;margin:0}
 .c2row2 .cyadm+.cyadm{margin-left:10px}
+html.ignth-light{--bg:#fff!important;--bar:#fff!important;--card:#fff!important;--ink:#111!important;--sub:#737373!important;--line:#e6e6e6!important;--acc:#111!important;--accSoft:#f2f2f2!important;--mine:#111!important;--mineInk:#fff!important;--chip:#f2f2f2!important;--field:#f5f5f5!important;--paper:#fff!important;--tab:#111!important}
+html.ignth-dark{--bg:#000!important;--bar:#000!important;--card:#121212!important;--ink:#f5f5f5!important;--sub:#a0a0a0!important;--line:#262626!important;--acc:#f5f5f5!important;--accSoft:#1c1c1c!important;--mine:#f5f5f5!important;--mineInk:#000!important;--chip:#1c1c1c!important;--field:#121212!important;--paper:#121212!important;--tab:#f5f5f5!important}
+html.ignth-light .ignedit,html.ignth-dark .ignedit{background:var(--chip)}
+html.ignth-dark #vInsta .igph.igdesc{background:#161616;color:#a0a0a0}html.ignth-dark #vInsta .igph.igdesc span{color:#cfcfcf}html.ignth-light #vInsta .igph.igdesc{background:#f2f2f2}
