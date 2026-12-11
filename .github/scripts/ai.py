@@ -418,6 +418,12 @@ GROUP_RULE = ('- 할 말 있는 사람만 말해. 한 명만 답해도 되고, �
               '- 각자 자기 말투 그대로. 다른 사람 말투를 따라 하지 마.')
 
 
+def world_note(cfg):
+    """설정의 세계관 칸: 시대별로 따로, 모든 캐릭터에게 같이 들어감"""
+    v = str(cfg.get('world_now' if ERA == 'now' else 'world_2004') or '').strip()
+    return names(cfg, '세계관 (모든 인물이 같이 사는 배경. 캐릭터 설정과 겹치면 캐릭터 설정이 먼저)\n' + v) if v else ''
+
+
 def group_prompt(cfg):
     parts = []
     for m, pc in GROUP:
@@ -432,6 +438,8 @@ def group_prompt(cfg):
     if cfg.get('_persona'):
         parts.append(names(cfg, '{user}와(과)의 관계 (이 프로필 전용)\n' + (cfg.get('_rel') or '대화하면서 쌓인 것만. 설정에 없는 과거 인연이나 감정은 만들지 마.')))
     parts.append(ERA_NOTE.get(ERA, ERA_NOTE['2004']))
+    if world_note(cfg):
+        parts.append(world_note(cfg))
     who_list = ', '.join(C(pc, 'ai_name') for _, pc in GROUP)
     parts.append(names(cfg, f"형식 규칙\n- 지금은 단톡방 '{ROOM_NAME}'. {{user}}와(과) {who_list}이(가) 같이 있어. "
                             '위 설정에 1:1이라고 돼 있어도 지금은 단톡이야.\n'
@@ -512,6 +520,8 @@ def system_prompt(cfg):
                 title = '말투 (현실방에선 큰따옴표 대사 안에서만 이 말투. 문단 길이, 서술, 형식은 현실방 문체 지침을 따름)'
             parts.append((names(cfg, title) + '\n' if title else '') + names(cfg, v))
     parts.append(ERA_NOTE.get(ERA, ERA_NOTE['2004']))
+    if world_note(cfg):
+        parts.append(world_note(cfg))
     if FACE and not NOVEL:
         parts.append(names(cfg, '형식 규칙\n- 지금은 {ai}이(가) {user}와(과) 직접 만나서 같이 있어. 메신저가 아니야.\n'
                            '- 답은 딱 한 줄. 입으로 하는 말 한마디(따옴표 없이). 몸짓이 꼭 필요하면 그 줄 맨 앞에 *별표*로 짧게. 예: *그는 담배를 비벼 끈다* 왜.\n'

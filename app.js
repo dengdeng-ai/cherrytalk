@@ -5568,7 +5568,7 @@
       + '<div class="fld"><label>카톡 테마</label></div><div class="ktrow" id="ktInfo"></div>'
       + '<div class="btns"><button class="btn" type="button" id="ktPick">.ktheme 불러오기</button><button class="btn del" type="button" id="ktDel"' + (ktData ? '' : ' hidden') + '>테마 끄기</button><input type="file" id="ktIn" hidden></div>'
       + (ktData ? '<label class="sw">이 기기에서만 테마 안 쓰기<input type="checkbox" id="ktHere"' + (ktLocalOff() ? ' checked' : '') + '></label>' : '') + '</details>';
-    h += secOpen('prompt', '대화 규칙') + '<p class="note pad">캐릭터 프롬프트는 친구 탭에서 · {ai} {user}는 이름으로 바뀜</p>' + FIELDS.filter(function (f) { return ['prompt.character', 'prompt.examples', 'prompt.rules', 'prompt.user'].indexOf(f.k) < 0; }).map(function (f) { return fld(f.k, f.t, { area: 1, d: f.d, ph: f.ph, big: f.big }); }).join('') + '</details>';
+    h += secOpen('prompt', '대화 규칙') + '<p class="note pad">캐릭터 프롬프트는 친구 탭에서 · {ai} {user}는 이름으로 바뀜</p>' + FIELDS.filter(function (f) { return ['prompt.character', 'prompt.examples', 'prompt.rules', 'prompt.user'].indexOf(f.k) < 0; }).map(function (f) { return fld(f.k, f.t, { area: 1, d: f.d, ph: f.ph, big: f.big }); }).join('') + fld('world_2004', '세계관 (2004)', { area: 1, big: 1 }) + fld('world_now', '세계관 (현대)', { area: 1, big: 1 }) + '</details>';
     h += secOpen('group', '단톡방') + draft.rooms.map(function (g, i) {
       return fld('rooms.' + i + '.name', g.members.map(function (m) { return m === 'main' ? (draft.ai_name || '메인') : ((draft.people[m] || {}).ai_name || m); }).join('·') + ' 방 이름');
     }).join('') + fld('prompt.group', '단톡 쓰는 법', { area: 1, ph: GROUP_PH }) + '</details>';
@@ -5773,7 +5773,7 @@
     try {
       cfg = await Core.modifyJSON(CFG, {}, function (d) {
         // 고친 칸만 반영
-        var keys = ['ai_name', 'user_name', 'timezone', 'ai_photo', 'temperature', 'max_bubbles', 'one_sentence', 'max_chat_replies_per_day', 'max_letter_replies', 'memory_every', 'memory_chars', 'history', 'history_days', 'models.main', 'models.light', 'reply_delay', 'allow_ignore', 'first_msg', 'quiet_from', 'quiet_to', 'ai_react', 'nai_on', 'ai_status', 'web_search', 'ig_space', 'cy_year', 'ig_now', 'cy_freq', 'nai_style', 'nai_neg', 'nai_model', 'nai_sampler', 'nai_steps', 'nai_scale', 'nai_rescale', 'nai_seed', 'nai_size', 'loose_space']
+        var keys = ['ai_name', 'user_name', 'timezone', 'ai_photo', 'temperature', 'max_bubbles', 'one_sentence', 'max_chat_replies_per_day', 'max_letter_replies', 'memory_every', 'memory_chars', 'history', 'history_days', 'models.main', 'models.light', 'reply_delay', 'allow_ignore', 'first_msg', 'quiet_from', 'quiet_to', 'ai_react', 'nai_on', 'ai_status', 'web_search', 'ig_space', 'cy_year', 'ig_now', 'cy_freq', 'world_2004', 'world_now', 'nai_style', 'nai_neg', 'nai_model', 'nai_sampler', 'nai_steps', 'nai_scale', 'nai_rescale', 'nai_seed', 'nai_size', 'loose_space']
           .concat(FIELDS.map(function (f) { return f.k; })).concat(['rooms', 'prompt.group']);
         keys.forEach(function (k) { if (JSON.stringify(get(mine, k)) !== JSON.stringify(get(base, k))) set(d, k, get(mine, k)); });
         return d;
