@@ -1766,7 +1766,9 @@
       }).join('') : '<div class="cye">아직 방명록이 없습니다</div>';
     }
     h += (cyS.tab === 'home' || cyS.tab === 'feed' ? '' : '</section>') + '</div></div>';
-    L.innerHTML = h;
+    var cvk = 'cy|' + who + '|' + cyS.tab + '|' + cyS.folder, csame = L.dataset.ignv === cvk, cst = L.scrollTop;        // 공감 · 댓글로 다시 그려도 보던 자리 그대로
+    L.innerHTML = h; L.dataset.ignv = cvk;
+    if (csame) { L.scrollTop = cst; requestAnimationFrame(function () { L.scrollTop = cst; }); setTimeout(function () { if (L.dataset.ignv === cvk && Math.abs(L.scrollTop - cst) > 4 && L.scrollTop < 4) L.scrollTop = cst; }, 120); }
     var cc2 = igCfg(who), root2 = $('.cy2', L);
     if (cyTheme(who) === 'goth' && !cc2.skin && !cc2.point) cc2 = Object.assign({}, cc2, { skin: '#1c171b', point: '#ff3f9a' });      // 채미소 스킨: 핫핑크가 기본
     if (cc2.point) { root2.style.setProperty('--acc', cc2.point); root2.style.setProperty('--mine', cc2.point); root2.style.setProperty('--tab', cc2.point); root2.style.setProperty('--pt', cc2.point); root2.style.setProperty('--mineInk', '#fff'); root2.style.setProperty('--tabInk', '#fff'); }
