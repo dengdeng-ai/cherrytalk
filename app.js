@@ -1698,6 +1698,16 @@
     if (c.point) { ['--acc', '--mine', '--tab', '--pt'].forEach(function (k) { el.style.setProperty(k, c.point); }); el.style.setProperty('--mineInk', '#fff'); el.style.setProperty('--tabInk', '#fff'); el.style.setProperty('--accSoft', 'color-mix(in srgb,' + c.point + ' 12%,var(--card))'); }
     return el;
   }
+  (function () {        // 홈피 화면에서 뜨는 창은 전부(확인 창 · 메뉴 · 글쓰기 · 알림 · 태그 고치기…) 그 홈피 테마 색으로
+    var KS = ['--acc', '--mine', '--tab', '--pt', '--mineInk', '--tabInk', '--accSoft'];
+    var paint = function (el) {
+      if (!el || !el.style) return;
+      if (curTab === 'vInsta') { if (!el.style.getPropertyValue('--acc')) cyPaint(el, cyS.who); }
+      else if (el === layer) KS.forEach(function (k) { el.style.removeProperty(k); });
+    };
+    new MutationObserver(function () { if (layer.hidden) KS.forEach(function (k) { layer.style.removeProperty(k); }); else paint(layer); }).observe(layer, { attributes: true, attributeFilter: ['hidden', 'class'], childList: true });
+    new MutationObserver(function (ms) { ms.forEach(function (m) { [].forEach.call(m.addedNodes, function (n) { if (n.nodeType === 1 && n !== layer && n.id !== 'toast') paint(n); }); }); }).observe(document.body, { childList: true });
+  })();
   function cyThemeSheet(who) {        // 홈피에서 바로 색 바꾸기
     var c = igCfg(who), box = midFull('테마'); cyPaint(box.parentNode, who);
     box.innerHTML = '<div class="cyts">' + cyPresetHTML(c) + '<div class="cycol"><label>바탕 <input type="color" id="tsSkin" value="' + esc(c.skin || '#95bbea') + '"></label><label>포인트 <input type="color" id="tsPoint" value="' + esc(c.point || '#930501') + '"></label></div></div>';
