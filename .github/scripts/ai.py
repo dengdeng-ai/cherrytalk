@@ -2101,8 +2101,8 @@ def ext_share(cfg, space, data, ops):
         try:
             with open(path(x['img']), encoding='utf-8') as f0:
                 raw = unseal(f0.read())
-            nm = urllib.parse.quote(space, safe='') + '/' + x['id'] + '.jpg'
-            rq = urllib.request.Request(SB_URL + '/storage/v1/object/ig/' + nm, data=raw, method='POST', headers={'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'x-space': space, 'x-app': SB_APP, 'Content-Type': 'image/jpeg', 'x-upsert': 'true'})
+            nm = urllib.parse.quote(space, safe='') + '/' + x['id'] + '_' + format(int(time.time()), 'x') + '.jpg'
+            rq = urllib.request.Request(SB_URL + '/storage/v1/object/ig/' + nm, data=raw, method='POST', headers={'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Content-Type': 'image/jpeg'})        # x-upsert 없이: 덮어쓰기는 select · update 권한까지 필요해서 막힘
             with urllib.request.urlopen(rq, timeout=60) as r:
                 r.read()
             got = sb_req(space, 'ig_posts?id=eq.' + urllib.parse.quote(x['sbId'], safe=''), 'PATCH', {'img_url': SB_URL + '/storage/v1/object/public/ig/' + nm + '?v=' + str(int(time.time()))}, 'return=representation')
@@ -2120,8 +2120,8 @@ def ext_share(cfg, space, data, ops):
             if x.get('img'):
                 with open(path(x['img']), encoding='utf-8') as f0:
                     raw = unseal(f0.read())
-                nm = urllib.parse.quote(space, safe='') + '/' + x['id'] + '.jpg'
-                rq = urllib.request.Request(SB_URL + '/storage/v1/object/ig/' + nm, data=raw, method='POST', headers={'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'x-space': space, 'x-app': SB_APP, 'Content-Type': 'image/jpeg', 'x-upsert': 'true'})
+                nm = urllib.parse.quote(space, safe='') + '/' + x['id'] + '_' + format(int(time.time()), 'x') + '.jpg'
+                rq = urllib.request.Request(SB_URL + '/storage/v1/object/ig/' + nm, data=raw, method='POST', headers={'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Content-Type': 'image/jpeg'})        # x-upsert 없이: 덮어쓰기는 select · update 권한까지 필요해서 막힘
                 with urllib.request.urlopen(rq, timeout=60) as r:
                     r.read()
                 img = SB_URL + '/storage/v1/object/public/ig/' + nm
