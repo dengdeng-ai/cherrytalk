@@ -4166,13 +4166,14 @@
       if (!on) return; on = false; if (lock !== 'x' || !row) return;
       var go = dx < -48, r = row;
       r.style.transition = 'transform .3s cubic-bezier(.2,1.3,.4,1)'; r.style.transform = ''; r.classList.remove('rready');
-      if (go) { if (!buzzed) { buzzed = true; hapReply(); } var m = find(r.id.slice(2)); if (m) setReply(m); }
+      if (go) { if (!buzzed) hapReply(); var m = find(r.id.slice(2)); if (m) setReply(m); }        // 여기서 울려도 buzzed는 안 세움: 아이폰이 손 뗌(pointerup)을 이보다 늦게 주면 거기서 한 번 더 시도
       setTimeout(function () { rdy = false; }, 400);
     }
     var buzzed = false;
     function hapReply() { var ae0 = document.activeElement; haptic(true); if (ae0 && ae0.focus && ae0 !== document.activeElement) ae0.focus({ preventScroll: true }); }
     // 아이폰은 pointerup 안에서 울려야 진동이 나는 경우가 있어 먼저 시도
-    log.addEventListener('pointerup', function (e) { if (e.pointerType === 'touch' && rdy && !buzzed) { buzzed = true; hapReply(); } });        // 터치 끝 순서와 상관없이 (밀기 끝나면 rdy 유지)
+    var hapUp = function (e) { if (e.pointerType === 'touch' && rdy && !buzzed) { buzzed = true; hapReply(); } };
+    log.addEventListener('pointerup', hapUp); document.addEventListener('pointerup', hapUp, true);        // 터치 끝 순서와 상관없이 (밀기 끝나면 rdy 유지)
     log.addEventListener('touchend', end); log.addEventListener('touchcancel', end);
   })();
   var lastTap = { id: '', t: 0 }, nvTap = { id: '', t: 0 };
