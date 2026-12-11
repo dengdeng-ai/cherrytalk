@@ -1090,6 +1090,8 @@
       else if (f.status === 'ok' && f.from_app === SB.app && f.to_app !== SB.app) out.push({ id: 'fo:' + f.id, by: 'x:' + f.to_home, at: f.at, kind: 'frok', text: cyNm(cyPid(f.from_home)), host: 'me' });      // 우리가 보낸 신청을 받아 줌
     });
     cyAllIl().forEach(function (i) { if (i.host === 'me' && i.by !== 'me') out.push({ id: 'i:' + i.id + i.at, by: i.by, at: i.at, kind: 'ilchon', text: i.text, host: 'me' }); });
+    var nowE = igEra === 'now';        // 인스타 알림과 미니홈피 알림은 따로
+    out = out.filter(function (a) { return a.post ? (a.post.era === 'now' || !!a.post.story) === nowE : !nowE; });
     return out.sort(function (a, b) { return tms(b.at) - tms(a.at); }).slice(0, 80);
   }
   var igSeen = {}; try { igSeen = JSON.parse(localStorage.getItem('cherry_igseen') || '{}') || {}; } catch (e) {}
@@ -1098,16 +1100,11 @@
   $('#igAct') && ($('#igAct').onclick = function igActOpen(again) {
     var list = igActs(), box = again === true && layer.querySelector('.igactbox') ? layer.querySelector('.igactbox') : full('알림'); box.classList.add('igactbox');
     if (again !== true) {        // 위에서 당기면 새로고침
-      var sy0 = 0, pulling = false, busy0 = false;
-      box.addEventListener('touchstart', function (e) { pulling = box.scrollTop <= 0 && !busy0; sy0 = e.touches[0].clientY; }, { passive: true });
-      box.addEventListener('touchmove', function (e) { if (!pulling) return; var d = e.touches[0].clientY - sy0; box.style.transform = d > 0 ? 'translateY(' + Math.min(60, d * 0.4) + 'px)' : ''; }, { passive: true });
-      box.addEventListener('touchend', function (e) {
-        if (!pulling) return; pulling = false; var d = (e.changedTouches[0] || {}).clientY - sy0; box.style.transition = 'transform .2s'; box.style.transform = ''; setTimeout(function () { box.style.transition = ''; }, 220);
-        if (d > 90) { busy0 = true; haptic(); Promise.all([loadInsta(), loadCy()]).catch(function () {}).then(function () { busy0 = false; if (layer.querySelector('.igactbox')) igActOpen(true); }); }
-      });
+      Array.prototype.forEach.call(box.parentNode.querySelectorAll(':scope > .igptr'), function (x) { x.remove(); });
+      pullRefresh(box, function () { return Promise.all([loadInsta(), loadCy()]).catch(function () {}).then(function () { if (layer.querySelector('.igactbox')) igActOpen(true); }); });
     }
     if (again !== true) Promise.all([loadInsta(), loadCy()]).catch(function () {}).then(function () { if (layer.querySelector('.igactbox')) igActOpen(true); });      // 열 때마다 새로 받아서 다시 그림
-    var W = { like: '님이 사진에 공감했습니다', cmt: '님이 댓글을 남겼습니다: ', rep: '님이 답글을 남겼습니다: ', guest: '님이 방명록을 남겼습니다: ', greply: '님이 방명록에 답글을 달았습니다: ', ilchon: '님이 일촌평을 남겼습니다: ', fr: '님이 일촌신청을 보냈습니다', frok: '님과 일촌이 됐습니다: ' };
+    var W = { like: igEra === 'now' ? '님이 좋아합니다' : '님이 사진에 공감했습니다', cmt: '님이 댓글을 남겼습니다: ', rep: '님이 답글을 남겼습니다: ', guest: '님이 방명록을 남겼습니다: ', greply: '님이 방명록에 답글을 달았습니다: ', ilchon: '님이 일촌평을 남겼습니다: ', fr: '님이 일촌신청을 보냈습니다', frok: '님과 일촌이 됐습니다: ' };
     box.innerHTML = '<div class="igal">' + (list.length ? list.map(function (a) {
       var pic = a.post ? (a.post.img ? '<div class="igph" data-igimg="' + esc(a.post.img) + '"></div>' : '<div class="igph igdesc"></div>') : '';
       return '<button type="button" class="igar' + (igSeen[a.id] ? '' : ' new') + '"' + (a.post ? ' data-igaid="' + esc(a.post.id) + '"' : ' data-cyah="' + esc(a.host) + '" data-cyak="' + a.kind + '"') + '><div class="av" data-pid="' + esc(igAvPid(a.by)) + '"></div><p><b>' + esc(cyNm(a.by)) + '</b>' + W[a.kind] + (a.text ? esc(a.text) : '') + ' <span>' + igAgo(a.at) + '</span></p>' + pic + (a.kind === 'fr' && a.id.indexOf('f:') === 0 ? '<span class="igfrok" data-cyfrok="' + esc(a.id.slice(2)) + '">받기</span>' : '') + '</button>';
