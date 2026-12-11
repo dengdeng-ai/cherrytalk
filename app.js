@@ -2692,7 +2692,7 @@
     var info = roomInfo(room);
     return callLines(id).filter(function (m) { return vis(m.text); }).map(function (m) {
       var nm = m.from === 'me' ? pname(roomMe(room)) : pname(info.group ? (m.who || 'main') : (info.pid || 'main'));
-      return '<div class="cl ' + (m.from === 'me' ? 'me' : 'him') + '"><b>' + esc(nm) + '</b><span>' + esc(vis(m.text)) + '</span></div>';
+      return '<div class="cl ' + (m.from === 'me' ? 'me' : 'him') + '"><b>' + esc(nm) + '</b><span>' + esc(vis(m.text)).replace(/\*([^*\n]+)\*/g, '<i class="cact">$1</i>') + '</span></div>';
     }).join('');
   }
   // 통화 탭: 최근 통화 기록 + 친구에게 바로 걸기
@@ -2816,7 +2816,33 @@
     ov.querySelectorAll('#cForm button[type=submit], #cForm .send').forEach(function (bt) { ['mousedown', 'touchend'].forEach(function (ev) { bt.addEventListener(ev, function (e) { if (document.activeElement !== inp) return; e.preventDefault(); if (ev === 'touchend') ov.querySelector('#cForm').requestSubmit ? ov.querySelector('#cForm').requestSubmit() : ov.querySelector('#cForm').dispatchEvent(new Event('submit', { cancelable: true })); }); }); });        // 보내기 버튼을 눌러도 입력창 초점이 안 빠지게
     ov.querySelector('#cHang').onclick = endCall;
     ov.querySelector('#cMini').onclick = function (e) { e.stopPropagation(); inp.blur(); ov.classList.add('mini'); setTimeout(syncBar, 0); var sc1 = $('#cScript'); if (sc1) setTimeout(function () { sc1.scrollTop = sc1.scrollHeight; }, 0); };        // 통화 창 내리기: 위에 작은 알약으로
-    ov.addEventListener('click', function (e) { if (!ov.classList.contains('mini') || e.target.closest('#cForm')) return; e.preventDefault(); e.stopPropagation(); ov.classList.remove('mini'); setTimeout(syncBar, 0); renderCall(); var sc0 = $('#cScript'); if (sc0) sc0.scrollTop = sc0.scrollHeight; }, true);
+    ov.addEventListener('click', function (e) { if (!ov.classList.contains('mini') || e.target.closest('#cForm')) return; e.preventDefault(); e.stopPropagation(); ov.classList.remove('mini', 'noscr'); setTimeout(syncBar, 0); renderCall(); var sc0 = $('#cScript'); if (sc0) sc0.scrollTop = sc0.scrollHeight; }, true);
+    (function () {        // 아래로 쓸면 내리기. 내린 카드에선 위아래로 쓸면 대사 접기/펴기
+      var y0 = 0, x0 = 0, on = 0, drag = 0, dy = 0;
+      var mv = function (e) {
+        var t = e.touches[0]; dy = t.clientY - y0; var dx = t.clientX - x0;
+        if (ov.classList.contains('mini')) return;
+        if (!drag) { if (dy > 12 && Math.abs(dy) > Math.abs(dx) * 1.3) drag = 1; else if (dy < -12 || Math.abs(dx) > 14) { on = 0; ov.removeEventListener('touchmove', mv); } return; }
+        if (e.cancelable) e.preventDefault();
+        ov.style.transition = 'none'; ov.style.transform = 'translateY(' + Math.max(0, dy) + 'px)'; ov.style.opacity = String(Math.max(.4, 1 - dy / 600));
+      };
+      ov.addEventListener('touchstart', function (e) {
+        on = 0; drag = 0; dy = 0;
+        if (e.touches.length !== 1 || e.target.closest('#cForm,button')) return;
+        var sc = e.target.closest('.cscript');
+        if (!ov.classList.contains('mini') && sc && sc.scrollTop > 0) return;       // 대사가 위로 더 있으면 그건 그냥 넘겨 보기
+        y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; on = 1;
+        ov.addEventListener('touchmove', mv, { passive: false });
+      }, { passive: true });
+      var end = function () {
+        if (!on) return; on = 0; ov.removeEventListener('touchmove', mv);
+        if (ov.classList.contains('mini')) { if (Math.abs(dy) > 24) { ov.classList.toggle('noscr'); haptic(); var s2 = $('#cScript'); if (s2) s2.scrollTop = s2.scrollHeight; } return; }
+        if (!drag) return; drag = 0;
+        ov.style.transition = ''; ov.style.transform = ''; ov.style.opacity = '';
+        if (dy > 90) ov.querySelector('#cMini').click();
+      };
+      ov.addEventListener('touchend', end); ov.addEventListener('touchcancel', end);
+    })();
     inp.addEventListener('input', function () { var r0 = CALL && CALL.room; if (r0 && timers[r0]) callHold(r0); });      // 아직 치는 중이면 기다림
     var SR = window.SpeechRecognition || window.webkitSpeechRecognition, mic = ov.querySelector('#cMic');
     if (!SR) mic.hidden = true;
