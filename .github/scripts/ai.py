@@ -2761,7 +2761,7 @@ def make_insta(cfg, act='sync'):
             def _nm(q):
                 pcq = person_cfg(cfg, q)
                 return [n for n in {str(C(pcq, 'ai_name') or '').strip(), str((cfg.get('ai_real') if q == 'main' else ((cfg.get('people') or {}).get(q) or {}).get('real')) or '').strip()} if len(n) >= 2]
-            ppr = [q for q in ppq if any(persona_of(cfg, rid) == pers for rid, _, _ in one_rooms(cfg, q)) or any(n in ptxt or n[1:] in ptxt for n in _nm(q))]
+            ppr = [q for q in ppq if any(persona_of(cfg, rid) == pers for rid, _, _ in one_rooms(cfg, q)) or any(n in ptxt or (len(n) >= 3 and n[1:] in ptxt) for n in _nm(q))]
             if post.get('by') == 'me' and mins(post['at'], stamp()) < 24 * 60:
                 print(f"[인스타] 내 글({'스토리' if post.get('story') else '게시물'}) 프로필 {pers}: 아는 사람 {ppr or '없음'}")
         if post.get('by') == 'me' and post.get('story'):          # 내 스토리: 하트 · 스토리 답장(카톡)
