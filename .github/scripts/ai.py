@@ -1260,7 +1260,8 @@ def nai_prompt(cfg, desc, mine=False):
            f"사진 설명: {desc}\n"
            f"보낸 사람: {C(cfg, 'ai_name')}\n"
            f"- 사람이 안 나오는 사진(물건, 풍경, 음식 등)이면 'no humans'를 넣고 장면 태그만.\n"
-           f"- 보낸 사람 본인이 나오는 사진(셀카, 거울샷, 손이나 몸 일부)이면 '1boy'와 아래 외모 태그를 글자 그대로 넣어. 외모 태그: {look or '(없음)'}\n" +
+           f"- 보낸 사람 본인이 나오는 사진(셀카, 거울샷, 손이나 몸 일부, 설명에 보낸 사람 이름이나 '본인'이라고 적힌 사람)이면 '1boy'와 아래 외모 태그를 글자 그대로 넣어. 외모 태그: {look or '(없음)'}\n"
+           f"- 사람이 나오는데 누군지 안 적혀 있으면 보낸 사람 본인으로 봐. 외모 태그 없이 사람을 지어내지 마.\n" +
            (f"- {C(cfg, 'user_name')}이(가) 같이 나오거나 {C(cfg, 'user_name')}을(를) 찍은 사진이면 그 사람 외모 태그도 글자 그대로 넣어(둘 다 나오면 인원 태그도 맞게). {C(cfg, 'user_name')} 외모 태그: {(cfg.get('user_look') or '').strip()}\n- 그 밖의 다른 사람은 넣지 마. {EXPR}\n" + smile_note(cfg) + f"- 노출이나 성적인 태그는 절대 넣지 마.\n" if (cfg.get('user_look') or '').strip() else
             f"- 다른 사람은 넣지 마. {EXPR}\n" + smile_note(cfg) + f"- 노출이나 성적인 태그는 절대 넣지 마.\n") +
            f"- 시대: {'2004년 한국' if ERA == '2004' else '현재'}.\n- {NO_LOOK}")
@@ -2280,7 +2281,7 @@ def ig_post(cfg, pid, data, story=False):
         global ERA
         old_era, ERA = ERA, ('now' if IG_NOW else ERA)
         try:
-            got = nai_draw(pc, desc)
+            got = nai_draw(pc, desc + (f" ({nm}은(는) 이 사진을 올린 사람 본인)" if nm and nm in desc else ''))        # 설명에 이름으로 적혀 있어도 본인인 걸 알게
         finally:
             ERA = old_era
         if got and got.get('img'):
