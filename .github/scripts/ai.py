@@ -2084,12 +2084,15 @@ def ext_share(cfg, space, data, ops):
             linked.add(str(f.get('from_home') or '').split(':', 1)[-1])
         if f.get('to_app') == SB_APP and f.get('from_app') != SB_APP:
             linked.add(str(f.get('to_home') or '').split(':', 1)[-1])
+    print(f'[공유] 일촌 줄 {len(fr)}개, 우리 쪽 일촌 홈피: {sorted(linked) or "없음"}')
     if not linked:
         return
     off = {k for k, v in (cfg.get('ig') or {}).items() if isinstance(v, dict) and v.get('off')}        # 홈피에서 숨긴 사람
     new = [o['post'] for o in ops if o.get('op') == 'post']
     old = [x for x in (data.get('posts') or [])[-40:] if mins(x.get('at') or stamp(), stamp()) < 3 * 24 * 60]
     todo = [x for x in old + new if not x.get('story') and x.get('era') != 'now' and not x.get('sbId') and not x.get('noShare') and x.get('by') in linked and x.get('by') not in off][-4:]
+    cand = [x for x in old + new if x.get('by') in linked and not x.get('story') and x.get('era') != 'now']
+    print(f'[공유] 일촌 홈피 최근 글 {len(cand)}개 중 이미 올라간 것 {sum(1 for x in cand if x.get("sbId"))}개, 이번에 올릴 것 {len(todo)}개')
     av = {}
     for x in todo:
         pid, img = x['by'], ''
