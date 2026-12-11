@@ -4826,9 +4826,12 @@
   function jumpTo(id) {
     closeLayer();
     var idx = store.chat.findIndex(function (x) { return x.id === id; });
-    if (idx < store.chat.length - shown) { shown = store.chat.length - idx + 20; renderChat(); }
-    var el = document.getElementById('m-' + id); if (!el) return;
-    el.scrollIntoView({ block: 'center' }); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+    if (idx < 0) { toast('지워진 메시지입니다'); return; }
+    if (idx < store.chat.length - shown || !document.getElementById('m-' + id)) { shown = store.chat.length - idx + 20; renderChat(); }
+    var el = document.getElementById('m-' + id); if (!el) { toast('메시지를 못 찾았습니다'); return; }
+    var put = function () { var e2 = document.getElementById('m-' + id); if (e2) e2.scrollIntoView({ block: 'center' }); };
+    put(); requestAnimationFrame(put); [120, 400, 900].forEach(function (t) { setTimeout(put, t); });      // 창 닫히고 사진이 불러와지면서 밀려도 그 자리로
+    el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
   }
   document.addEventListener('touchstart', function () {}, { passive: true });   // 아이폰에서 눌림 효과(:active) 켜기
   // 크게 본 사진: 위아래로 끌면 따라오다가 놓으면 닫힘
