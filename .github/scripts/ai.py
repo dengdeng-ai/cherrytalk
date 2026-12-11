@@ -722,6 +722,8 @@ def dm_room(cfg, pid, pers, now=True):
     if pers and cands:          # 그 프로필로 쓰는 방이 다른 시대 것뿐이면 거기로 (새 방을 또 파지 않음)
         return cands[0][0], True
     rid = f'{pid}-now'
+    if now and rid in ids:          # 그 방은 다른 프로필이 쓰는 중: 이 프로필 방을 따로
+        rid = re.sub(r'[^a-z0-9_-]', '', f"{pid}-now-{pers or 'me'}".lower())[:40]
     if now and rid not in ids:
         return rid, False
     return None, False
