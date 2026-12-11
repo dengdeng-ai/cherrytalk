@@ -2042,6 +2042,8 @@ def ig_name(cfg, pid):
 
 def ig_ctx(cfg, pid):
     """그 캐릭터가 현대에서 나랑 나눈 기억 (있으면)"""
+    if (cfg.get('_persona') or '') != persona_of(cfg, f'{pid}-now'):        # 그 방은 다른 프로필로 나눈 대화: 섞지 않음
+        return ''
     st = load(f'data/rooms/{pid}-now.json', None) or {}
     return ((st.get('memory') or {}).get('summary') or '').strip()
 
@@ -2750,28 +2752,31 @@ def make_insta(cfg, act='sync'):
             finally:
                 ERA = old_era
             ops.append({'op': 'img', 'id': post['id'], 'img': (got or {}).get('img') or '', 'nai': (got or {}).get('nai') or ''})
+        cfgq = wear_persona(cfg, post.get('acct') or '', cfg) if post.get('by') == 'me' else cfg        # 내 글은 올린 프로필의 사람으로 보고 반응
+        pers = (cfgq.get('_persona') or '') if post.get('by') == 'me' else ''
         if post.get('by') == 'me' and post.get('story'):          # 내 스토리: 하트 · 스토리 답장(카톡)
             for pid in ppq:
                 if pid in (post.get('handled') or []):
                     continue
-                like, dm = ig_react_story(cfg, pid, post)
+                like, dm = ig_react_story(cfgq, pid, post)
                 ops.append({'op': 'handled', 'id': post['id'], 'by': pid})
                 if like:
                     ops.append({'op': 'like', 'id': post['id'], 'by': pid, 'story': True})
                 rid = f'{pid}-now'
-                if dm and not any(o.get('op') == 'dm' and o.get('room') == rid for o in ops):
+                has = any(g.get('id') == rid for g in cfg.get('rooms') or [])
+                if dm and (not has or persona_of(cfg, rid) == pers) and not any(o.get('op') == 'dm' and o.get('room') == rid for o in ops):      # 다른 프로필로 쓰는 방이면 안 보냄
                     at = stamp()
-                    ops.append({'op': 'dm', 'room': rid, 'by': pid, 'story': True, 'mk': not any(g.get('id') == rid for g in cfg.get('rooms') or []), 'items': [{'id': new_id('a'), 'from': 'ai', 'text': t1[:300], 'at': at, 'first': True, 'ig': post['id'], 'igStory': (post.get('caption') or post.get('desc') or '')[:60]} for t1 in dm]})
+                    ops.append({'op': 'dm', 'room': rid, 'by': pid, 'story': True, 'mk': not has, 'persona': pers, 'items': [{'id': new_id('a'), 'from': 'ai', 'text': t1[:300], 'at': at, 'first': True, 'ig': post['id'], 'igStory': (post.get('caption') or post.get('desc') or '')[:60]} for t1 in dm]})
         if post.get('by') == 'me' and not post.get('story'):
             for pid in ppq:
                 if pid in (post.get('handled') or []):
                     continue
-                like, c, dm = ig_react(cfg, pid, post)
+                like, c, dm = ig_react(cfgq, pid, post)
                 rid = f'{pid}-now' if IG_NOW else pid        # 인스타 글은 지금 시대 방(DM), 미니홈피 글은 2004 방
                 has = any(g.get('id') == rid for g in cfg.get('rooms') or []) or rid == 'main'
-                if dm and random.random() < (0.9 if IG_NOW else 0.6) and (has or IG_NOW) and not any(o.get('op') == 'dm' and o.get('room') == rid for o in ops):
+                if dm and random.random() < (0.9 if IG_NOW else 0.6) and (has or IG_NOW) and (not has or persona_of(cfg, rid) == pers) and not any(o.get('op') == 'dm' and o.get('room') == rid for o in ops):
                     at = stamp()
-                    ops.append({'op': 'dm', 'room': rid, 'by': pid, 'mk': not has, 'items': [{'id': new_id('a'), 'from': 'ai', 'text': t1[:300], 'at': at, 'first': True, 'ig': post['id'], **({'igPost': (post.get('caption') or post.get('title') or post.get('desc') or '')[:60]} if IG_NOW else {})} for t1 in dm]})
+                    ops.append({'op': 'dm', 'room': rid, 'by': pid, 'mk': not has, 'persona': pers, 'items': [{'id': new_id('a'), 'from': 'ai', 'text': t1[:300], 'at': at, 'first': True, 'ig': post['id'], **({'igPost': (post.get('caption') or post.get('title') or post.get('desc') or '')[:60]} if IG_NOW else {})} for t1 in dm]})
                 if c and (any(x.get('by') not in ('me', None) and not x.get('to') for x in post.get('comments') or []) or any(o.get('op') == 'comment' and o.get('id') == post['id'] for o in ops)):
                     c = ''      # 친구 댓글은 한 게시물에 한 명만
                 ops.append({'op': 'handled', 'id': post['id'], 'by': pid})
@@ -2887,7 +2892,7 @@ def apply_insta(ops):
             st['updated_at'] = stamp()
             write(pth, st)
             if o.get('mk'):          # 아직 없는 방: 앱이 보고 채팅 목록에 만들어 줌
-                data['dmrooms'] = [d for d in data.get('dmrooms') or [] if d.get('id') != o['room']][-20:] + [{'id': o['room'], 'pid': o['by'], 'at': stamp()}]
+                data['dmrooms'] = [d for d in data.get('dmrooms') or [] if d.get('id') != o['room']][-20:] + [{'id': o['room'], 'pid': o['by'], 'at': stamp(), 'persona': o.get('persona') or ''}]
             continue
         if o['op'] == 'mood':
             data.setdefault('mood', {})[o['by']] = {'m': o['m'], 'at': stamp()}

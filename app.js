@@ -791,7 +791,7 @@
       var mk = {}; try { mk = JSON.parse(localStorage.getItem('dm_made') || '{}') || {}; } catch (e) {}
       var need = (insta.dmrooms || []).filter(function (d) { return d && d.id && d.pid && (!mk[d.id] || mk[d.id] < d.at) && !(cfg.rooms || []).some(function (g) { return g.id === d.id; }); });
       (insta.dmrooms || []).forEach(function (d) { if (d && d.id) mk[d.id] = d.at; }); try { localStorage.setItem('dm_made', JSON.stringify(mk)); } catch (e) {}
-      if (need.length) saveRooms(function (rs) { need.forEach(function (d) { if (!rs.some(function (g) { return g.id === d.id; })) rs.push({ id: d.id, name: pname(d.pid), members: [d.pid], era: 'now' }); }); });
+      if (need.length) saveRooms(function (rs) { need.forEach(function (d) { if (rs.some(function (g) { return g.id === d.id; })) return; var g0 = { id: d.id, name: pname(d.pid), members: [d.pid], era: 'now' }; if (d.persona && (cfg.personas || {})[d.persona]) g0.persona = d.persona; rs.push(g0); }); });
     })();
     loadExt(); loadCy();
   }
@@ -1048,7 +1048,7 @@
   async function igDM(x, text) {        // 스토리 · 게시물을 인용해서 그 사람 채팅방(지금 시대)으로 보냄
     text = (text || '').trim(); if (!text || !igCanDM(x)) return;
     var pid = x.by, nid = pid + '-now';
-    if (!(cfg.rooms || []).some(function (g) { return g.id === nid; })) await saveRooms(function (rs) { if (!rs.some(function (g) { return g.id === nid; })) rs.push({ id: nid, name: pname(pid), members: [pid], era: 'now' }); });
+    if (!(cfg.rooms || []).some(function (g) { return g.id === nid; })) await saveRooms(function (rs) { if (rs.some(function (g) { return g.id === nid; })) return; var g0 = { id: nid, name: pname(pid), members: [pid], era: 'now' }; if (ignCur() !== 'me') g0.persona = ignCur().slice(3); rs.push(g0); });        // 새 방은 지금 쓰는 인스타 프로필로
     await openRoom(nid);
     var ex = { text: text.slice(0, 1000), ig: x.id, igDesc: (x.desc || '').slice(0, 160) }; ex[x.story ? 'igStory' : 'igPost'] = (x.caption || x.title || x.desc || '').slice(0, 60);
     send(ex);
