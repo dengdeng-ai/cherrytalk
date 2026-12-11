@@ -4816,7 +4816,7 @@
   function capRowOf(el) { var r = el.closest('.row,.day.skipline'); return r && r.id ? r.id.slice(2) : ''; }
   function startCap(id, mode) {
     capMode = mode || 'cap';
-    capSel = {}; if (id) capSel[id] = 1;
+    capSel = {}; if (id && capMode === 'del') capSel[id] = 1;        // 캡처는 아무것도 안 고른 채로 시작 (삭제는 누른 말풍선부터)
     var keep = holdPos(id);
     $('#vChat').classList.add('capmode'); keep();
     var bar = document.createElement('div'); bar.className = 'capbar';
