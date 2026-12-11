@@ -787,6 +787,12 @@
     try { insta = (await Core.readJSON(INSTA, { posts: [] })).data || { posts: [] }; insta.posts = insta.posts || []; } catch (e) { return; }
     if (curTab === 'vInsta' || wide()) renderInsta();
     var pd = $('.igdet'); if (pd) igDetail(pd.dataset.id, true);
+    (function () {        // 인스타 보고 DM이 왔는데 그 방이 아직 없으면 채팅 목록에 만듦
+      var mk = {}; try { mk = JSON.parse(localStorage.getItem('dm_made') || '{}') || {}; } catch (e) {}
+      var need = (insta.dmrooms || []).filter(function (d) { return d && d.id && d.pid && (!mk[d.id] || mk[d.id] < d.at) && !(cfg.rooms || []).some(function (g) { return g.id === d.id; }); });
+      (insta.dmrooms || []).forEach(function (d) { if (d && d.id) mk[d.id] = d.at; }); try { localStorage.setItem('dm_made', JSON.stringify(mk)); } catch (e) {}
+      if (need.length) saveRooms(function (rs) { need.forEach(function (d) { if (!rs.some(function (g) { return g.id === d.id; })) rs.push({ id: d.id, name: pname(d.pid), members: [d.pid], era: 'now' }); }); });
+    })();
     loadExt(); loadCy();
   }
   function igDate(at) { var d = new Date(at), n = new Date(); return (d.getFullYear() !== n.getFullYear() ? d.getFullYear() + '년 ' : '') + (d.getMonth() + 1) + '월 ' + d.getDate() + '일'; }

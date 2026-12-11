@@ -2389,7 +2389,9 @@ def ig_react(cfg, pid, post):
                      f"- 사진: {post.get('desc') or '(첨부)'}\n- 글: {post.get('caption') or '(없음)'}\n- 달린 댓글:\n{cm}\n\n"
                      "- 실제처럼 해. 대부분은 그냥 보고 넘기거나 공감만 눌러. 댓글은 네 성격상 진짜 한마디 하고 싶을 때만, 열 번에 한두 번 정도.\n"
                      "- 이미 다른 사람이 비슷한 말을 했으면 댓글 달지 마.\n\n"
-                     "- 홈피 보고 카톡으로 따로 말 걸고 싶으면(직접 묻고 싶은 게 있거나, 댓글로 하기엔 사적인 말일 때) 카톡에 쓸 말풍선 1~2줄. 거의 안 해, 진짜 그럴 때만.\n\n"
+                     + ("- 게시물 보고 DM으로 따로 말 걸고 싶으면(직접 묻고 싶은 게 있거나, 댓글로 하기엔 사적인 말, 놀리고 싶을 때) '카톡' 칸에 DM 말풍선 1~2줄. 가까운 사이면 종종 해. 댓글 대신 DM만 보내도 돼.\n\n" if IG_NOW else
+                        "- 홈피 보고 카톡으로 따로 말 걸고 싶으면(직접 묻고 싶은 게 있거나, 댓글로 하기엔 사적인 말일 때) 카톡에 쓸 말풍선 1~2줄. 거의 안 해, 진짜 그럴 때만.\n\n") +
+                     "
                      "# 형식\n좋아요: 예 또는 아니오\n댓글: (달 거면 한 줄, 안 달면 비워)\n카톡: (보낼 거면 말풍선마다 / 로 나눠서, 안 보내면 비워)"), images=ig_img(post))
     like = ig_field(text, '좋아요').startswith('예')
     c = no_at(ig_field(text, '댓글'))
@@ -2755,18 +2757,19 @@ def make_insta(cfg, act='sync'):
                 if like:
                     ops.append({'op': 'like', 'id': post['id'], 'by': pid, 'story': True})
                 rid = f'{pid}-now'
-                if dm and any(g.get('id') == rid for g in cfg.get('rooms') or []) and not any(o.get('op') == 'dm' and o.get('room') == rid for o in ops):
+                if dm and not any(o.get('op') == 'dm' and o.get('room') == rid for o in ops):
                     at = stamp()
-                    ops.append({'op': 'dm', 'room': rid, 'by': pid, 'story': True, 'items': [{'id': new_id('a'), 'from': 'ai', 'text': t1[:300], 'at': at, 'first': True, 'ig': post['id'], 'igStory': (post.get('caption') or post.get('desc') or '')[:60]} for t1 in dm]})
+                    ops.append({'op': 'dm', 'room': rid, 'by': pid, 'story': True, 'mk': not any(g.get('id') == rid for g in cfg.get('rooms') or []), 'items': [{'id': new_id('a'), 'from': 'ai', 'text': t1[:300], 'at': at, 'first': True, 'ig': post['id'], 'igStory': (post.get('caption') or post.get('desc') or '')[:60]} for t1 in dm]})
         if post.get('by') == 'me' and not post.get('story'):
             for pid in ppq:
                 if pid in (post.get('handled') or []):
                     continue
                 like, c, dm = ig_react(cfg, pid, post)
-                rid = f'{pid}-now'
-                if dm and random.random() < 0.6 and any(g.get('id') == rid for g in cfg.get('rooms') or []) and not any(o.get('op') == 'dm' and o.get('room') == rid for o in ops):
+                rid = f'{pid}-now' if IG_NOW else pid        # 인스타 글은 지금 시대 방(DM), 미니홈피 글은 2004 방
+                has = any(g.get('id') == rid for g in cfg.get('rooms') or []) or rid == 'main'
+                if dm and random.random() < (0.9 if IG_NOW else 0.6) and (has or IG_NOW) and not any(o.get('op') == 'dm' and o.get('room') == rid for o in ops):
                     at = stamp()
-                    ops.append({'op': 'dm', 'room': rid, 'by': pid, 'items': [{'id': new_id('a'), 'from': 'ai', 'text': t1[:300], 'at': at, 'first': True, 'ig': post['id']} for t1 in dm]})
+                    ops.append({'op': 'dm', 'room': rid, 'by': pid, 'mk': not has, 'items': [{'id': new_id('a'), 'from': 'ai', 'text': t1[:300], 'at': at, 'first': True, 'ig': post['id']} for t1 in dm]})
                 if c and (any(x.get('by') not in ('me', None) and not x.get('to') for x in post.get('comments') or []) or any(o.get('op') == 'comment' and o.get('id') == post['id'] for o in ops)):
                     c = ''      # 친구 댓글은 한 게시물에 한 명만
                 ops.append({'op': 'handled', 'id': post['id'], 'by': pid})
@@ -2881,6 +2884,8 @@ def apply_insta(ops):
             st.setdefault('chat', []).extend(m for m in o['items'] if m['id'] not in have)
             st['updated_at'] = stamp()
             write(pth, st)
+            if o.get('mk'):          # 아직 없는 방: 앱이 보고 채팅 목록에 만들어 줌
+                data['dmrooms'] = [d for d in data.get('dmrooms') or [] if d.get('id') != o['room']][-20:] + [{'id': o['room'], 'pid': o['by'], 'at': stamp()}]
             continue
         if o['op'] == 'mood':
             data.setdefault('mood', {})[o['by']] = {'m': o['m'], 'at': stamp()}
