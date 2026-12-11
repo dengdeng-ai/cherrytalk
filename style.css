@@ -2019,3 +2019,11 @@ html.pc .inban{left:auto;right:16px;width:340px;top:calc(var(--tbh,0px) + 10px)}
 .igng button{aspect-ratio:1;overflow:hidden}.igng .igph{height:100%}
 .sme .smdel{display:block;margin:10px auto 0;padding:6px 10px;font-size:12.5px;color:var(--sub);background:none;border:0}
 .sme .smdel.sure{color:#c0392b;font-weight:700}
+.ignbio{margin:4px 18px 0;font-size:14px;line-height:1.45;white-space:pre-wrap}
+.ignedit{display:block;width:calc(100% - 36px);margin:12px 18px 0;padding:8px 0;border-radius:9px;background:var(--soft);font-size:13.5px;font-weight:600;color:var(--ink)}
+.ignavb{padding:0;border-radius:50%}.ignavx{display:block;margin:8px auto 0;font-size:12.5px;color:var(--sub)}
+.igpef textarea{flex:1;min-width:0;border:0;background:none;font:inherit;color:inherit;resize:none;padding:0}
+.ignempty{display:flex;flex-direction:column;align-items:center;gap:14px;padding:72px 20px 40px;color:var(--sub)}
+.ignempty i{display:grid;place-items:center;width:72px;height:72px;border-radius:50%;border:1.5px solid var(--line)}
+.ignempty svg{width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+.ignempty b{font-size:15px;font-weight:600;color:var(--ink)}
