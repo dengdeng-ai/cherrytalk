@@ -2537,7 +2537,7 @@ def make_insta(cfg, act='sync'):
                     v = ig_ilchon(cfg, pid)
                     if v:
                         cy.add_ilchon(pid, v, ops); print(f'[홈피] {pid} 일촌평')
-    if act == 'auto' and cfg.get('insta_auto', True) and cfg.get('insta_now', True):        # 인스타(현재): 게시물 · 스토리 따로
+    if act == 'auto' and cfg.get('insta_auto', True) and cfg.get('ig_now') != 'off':        # 인스타(현재): 게시물 · 스토리 따로
         try:
             q0, q1 = int(cfg.get('quiet_from', 1)), int(cfg.get('quiet_to', 9))
         except (TypeError, ValueError):
@@ -2550,12 +2550,12 @@ def make_insta(cfg, act='sync'):
                 lasts = max([x['at'] for x in posts if x.get('by') == pid and x.get('story')] or [''])
                 gp = mins(last, stamp()) / 60 if last else 99
                 gs = mins(lasts, stamp()) / 60 if lasts else 99
-                gap = ig_gap(cfg, pid) * 2          # 인스타는 홈피보다 뜸하게
+                gap = ig_gap(cfg, pid) * 2 if cfg.get('ig_now') == 'often' else max(20, ig_gap(cfg, pid) * 6)          # 기본: 하루 한 번쯤 (API 아끼기)
                 if gp > gap and random.random() < min(0.8, (gp - gap) / (gap * 2)):
                     p = ig_post(cfg, pid, data)
                     if p:
                         ops.append({'op': 'post', 'post': p}); print(f'[인스타·현재] {pid} 게시물')
-                elif gs > gap and random.random() < min(0.5, (gs - gap) / (gap * 3)):
+                elif gs > gap * 2 and random.random() < min(0.3, (gs - gap * 2) / (gap * 4)):
                     p = ig_post(cfg, pid, data, story=True)
                     if p:
                         ops.append({'op': 'post', 'post': p}); print(f'[인스타·현재] {pid} 스토리')
