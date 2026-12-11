@@ -2156,7 +2156,7 @@
     w.innerHTML = '<div class="igpn1"><div class="igsnt"><button type="button" class="igsnx" data-close aria-label="닫기">' + X + '</button><b>사진 올리기</b><button type="button" class="igpnn" data-next>다음</button></div>'
       + '<div class="igsnb"><button type="button" class="igsnp"><svg viewBox="0 0 24 24"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.8l1.4-2h4.6l1.4 2h1.8A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.4" r="3.4"/></svg></button><textarea class="igsnd" rows="3" placeholder="사진 설명"></textarea></div></div>'
       + '<div class="igpn2" hidden><div class="igsnt"><button type="button" class="igsnx" data-back aria-label="뒤로">' + B + '</button><b>사진 올리기</b><i></i></div>'
-      + '<div class="igpnv"></div><input class="igpnti" maxlength="40" placeholder="제목"><input class="igpnti igpnfd" maxlength="16" placeholder="폴더"><textarea class="igpnc" rows="5" placeholder="내용"></textarea>' + (cfg.nai_on && !ed ? '<button type="button" class="plsh igdrw" aria-pressed="true"><span>설명을 그림으로 그리기</span><i></i></button>' : '') + (sbSpace() && !ed ? '<button type="button" class="plsh igshr" aria-pressed="false"><span>친구랑 공유</span><i></i></button>' : '') + '<div class="igpnf"><button type="button" class="igpngo">올리기</button></div></div>'
+      + '<div class="igpnv"></div><input class="igpnti" maxlength="40" placeholder="제목"><input class="igpnti igpnfd" maxlength="16" placeholder="폴더"><textarea class="igpnc" rows="5" placeholder="내용"></textarea>' + (cfg.nai_on && !ed ? '<button type="button" class="plsh igdrw" aria-pressed="true"><span>설명을 그림으로 그리기</span><i></i></button>' : '') + (sbSpace() && !ed && igEra !== 'now' ? '<button type="button" class="plsh igshr" aria-pressed="false"><span>친구랑 공유</span><i></i></button>' : '') + '<div class="igpnf"><button type="button" class="igpngo">올리기</button></div></div>'
       + '<input type="file" accept="image/*" hidden>';
     cyPaint(w, 'me'); document.body.appendChild(w);      // 홈피 테마 색으로
     var fi = $('input[type=file]', w), pk = $('.igsnp', w), body = $('.igsnb', w), s1 = $('.igpn1', w), s2 = $('.igpn2', w);
@@ -2203,7 +2203,6 @@
     w.innerHTML = '<div class="igsnt"><button type="button" class="igsnx" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><b>스토리에 추가</b><i></i></div>'
       + '<div class="igsnb"><button type="button" class="igsnp"><svg viewBox="0 0 24 24"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.8l1.4-2h4.6l1.4 2h1.8A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.4" r="3.4"/></svg></button><textarea class="igsnd" rows="3" placeholder="사진 설명"></textarea>'
       + '<input class="igsnc" placeholder="캡션 추가" maxlength="200"></div>'
-      + (sbSpace() ? '<button type="button" class="plsh igshr igshrd" aria-pressed="false"><span>친구랑 공유</span><i></i></button>' : '')
       + '<div class="igsnf"><button type="button" class="igsnme" data-go><div class="av" data-pid="' + esc(ignCur()) + '"></div><span>내 스토리</span></button><button type="button" class="igsngo" data-go aria-label="올리기"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button></div>'
       + '<input type="file" accept="image/*" hidden>';
     document.body.appendChild(w); igFill(w);
