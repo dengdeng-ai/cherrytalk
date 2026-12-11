@@ -58,6 +58,7 @@
   // 멀티프로필(다른 나): pid가 'me:아이디'
   var DEV = (function () { try { var v = localStorage.getItem('cherry_dev'); if (!v) { v = Math.random().toString(36).slice(2, 10); localStorage.setItem('cherry_dev', v); } return v; } catch (e) { return ''; } })();   // 이 브라우저 표시
   function isMe(pid) { return pid === 'me' || String(pid).indexOf('me:') === 0; }
+  function tms(a) { var t = Date.parse(a); return isNaN(t) ? 0 : t; }        // 시각 비교는 숫자로 (친구 앱은 시간대가 달라서 글자로 비교하면 순서가 틀어짐)
   function persona(pid) { return String(pid).indexOf('me:') === 0 ? ((cfg.personas || {})[pid.slice(3)] || {}) : null; }
   function roomMe(r) { var g = (cfg.rooms || []).find(function (x) { return x.id === r; }); var p = (cfg.room_persona || {})[r] || (g && g.persona) || ''; return p && (cfg.personas || {})[p] && !(cfg.personas[p] || {}).removed ? 'me:' + p : 'me'; }
   function realName(pid) { var pp = persona(pid); if (pp) return pp.name || '나'; return pid === 'me' ? C('user_name') : pid === 'main' ? C('ai_name') : ((people()[pid] || {}).ai_name || pid); }
@@ -943,9 +944,9 @@
     if (x.ext) {
       var my = (ext.likes[x.sbId] || []).filter(function (l) { return mine(l.who); }).map(function (l) { return l.who.slice(SB.app.length + 1); });
       var mc = (ext.cmts[x.sbId] || []).filter(function (c) { return mine(c.who); }).map(function (c) { return { id: c.id.slice(SB.app.length + 1), by: c.who.slice(SB.app.length + 1), text: c.text, at: c.at, to: c.to_id ? 'x:' + c.to_id : undefined }; });
-      return Object.assign({}, x, { likes: lk.concat(my), comments: cm.concat(mc).sort(function (a, b) { return a.at < b.at ? -1 : 1; }) });
+      return Object.assign({}, x, { likes: lk.concat(my), comments: cm.concat(mc).sort(function (a, b) { return tms(a.at) - tms(b.at); }) });
     }
-    return Object.assign({}, x, { likes: (x.likes || []).concat(lk), comments: (x.comments || []).concat(cm).sort(function (a, b) { return a.at < b.at ? -1 : 1; }) });
+    return Object.assign({}, x, { likes: (x.likes || []).concat(lk), comments: (x.comments || []).concat(cm).sort(function (a, b) { return tms(a.at) - tms(b.at); }) });
   }
   async function sbLike(sbId, pid, on) {
     if (on) await sb('ig_likes', { method: 'POST', body: { post_id: sbId, space: sbSpace(), who: sbWho(pid), who_name: igWho(pid) }, prefer: 'resolution=ignore-duplicates' });
@@ -962,7 +963,7 @@
   function igSetEra(e) { igEra = e === 'now' ? 'now' : ''; try { localStorage.setItem('ig_era', igEra); } catch (er) {} igN.who = ''; igN.list = ''; if (!wide() && !PC) cySplash(); renderInsta(); var F = $('#igFeed'); if (F) F.scrollTop = 0; syncBar && setTimeout(syncBar, 0); }
   function igNowRender(L) {        // 인스타(현재): 스토리 줄 · 피드 · 프로필 격자
     document.documentElement.classList.remove('cyskinon'); L.style.background = '';
-    var all = insta.posts.filter(function (x) { return x.era === 'now' && !x.story && !cyOff(x.by); }).sort(function (a, b) { return a.at < b.at ? 1 : -1; });
+    var all = insta.posts.filter(function (x) { return x.era === 'now' && !x.story && !cyOff(x.by); }).sort(function (a, b) { return tms(b.at) - tms(a.at); });
     var ppl = ['me'].concat(friendIds().filter(function (p) { return !(people()[p] || {}).removed && !cyOff(p); })), h = '';
     if (igN.who) {
       var mine = all.filter(function (x) { return ignDp(x) === igN.who; }), isMe = ignIsMe(igN.who);
@@ -1037,7 +1038,7 @@
       else if (f.status === 'ok' && f.from_app === SB.app && f.to_app !== SB.app) out.push({ id: 'fo:' + f.id, by: 'x:' + f.to_home, at: f.at, kind: 'frok', text: cyNm(cyPid(f.from_home)), host: 'me' });      // 우리가 보낸 신청을 받아 줌
     });
     cyAllIl().forEach(function (i) { if (i.host === 'me' && i.by !== 'me') out.push({ id: 'i:' + i.id + i.at, by: i.by, at: i.at, kind: 'ilchon', text: i.text, host: 'me' }); });
-    return out.sort(function (a, b) { return a.at < b.at ? 1 : -1; }).slice(0, 80);
+    return out.sort(function (a, b) { return tms(b.at) - tms(a.at); }).slice(0, 80);
   }
   var igSeen = {}; try { igSeen = JSON.parse(localStorage.getItem('cherry_igseen') || '{}') || {}; } catch (e) {}
   setInterval(function () { if (document.visibilityState !== 'visible') return; Promise.all([curTab === 'vInsta' ? loadInsta() : null, cyOn() ? loadCy() : null]).then(igActDot).catch(function () {}); }, 120000);      // 2분마다 일촌신청 · 방명록 새로 확인
@@ -1210,7 +1211,7 @@
       await loadCy(); cyFrPage();
     };
   }
-  function cyFeed() { return insta.posts.concat(ext.posts).filter(function (x) { return !x.story && x.era !== 'now' && !cyOff(x.by) && cyFrOK(x.by); }).map(extView).sort(function (a, b) { return a.at < b.at ? 1 : -1; }).slice(0, 40); }
+  function cyFeed() { return insta.posts.concat(ext.posts).filter(function (x) { return !x.story && x.era !== 'now' && !cyOff(x.by) && cyFrOK(x.by); }).map(extView).sort(function (a, b) { return tms(b.at) - tms(a.at); }).slice(0, 40); }
   function cyAllGuest() { return cyOn() ? cyx.guest : (insta.guest || []); }
   function cyAllIl() { return cyOn() ? cyx.ilchon : (insta.ilchon || []); }
   function cyGuest(host) { return cyAllGuest().filter(function (g) { return g.host === host; }).sort(function (a, b) { return cyKey(b.at, b.text) - cyKey(a.at, a.text); }); }
@@ -1692,7 +1693,7 @@
       h += '<section class="c2c"><h4 class="c2h">Updated news</h4><div class="cyls">' + (news.length ? news.map(function (n) { return n.html; }).join('') : '<div class="cye">아직 새 글이 없습니다</div>') + '</div></section>';
       if (cyRoomOf(who)) h += '<section class="c2c"><h4 class="c2h">Mini Room <span>' + esc(cyRoomOf(who).name) + '</span></h4><div class="c2room" id="room"></div></section>';
       if (who === 'me') {
-        var nw = insta.posts.concat(ext.posts).filter(function (x) { return x.by !== 'me' && !x.story && x.era !== 'now'; }).map(extView).sort(function (a, b) { return a.at < b.at ? 1 : -1; }).slice(0, 6);
+        var nw = insta.posts.concat(ext.posts).filter(function (x) { return x.by !== 'me' && !x.story && x.era !== 'now'; }).map(extView).sort(function (a, b) { return tms(b.at) - tms(a.at); }).slice(0, 6);
         h += '<section class="c2c"><h4 class="c2h">일촌 새 글 <button type="button" class="cymore" data-cytab="feed">더 보기 ▸</button></h4><div class="cyls">' + (nw.length ? nw.map(function (x) { return '<button type="button" data-cyopen="' + esc(x.id) + '"><i>' + esc(cyNm(x.by)) + '</i><span>' + esc(cyTitle(x)) + '</span><em>' + cyDate(x.at, x.caption).slice(5) + '</em></button>'; }).join('') : '<div class="cye">새 글이 없습니다</div>') + '</div></section>';
       }
       if (shared) {
