@@ -2369,8 +2369,8 @@ def ig_react_story(cfg, pid, post):
     u = C(cfg, 'user_name')
     text, _ = ig_ask(cfg, pid, fix_josa(f"# 할 일\n{u}이(가) 인스타 스토리를 올렸어(24시간 뒤 사라짐). 너라면 어떻게 반응할지.\n"
                      f"- 사진: {post.get('desc') or '(첨부)'}\n- 글: {post.get('caption') or '(없음)'}\n\n"
-                     "- 실제처럼. 대부분은 그냥 보고 넘어가. 가끔 하트만 눌러.\n"
-                     "- 스토리 보고 한마디 하고 싶으면(놀리거나, 묻거나, 거기 어디냐 같은) 스토리 답장으로 카톡 말풍선 1~2줄. 성격상 그럴 만할 때만.\n\n"
+                     f"- 실제처럼, 너랑 {u} 사이만큼. 가깝거나 신경 쓰이는 사이면 하트는 웬만하면 눌러. 별 사이 아니면 보고 넘어가.\n"
+                     "- 스토리 보고 한마디 할 게 있으면(놀리거나, 묻거나, 거기 어디냐 같은) 스토리 답장으로 카톡 말풍선 1~2줄. 가까운 사이면 꽤 자주, 아니면 가끔. 하트도 답장도 네 성격대로.\n\n"
                      "# 형식\n하트: 예 또는 아니오\n카톡: (보낼 거면 말풍선마다 / 로 나눠서, 안 보내면 비워)"), images=ig_img(post))
     like = ig_field(text, '하트').startswith('예')
     dm = ig_field(text, '카톡')
@@ -2747,7 +2747,7 @@ def make_insta(cfg, act='sync'):
                 like, dm = ig_react_story(cfg, pid, post)
                 ops.append({'op': 'handled', 'id': post['id'], 'by': pid})
                 if like:
-                    ops.append({'op': 'like', 'id': post['id'], 'by': pid})
+                    ops.append({'op': 'like', 'id': post['id'], 'by': pid, 'story': True})
                 rid = f'{pid}-now'
                 if dm and any(g.get('id') == rid for g in cfg.get('rooms') or []) and not any(o.get('op') == 'dm' and o.get('room') == rid for o in ops):
                     at = stamp()
@@ -3105,6 +3105,9 @@ def push(cfg, patch):
         if o['op'] == 'greply':
             return o.get('id') in my_g or bool(o.get('by_me'))
         return True
+    sl = [x for x in ins_ops if x.get('op') == 'like' and x.get('story')]        # 내 스토리 하트: 한 번에 묶어서
+    if sl:
+        msgs.append({'title': '스토리', 'body': ', '.join(ig_name(cfg, x['by']) for x in sl[:5]) + '님이 좋아합니다', 'room': 'insta', 'tag': 'sl' + sl[0]['id']})
     for o in [x for x in ins_ops if x.get('op') not in ('comment', 'greply') or for_me(x)][:6]:       # 인스타: 게시물·댓글 (캐릭터 글에 달린 남의 댓글은 안 알림)
         if o['op'] == 'post':            # 캐릭터가 올린 글은 알림 안 보냄 (나한테 온 반응만)
             continue
