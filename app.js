@@ -791,6 +791,7 @@
   }
   function igNum(n) { return n >= 10000 ? (Math.round(n / 1000) / 10 + '').replace(/\.0$/, '') + '만' : n.toLocaleString(); }
   function igLive(x) { return !x.story || Date.now() - Date.parse(x.at) < 864e5; }
+  function igRecent(at) { var m = Math.round((Date.now() - Date.parse(at)) / 6e4); return m >= 0 && m < 1440 ? (m < 1 ? '방금 전' : m < 60 ? m + '분 전' : Math.floor(m / 60) + '시간 전') : ''; }        // 하루 안 된 글만
   function igAgo(at) {
     var m = Math.max(0, Math.round((Date.now() - Date.parse(at)) / 6e4));
     return m < 1 ? '방금' : m < 60 ? m + '분' : m < 1440 ? Math.floor(m / 60) + '시간' : m < 10080 ? Math.floor(m / 1440) + '일' : dayLabel(dayOf(at)).replace(/^\d+년 /, '');
@@ -1023,7 +1024,7 @@
       + '<div class="igact"><button type="button" class="ic' + (me ? ' on' : '') + '" data-iglike="' + esc(x.id) + '" aria-label="좋아요"><svg viewBox="0 0 24 24"><path d="M12 20.3l-7.4-7.2a4.7 4.7 0 0 1 0-6.7 4.7 4.7 0 0 1 6.6 0l.8.8.8-.8a4.7 4.7 0 0 1 6.6 0 4.7 4.7 0 0 1 0 6.7z"/></svg>' + (igLikeN(x) ? '<em>' + igNum(igLikeN(x)) + '</em>' : '') + '</button><button type="button" class="ic" data-igcmt="' + esc(x.id) + '" aria-label="댓글"><svg viewBox="0 0 24 24"><path d="M20.5 11.6a8.4 8.4 0 0 1-12.2 7.5L3.6 20.4l1.3-4.5a8.4 8.4 0 1 1 15.6-4.3z"/></svg>' + (cs.length ? '<em>' + cs.length + '</em>' : '') + '</button></div>'
       + (x.caption ? '<div class="igcap' + (full ? '' : ' cut') + '"><b>' + esc(igWho(dp)) + '</b> ' + esc(x.caption) + '</div>' : '')
       + (cs.length > 2 ? '<button type="button" class="igmore" data-igcmt="' + esc(x.id) + '">댓글 ' + cs.length + '개 모두 보기</button>' : '')
-      + '<div class="igcs">' + show.map(function (c) { return '<div class="igc' + (c.to ? ' rep' : '') + '"><b>' + esc(igWho(c.by)) + '</b> ' + esc(c.text) + (full ? '<div class="igcm"><span>' + igAgo(c.at) + '</span><button type="button" data-igrep="' + esc(c.id) + '">답글</button>' + '<button type="button" data-igcdel="' + esc(c.id) + '">삭제</button>' + '</div>' : '') + '</div>'; }).join('') + '</div><div class="igdt">' + igDate(x.at) + '</div></article>';
+      + '<div class="igcs">' + show.map(function (c) { return '<div class="igc' + (c.to ? ' rep' : '') + '"><b>' + esc(igWho(c.by)) + '</b> ' + esc(c.text) + (full ? '<div class="igcm"><span>' + igAgo(c.at) + '</span><button type="button" data-igrep="' + esc(c.id) + '">답글</button>' + '<button type="button" data-igcdel="' + esc(c.id) + '">삭제</button>' + '</div>' : '') + '</div>'; }).join('') + '</div><div class="igdt">' + (igRecent(x.at) || igDate(x.at)) + '</div></article>';
   }
   // 인스타 알림: 내 게시물 하트·댓글, 내 댓글에 단 답글
   function igActs() {
@@ -1378,7 +1379,7 @@
     return '<article class="fdc" id="cyp-' + esc(x.id) + '" data-igp="' + esc(x.id) + '">'
       + '<div class="fdh"><button type="button" data-cyhome="' + esc(x.by) + '"><span class="av" data-pid="' + esc(igAvPid(x.by)) + '"></span><b>' + esc(cyNm(x.by)) + '</b> 님의 미니홈피</button>'
       + (!x.ext ? '<button type="button" class="cymo" data-igdel="' + esc(x.id) + '" aria-label="더 보기"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="18" cy="12" r="1.2" fill="currentColor" stroke="none"/></svg></button>' : '') + '</div>'
-      + '<div class="fdd"><span><b>' + cyDate(x.at, x.caption) + '</b> ' + ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()] + '. <i class="fdtm">' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + '</i></span><span>사진첩 · ' + no + '/' + all.length + '</span></div>'
+      + '<div class="fdd"><span>' + (igRecent(x.at) ? '<b>' + igRecent(x.at) + '</b>' : '<b>' + cyDate(x.at, x.caption) + '</b> ' + ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()] + '. <i class="fdtm">' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + '</i>') + '</span><span>사진첩 · ' + no + '/' + all.length + '</span></div>'
       + '<div class="fdt">' + esc(cyTitle(x)) + '</div>'
       + '<div class="fdp">' + igPhoto(x) + '</div><p class="cypc"></p>'
       + '<div class="fdf"><button type="button" data-iglike="' + esc(x.id) + '"' + (me ? ' class="on"' : '') + '>공감 ' + ln + '</button><span>·</span><span>댓글 ' + cs.length + '</span></div>'
