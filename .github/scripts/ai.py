@@ -2094,6 +2094,25 @@ def ext_share(cfg, space, data, ops):
     todo = [x for x in old + new if not x.get('story') and x.get('era') != 'now' and not x.get('sbId') and not x.get('noShare') and x.get('by') in linked and x.get('by') not in off][-4:]
     cand = [x for x in old + new if x.get('by') in linked and not x.get('story') and x.get('era') != 'now']
     print(f'[공유] 일촌 홈피 최근 글 {len(cand)}개 중 이미 올라간 것 {sum(1 for x in cand if x.get("sbId"))}개, 이번에 올릴 것 {len(todo)}개')
+    late = [x for x in old if x.get('sbId') and x.get('img') and x.get('sbImg') != x.get('img') and x.get('by') in linked][-4:]
+    noimg = sum(1 for x in cand if x.get('sbId') and not x.get('img'))
+    print(f'[공유] 올라간 글 중 그림 없는 것 {noimg}개, 그림을 뒤늦게 올릴 것 {len(late)}개')
+    for x in late:          # 공유한 뒤에 그려진 그림: 친구 쪽 글에도 붙여 줌
+        try:
+            with open(path(x['img']), encoding='utf-8') as f0:
+                raw = unseal(f0.read())
+            nm = urllib.parse.quote(space, safe='') + '/' + x['id'] + '.jpg'
+            rq = urllib.request.Request(SB_URL + '/storage/v1/object/ig/' + nm, data=raw, method='POST', headers={'apikey': SB_KEY, 'Content-Type': 'image/jpeg', 'x-upsert': 'true'})
+            with urllib.request.urlopen(rq, timeout=60) as r:
+                r.read()
+            got = sb_req(space, 'ig_posts?id=eq.' + urllib.parse.quote(x['sbId'], safe=''), 'PATCH', {'img_url': SB_URL + '/storage/v1/object/public/ig/' + nm + '?v=' + str(int(time.time()))}, 'return=representation')
+            if got:
+                ops.append({'op': 'sbid', 'id': x['id'], 'sbId': x['sbId'], 'sbImg': x['img'], 'force': True})
+                print('[공유] 그림 붙임')
+            else:
+                print('[공유] 그림 붙이기 막힘: ig_posts 수정 권한 없음')
+        except Exception as e:
+            print(f'[공유] 그림 붙이기 실패 {type(e).__name__} {getattr(e, "code", "")}')
     av = {}
     for x in todo:
         pid, img = x['by'], ''
@@ -2758,7 +2777,7 @@ def apply_insta(ops):
             continue
         if o['op'] == 'sbid':            # 서버가 친구 쪽에 올린 글 표시
             x = by.get(o['id'])
-            if x and not x.get('sbId'):
+            if x and (not x.get('sbId') or o.get('force')):
                 x['sbId'] = o['sbId']
                 if o.get('sbImg'):
                     x['sbImg'] = o['sbImg']
