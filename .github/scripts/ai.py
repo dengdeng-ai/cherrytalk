@@ -1090,6 +1090,8 @@ def bubbles(cfg, text, keep=False):
             parts = parts[:limit]
             break
         parts[i - 1:i + 1] = [parts[i - 1] + ' ' + parts[i]]
+    if not parts:          # 뭘 받았길래 다 지워졌는지 모양만 남김 (글자는 가림)
+        print(f"[빈 답] 길이 {len(raw or '')} · 모양 {re.sub(r'[0-9A-Za-z가-힣ㄱ-ㅎㅏ-ㅣ]', 'x', (raw or '')[:160])!r}")
     return [nodot(p) for p in parts] or ['…']
 
 
