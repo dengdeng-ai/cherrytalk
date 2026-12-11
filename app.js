@@ -752,6 +752,7 @@
     if (curTab === 'vSet' && dirty && b.dataset.tab !== 'vSet') { toast('저장하거나 되돌려 주세요'); return; }
     if (b.dataset.tab === 'vSet' && !dirty) showSec('');
     if (curTab === 'vSet' && b.dataset.tab === 'vSet') { $('#setBody').scrollTo({ top: 0, behavior: 'smooth' }); return; }
+    if (b.dataset.tab !== curTab) haptic();
     go(b.dataset.tab);
   };
 
@@ -3000,7 +3001,7 @@
     ['vRooms', 'vFace'].forEach(function (vid) {
       var V = document.getElementById(vid); if (!V) return; var bar = V.querySelector('.erabar');
       if (!bar) { bar = document.createElement('div'); bar.className = 'erabar'; bar.innerHTML = '<button type="button" data-era="">2004</button><button type="button" data-era="now">현대</button>'; V.querySelector('.top').after(bar);
-        bar.onclick = function (e) { var b = e.target.closest('[data-era]'); if (!b) return; setEra(b.dataset.era, b.dataset.era === 'now' ? -1 : 1); }; }
+        bar.onclick = function (e) { var b = e.target.closest('[data-era]'); if (!b) return; if (b.dataset.era !== roomEra) haptic(); setEra(b.dataset.era, b.dataset.era === 'now' ? -1 : 1); }; }
       var face = vid === 'vFace', other = roomList().filter(function (x) { return !!x.face === face && listed(x) && (x.era === 'now' ? 'now' : '') !== roomEra && unreadOf(x.id) > 0; }).length;
       bar.querySelectorAll('[data-era]').forEach(function (b) { b.classList.toggle('on', b.dataset.era === roomEra); b.classList.toggle('dot', b.dataset.era !== roomEra && other > 0); });
     });
