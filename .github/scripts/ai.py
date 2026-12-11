@@ -2337,6 +2337,8 @@ def ig_post(cfg, pid, data, story=False):
             n = min(n, random.randint(9, 18))
         elif pid == 'bomin':     # 류보민: 제일 인기 많음
             n = min(max(n, random.randint(34, 46)), 58)
+        if IG_NOW and pid != 'bomin' and n > 0:      # 인스타: 류보민 말고는 조금 더 적게
+            n = max(1, int(min(n, 24) * 0.7))
         if n > 0 and not story:
             post['likeN'] = min(n, 5000000)
     except ValueError:
@@ -2462,6 +2464,8 @@ def ig_mob(cfg, post):
     ln = int(post.get('likeN') or 0)        # 인기(공감 수)에 따라 모브 댓글 수
     n = random.choice([0, 0, 1]) if ln < 10 else random.choice([0, 1, 2]) if ln < 30 else random.choice([1, 2, 3]) if ln < 80 else random.choice([2, 3, 4]) if ln < 200 else random.choice([3, 4, 5])
     n += IG_MOB_PLUS.get(pid, 0) if au != 'me' else 0        # 원래 댓글 많이 달리는 애
+    if IG_NOW and au not in ('bomin', 'me') and n > 1:
+        n -= 1
     if au in ('yuri', 'wooju'):          # 표유리 · 비우주: 모르는 사람 댓글은 가끔 하나
         n = 1 if random.random() < (0.15 if au == 'yuri' else 0.25) else 0
     if not n:
