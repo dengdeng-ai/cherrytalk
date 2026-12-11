@@ -886,7 +886,7 @@
       if (x.title && !SB_NOTITLE) row.title = x.title;
       try { await sb('ig_posts', { method: 'POST', body: row, prefer: 'resolution=merge-duplicates' }); }
       catch (e1) { if (!row.title || !/ 400$/.test(String(e1 && e1.message || e1))) throw e1; SB_NOTITLE = true; delete row.title; await sb('ig_posts', { method: 'POST', body: row, prefer: 'resolution=merge-duplicates' }); }      // title 칸이 아직 없으면 빼고
-      igSave(function (d) { var y = d.posts.filter(function (z) { return z.id === id; })[0]; if (y) y.sbId = row.id; });
+      igSave(function (d) { var y = d.posts.filter(function (z) { return z.id === id; })[0]; if (y) { y.sbId = row.id; if (img) y.sbImg = x.img; } });
       if (!quiet) toast('친구랑 공유했습니다');
     } catch (e) { if (!quiet) fail(e); else console.warn(e); }
   }
@@ -898,6 +898,16 @@
       var cut = new Date(Date.now() - 3 * 864e5).toISOString();
       var todo = insta.posts.filter(function (x) { return !x.story && x.era !== 'now' && !x.sbId && !x.noShare && (linked[x.by] || x.by === 'me') && x.at > cut; }).slice(-3);
       for (var i = 0; i < todo.length; i++) await igShare(todo[i].id, true);
+      // 공유한 뒤에 그림이 그려졌거나 다시 그려진 글: 친구 쪽에도 그림을 올려 줌 (친구 앱이 따로 안 그려도 되게)
+      var late = insta.posts.filter(function (x) { return x.sbId && !x.ext && x.img && x.sbImg !== x.img && x.at > cut; }).slice(-3);
+      for (var j = 0; j < late.length; j++) {
+        try {
+          var y0 = late[j], u = await sbUpload(y0.id + '.jpg', await blobOf(y0.img));
+          var got = await sb('ig_posts?id=eq.' + encodeURIComponent(y0.sbId), { method: 'PATCH', body: { img_url: u + '?v=' + Date.now() }, prefer: 'return=representation' });
+          if (!got || !got.length) { console.warn('공유 글 그림 갱신이 안 됨 (ig_posts 수정 권한)'); continue; }
+          await igSave((function (pid, im) { return function (d) { var y = d.posts.filter(function (z) { return z.id === pid; })[0]; if (y) y.sbImg = im; }; })(y0.id, y0.img));
+        } catch (e) { console.warn(e); }
+      }
     } finally { cyShareBusy = false; }
   }
   async function igUnshare(id) {
