@@ -2036,3 +2036,5 @@ html.pc .inban{left:auto;right:16px;width:340px;top:calc(var(--tbh,0px) + 10px)}
 .igndel{display:block;margin:22px auto 0;font-size:13px;color:var(--sub)}.igndel.sure{color:#c0392b;font-weight:700}
 .igsn.igpn .igshr,.igsn.igpn .igshr *,.igsn.igpn .igdrw,.igsn.igpn .igdrw *{color:var(--ink)}
 .igpn .igdrw{margin:6px 16px 0}
+.ignbtns{display:flex;gap:8px;margin:12px 18px 0}.ignbtns .ignedit{flex:1;width:auto;margin:0}
+.c2row2 .cyadm+.cyadm{margin-left:10px}

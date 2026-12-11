@@ -970,7 +970,7 @@
       var accts = isMe && ignPs().length ? ['me'].concat(ignPs().map(function (k) { return 'me@' + k; })) : [];
       h = '<div class="ign"><div class="ignb"><button type="button" class="ic" data-ignback aria-label="뒤로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><b>' + esc(igWho(igN.who)) + '</b></div>';
       if (igN.list) h += mine.map(function (x) { return igPostHTML(x); }).join('');
-      else h += '<div class="igpf"><div class="igpfh"><div class="av" data-pid="' + esc(igAvPid(igN.who)) + '"' + (insta.posts.some(function (x) { return x.story && x.by === igN.who && igLive(x); }) ? ' data-igstory="' + esc(igN.who) + '"' : '') + '></div><div class="ignct"><b>' + mine.length + '</b><span>게시물</span></div></div><div class="ignnm">' + esc(igName(igN.who)) + '</div>' + (ignCfg(igN.who).bio ? '<p class="ignbio">' + esc(ignCfg(igN.who).bio) + '</p>' : '') + '<button type="button" class="ignedit" data-ignedit="' + esc(igN.who) + '">프로필 편집</button>' + (accts.length ? '<div class="ignac">' + accts.map(function (a) { return '<button type="button" data-ignacct="' + esc(a) + '"' + (a === igN.who ? ' class="on"' : '') + '><div class="av" data-pid="' + esc(a) + '"></div><span>' + esc(igWho(a)) + '</span></button>'; }).join('') + '</div>' : '') + '</div>'
+      else h += '<div class="igpf"><div class="igpfh"><div class="av" data-pid="' + esc(igAvPid(igN.who)) + '"' + (insta.posts.some(function (x) { return x.story && x.by === igN.who && igLive(x); }) ? ' data-igstory="' + esc(igN.who) + '"' : '') + '></div><div class="ignct"><b>' + mine.length + '</b><span>게시물</span></div></div><div class="ignnm">' + esc(igName(igN.who)) + '</div>' + (ignCfg(igN.who).bio ? '<p class="ignbio">' + esc(ignCfg(igN.who).bio) + '</p>' : '') + '<div class="ignbtns"><button type="button" class="ignedit" data-ignedit="' + esc(igN.who) + '">프로필 편집</button>' + (!isMe ? '<button type="button" class="ignedit" data-igaskpost="' + esc(igN.who) + '">새 글 받기</button>' : '') + '</div>' + (accts.length ? '<div class="ignac">' + accts.map(function (a) { return '<button type="button" data-ignacct="' + esc(a) + '"' + (a === igN.who ? ' class="on"' : '') + '><div class="av" data-pid="' + esc(a) + '"></div><span>' + esc(igWho(a)) + '</span></button>'; }).join('') + '</div>' : '') + '</div>'
         + (mine.length ? '<div class="igpfg igng">' + mine.map(function (x) { return '<button type="button" data-ignopen="' + esc(x.id) + '">' + (x.img ? '<div class="igph" data-igimg="' + esc(x.img) + '"></div>' : '<div class="igph igdesc"><span>' + esc(x.desc || x.caption || '') + '</span></div>') + '</button>'; }).join('') + '</div>' : '<div class="ignempty"><i><svg viewBox="0 0 24 24"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.8l1.2-2h5l1.2 2h1.8A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.3"/></svg></i><b>아직 게시물이 없습니다</b></div>');
       h += '</div>';
     } else {
@@ -981,6 +981,17 @@
     L.innerHTML = h; igFill(L);
     if (igN.list) { var el = L.querySelector('[data-igp="' + igN.list + '"]'); if (el) el.scrollIntoView(); }
   }
+  var igAsking = {};
+  function igAskPost(pid) {        // 버튼 눌러서 그 캐릭터가 지금 글 하나 올리게
+    if (igAsking[pid]) { toast('글을 쓰는 중입니다'); return; }
+    igAsking[pid] = 1; haptic(); toast(igName(pid) + ' 님이 글을 쓰는 중입니다');
+    var old = insta.updated_at;
+    Core.runAI('insta', { room: 'main', date: 'post:' + pid + (igEra === 'now' ? '@now' : '') }).then(function (r) {
+      if (r !== 'success') { igAsking[pid] = 0; toast('글을 못 받았습니다'); return; }
+      return Core.reloadUntilChanged(INSTA, { posts: [] }, old).catch(function () {}).then(function () { igAsking[pid] = 0; return loadInsta(); });
+    }).catch(function (e) { igAsking[pid] = 0; fail(e); });
+  }
+  document.addEventListener('click', function (e) { var b = e.target.closest('[data-igaskpost]'); if (!b) return; e.stopPropagation(); igAskPost(b.dataset.igaskpost); }, true);
   function igPhoto(x) {
     if (x.imgUrl) return '<div class="igph"><img alt="" src="' + esc(x.imgUrl) + '"></div>';
     if (x.img) return '<div class="igph" data-igimg="' + esc(x.img) + '"></div>';
@@ -1170,7 +1181,7 @@
       + (inq.length ? '<h4>받은 신청</h4>' + inq.map(function (f) { return row(avx(f.from_home), f.from_name || '친구', (f.from_nick ? '일촌명 ' + f.from_nick : '') + (f.msg ? ' · ' + f.msg : ''), '<button type="button" class="pri" data-frok="' + esc(f.id) + '">수락</button><button type="button" data-frdel="' + esc(f.id) + '">거절</button>'); }).join('') : '')
       + (outq.length ? '<h4>보낸 신청</h4>' + outq.map(function (f) { var nh = cyMoved(f); return row(avx(f.to_home), f.to_name || '친구', (nh ? '주소가 바뀜 · ' + nh : '기다리는 중 · ' + f.to_home), (nh ? '<button type="button" class="pri" data-frre="' + esc(f.id + '|' + nh) + '">다시 보내기</button>' : '') + '<button type="button" data-frdel="' + esc(f.id) + '">취소</button>'); }).join('') : '')
       + '<h4>일촌</h4>' + (ok.length ? ok.map(function (f) { var o = other(f); return row(avx(o.h), o.n || '친구', o.k ? '일촌명 ' + o.k : '', '<button type="button" data-frgo="x:' + esc(o.h) + '">홈피</button><button type="button" data-frdel="' + esc(f.id) + '">끊기</button>'); }).join('') : '<div class="cye">아직 일촌이 없습니다</div>')
-      + (cand.length ? '<h4>같은 공간의 홈피</h4>' + cand.map(function (p) { var h = cyx.homes[p]; return row(avx(p.slice(2)), h.name || '친구', (h.addr ? '@' + h.addr : p.slice(2)) + (h.title ? ' · ' + h.title : ''), '<button type="button" class="pri" data-frreq="' + esc(p.slice(2)) + '">일촌신청</button>'); }).join('') : '')
+      + (cand.length ? '<h4>같은 공간의 홈피</h4>' + cand.map(function (p) { var h = cyx.homes[p]; return row(avx(p.slice(2)), h.name || '친구', (h.addr ? '@' + h.addr : p.slice(2)) + (h.title ? ' · ' + h.title : ''), '<button type="button" data-frgo="' + esc(p) + '">홈피</button><button type="button" class="pri" data-frreq="' + esc(p.slice(2)) + '">일촌신청</button>'); }).join('') : '')
       + (offs.length ? '<h4>숨긴 홈피</h4>' + offs.map(function (p) { return row('<div class="av" data-pid="' + esc(igAvPid(p)) + '"></div>', cyNm(p), '', '<button type="button" data-fron="' + esc(p) + '">다시 보이기</button>'); }).join('') : '')
       + '</div>';
     igFill(box);
@@ -1660,7 +1671,8 @@
   addEventListener('resize', function () { var on = cySkinOn(); if (curTab === 'vInsta' && (on || on !== cyWas)) renderInsta(); cyWas = on; });
   function renderInsta() {
     var L = $('#igFeed'); if (!L) return;
-    var ppl = cyPeople(), who = ppl.indexOf(cyS.who) >= 0 ? cyS.who : 'me', isX = String(who).indexOf('x:') === 0; cyS.who = who;
+    var ppl = cyPeople(); if (String(cyS.who).indexOf('x:') === 0 && cyx.homes[cyS.who] && ppl.indexOf(cyS.who) < 0) ppl = ppl.concat([cyS.who]);        // 일촌 아닌 친구 앱 홈피도 구경은 됨 (파도타기)
+    var who = ppl.indexOf(cyS.who) >= 0 ? cyS.who : 'me', isX = String(who).indexOf('x:') === 0; cyS.who = who;
     var shared = !isX || cyOn(), tabs = [['home', '홈']].concat(who === 'me' ? [['feed', '새 글']] : []).concat([['photo', '사진첩']]).concat(shared ? [['guest', '방명록']] : []);
     if (cySkinOn() && !isX) tabs.push(['admin', '관리']);
     if (!tabs.some(function (t) { return t[0] === cyS.tab; })) cyS.tab = 'home';
@@ -1679,7 +1691,7 @@
       + '<section class="c2c c2pf"><div class="c2top"><div class="av cyav" data-pid="' + esc(igAvPid(who)) + '"></div><div class="c2pi"><div class="c2td">TODAY <b>' + td.t + '</b> | ' + td.total.toLocaleString() + '</div>'
       + '<div class="cynm"><b class="c2nm"></b>' + (inf.sex ? '<span>' + (inf.sex === 'm' ? '♂' : '♀') + '</span>' : '') + (inf.birth ? '<span>' + esc(inf.birth) + '</span>' : '') + '</div><p class="cyintro"></p></div></div>'
       + '<div class="c2row">' + (shared ? '<button type="button" class="c2md"' + (who === 'me' ? ' data-cymood' : '') + '>Today is.. <b>' + esc(cyMood(who)) + '</b></button>' : '<span></span>') + '<span class="c2ilc"><button type="button" data-cyilc><em>일촌</em> ' + ilc + '</button></span></div>'
-      + '<div class="c2row2"><label class="cysf"><select aria-label="파도타기">' + ppl.map(function (p) { var n = cyInfo(p).nick; return '<option value="' + esc(p) + '"' + (p === who ? ' selected' : '') + '>' + esc(cyNm(p) + (n ? ' (' + n + ')' : '')) + '</option>'; }).join('') + '<option value="__fr">일촌 관리</option>' + '</select><span>파도타기</span></label>' + (isX ? cyFrBtn(who.slice(2)) : '<button type="button" class="cyadm" data-cyedit>관리</button>') + '</div></section>'
+      + '<div class="c2row2"><label class="cysf"><select aria-label="파도타기">' + ppl.map(function (p) { var n = cyInfo(p).nick; return '<option value="' + esc(p) + '"' + (p === who ? ' selected' : '') + '>' + esc(cyNm(p) + (n ? ' (' + n + ')' : '')) + '</option>'; }).join('') + '<option value="__fr">일촌 관리</option>' + '</select><span>파도타기</span></label>' + (isX ? cyFrBtn(who.slice(2)) : (who !== 'me' ? '<button type="button" class="cyadm" data-igaskpost="' + esc(who) + '">새 글 받기</button>' : '') + '<button type="button" class="cyadm" data-cyedit>관리</button>') + '</div></section>'
       + '<nav class="cytab">' + tabs.map(function (t) { return '<button type="button" data-cytab="' + t[0] + '"' + (t[0] === cyS.tab ? ' class="on"' : '') + '>' + t[1] + '</button>'; }).join('') + '</nav>'
       + (cyS.tab === 'photo' && folders.length ? '<div class="cyfd">' + [''].concat(folders).map(function (f) { return '<button type="button" data-cyfold="' + esc(f) + '"' + (f === cyS.folder ? ' class="on"' : '') + '>' + esc(f || '전체') + '</button>'; }).join('') + '</div>' : '')
       + '<div class="c2body">' + (cyS.tab === 'home' || cyS.tab === 'feed' ? '' : '<section class="c2c">');
