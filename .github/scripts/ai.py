@@ -2075,6 +2075,55 @@ def ig_react_ext(cfg, pid, post, cms):
     return like, (c if c and c not in ('비워', '없음', '(없음)') else '')
 
 
+def ext_share(cfg, space, data, ops):
+    """친구 앱 사람이랑 일촌인 홈피(나 포함)의 새 글을 같이 쓰는 곳에 올림. 앱을 안 열어 둬도 되게 서버에서."""
+    fr = sb_req(space, 'ig_friends?select=from_home,to_home,from_app,to_app&status=eq.ok') or []
+    linked = set()
+    for f in fr:
+        if f.get('from_app') == SB_APP and f.get('to_app') != SB_APP:
+            linked.add(str(f.get('from_home') or '').split(':', 1)[-1])
+        if f.get('to_app') == SB_APP and f.get('from_app') != SB_APP:
+            linked.add(str(f.get('to_home') or '').split(':', 1)[-1])
+    if not linked:
+        return
+    off = {k for k, v in (cfg.get('ig') or {}).items() if isinstance(v, dict) and v.get('off')}        # 홈피에서 숨긴 사람
+    new = [o['post'] for o in ops if o.get('op') == 'post']
+    old = [x for x in (data.get('posts') or [])[-40:] if mins(x.get('at') or stamp(), stamp()) < 3 * 24 * 60]
+    todo = [x for x in old + new if not x.get('story') and x.get('era') != 'now' and not x.get('sbId') and not x.get('noShare') and x.get('by') in linked and x.get('by') not in off][-4:]
+    av = {}
+    for x in todo:
+        pid, img = x['by'], ''
+        try:
+            if x.get('img'):
+                with open(path(x['img']), encoding='utf-8') as f0:
+                    raw = unseal(f0.read())
+                nm = urllib.parse.quote(space, safe='') + '/' + x['id'] + '.jpg'
+                rq = urllib.request.Request(SB_URL + '/storage/v1/object/ig/' + nm, data=raw, method='POST', headers={'apikey': SB_KEY, 'Content-Type': 'image/jpeg', 'x-upsert': 'true'})
+                with urllib.request.urlopen(rq, timeout=60) as r:
+                    r.read()
+                img = SB_URL + '/storage/v1/object/public/ig/' + nm
+            if pid not in av:
+                hm = sb_req(space, 'ig_homes?select=avatar_url&id=eq.' + urllib.parse.quote(f'{SB_APP}:{pid}', safe='')) or []
+                av[pid] = (hm[0].get('avatar_url') if hm else '') or ''
+            row = {'id': f"{SB_APP}_{x['id']}", 'space': space, 'app': SB_APP, 'author': f'{SB_APP}:{pid}', 'author_name': ig_name(cfg, pid), 'avatar_url': av[pid], 'at': x.get('at'),
+                   'caption': x.get('caption') or '', 'descr': x.get('desc') or '', 'img_url': img, 'story': False}
+            try:
+                sb_req(space, 'ig_posts', 'POST', dict(row, title=x.get('title') or ''), 'resolution=merge-duplicates')
+            except urllib.error.HTTPError as e:
+                if e.code != 400:
+                    raise
+                sb_req(space, 'ig_posts', 'POST', row, 'resolution=merge-duplicates')        # title 칸이 아직 없으면 빼고
+            if x in new:
+                x['sbId'] = row['id']
+                if img:
+                    x['sbImg'] = x['img']
+            else:
+                ops.append({'op': 'sbid', 'id': x['id'], 'sbId': row['id'], 'sbImg': x.get('img') if img else ''})
+            print(f"[공유] {pid} 글 올림")
+        except Exception as e:
+            print(f'[공유] 실패 {type(e).__name__} {getattr(e, "code", "")}')
+
+
 def ext_insta(cfg, space, data, pp, ops):
     """친구랑 같이 쓰는 인스타: 친구 게시물에 우리 캐릭터 반응, 공유한 우리 글의 캐릭터 반응은 저쪽에도"""
     by_id = {x.get('id'): x for x in data.get('posts') or []}
@@ -2666,6 +2715,7 @@ def make_insta(cfg, act='sync'):
             print('[일촌신청 확인 실패]', type(e).__name__)
         try:
             ext_insta(cfg, space, data, pp, ops)
+            ext_share(cfg, space, data, ops)
         except Exception as e:
             print('[공유 인스타 실패]', type(e).__name__, str(e)[:200])
     return {'insta': ops} if ops else None
@@ -2699,6 +2749,13 @@ def apply_insta(ops):
                     c0.setdefault('people', {}).setdefault(pid, {})[key] = o['img']
                 c0.setdefault('photo_at', {})[pid] = stamp()
                 write(CONFIG, c0)
+            continue
+        if o['op'] == 'sbid':            # 서버가 친구 쪽에 올린 글 표시
+            x = by.get(o['id'])
+            if x and not x.get('sbId'):
+                x['sbId'] = o['sbId']
+                if o.get('sbImg'):
+                    x['sbImg'] = o['sbImg']
             continue
         if o['op'] == 'exth':
             data['ext_handled'] = (data.get('ext_handled') or []) + [o['key']]
