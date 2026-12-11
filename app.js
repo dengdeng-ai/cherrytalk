@@ -976,7 +976,7 @@
       h += '</div>';
     } else {
       var live = function (p) { return insta.posts.some(function (x) { return x.story && x.by === p && igLive(x); }); };
-      h = '<div class="ign"><div class="igst">' + ppl.filter(function (p) { return p === 'me' || live(p); }).map(function (p) { return '<button type="button" class="igsti" data-igstory="' + esc(p) + '"><div class="av' + (live(p) ? ' ring' : '') + '" data-pid="' + esc(igAvPid(p)) + '"></div>' + (p === 'me' && !live(p) ? '<i>+</i>' : '') + '<span>' + esc(p === 'me' ? '내 스토리' : igWho(p)) + '</span></button>'; }).join('') + '</div>'
+      h = '<div class="ign"><div class="igst">' + ppl.filter(function (p) { return p === 'me' || live(p); }).map(function (p) { return '<button type="button" class="igsti" data-igstory="' + esc(p) + '"><div class="av' + (live(p) ? ' ring' : '') + '" data-pid="' + esc(igAvPid(p === 'me' ? ignCur() : p)) + '"></div>' + (p === 'me' && !live(p) ? '<i>+</i>' : '') + '<span>' + esc(p === 'me' ? '내 스토리' : igWho(p)) + '</span></button>'; }).join('') + '</div>'
         + (all.length ? all.slice(0, 60).map(function (x) { return igPostHTML(x); }).join('') : '<div class="ignempty"><i><svg viewBox="0 0 24 24"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.8l1.2-2h5l1.2 2h1.8A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.3"/></svg></i><b>아직 게시물이 없습니다</b></div>') + '</div>';
     }
     L.innerHTML = h; igFill(L);
@@ -2168,7 +2168,7 @@
       + '<div class="igsnb"><button type="button" class="igsnp"><svg viewBox="0 0 24 24"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.8l1.4-2h4.6l1.4 2h1.8A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.4" r="3.4"/></svg></button><textarea class="igsnd" rows="3" placeholder="사진 설명"></textarea>'
       + '<input class="igsnc" placeholder="캡션 추가" maxlength="200"></div>'
       + (sbSpace() ? '<button type="button" class="plsh igshr igshrd" aria-pressed="false"><span>친구랑 공유</span><i></i></button>' : '')
-      + '<div class="igsnf"><button type="button" class="igsnme" data-go><div class="av" data-pid="me"></div><span>내 스토리</span></button><button type="button" class="igsngo" data-go aria-label="올리기"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button></div>'
+      + '<div class="igsnf"><button type="button" class="igsnme" data-go><div class="av" data-pid="' + esc(ignCur()) + '"></div><span>내 스토리</span></button><button type="button" class="igsngo" data-go aria-label="올리기"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button></div>'
       + '<input type="file" accept="image/*" hidden>';
     document.body.appendChild(w); igFill(w);
     var fi = $('input[type=file]', w), pk = $('.igsnp', w), body = $('.igsnb', w);
@@ -2180,7 +2180,7 @@
       var dsc = $('.igsnd', w).value.trim(), tx = $('.igsnc', w).value.trim();
       if (!file && !dsc) { pk.click(); return; }
       if (w.classList.contains('busy')) return; w.classList.add('busy');
-      var post = { id: uid('g'), by: 'me', at: stamp(), caption: tx, likes: [], comments: [], story: true };
+      var post = { id: uid('g'), by: 'me', at: stamp(), caption: tx, likes: [], comments: [], story: true }; if (ignCur() !== 'me') post.acct = ignCur().slice(3);
       try { if (file) { var up = await Core.uploadImage(file, 'insta'); post.img = up.path; igImg[up.path] = up.url; } else post.desc = dsc.slice(0, 300); }
       catch (e) { fail(e); w.classList.remove('busy'); return; }
       var shr1 = w.querySelector('.igshr[aria-pressed=true]');
@@ -2193,7 +2193,7 @@
     var i = 0, v = document.createElement('div'); v.className = 'viewer igsv'; document.body.appendChild(v);
     var draw = function () {
       var x = list[i];
-      v.innerHTML = '<div class="igsbar">' + list.map(function (_, k) { return '<i' + (k <= i ? ' class="on"' : '') + '></i>'; }).join('') + '</div><div class="igsh"><div class="av" data-pid="' + esc(igAvPid(who)) + '"></div><b>' + esc(igWho(who)) + '</b><span>' + igAgo(x.at) + '</span>' + (who === 'me' ? '<button type="button" class="igsadd">추가</button>' : '') + '<button type="button" class="igsdel">삭제</button></div>' + igPhoto(x) + (x.caption ? '<div class="igstx">' + esc(x.caption) + '</div>' : '');
+      v.innerHTML = '<div class="igsbar">' + list.map(function (_, k) { return '<i' + (k <= i ? ' class="on"' : '') + '></i>'; }).join('') + '</div><div class="igsh"><div class="av" data-pid="' + esc(igAvPid(who === 'me' && list[i] ? ignDp(list[i]) : who)) + '"></div><b>' + esc(igWho(who === 'me' && list[i] ? ignDp(list[i]) : who)) + '</b><span>' + igAgo(x.at) + '</span>' + (who === 'me' ? '<button type="button" class="igsadd">추가</button>' : '') + '<button type="button" class="igsdel">삭제</button></div>' + igPhoto(x) + (x.caption ? '<div class="igstx">' + esc(x.caption) + '</div>' : '');
       igFill(v);
     };
     draw();
