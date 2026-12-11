@@ -2284,6 +2284,8 @@ def ig_post(cfg, pid, data, story=False):
         n = int(re.sub(r'[^0-9]', '', ig_field(text, '좋아요')) or 0)
         if pid == 'main':        # 서미르: 학교에서 얼굴로 유명한 인기남. 본인이 적게 적어도 이 정도는 들름
             n = max(int(n * 1.3), random.randint(30, 55))
+        elif pid == 'yuri' and IG_NOW:      # 표유리: 인스타에선 조용한 계정
+            n = min(n, random.randint(2, 7))
         elif pid == 'bomin':     # 류보민: 꽤 인기 있는 편
             n = max(int(n * 1.2), random.randint(20, 40))
         if n > 0 and not story:
@@ -2411,6 +2413,8 @@ def ig_mob(cfg, post):
     ln = int(post.get('likeN') or 0)        # 인기(공감 수)에 따라 모브 댓글 수
     n = random.choice([0, 0, 1]) if ln < 10 else random.choice([0, 1, 2]) if ln < 30 else random.choice([1, 2, 3]) if ln < 80 else random.choice([2, 3, 4]) if ln < 200 else random.choice([3, 4, 5])
     n += IG_MOB_PLUS.get(pid, 0) if au != 'me' else 0        # 원래 댓글 많이 달리는 애
+    if au == 'yuri' and IG_NOW:          # 표유리 인스타: 모르는 사람 댓글은 가끔 하나
+        n = 1 if random.random() < 0.2 else 0
     if not n:
         return []
     text, _ = ig_ask(cfg, pid, fix_josa(f"# 할 일\n이번엔 너 말고, {who}의 미니홈피 사진첩 글에 댓글을 다는 학교 사람들(일촌, 과 동기·선후배·동아리 사람 등) {n}명을 지어서 써.\n"
