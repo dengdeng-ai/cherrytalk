@@ -4272,7 +4272,8 @@
       e.preventDefault();
       dx = Math.max(-90, Math.min(0, mx)); if (dx < -60) dx = -60 + (dx + 60) * 0.3;
       row.style.transition = 'none'; row.style.transform = 'translateX(' + dx + 'px)';
-      row.classList.toggle('rready', dx < -48); rdy = dx < -48;
+      row.classList.toggle('rready', dx < -48); var was = rdy; rdy = dx < -48;
+      if (rdy && !was && !buzzed) { buzzed = true; hdbg.push('HAP@mv' + (navigator.userActivation ? (navigator.userActivation.isActive ? 'A' : 'a') : '')); hapReply(); }        // 답장 선을 넘는 순간 울림: 손 뗄 때는 아이폰이 진동을 안 내줌
     }, { passive: false });
     function end() {
       if (!on) return; on = false; if (lock !== 'x' || !row) return;
