@@ -3848,17 +3848,20 @@
     var draw = function () {
       var all = mine(), packs = []; all.forEach(function (x) { var p = x.pack || ''; if (packs.indexOf(p) < 0) packs.push(p); });
       packs.sort(function (a, b) { return !a ? 1 : !b ? -1 : a.localeCompare(b, 'ko', { numeric: true }); });
-      if (packs.indexOf(cur) < 0) cur = packs[0] || '';
-      var inP = all.filter(function (x) { return (x.pack || '') === cur; });
+      var gone = USTK.filter(function (x) { return x.removed; }), TR = '\u0001trash';
+      if (cur === TR ? !gone.length : packs.indexOf(cur) < 0) cur = packs[0] || '';
+      var inP = cur === TR ? gone.slice().reverse() : all.filter(function (x) { return (x.pack || '') === cur; });
+      if (cur === TR) sel = null;
       if (sel && !inP.some(function (x) { return x.id === sel; })) sel = null;
       var u = sel && stkU(sel);
       box.innerHTML = '<div class="smp">' + packs.map(function (p) { var n = all.filter(function (x) { return (x.pack || '') === p; }).length; return '<button type="button" data-smp="' + esc(p) + '"' + (p === cur ? ' class="on"' : '') + '>' + esc(p || '기본') + ' <i>' + n + '</i></button>'; }).join('')
-        + (packs.length ? '<button type="button" class="smren" aria-label="묶음 이름 바꾸기"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button>' : '') + '</div>'
-        + '<div class="smg">' + inP.map(function (x) { return '<button type="button" data-smi="' + esc(x.id) + '"' + (x.id === sel ? ' class="on"' : '') + '>' + stkImg(x.id, ' loading="lazy"') + '</button>'; }).join('')
-        + '<button type="button" class="smadd" aria-label="이모티콘 넣기"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>'
+        + (gone.length ? '<button type="button" data-smp="' + TR + '"' + (cur === TR ? ' class="on"' : '') + '>지운 것 <i>' + gone.length + '</i></button>' : '')
+        + (packs.length && cur !== TR ? '<button type="button" class="smren" aria-label="묶음 이름 바꾸기"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button>' : '') + '</div>'
+        + '<div class="smg">' + inP.map(function (x) { return '<button type="button" ' + (cur === TR ? 'data-smback' : 'data-smi') + '="' + esc(x.id) + '"' + (x.id === sel ? ' class="on"' : '') + '>' + stkImg(x.id, ' loading="lazy"') + '</button>'; }).join('')
+        + (cur === TR ? '' : '<button type="button" class="smadd" aria-label="이모티콘 넣기"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>') + '</div>'
         + (u ? '<div class="sme"><div class="smet">' + stkImg(u.id) + '<div><input class="smn" maxlength="20" placeholder="이름"><div class="smkw">' + stkKw(u).map(function (k, i) { return '<span>' + esc(k) + '<button type="button" data-smkx="' + i + '" aria-label="빼기">×</button></span>'; }).join('') + '<input class="smki" placeholder="키워드 추가" maxlength="12"></div></div></div>'
           + '<div class="smrow"><span>묶음</span><div class="smpk">' + packs.map(function (p) { return '<button type="button" data-smto="' + esc(p) + '"' + (p === (u.pack || '') ? ' class="on"' : '') + '>' + esc(p || '기본') + '</button>'; }).join('') + '<input class="smnew" placeholder="새 묶음" maxlength="16"></div></div>'
-          + '<div class="acts"><button type="button" class="btn smai">AI로 다시</button><button type="button" class="btn smdel">지우기</button></div></div>' : '<p class="smhint">' + (inP.length ? '' : '이모티콘이 없습니다') + '</p>');
+          + '<div class="acts"><button type="button" class="btn smai">AI로 다시</button></div><button type="button" class="smdel">이모티콘 지우기</button></div>' : '<p class="smhint">' + (inP.length ? '' : '이모티콘이 없습니다') + '</p>');
       fillUstk(box);
       if (u) { var ni = $('.smn', box); ni.value = u.name || ''; ni.onchange = function () { save(u.id, { name: ni.value.trim().slice(0, 20), auto: false }); }; }
     };
@@ -3866,6 +3869,7 @@
     box.onclick = function (e) {
       var t;
       if ((t = e.target.closest('[data-smp]'))) { cur = t.dataset.smp; sel = null; draw(); return; }
+      if ((t = e.target.closest('[data-smback]'))) { save(t.dataset.smback, { removed: false }).then(function () { toast('되살렸습니다'); }); return; }
       if ((t = e.target.closest('[data-smi]'))) { sel = sel === t.dataset.smi ? null : t.dataset.smi; draw(); return; }
       if (e.target.closest('.smadd')) { closeLayer(); stkAddMenu(); return; }
       if (e.target.closest('.smren')) {
@@ -3878,7 +3882,9 @@
       if ((t = e.target.closest('[data-smkx]'))) { var kw = stkKw(u); kw.splice(+t.dataset.smkx, 1); save(u.id, { use: kw.join(', '), auto: false }); return; }
       if ((t = e.target.closest('[data-smto]'))) { var to = t.dataset.smto; var pt = to ? { pack: to } : { pack: '' }; cur = to; save(u.id, pt); return; }
       if (e.target.closest('.smai')) { save(u.id, { name: '', use: '' }, false).then(function () { toast('이름을 붙이는 중입니다'); Core.runAI('stickers', { room: 'main' }).then(loadUstk).then(function () { if (!layer.hidden && $('.stkmgr', document)) draw(); }); }); return; }
-      if (e.target.closest('.smdel')) { var id = u.id; sel = null; save(id, { removed: true }); return; }
+      if ((t = e.target.closest('.smdel'))) {        // 두 번 눌러야 지워짐 (잘못 누르기 쉬워서)
+        if (!t.classList.contains('sure')) { t.classList.add('sure'); t.textContent = '한 번 더 누르면 지웁니다'; setTimeout(function () { if (t.isConnected) { t.classList.remove('sure'); t.textContent = '이모티콘 지우기'; } }, 3000); return; }
+        var id = u.id; sel = null; save(id, { removed: true }).then(function () { toast('지웠습니다. 지운 것에서 되살릴 수 있습니다'); }); return; }
     };
     box.onkeydown = function (e) {
       if (e.key !== 'Enter' || e.isComposing) return; var u = sel && stkU(sel); if (!u) return;
