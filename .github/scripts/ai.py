@@ -2118,9 +2118,13 @@ def ig_ask(cfg, pid, task, images=None, free=False):
     pc = person_cfg(cfg, pid)
     u = C(cfg, 'user_name')
     ctx = ig_ctx(cfg, pid)
-    y04 = cfg.get('cy_year') != 'now'
+    y04 = cfg.get('cy_year') != 'now' and not IG_NOW
     when = (now().strftime('2004년 %m월 %d일 %H:%M') + ', 2004년이야') if y04 else (now().strftime('%Y년 %m월 %d일 %H:%M') + ', 요즘 시대야')
-    prompt = (fix_josa(f"# 상황\n지금은 {when}. 너({C(pc, 'ai_name')})는 싸이월드 미니홈피를 해. {u}이(가) 일촌이야.\n") +
+    if IG_NOW:        # 인스타(현재): 같은 할 일을 요즘 인스타 얘기로
+        for a0, b0 in (('싸이월드 미니홈피', '인스타그램'), ('미니홈피 사진첩', '인스타그램'), ('미니홈피', '인스타그램'), ('사진첩', '인스타그램'), ('2004년 대학생 싸이월드', '요즘 인스타그램'), ('싸이월드', '인스타그램'), ('일촌', '맞팔 친구'), ('공감', '좋아요')):
+            task = task.replace(a0, b0)
+        task += "\n- 2004년 싸이월드 감성(외계어, 특수문자, 일촌, 도토리) 말고 요즘 인스타그램 말투로. 제목은 없어도 돼."
+    prompt = (fix_josa(f"# 상황\n지금은 {when}. 너({C(pc, 'ai_name')})는 " + (f"인스타그램을 해. {u}이(가) 서로 팔로우하는 사이야.\n" if IG_NOW else f"싸이월드 미니홈피를 해. {u}이(가) 일촌이야.\n")) +
               (f"\n# {u}와(과) 요즘 있었던 일\n{ctx}\n" if ctx else '') + '\n' + task +
               "\n- 캐릭터 말투 그대로. 짧게, 이모티콘은 캐릭터가 쓸 법할 때만. 형식 밖의 말은 쓰지 마."
               "\n- 성격도 캐릭터 그대로. 그 캐릭터가 실제로 안 할 말은 쓰지 마. 특히 '내가 한심함' 같은 자기 비하, 자조, 감성 독백으로 꾸미지 마.")
@@ -2140,6 +2144,7 @@ def ig_field(text, key):
     return '' if re.match(r'^(사진|제목|글|좋아요|댓글|카톡|기분|방명록|답글|일촌평)[ \t]*[:：]', v) else v
 
 
+IG_NOW = False        # 지금 다루는 글이 인스타(현재) 글인지
 IG_GAP = {'beom': 2, 'main': 3, 'bomin': 4, 'yuri': 4, 'wooju': 5, 'chanhee': 5}      # 성격대로 기본 간격(시간)
 IG_FREQ = {'often': 2, 'mid': 4, 'rare': 8}
 
@@ -2178,7 +2183,7 @@ def ig_pfp(cfg, pid):
 
 
 def ig_post(cfg, pid, data, story=False):
-    mine = [x for x in data.get('posts') or [] if x.get('by') == pid][-5:]
+    mine = [x for x in data.get('posts') or [] if x.get('by') == pid and (x.get('era') == 'now') == IG_NOW][-5:]
     recent = '\n'.join(f"- {x.get('caption') or ''} ({x.get('desc') or '사진'})" for x in mine) or '(없음)'
     kind = '스토리(24시간 뒤 사라지는 가벼운 순간)' if story else '게시물'
     today_sp = [n for k, n in special_days(cfg, 0)]
@@ -2208,9 +2213,17 @@ def ig_post(cfg, pid, data, story=False):
         pass
     if story:
         post['story'] = True
+    if IG_NOW:
+        post['era'] = 'now'
+        post.pop('title', None)
     pc = person_cfg(cfg, pid)
     if pc.get('nai_on'):
-        got = nai_draw(pc, desc)
+        global ERA
+        old_era, ERA = ERA, ('now' if IG_NOW else ERA)
+        try:
+            got = nai_draw(pc, desc)
+        finally:
+            ERA = old_era
         if got and got.get('img'):
             post['img'] = got['img']
             post['nai'] = got.get('nai') or ''
@@ -2471,14 +2484,18 @@ def ig_ilchon(cfg, pid):
 
 
 def make_insta(cfg, act='sync'):
+    global IG_NOW
     data = load(INSTA, None) or {'posts': []}
     posts = data.get('posts') or []
     ops, t, pp = [], now(), ig_people(cfg)
     cy = Cy(cfg, data)
     if act.startswith('post:') or act.startswith('story:'):      # 바로 올리게 (첫 게시물, 테스트)
         k, pid = act.split(':', 1)
+        if pid.endswith('@now'):
+            pid, IG_NOW = pid[:-4], True
         if pid in pp:
             p = ig_post(cfg, pid, data, story=(k == 'story'))
+            IG_NOW = False
             if p:
                 ops.append({'op': 'post', 'post': p})
     if act == 'auto':
@@ -2490,7 +2507,7 @@ def make_insta(cfg, act='sync'):
         quiet = (q0 <= h < q1) if q0 < q1 else (h >= q0 or h < q1)
         if not quiet and cfg.get('insta_auto', True):
             for pid in pp:
-                last = max([x['at'] for x in posts if x.get('by') == pid and not x.get('story')] or [''])
+                last = max([x['at'] for x in posts if x.get('by') == pid and not x.get('story') and x.get('era') != 'now'] or [''])
                 lasts = max([x['at'] for x in posts if x.get('by') == pid and x.get('story')] or [''])
                 gp = mins(last, stamp()) / 60 if last else 99          # 몇 시간 만인지로 정함 (예약 실행이 들쭉날쭉해도)
                 gs = mins(lasts, stamp()) / 60 if lasts else 99
@@ -2520,6 +2537,30 @@ def make_insta(cfg, act='sync'):
                     v = ig_ilchon(cfg, pid)
                     if v:
                         cy.add_ilchon(pid, v, ops); print(f'[홈피] {pid} 일촌평')
+    if act == 'auto' and cfg.get('insta_auto', True) and cfg.get('insta_now', True):        # 인스타(현재): 게시물 · 스토리 따로
+        try:
+            q0, q1 = int(cfg.get('quiet_from', 1)), int(cfg.get('quiet_to', 9))
+        except (TypeError, ValueError):
+            q0, q1 = 1, 9
+        quiet = (q0 <= t.hour < q1) if q0 < q1 else (t.hour >= q0 or t.hour < q1)
+        IG_NOW = True
+        try:
+            for pid in ([] if quiet else pp):
+                last = max([x['at'] for x in posts if x.get('by') == pid and not x.get('story') and x.get('era') == 'now'] or [''])
+                lasts = max([x['at'] for x in posts if x.get('by') == pid and x.get('story')] or [''])
+                gp = mins(last, stamp()) / 60 if last else 99
+                gs = mins(lasts, stamp()) / 60 if lasts else 99
+                gap = ig_gap(cfg, pid) * 2          # 인스타는 홈피보다 뜸하게
+                if gp > gap and random.random() < min(0.8, (gp - gap) / (gap * 2)):
+                    p = ig_post(cfg, pid, data)
+                    if p:
+                        ops.append({'op': 'post', 'post': p}); print(f'[인스타·현재] {pid} 게시물')
+                elif gs > gap and random.random() < min(0.5, (gs - gap) / (gap * 3)):
+                    p = ig_post(cfg, pid, data, story=True)
+                    if p:
+                        ops.append({'op': 'post', 'post': p}); print(f'[인스타·현재] {pid} 스토리')
+        finally:
+            IG_NOW = False
     if act == 'auto':                   # 캐릭터 홈피 방명록: 모르는 사람 · 아는 캐릭터가 남김 (주인 답글은 밑에서)
         gl = cy.guest()
         for host in [p for p in pp if p != 'me']:
@@ -2540,10 +2581,16 @@ def make_insta(cfg, act='sync'):
                     if v:
                         cy.add_guest(q, v, ops, host=host); print(f'[홈피] {q} → {host} 방명록')
     for post in posts[-30:]:
+        IG_NOW = post.get('era') == 'now' or bool(post.get('story'))
         if post.get('story') and mins(post['at'], stamp()) > 24 * 60:
             continue
         if post.get('by') == 'me' and post.get('desc') and not post.get('img') and not post.get('drawn') and not post.get('noDraw') and cfg.get('nai_on'):     # 글로 설명한 사진은 그려서 붙임
-            got = nai_draw(cfg, post['desc'], mine=True)
+            global ERA
+            old_era, ERA = ERA, ('now' if post.get('era') == 'now' else ERA)
+            try:
+                got = nai_draw(cfg, post['desc'], mine=True)
+            finally:
+                ERA = old_era
             ops.append({'op': 'img', 'id': post['id'], 'img': (got or {}).get('img') or '', 'nai': (got or {}).get('nai') or ''})
         if post.get('by') == 'me' and post.get('story'):          # 내 스토리: 하트 · 스토리 답장(카톡)
             for pid in pp:
@@ -2598,6 +2645,7 @@ def make_insta(cfg, act='sync'):
             ops.append({'op': 'answered', 'id': post['id'], 'cid': c['id']})
             if r:
                 ops.append({'op': 'comment', 'id': post['id'], 'comment': {'id': new_id('c'), 'by': pid, 'text': r, 'at': stamp(), 'to': c['id']}})
+    IG_NOW = False
     for g in cy.guest()[:60]:          # 캐릭터 홈피 방명록에 남은 글 → 주인 답글
         if g.get('by') != g.get('host') and g.get('host') in pp and not g.get('answered') and g.get('text'):
             r = ig_greply(cfg, g['host'], g, who=g.get('by_name'))

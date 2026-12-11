@@ -859,7 +859,7 @@
     try {
       var linked = {}; cyx.friends.forEach(function (f) { if (f.status !== 'ok') return; if (f.from_app === SB.app && f.to_app !== SB.app) linked[cyPid(f.from_home)] = 1; if (f.to_app === SB.app && f.from_app !== SB.app) linked[cyPid(f.to_home)] = 1; });
       var cut = new Date(Date.now() - 3 * 864e5).toISOString();
-      var todo = insta.posts.filter(function (x) { return !x.story && !x.sbId && !x.noShare && (linked[x.by] || x.by === 'me') && x.at > cut; }).slice(-3);
+      var todo = insta.posts.filter(function (x) { return !x.story && x.era !== 'now' && !x.sbId && !x.noShare && (linked[x.by] || x.by === 'me') && x.at > cut; }).slice(-3);
       for (var i = 0; i < todo.length; i++) await igShare(todo[i].id, true);
     } finally { cyShareBusy = false; }
   }
@@ -909,6 +909,30 @@
     await sb('ig_comments', { method: 'POST', body: { id: SB.app + '_' + c.id, space: sbSpace(), post_id: sbId, who: sbWho(c.by), who_name: igWho(c.by), avatar_url: extAv['av:' + c.by] || '', text: c.text, to_id: c.to ? (String(c.to).indexOf('x:') === 0 ? String(c.to).slice(2) : SB.app + '_' + c.to) : null } });
   }
 
+  var igEra = ''; try { igEra = localStorage.getItem('ig_era') === 'now' ? 'now' : ''; } catch (e) {}      // '' 미니홈피(2004) · 'now' 인스타(현재)
+  var igN = { who: '', list: '' };        // 인스타: 보고 있는 프로필, 글 목록으로 펼친 글
+  function eraOK(x) { return igEra === 'now' ? (x.era === 'now' || !!x.story) : x.era !== 'now'; }
+  function igSetEra(e) { igEra = e === 'now' ? 'now' : ''; try { localStorage.setItem('ig_era', igEra); } catch (er) {} igN.who = ''; igN.list = ''; renderInsta(); var F = $('#igFeed'); if (F) F.scrollTop = 0; syncBar && setTimeout(syncBar, 0); }
+  function igNowRender(L) {        // 인스타(현재): 스토리 줄 · 피드 · 프로필 격자
+    document.documentElement.classList.remove('cyskinon'); L.style.background = '';
+    var all = insta.posts.filter(function (x) { return x.era === 'now' && !x.story && !cyOff(x.by); }).sort(function (a, b) { return a.at < b.at ? 1 : -1; });
+    var ppl = ['me'].concat(friendIds().filter(function (p) { return !(people()[p] || {}).removed && !cyOff(p); })), h = '';
+    if (igN.who) {
+      var mine = all.filter(function (x) { return x.by === igN.who; });
+      h = '<div class="ign"><div class="ignb"><button type="button" class="ic" data-ignback aria-label="뒤로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><b>' + esc(igWho(igN.who)) + '</b></div>';
+      if (igN.list) h += mine.map(function (x) { return igPostHTML(x); }).join('');
+      else h += '<div class="igpf"><div class="igpfh"><div class="av" data-pid="' + esc(igAvPid(igN.who)) + '"' + (insta.posts.some(function (x) { return x.story && x.by === igN.who && igLive(x); }) ? ' data-igstory="' + esc(igN.who) + '"' : '') + '></div><div class="ignct"><b>' + mine.length + '</b><span>게시물</span></div></div><div class="ignnm">' + esc(igName(igN.who)) + '</div></div>'
+        + (mine.length ? '<div class="igpfg igng">' + mine.map(function (x) { return '<button type="button" data-ignopen="' + esc(x.id) + '">' + (x.img ? '<div class="igph" data-igimg="' + esc(x.img) + '"></div>' : '<div class="igph igdesc"><span>' + esc(x.desc || x.caption || '') + '</span></div>') + '</button>'; }).join('') + '</div>' : '<div class="igshe">아직 게시물이 없습니다</div>');
+      h += '</div>';
+    } else {
+      var live = function (p) { return insta.posts.some(function (x) { return x.story && x.by === p && igLive(x); }); };
+      h = '<div class="ign"><div class="igst">' + ppl.filter(function (p) { return p === 'me' || live(p); }).map(function (p) { return '<button type="button" class="igsti" data-igstory="' + esc(p) + '"><div class="av' + (live(p) ? ' ring' : '') + '" data-pid="' + esc(igAvPid(p)) + '"></div>' + (p === 'me' && !live(p) ? '<i>+</i>' : '') + '<span>' + esc(p === 'me' ? '내 스토리' : igWho(p)) + '</span></button>'; }).join('') + '</div>'
+        + (all.length ? all.slice(0, 60).map(function (x) { return igPostHTML(x); }).join('') : '<div class="igshe">아직 게시물이 없습니다</div>') + '</div>';
+    }
+    L.innerHTML = h; igFill(L);
+    if (igN.list) { var el = L.querySelector('[data-igp="' + igN.list + '"]'); if (el) el.scrollIntoView(); }
+  }
+  document.addEventListener('click', function (e) { var b = e.target.closest('.igerab'); if (!b) return; e.stopPropagation(); haptic(); igSetEra(igEra === 'now' ? '' : 'now'); }, true);
   function igPhoto(x) {
     if (x.imgUrl) return '<div class="igph"><img alt="" src="' + esc(x.imgUrl) + '"></div>';
     if (x.img) return '<div class="igph" data-igimg="' + esc(x.img) + '"></div>';
@@ -1027,7 +1051,7 @@
   function cyDate(at, text) { var d = cyWhen(at, text); return d.getFullYear() + '.' + ('0' + (d.getMonth() + 1)).slice(-2) + '.' + ('0' + d.getDate()).slice(-2); }
   function cyDT(at, text) { var d = cyWhen(at, text); return cyDate(at, text) + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
   function cyKey(at, text) { return cyWhen(at, text).getTime(); }
-  function cyPosts(who) { return insta.posts.concat(ext.posts).filter(function (x) { return x.by === who && !x.story; }).map(extView).sort(function (a, b) { return cyKey(b.at, b.caption) - cyKey(a.at, a.caption); }); }
+  function cyPosts(who) { return insta.posts.concat(ext.posts).filter(function (x) { return x.by === who && !x.story && x.era !== 'now'; }).map(extView).sort(function (a, b) { return cyKey(b.at, b.caption) - cyKey(a.at, a.caption); }); }
   function cyTitle(x) { var t = x.title || cyStrip(x.caption).split('\n')[0] || x.desc || '사진'; return t.length > 30 ? t.slice(0, 30) + '…' : t; }
   function cyFrOK(xp) {        // 친구 앱 사람: 일촌 맺었으면 true
     if (String(xp).indexOf('x:') !== 0) return true;
@@ -1136,7 +1160,7 @@
       await loadCy(); cyFrPage();
     };
   }
-  function cyFeed() { return insta.posts.concat(ext.posts).filter(function (x) { return !x.story && !cyOff(x.by) && cyFrOK(x.by); }).map(extView).sort(function (a, b) { return a.at < b.at ? 1 : -1; }).slice(0, 40); }
+  function cyFeed() { return insta.posts.concat(ext.posts).filter(function (x) { return !x.story && x.era !== 'now' && !cyOff(x.by) && cyFrOK(x.by); }).map(extView).sort(function (a, b) { return a.at < b.at ? 1 : -1; }).slice(0, 40); }
   function cyAllGuest() { return cyOn() ? cyx.guest : (insta.guest || []); }
   function cyAllIl() { return cyOn() ? cyx.ilchon : (insta.ilchon || []); }
   function cyGuest(host) { return cyAllGuest().filter(function (g) { return g.host === host; }).sort(function (a, b) { return cyKey(b.at, b.text) - cyKey(a.at, a.text); }); }
@@ -1265,7 +1289,7 @@
   }
   // ── 화면 ──
   var cyHist = [];        // 뒤로가기: 지나온 홈피 · 탭
-  function cyBack() { var p = cyHist.pop(); if (!p) return; cyS.who = p.who; cyS.tab = p.tab; cyS.folder = p.folder || ''; cyKeep(); renderInsta(); }
+  function cyBack() { if (igEra === 'now') { if (igN.list) igN.list = ''; else if (igN.who) igN.who = ''; else return; renderInsta(); return; } var p = cyHist.pop(); if (!p) return; cyS.who = p.who; cyS.tab = p.tab; cyS.folder = p.folder || ''; cyKeep(); renderInsta(); }
   function cyGo(who, tab, post) {
     var nw = who || cyS.who, nt = tab || 'home';
     if (nw !== cyS.who || (post && nt !== cyS.tab)) { cyHist.push({ who: cyS.who, tab: cyS.tab, folder: cyS.folder }); if (cyHist.length > 30) cyHist.shift(); }
@@ -1273,8 +1297,11 @@
     var F = $('#igFeed');
     if (post) { var el = cyRoot().querySelector('#cyp-' + CSS.escape(post)); if (el) el.scrollIntoView({ block: 'start' }); } else if (F) F.scrollTop = 0;
   }
-  function igDetail(id) { var x = igFind(id); if (!x) return; if (!layer.hidden) closeLayer(); if (curTab !== 'vInsta' && !wide()) go('vInsta'); cyGo(x.by, 'photo', id); }
-  function igProfile(who) { if (!layer.hidden) closeLayer(); cyGo(who, 'home'); }
+  function igDetail(id) { var x = igFind(id); if (!x) return; if (!layer.hidden) closeLayer(); if (curTab !== 'vInsta' && !wide()) go('vInsta');
+    if (x.era === 'now' || (x.story && !x.ext)) { if (igEra !== 'now') { igEra = 'now'; try { localStorage.setItem('ig_era', 'now'); } catch (e) {} } igN.who = x.by; igN.list = x.story ? '' : id; renderInsta(); return; }
+    if (igEra === 'now') { igEra = ''; try { localStorage.setItem('ig_era', ''); } catch (e) {} }
+    cyGo(x.by, 'photo', id); }
+  function igProfile(who) { if (!layer.hidden) closeLayer(); if (igEra === 'now') { if (String(who).indexOf('mob:') === 0 || String(who).indexOf('x:') === 0) return; igN.who = who; igN.list = ''; renderInsta(); $('#igFeed').scrollTop = 0; return; } cyGo(who, 'home'); }
   function cyPhotoHTML(x, feed) {
     var own = !x.ext, cs = cyThread(x.comments), me = (x.likes || []).indexOf('me') >= 0, ln = igLikeN(x) ? igNum(igLikeN(x)) : 0;
     return '<article class="cyp igp" id="cyp-' + esc(x.id) + '" data-igp="' + esc(x.id) + '"><div class="cypt">' + (feed ? '<button type="button" class="cyby" data-cyhome="' + esc(x.by) + '"><span class="av" data-pid="' + esc(igAvPid(x.by)) + '"></span>' + esc(cyNm(x.by)) + '</button>' : '') + '<b>' + esc(cyTitle(x)) + '</b><span>' + cyDT(x.at, x.caption) + '</span>'
@@ -1587,7 +1614,9 @@
     if (cySkinOn() && !isX) tabs.push(['admin', '관리']);
     if (!tabs.some(function (t) { return t[0] === cyS.tab; })) cyS.tab = 'home';
     var td = cyToday(who), inf = cyInfo(who), posts = cyPosts(who), title = inf.title || (cyNm(who) + '의 미니홈피');
-    var tl = $('#vInsta .igttl'); if (tl) tl.textContent = '미니홈피';
+    var tl = $('#vInsta .igttl'); if (tl) tl.innerHTML = '<button type="button" class="igerab" aria-label="미니홈피 · 인스타 바꾸기">' + (igEra === 'now' ? '인스타' : '미니홈피') + '<svg viewBox="0 0 24 24"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg></button>';
+    $('#vInsta').classList.toggle('ignow', igEra === 'now');
+    if (igEra === 'now') { cyNewBtn(); igNowRender(L); igActDot(); return; }
     var folders = posts.reduce(function (o, x) { if (x.folder && o.indexOf(x.folder) < 0) o.push(x.folder); return o; }, []);
     if (cyS.folder && folders.indexOf(cyS.folder) < 0) cyS.folder = '';
     cyNewBtn();
@@ -1612,7 +1641,7 @@
       h += '<section class="c2c"><h4 class="c2h">Updated news</h4><div class="cyls">' + (news.length ? news.map(function (n) { return n.html; }).join('') : '<div class="cye">아직 새 글이 없습니다</div>') + '</div></section>';
       if (cyRoomOf(who)) h += '<section class="c2c"><h4 class="c2h">Mini Room <span>' + esc(cyRoomOf(who).name) + '</span></h4><div class="c2room" id="room"></div></section>';
       if (who === 'me') {
-        var nw = insta.posts.concat(ext.posts).filter(function (x) { return x.by !== 'me' && !x.story; }).map(extView).sort(function (a, b) { return a.at < b.at ? 1 : -1; }).slice(0, 6);
+        var nw = insta.posts.concat(ext.posts).filter(function (x) { return x.by !== 'me' && !x.story && x.era !== 'now'; }).map(extView).sort(function (a, b) { return a.at < b.at ? 1 : -1; }).slice(0, 6);
         h += '<section class="c2c"><h4 class="c2h">일촌 새 글 <button type="button" class="cymore" data-cytab="feed">더 보기 ▸</button></h4><div class="cyls">' + (nw.length ? nw.map(function (x) { return '<button type="button" data-cyopen="' + esc(x.id) + '"><i>' + esc(cyNm(x.by)) + '</i><span>' + esc(cyTitle(x)) + '</span><em>' + cyDate(x.at, x.caption).slice(5) + '</em></button>'; }).join('') : '<div class="cye">새 글이 없습니다</div>') + '</div></section>';
       }
       if (shared) {
@@ -1693,7 +1722,7 @@
     return '<div class="cypre">' + CYPRE.map(function (p, i) { var th = c.theme === 'goth' ? 'goth' : 'app', on = (c.skin || '') === p[1] && (c.point || '') === p[2] && (!p[4] || p[4] === th); return '<button type="button" data-pre="' + i + '"' + (on ? ' class="on"' : '') + '><i style="background:' + (p[5] || p[1] || 'var(--bg)') + '"><em style="background:' + (p[6] || p[2] || 'var(--acc)') + '"></em></i>' + p[0] + '</button>'; }).join('') + '</div>';
   }
   function cyPaint(el, who) {        // 홈피 위에 뜨는 창: 그 홈피 테마 색으로
-    if (!el) return el;
+    if (!el || igEra === 'now') return el;        // 인스타 화면은 앱 색 그대로
     var c = igCfg(who || cyS.who); if (cyTheme(who || cyS.who) === 'goth' && !c.point) c = Object.assign({}, c, { point: '#ff3f9a' });
     if (c.point) { ['--acc', '--mine', '--tab', '--pt'].forEach(function (k) { el.style.setProperty(k, c.point); }); el.style.setProperty('--mineInk', '#fff'); el.style.setProperty('--tabInk', '#fff'); el.style.setProperty('--accSoft', 'color-mix(in srgb,' + c.point + ' 12%,var(--card))'); }
     return el;
@@ -1934,7 +1963,8 @@
     return false;
   }
   $('#igFeed').addEventListener('click', function (e) {
-    if (cyClick(e)) return;
+    if (igEra === 'now') { var nb = e.target.closest('[data-ignback]'); if (nb) { if (igN.list) igN.list = ''; else igN.who = ''; renderInsta(); return; } var no = e.target.closest('[data-ignopen]'); if (no) { igN.list = no.dataset.ignopen; renderInsta(); return; } }
+    else if (cyClick(e)) return;
     if (igFeedClick(e)) return;
     var sb = e.target.closest('[data-igstory]'); if (sb) { var who = sb.dataset.igstory, has = insta.posts.some(function (x) { return x.story && x.by === who && igLive(x); }); if (who === 'me' && !has) igCompose(true); else igStory(who); }
   });
@@ -2048,7 +2078,7 @@
     $('.igpngo', w).onclick = async function () {
       if (w.classList.contains('busy')) return; w.classList.add('busy');
       var dsc = $('.igsnd', w).value.trim(), tx = $('.igpnc', w).value.trim(), ti = $('.igpnti', w).value.trim(), fdr = $('.igpnfd', w).value.trim();
-      var post = { id: uid('g'), by: 'me', at: stamp(), caption: tx.slice(0, 1000), likes: [], comments: [] }; if (ti) post.title = ti.slice(0, 40); if (fdr) post.folder = fdr.slice(0, 16);
+      var post = { id: uid('g'), by: 'me', at: stamp(), caption: tx.slice(0, 1000), likes: [], comments: [] }; if (ti) post.title = ti.slice(0, 40); if (fdr) post.folder = fdr.slice(0, 16); if (!ed && igEra === 'now') { post.era = 'now'; delete post.title; delete post.folder; }
       try { if (file) { var up = await Core.uploadImage(file, 'insta'); post.img = up.path; igImg[up.path] = up.url; } else if (keepImg) post.img = keepImg; else { post.desc = dsc.slice(0, 300); if (w.querySelector('.igdrw[aria-pressed=false]')) post.noDraw = true; } }      // 그림 안 그리고 설명 글만
       catch (e) { fail(e); w.classList.remove('busy'); return; }
       close();
