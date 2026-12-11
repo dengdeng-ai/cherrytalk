@@ -5150,7 +5150,7 @@
     openDay = null; $('#vLetter > .top').hidden = false; $('#letterOne').hidden = true; var L = $('#letterList'); L.hidden = false;
     var today = letterDay(), days = Object.keys(ms().letters).sort().reverse();
     var h = '';
-    if (!ms().letters[today]) h += '<div class="lhead"><button class="btn pri wide" type="button" id="bLetter"' + (letterBusy ? ' disabled' : '') + '>' + (letterBusy ? '편지 쓰는 중' : '오늘 편지 받기') + '</button></div>';
+    h += '<div class="lhead"><button class="btn ' + (ms().letters[today] ? '' : 'pri ') + 'wide" type="button" id="bLetter"' + (letterBusy ? ' disabled' : '') + '>' + (letterBusy ? '편지 쓰는 중' : ms().letters[today] ? '오늘 편지 다시 받기' : '오늘 편지 받기') + '</button></div>';        // 오늘 편지가 있어도 늘 보임
     h += days.map(function (d) {
       var lt = ms().letters[d], rs = lt.replies || [], waiting = rs.length && rs[rs.length - 1].from === 'me';
       return '<button class="lrow" type="button" data-day="' + esc(d) + '"><b>' + dayLabel(d) + (waiting ? '<i class="dot"></i>' : '') + '</b><span>' + esc(String(lt.body || '').split('\n')[0]) + '</span></button>';
@@ -5158,7 +5158,14 @@
     L.innerHTML = h;
   }
   $('#letterList').addEventListener('click', function (e) {
-    if (e.target.closest('#bLetter')) { makeLetter(letterDay(), false); return; }
+    if (e.target.closest('#bLetter')) {
+      var d0 = letterDay(); if (!ms().letters[d0]) { makeLetter(d0, false); return; }
+      editBox('다시 쓸 때 지침', '', true).then(async function (nt) {        // 오늘 편지가 이미 있으면 다시 쓰기 (지침은 비워도 됨)
+        if (nt == null) return;
+        try { if (nt.trim()) await Core.modifyJSON(CHAT, EMPTY(), function (d) { norm(d); d.letter_note = { text: nt.trim().slice(0, 500), day: d0, at: new Date().toISOString() }; }, '편지 지침'); } catch (er) { fail(er); return; }
+        makeLetter(d0, true);
+      });
+      return; }
     var r = e.target.closest('[data-day]'); if (r) { openDay = r.dataset.day; renderLetter(openDay); }
   });
   async function makeLetter(day, force) {
