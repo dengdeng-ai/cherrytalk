@@ -758,6 +758,10 @@
     if (b.dataset.tab === 'vInsta') {        // 홈피 탭을 빠르게 두 번 누르면 미니홈피 ↔ 인스타
       var tn = Date.now(), dbl = tn - (b._t || 0) < 380; b._t = dbl ? 0 : tn;
       if (dbl) { haptic(); if (!(wide() ? leftTab === 'vInsta' : curTab === 'vInsta')) go('vInsta'); igSetEra(igEra === 'now' ? '' : 'now'); return; }
+      if (wide() ? leftTab === 'vInsta' : curTab === 'vInsta') {        // 이미 홈피면 한 번 눌러 피드로
+        if (igEra === 'now') { igN.who = ''; igN.list = ''; } else { cyHist.length = 0; cyS.who = 'me'; cyS.tab = 'feed'; cyS.folder = ''; cyKeep(); }
+        renderInsta(); var F0 = $('#igFeed'); if (F0) F0.scrollTo({ top: 0, behavior: 'smooth' }); return;
+      }
     }        // 홈피 탭을 한 번 더 누르면 미니홈피 ↔ 인스타
     if (b.dataset.tab !== curTab) haptic();
     go(b.dataset.tab);
