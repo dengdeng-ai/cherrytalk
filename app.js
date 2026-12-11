@@ -2001,13 +2001,15 @@
       items.push({ label: '삭제', del: true, run: function () { setTimeout(function () { if (px && px.sbId) igUnshare(pid0); del(); }, 60); } });
       menu(items); return true;
     }
+    var pim = e.target.closest('.igph img'); if (pim && !pim.closest('.igp > .igph') && !pim.closest('button,[data-igopen],[data-ignopen],[data-igaid]')) {        // 홈피 글 사진: 누르면 크게
+      var v0 = document.createElement('div'); v0.className = 'viewer'; v0.innerHTML = '<img alt="">'; v0.firstChild.src = pim.src; v0.onclick = function () { v0.remove(); }; document.body.appendChild(v0); try { viewerSwipe(v0); } catch (er) {} return true; }
     var dt = e.target.closest('.igp > .igph'); if (dt) {
       var now = Date.now(), pidL = dt.closest('.igp').dataset.igp;
       if (dt._t && now - dt._t < 320) { dt._t = 0; clearTimeout(dt._v); haptic(); var hb = document.createElement('i'); hb.className = 'igburst'; dt.appendChild(hb); setTimeout(function () { hb.remove(); }, 900);
         var px0 = igFind(pidL); if (px0 && (px0.likes || []).indexOf('me') < 0) igSave(function (d) { var p = d.posts.filter(function (y) { return y.id === pidL; })[0]; if (p) { p.likes = p.likes || []; if (p.likes.indexOf('me') < 0) p.likes.push('me'); } }, function () { if ($('.igdet')) igDetail(pidL, true); });
         return true; }
       dt._t = now;
-      var im0 = e.target.closest('.igph[data-igimg] img'); if (im0) { dt._v = setTimeout(function () { var v = document.createElement('div'); v.className = 'viewer'; v.innerHTML = '<img alt="">'; v.firstChild.src = im0.src; v.onclick = function () { v.remove(); }; document.body.appendChild(v); }, 330); }
+      var im0 = e.target.closest('.igph img'); if (im0) { dt._v = setTimeout(function () { var v = document.createElement('div'); v.className = 'viewer'; v.innerHTML = '<img alt="">'; v.firstChild.src = im0.src; v.onclick = function () { v.remove(); }; document.body.appendChild(v); }, 330); }
       return true;
     }
     var ph = e.target.closest('.igph[data-igimg] img'); if (ph) { var v = document.createElement('div'); v.className = 'viewer'; v.innerHTML = '<img alt="">'; v.firstChild.src = ph.src; v.onclick = function () { v.remove(); }; document.body.appendChild(v); return true; }
