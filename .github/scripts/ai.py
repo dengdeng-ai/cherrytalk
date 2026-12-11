@@ -1774,10 +1774,21 @@ def first_room(cfg):
     if (q0 <= h < q1) if q0 < q1 else (h >= q0 or h < q1):
         print('조용한 시간')
         return None
+    people = cfg.get('people') or {}
+    if cfg.get('ignore_react', True):          # 읽씹: 내 마지막 말을 읽고 한참 답이 없는 방이 있으면 그쪽에 반응 (방마다 한 번)
+        rd = load('data/read.json', None) or {}
+        ign = []
+        for r in ['main'] + [k for k in dict.fromkeys(list(PEOPLE_DEF) + list(people)) if not (people.get(k) or {}).get('removed')]:
+            ch = (load('data/chat.json' if r == 'main' else f'data/rooms/{r}.json', None) or {}).get('chat') or []
+            lm = ch[-1] if ch else None
+            if lm and lm.get('from') == 'ai' and not lm.get('first') and not lm.get('call') and str(rd.get(r) or '') >= str(lm.get('at') or '~') and 50 <= (mins(lm['at'], t.isoformat()) or 0) <= 36 * 60:
+                ign.append(r)
+        if ign and random.random() < 0.55:
+            print('[읽씹] 반응할 방 있음')
+            return random.choice(ign)
     if not os.environ.get('FIRST_FORCE') and random.random() > prob:
         print('이번엔 안 보냄')
         return None
-    people = cfg.get('people') or {}
     ids = ['main'] + [k for k in dict.fromkeys(list(PEOPLE_DEF) + list(people)) if not (people.get(k) or {}).get('removed')]
     day = t.strftime('%Y-%m-%d')
     sent, cands = 0, []
@@ -1870,13 +1881,20 @@ def make_first(store, cfg):
     u = C(cfg, 'user_name')
     last = store['view'][-1] if store['view'] else None
     gap = say_gap(mins(last['at'], t.isoformat())).replace(' 만에', '') + ' 전' if last else '없음'
-    prompt = (fix_josa(f"지금은 {date_label(t.strftime('%Y-%m-%d'))} {t.strftime('%H:%M')}. {u}이(가) 한동안 조용해. 마지막 대화는 {gap}. 네가 먼저 메시지를 보내.\n\n") +
+    ign = False
+    if last and last.get('from') == 'ai' and not last.get('first') and cfg.get('ignore_react', True):
+        rd = load('data/read.json', None) or {}
+        ign = str(rd.get(ROOM or 'main') or '') >= str(last.get('at') or '~')
+    prompt = (fix_josa((f"지금은 {date_label(t.strftime('%Y-%m-%d'))} {t.strftime('%H:%M')}. 네가 {gap}에 보낸 마지막 말을 {u}이(가) 읽었는데(읽음 표시가 떴어) 답이 없어. 읽씹당한 거야. 거기에 네 성격대로 반응해서 한마디 보내.\n\n" if ign else
+                        f"지금은 {date_label(t.strftime('%Y-%m-%d'))} {t.strftime('%H:%M')}. {u}이(가) 한동안 조용해. 마지막 대화는 {gap}. 네가 먼저 메시지를 보내.\n\n")) +
               f"# 기억 (지금까지 알게 된 것)\n{memory(store)}\n\n"
               f"# 대화 (최근)\n{history(store, cfg) or '(없음)'}\n\n"
               f"# 쓰는 법\n{names(cfg, P(cfg, 'chat', '짧은 말풍선 1~3개. 메신저처럼 자연스럽게.'))}\n"
               f"- 말풍선마다 줄을 바꿔. 메시지 본문만, 최대 {C(cfg, 'max_bubbles')}줄.\n"
-              "- 먼저 연락하는 이유는 캐릭터답게 사소하고 자연스럽게 (지금 하는 일, 문득 생각난 것, 용건 하나). 1~2개면 충분.\n"
-              "- 앞에서 끝난 얘기를 굳이 다시 꺼내지 마. 연락 없었던 걸 따지거나 서운해하지 마.\n"
+              + ("- 읽씹에 대한 반응은 캐릭터마다 달라: 신경 안 쓰는 척 딴 얘기로 툭 건드리기, 짧게 한마디 찌르기, 대놓고 뭐라 하기, 아예 쿨하게 용건만 다시. 네 성격에 맞는 걸로 1~2개. 구구절절 따지거나 매달리진 마.\n"
+                 "- 마지막에 네가 한 말이 답이 필요 없는 말(인사, 잘 자 등)이었으면 읽씹으로 치지 말고 그냥 새 얘기를 꺼내.\n" if ign else
+                 "- 먼저 연락하는 이유는 캐릭터답게 사소하고 자연스럽게 (지금 하는 일, 문득 생각난 것, 용건 하나). 1~2개면 충분.\n"
+                 "- 앞에서 끝난 얘기를 굳이 다시 꺼내지 마. 연락 없었던 걸 따지거나 서운해하지 마.\n") +
               "- 말끝을 '~다'로 맺는 문어투 말고 카톡 반말로.\n"
               + ("- 띄어쓰기는 카톡 치듯 대충. 짧은 말은 붙여 써.\n" if cfg.get('loose_space', True) else '') +
               "- 시각은 고유어로 읽어(한 시, 일곱 시). 시간은 위에 적힌 숫자만 써."
