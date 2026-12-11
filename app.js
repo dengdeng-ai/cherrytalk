@@ -2816,7 +2816,7 @@
     ov.querySelectorAll('#cForm button[type=submit], #cForm .send').forEach(function (bt) { ['mousedown', 'touchend'].forEach(function (ev) { bt.addEventListener(ev, function (e) { if (document.activeElement !== inp) return; e.preventDefault(); if (ev === 'touchend') ov.querySelector('#cForm').requestSubmit ? ov.querySelector('#cForm').requestSubmit() : ov.querySelector('#cForm').dispatchEvent(new Event('submit', { cancelable: true })); }); }); });        // 보내기 버튼을 눌러도 입력창 초점이 안 빠지게
     ov.querySelector('#cHang').onclick = endCall;
     ov.querySelector('#cMini').onclick = function (e) { e.stopPropagation(); inp.blur(); ov.classList.add('mini'); setTimeout(syncBar, 0); var sc1 = $('#cScript'); if (sc1) setTimeout(function () { sc1.scrollTop = sc1.scrollHeight; }, 0); };        // 통화 창 내리기: 위에 작은 알약으로
-    ov.addEventListener('click', function (e) { if (!ov.classList.contains('mini')) return; e.preventDefault(); e.stopPropagation(); ov.classList.remove('mini'); setTimeout(syncBar, 0); renderCall(); var sc0 = $('#cScript'); if (sc0) sc0.scrollTop = sc0.scrollHeight; }, true);
+    ov.addEventListener('click', function (e) { if (!ov.classList.contains('mini') || e.target.closest('#cForm')) return; e.preventDefault(); e.stopPropagation(); ov.classList.remove('mini'); setTimeout(syncBar, 0); renderCall(); var sc0 = $('#cScript'); if (sc0) sc0.scrollTop = sc0.scrollHeight; }, true);
     inp.addEventListener('input', function () { var r0 = CALL && CALL.room; if (r0 && timers[r0]) callHold(r0); });      // 아직 치는 중이면 기다림
     var SR = window.SpeechRecognition || window.webkitSpeechRecognition, mic = ov.querySelector('#cMic');
     if (!SR) mic.hidden = true;
