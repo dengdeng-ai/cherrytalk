@@ -1374,7 +1374,7 @@ def make_redraw(store, cfg, key):
         if not x:
             return None
         by = x.get('by')
-        pc = cfg if by == 'me' else person_cfg(cfg, by)
+        pc = wear_persona(cfg, x.get('acct') or '', cfg) if by == 'me' else person_cfg(cfg, by)        # 내 글은 올린 프로필의 외모로
         got = nai_draw(dict(pc, nai_on=True), x.get('desc') or x.get('caption') or '', mine=(by == 'me'), prompt=x.get('naiReq') or x.get('nai'))
         return {'insta': [{'op': 'img', 'id': gid, 'img': (got or {}).get('img') or '', 'nai': (got or {}).get('nai') or '', 'redo': True}]}
     it = next((r for r in store['chat'] if r.get('id') == key), None)
@@ -2736,7 +2736,7 @@ def make_insta(cfg, act='sync'):
             global ERA
             old_era, ERA = ERA, ('now' if post.get('era') == 'now' else ERA)
             try:
-                got = nai_draw(cfg, post['desc'], mine=True)
+                got = nai_draw(wear_persona(cfg, post.get('acct') or '', cfg), post['desc'], mine=True)        # 올린 프로필의 외모로
             finally:
                 ERA = old_era
             ops.append({'op': 'img', 'id': post['id'], 'img': (got or {}).get('img') or '', 'nai': (got or {}).get('nai') or ''})
