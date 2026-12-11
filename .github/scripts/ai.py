@@ -1670,7 +1670,7 @@ def make_chat(store, cfg):
         if target and em and not re.search(r'[A-Za-z0-9가-힣]', em):
             react = {'id': target['id'], 'emoji': em[:8]}
             print(f'[반응] {em}')
-    if re.sub(r'[\s()（）.]', '', text) in ('읽씹', '') or re.fullmatch(r'\s*[(（]\s*읽씹[^()（）]*[)）]\s*', text or '') or (cfg.get('allow_ignore') and not FACE and not call_id and not GROUP and not ring and (text or '').strip() and not clean(text, True).strip()):          # '(읽씹: 자는 중)'처럼 덧붙였거나 괄호 · 지문만 쓴 것도 읽씹 ('…' 말풍선으로 바뀌던 것)
+    if re.sub(r'[\s()（）.]', '', text) in ('읽씹', '') or re.fullmatch(r'\s*[(（]\s*읽씹[^()（）]*[)）]\s*', text or '') or (cfg.get('allow_ignore') and not FACE and not call_id and not GROUP and not re.search(r'[(（]\s*전화', text or '') and (text or '').strip() and not clean(text, True).strip()):          # '(읽씹: 자는 중)'처럼 덧붙였거나 괄호 · 지문만 쓴 것도 읽씹 ('…' 말풍선으로 바뀌던 것)
         print('[읽씹]')
         out = {'chat': [], 'answered_upto': max(r['at'] for r in pending)}
         if react:
