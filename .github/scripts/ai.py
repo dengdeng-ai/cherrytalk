@@ -1999,10 +1999,10 @@ def make_memory(store, cfg, extra_chat=(), letter=None, force=False):
 INSTA = 'data/insta.json'
 
 
-def ig_people(cfg):
+def ig_people(cfg, all_=False):
     people = cfg.get('people') or {}
     ig = cfg.get('ig') or {}
-    return [k for k in ['main'] + [k for k in dict.fromkeys(list(PEOPLE_DEF) + list(people)) if not (people.get(k) or {}).get('removed')] if not (ig.get(k) or {}).get('off')]   # 미니홈피 숨긴 사람은 안 올림
+    return [k for k in ['main'] + [k for k in dict.fromkeys(list(PEOPLE_DEF) + list(people)) if not (people.get(k) or {}).get('removed')] if all_ or not (ig.get(k) or {}).get('off')]   # 미니홈피 숨긴 사람은 안 올림
 
 
 def ig_name(cfg, pid):
@@ -2573,16 +2573,25 @@ def make_insta(cfg, act='sync'):
     data = load(INSTA, None) or {'posts': []}
     posts = data.get('posts') or []
     ops, t, pp = [], now(), ig_people(cfg)
+    pp_all = ig_people(cfg, True)        # 인스타(현재)는 미니홈피에서 숨긴 사람도 나옴
     cy = Cy(cfg, data)
     if act.startswith('post:') or act.startswith('story:'):      # 바로 올리게 (첫 게시물, 테스트)
         k, pid = act.split(':', 1)
         if pid.endswith('@now'):
             pid, IG_NOW = pid[:-4], True
-        if pid in pp:
+        if pid in (pp_all if IG_NOW else pp):
             p = ig_post(cfg, pid, data, story=(k == 'story'))
             IG_NOW = False
             if p:
                 ops.append({'op': 'post', 'post': p})
+    if act.startswith('redo:'):          # 캐릭터 글 내용 다시 받기 (같은 글 자리에 새로 씀)
+        x = next((y for y in posts if y.get('id') == act[5:]), None)
+        if x and x.get('by') in pp_all:
+            IG_NOW = x.get('era') == 'now' or bool(x.get('story'))
+            p = ig_post(cfg, x['by'], {'posts': [y for y in posts if y is not x]}, story=bool(x.get('story')))
+            IG_NOW = False
+            if p:
+                ops.append({'op': 'redo', 'id': x['id'], 'post': p}); print(f"[홈피] {x['by']} 글 다시 씀")
     if act == 'auto':
         try:
             q0, q1 = int(cfg.get('quiet_from', 1)), int(cfg.get('quiet_to', 9))
@@ -2630,7 +2639,7 @@ def make_insta(cfg, act='sync'):
         quiet = (q0 <= t.hour < q1) if q0 < q1 else (t.hour >= q0 or t.hour < q1)
         IG_NOW = True
         try:
-            for pid in ([] if quiet else pp):
+            for pid in ([] if quiet else pp_all):
                 last = max([x['at'] for x in posts if x.get('by') == pid and not x.get('story') and x.get('era') == 'now'] or [''])
                 lasts = max([x['at'] for x in posts if x.get('by') == pid and x.get('story')] or [''])
                 gp = mins(last, stamp()) / 60 if last else 99
@@ -2667,6 +2676,7 @@ def make_insta(cfg, act='sync'):
                         cy.add_guest(q, v, ops, host=host); print(f'[홈피] {q} → {host} 방명록')
     for post in posts[-30:]:
         IG_NOW = post.get('era') == 'now' or bool(post.get('story'))
+        ppq = pp_all if IG_NOW else pp
         if post.get('story') and mins(post['at'], stamp()) > 24 * 60:
             continue
         if post.get('by') == 'me' and post.get('desc') and not post.get('img') and not post.get('drawn') and not post.get('noDraw') and cfg.get('nai_on'):     # 글로 설명한 사진은 그려서 붙임
@@ -2678,7 +2688,7 @@ def make_insta(cfg, act='sync'):
                 ERA = old_era
             ops.append({'op': 'img', 'id': post['id'], 'img': (got or {}).get('img') or '', 'nai': (got or {}).get('nai') or ''})
         if post.get('by') == 'me' and post.get('story'):          # 내 스토리: 하트 · 스토리 답장(카톡)
-            for pid in pp:
+            for pid in ppq:
                 if pid in (post.get('handled') or []):
                     continue
                 like, dm = ig_react_story(cfg, pid, post)
@@ -2690,7 +2700,7 @@ def make_insta(cfg, act='sync'):
                     at = stamp()
                     ops.append({'op': 'dm', 'room': rid, 'by': pid, 'story': True, 'items': [{'id': new_id('a'), 'from': 'ai', 'text': t1[:300], 'at': at, 'first': True, 'ig': post['id'], 'igStory': (post.get('caption') or post.get('desc') or '')[:60]} for t1 in dm]})
         if post.get('by') == 'me' and not post.get('story'):
-            for pid in pp:
+            for pid in ppq:
                 if pid in (post.get('handled') or []):
                     continue
                 like, c, dm = ig_react(cfg, pid, post)
@@ -2707,7 +2717,7 @@ def make_insta(cfg, act='sync'):
                     ops.append({'op': 'comment', 'id': post['id'], 'comment': {'id': new_id('c'), 'by': pid, 'text': c, 'at': stamp()}})
         if not post.get('story') and not post.get('crowd') and not post.get('ext') and mins(post['at'], stamp()) < 3 * 24 * 60 and act in ('auto', 'sync'):      # 예약 실행이 밀려도 앱에서 깨울 때 달리게
             ops.append({'op': 'crowd', 'id': post['id']})        # 모브 · 아는 캐릭터 댓글 (글마다 한 번)
-            for q in pp:
+            for q in ppq:
                 rel = ig_knows(cfg, q, post.get('by')) if post.get('by') != 'me' else ''
                 if q != post.get('by') and rel and random.random() < 0.6:
                     c = ig_react_char(cfg, q, post, rel)
@@ -2723,7 +2733,7 @@ def make_insta(cfg, act='sync'):
                 continue
             to = next((x for x in cs if x.get('id') == c.get('to')), None)
             pid = to.get('by') if to and to.get('by') != 'me' and not str(to.get('by')).startswith('mob:') else (post.get('by') if post.get('by') != 'me' else next((x.get('by') for x in reversed(cs) if x.get('by') not in ('me', None)), 'main'))
-            if pid not in pp:
+            if pid not in ppq:
                 pid = 'main'
             r = ig_reply(cfg, pid, post, c)
             print(f'[홈피] 내 댓글에 {pid} 답글', '있음' if r else '없음')
@@ -2780,6 +2790,19 @@ def apply_insta(ops):
                     c0.setdefault('people', {}).setdefault(pid, {})[key] = o['img']
                 c0.setdefault('photo_at', {})[pid] = stamp()
                 write(CONFIG, c0)
+            continue
+        if o['op'] == 'redo':            # 글 내용 다시 받기: 자리 · 시각은 두고 내용만 갈아 끼움
+            x = by.get(o['id'])
+            if x:
+                p0 = o['post']
+                for k in ('desc', 'caption', 'title', 'img', 'nai', 'likeN', 'model'):
+                    if k in p0:
+                        x[k] = p0[k]
+                    else:
+                        x.pop(k, None)
+                for k in ('naiReq', 'drawn', 'drawing', 'noDraw', 'crowd', 'handled', 'sbImg'):
+                    x.pop(k, None)
+                x['likes'], x['comments'] = [], []
             continue
         if o['op'] == 'sbid':            # 서버가 친구 쪽에 올린 글 표시
             x = by.get(o['id'])
