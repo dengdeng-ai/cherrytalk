@@ -2210,7 +2210,7 @@ def ig_post(cfg, pid, data, story=False):
     try:
         n = int(re.sub(r'[^0-9]', '', ig_field(text, '좋아요')) or 0)
         if pid == 'main':        # 서미르: 학교에서 얼굴로 유명한 인기남. 본인이 적게 적어도 이 정도는 들름
-            n = max(int(n * 1.6), random.randint(90, 180))
+            n = max(int(n * 1.3), random.randint(30, 55))
         if n > 0 and not story:
             post['likeN'] = min(n, 5000000)
     except ValueError:
