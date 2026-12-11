@@ -2065,7 +2065,8 @@ def ig_react_ext(cfg, pid, post, cms):
                 rel += f" (지금 홈피 이름은 '{post.get('author_name')}')"
     text, _ = ig_ask(cfg, pid, fix_josa(f"# 할 일\n{u}의 일촌 {post.get('author_name')}이(가) 미니홈피 사진첩에 새 글을 올렸어. " + (f"너랑은 {rel}. 아는 사이답게 편하게 반응해도 돼.\n" if rel else "너한텐 잘 모르는 사람이야(파도타기로만 아는 사이).\n") +
                      f"- 사진: {post.get('descr') or '(첨부)'}\n- 글: {post.get('caption') or '(없음)'}\n- 달린 댓글:\n{cm}\n\n"
-                     "- 실제 싸이월드처럼. 대부분 그냥 넘기고, 가끔 공감. 모르는 사람 글에 댓글은 거의 안 달아. 진짜 한마디 할 만할 때만.\n\n"
+                     "- 실제 싸이월드처럼. 대부분 그냥 넘기고, 가끔 공감. 모르는 사람 글에 댓글은 거의 안 달아. 진짜 한마디 할 만할 때만.\n"
+                     "- 이 글은 글쓴이 쪽 시각으로 쓴 거야. 글에 나온 시간 · 요일 · 낮밤 · 날씨가 네 쪽 지금 시각이랑 달라도 글쓴이 말이 맞는 걸로 받아들여. 시간이 안 맞는다거나 지금 몇 시라는 얘기는 꺼내지 마.\n\n"
                      "# 형식\n좋아요: (공감 누르면 예, 아니면 아니오)\n댓글: (달 거면 한 줄, 안 달면 비워)"), images=url_img(post.get('img_url')))
     like = ig_field(text, '좋아요').startswith('예')
     c = no_at(ig_field(text, '댓글'))
