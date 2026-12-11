@@ -979,8 +979,11 @@
       h = '<div class="ign"><div class="igst">' + ppl.filter(function (p) { return p === 'me' || live(p); }).map(function (p) { return '<button type="button" class="igsti" data-igstory="' + esc(p) + '"><div class="av' + (live(p) ? ' ring' : '') + '" data-pid="' + esc(igAvPid(p === 'me' ? ignCur() : p)) + '"></div>' + (p === 'me' && !live(p) ? '<i>+</i>' : '') + '<span>' + esc(p === 'me' ? '내 스토리' : igWho(p)) + '</span></button>'; }).join('') + '</div>'
         + (all.length ? all.slice(0, 60).map(function (x) { return igPostHTML(x); }).join('') : '<div class="ignempty"><i><svg viewBox="0 0 24 24"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.8l1.2-2h5l1.2 2h1.8A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.3"/></svg></i><b>아직 게시물이 없습니다</b></div>') + '</div>';
     }
-    L.innerHTML = h; igFill(L);
-    if (igN.list) { var el = L.querySelector('[data-igp="' + igN.list + '"]'); if (el) el.scrollIntoView(); }
+    var vk = igN.who + '|' + igN.list, same = L.dataset.ignv === vk, st = L.scrollTop, hh = L.scrollHeight;
+    L.style.minHeight = same ? hh + 'px' : ''; L.innerHTML = h; igFill(L); L.dataset.ignv = vk;
+    if (same) { L.scrollTop = st; requestAnimationFrame(function () { L.scrollTop = st; L.style.minHeight = ''; }); }        // 하트 · 댓글로 다시 그려도 보던 자리 그대로
+    else if (igN.list) { var el = L.querySelector('[data-igp="' + igN.list + '"]'); if (el) el.scrollIntoView(); }
+    else L.scrollTop = 0;
   }
   var ignTh = ''; try { ignTh = localStorage.getItem('ign_theme') || ''; } catch (e) {}        // 인스타 테마: '' 앱 테마 · light · dark
   function ignThemeSync() {

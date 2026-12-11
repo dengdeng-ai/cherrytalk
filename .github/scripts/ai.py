@@ -2286,6 +2286,8 @@ def ig_post(cfg, pid, data, story=False):
             n = max(int(n * 1.3), random.randint(30, 55))
         elif pid == 'yuri' and IG_NOW:      # 표유리: 인스타에선 조용한 계정
             n = min(n, random.randint(2, 7))
+        elif pid == 'beom':      # 차범: 서미르보다는 늘 아래
+            n = min(n, random.randint(12, 26))
         elif pid == 'bomin':     # 류보민: 꽤 인기 있는 편
             n = max(int(n * 1.2), random.randint(20, 40))
         if n > 0 and not story:
