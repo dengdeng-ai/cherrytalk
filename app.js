@@ -718,7 +718,8 @@
   function cySplash() {        // 미니홈피 들어갈 때 잠깐 뜨는 첫 화면 (누르면 바로 넘어감)
     var V = $('#vInsta'); if (!V || V.querySelector('.cysplash')) return;
     var sp = document.createElement('div'); sp.className = 'cysplash';
-    sp.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 11.2 12 4.5l8 6.7"/><path d="M6.5 9.5V19.5h11V9.5"/><path d="M10.2 19.5v-5h3.6v5"/></svg>';
+    sp.innerHTML = igEra === 'now' ? '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4.5"/><circle cx="12" cy="12" r="3.6"/><circle cx="16.6" cy="7.4" r=".6" fill="currentColor"/></svg>'        // 인스타: 네모 카메라 (로고 아님)
+      : '<svg viewBox="0 0 24 24"><path d="M4 11.2 12 4.5l8 6.7"/><path d="M6.5 9.5V19.5h11V9.5"/><path d="M10.2 19.5v-5h3.6v5"/></svg>';
     try { cyPaint(sp, 'me'); } catch (e) {}
     V.appendChild(sp); var off = function () { sp.classList.add('out'); setTimeout(function () { sp.remove(); }, 260); };
     sp.onclick = off; setTimeout(off, 900);
@@ -949,7 +950,7 @@
   var igEra = ''; try { igEra = localStorage.getItem('ig_era') === 'now' ? 'now' : ''; } catch (e) {}      // '' 미니홈피(2004) · 'now' 인스타(현재)
   var igN = { who: '', list: '' };        // 인스타: 보고 있는 프로필, 글 목록으로 펼친 글
   function eraOK(x) { return igEra === 'now' ? (x.era === 'now' || !!x.story) : x.era !== 'now'; }
-  function igSetEra(e) { igEra = e === 'now' ? 'now' : ''; try { localStorage.setItem('ig_era', igEra); } catch (er) {} igN.who = ''; igN.list = ''; renderInsta(); var F = $('#igFeed'); if (F) F.scrollTop = 0; syncBar && setTimeout(syncBar, 0); }
+  function igSetEra(e) { igEra = e === 'now' ? 'now' : ''; try { localStorage.setItem('ig_era', igEra); } catch (er) {} igN.who = ''; igN.list = ''; if (!wide() && !PC) cySplash(); renderInsta(); var F = $('#igFeed'); if (F) F.scrollTop = 0; syncBar && setTimeout(syncBar, 0); }
   function igNowRender(L) {        // 인스타(현재): 스토리 줄 · 피드 · 프로필 격자
     document.documentElement.classList.remove('cyskinon'); L.style.background = '';
     var all = insta.posts.filter(function (x) { return x.era === 'now' && !x.story && !cyOff(x.by); }).sort(function (a, b) { return a.at < b.at ? 1 : -1; });
