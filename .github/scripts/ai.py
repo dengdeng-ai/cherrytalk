@@ -2932,7 +2932,9 @@ def apply_insta(ops):
                 if c.get('id') == o['cid']:
                     c['answered'] = True
     cut = (now() - timedelta(days=2)).isoformat()
-    data['posts'] = [x for x in posts if not (x.get('story') and x.get('at', '') < cut)][-300:]
+    old_s = lambda x: bool(x.get('story')) and x.get('at', '') < cut
+    keep = {id(x) for x in [x for x in posts if old_s(x)][-200:]} | {id(x) for x in [x for x in posts if not old_s(x)][-300:]}        # 지난 스토리는 지우지 않고 보관 (프로필 · 지난 스토리)
+    data['posts'] = [x for x in posts if id(x) in keep]
     data['updated_at'] = stamp()
     write(INSTA, data)
 
