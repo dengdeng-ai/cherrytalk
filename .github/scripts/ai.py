@@ -2055,6 +2055,14 @@ def ig_react_ext(cfg, pid, post, cms):
     u = C(cfg, 'user_name')
     cm = '\n'.join(f"- {c.get('who_name')}: {c.get('text')}" for c in cms) or '(없음)'
     rel = ig_rel_name(cfg, pid, post.get('author_name'))
+    if not rel:          # 친구가 홈피 이름을 바꿔도: 홈피 주소 끝(bomin 등)이 우리 캐릭터 id면 그 캐릭터 이름으로 다시 찾아봄
+        tail = str(post.get('author') or '').split(':')[-1]
+        if tail and tail not in ('me', pid) and (tail == 'main' or tail in (cfg.get('people') or {})):
+            tc = person_cfg(cfg, tail)
+            for nm0 in (((cfg.get('people') or {}).get(tail) or {}).get('real') if tail != 'main' else cfg.get('ai_real'), C(tc, 'ai_name'), ((cfg.get('people') or {}).get(tail) or {}).get('nick') if tail != 'main' else cfg.get('ai_nick')):
+                rel = rel or (ig_rel_name(cfg, pid, nm0) if nm0 else '')
+            if rel:
+                rel += f" (지금 홈피 이름은 '{post.get('author_name')}')"
     text, _ = ig_ask(cfg, pid, fix_josa(f"# 할 일\n{u}의 일촌 {post.get('author_name')}이(가) 미니홈피 사진첩에 새 글을 올렸어. " + (f"너랑은 {rel}. 아는 사이답게 편하게 반응해도 돼.\n" if rel else "너한텐 잘 모르는 사람이야(파도타기로만 아는 사이).\n") +
                      f"- 사진: {post.get('descr') or '(첨부)'}\n- 글: {post.get('caption') or '(없음)'}\n- 달린 댓글:\n{cm}\n\n"
                      "- 실제 싸이월드처럼. 대부분 그냥 넘기고, 가끔 공감. 모르는 사람 글에 댓글은 거의 안 달아. 진짜 한마디 할 만할 때만.\n\n"
