@@ -1375,7 +1375,11 @@ def make_redraw(store, cfg, key):
             return None
         by = x.get('by')
         pc = wear_persona(cfg, x.get('acct') or '', cfg) if by == 'me' else person_cfg(cfg, by)        # 내 글은 올린 프로필의 외모로
-        got = nai_draw(dict(pc, nai_on=True), x.get('desc') or x.get('caption') or '', mine=(by == 'me'), prompt=x.get('naiReq') or x.get('nai'))
+        old = x.get('naiReq') or x.get('nai')
+        lk = [t.strip() for t in str(pc.get('user_look') or '').split(',') if t.strip()]
+        if by == 'me' and not x.get('naiReq') and x.get('desc') and lk and sum(1 for t in lk if t in (old or '')) < max(1, len(lk) // 2):
+            old = None          # 예전 태그에 이 프로필 외모가 없으면(다른 프로필 외모로 그려졌던 글) 태그부터 다시 뽑음
+        got = nai_draw(dict(pc, nai_on=True), x.get('desc') or x.get('caption') or '', mine=(by == 'me'), prompt=old)
         return {'insta': [{'op': 'img', 'id': gid, 'img': (got or {}).get('img') or '', 'nai': (got or {}).get('nai') or '', 'redo': True}]}
     it = next((r for r in store['chat'] if r.get('id') == key), None)
     if not it:
