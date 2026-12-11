@@ -2888,7 +2888,7 @@ def push(cfg, patch):
         if o['op'] == 'greply':
             return o.get('id') in my_g or bool(o.get('by_me'))
         return True
-    for o in [x for x in ins_ops if x.get('op') not in ('comment', 'greply') or for_me(x)][:20]:       # 인스타: 게시물·댓글 (캐릭터 글에 달린 남의 댓글은 안 알림)
+    for o in [x for x in ins_ops if x.get('op') not in ('comment', 'greply') or for_me(x)][:6]:       # 인스타: 게시물·댓글 (캐릭터 글에 달린 남의 댓글은 안 알림)
         if o['op'] == 'post' and not o['post'].get('story'):
             msgs.append({'title': ig_name(cfg, o['post']['by']), 'body': '사진첩: ' + clip(o['post'].get('title') or o['post'].get('caption') or o['post'].get('desc') or '', 80), 'room': 'insta', 'tag': o['post']['id']})
         elif o['op'] == 'frn':
@@ -3132,18 +3132,6 @@ def main():
             items[-1]['rc'] = {'model': last['model'], 'in': sum(c['in'] for c in USAGE), 'out': sum(c['out'] for c in USAGE),
                                'cr': sum(c.get('cr', 0) for c in USAGE), 'cw': sum(c.get('cw', 0) for c in USAGE),
                                'n': len(USAGE), 'chars': sum(len(r.get('text') or '') for r in items)}
-    if patch and patch.get('insta'):          # 홈피 댓글 · 방명록은 한꺼번에 말고 몇 분씩 띄엄띄엄 (첫 개만 바로)
-        now_ops, later, t = [], [], 0
-        for o in patch['insta']:
-            if o.get('op') in DRIP_OPS and not o.get('sb') and any(x.get('op') in DRIP_OPS and not x.get('sb') for x in now_ops):
-                t += random.randint(180, 540)
-                if t <= 22 * 60:
-                    later.append({'due': (datetime.now(timezone.utc) + timedelta(seconds=t)).isoformat(timespec='seconds'), 'op': o})
-                    continue
-            now_ops.append(o)
-        if later:
-            patch['insta'], patch['later'] = now_ops, later
-            print(f'[천천히] {len(later)}개는 나중에')
     if patch and a.out:
         write_plain(a.out, patch)
         print('만들었어요.')
