@@ -2754,8 +2754,9 @@ def make_insta(cfg, act='sync'):
             ops.append({'op': 'img', 'id': post['id'], 'img': (got or {}).get('img') or '', 'nai': (got or {}).get('nai') or ''})
         cfgq = wear_persona(cfg, post.get('acct') or '', cfg) if post.get('by') == 'me' else cfg        # 내 글은 올린 프로필의 사람으로 보고 반응
         pers = (cfgq.get('_persona') or '') if post.get('by') == 'me' else ''
+        ppr = [q for q in ppq if any(persona_of(cfg, rid) == pers for rid, _, _ in one_rooms(cfg, q))] if pers else ppq        # 다른 프로필로 올린 글: 그 프로필로 채팅하는 방이 있는 애만 아는 사이
         if post.get('by') == 'me' and post.get('story'):          # 내 스토리: 하트 · 스토리 답장(카톡)
-            for pid in ppq:
+            for pid in ppr:
                 if pid in (post.get('handled') or []):
                     continue
                 like, dm = ig_react_story(cfgq, pid, post)
@@ -2768,7 +2769,7 @@ def make_insta(cfg, act='sync'):
                     at = stamp()
                     ops.append({'op': 'dm', 'room': rid, 'by': pid, 'story': True, 'mk': not has, 'persona': pers, 'items': [{'id': new_id('a'), 'from': 'ai', 'text': t1[:300], 'at': at, 'first': True, 'ig': post['id'], 'igStory': (post.get('caption') or post.get('desc') or '')[:60]} for t1 in dm]})
         if post.get('by') == 'me' and not post.get('story'):
-            for pid in ppq:
+            for pid in ppr:
                 if pid in (post.get('handled') or []):
                     continue
                 like, c, dm = ig_react(cfgq, pid, post)
