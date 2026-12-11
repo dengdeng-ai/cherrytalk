@@ -4256,48 +4256,26 @@
     $('#fChat').insertBefore(q, $('#fChat').firstChild); tIn.focus();
   }
   (function () {
-    // 아이폰 진동: 웹앱은 밀기 끝에 진동을 못 울림. 대신 말풍선 위에 안 보이는 스위치를 깔아 두면, 손가락이 그 스위치를 끄는 자리를 지날 때 아이폰이 직접 진동을 냄.
-    var HSW = /iPhone|iPad|iPod/.test(navigator.userAgent) && !PC, hs = null; try { if (localStorage.getItem('hsw') === '0') HSW = false; } catch (e) {}
-    if (HSW) {
-      var hsT = 0, hsFill = function () { hsT = 0; log.querySelectorAll('.row:not(.nvrow):not(.typing) .b[data-id]').forEach(function (b) { if (b.querySelector(':scope > .hsw')) return; var i = document.createElement('input'); i.type = 'checkbox'; i.setAttribute('switch', ''); i.className = 'hsw'; i.checked = true; i.tabIndex = -1; i.setAttribute('aria-hidden', 'true'); b.appendChild(i); }); };
-      new MutationObserver(function () { if (!hsT) hsT = requestAnimationFrame(hsFill); }).observe(log, { childList: true, subtree: true }); hsFill();
-      var hsReset = function (x) { if (!x) return; x.style.left = ''; x.style.width = ''; x.style.transform = ''; x.checked = true; };
-      log.addEventListener('change', function (e) { if (e.target.classList && e.target.classList.contains('hsw')) { e.stopPropagation(); e.target.checked = true; } }, true);
-      log.addEventListener('mousedown', function (e) { if (e.target.classList && e.target.classList.contains('hsw')) e.preventDefault(); }, true);        // 눌러도 입력창 초점(키보드)이 안 빠지게
-      log.addEventListener('click', function (e) {        // 스위치가 가로챈 탭은 밑에 있는 진짜 대상(말풍선 · 링크 · 사진)으로 넘김
-        var t = e.target; if (!t.classList || !t.classList.contains('hsw')) return;
-        e.preventDefault(); e.stopImmediatePropagation(); t.checked = true;
-        log.classList.add('hswoff'); var el = document.elementFromPoint(e.clientX, e.clientY); log.classList.remove('hswoff');
-        if (el && el !== t) el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window, clientX: e.clientX, clientY: e.clientY, shiftKey: e.shiftKey }));
-      }, true);
-    }
     var sx = 0, sy = 0, dx = 0, on = false, lock = '', row = null, rdy = false;
     log.addEventListener('touchstart', function (e) {
-      rdy = false; buzzed = false; hsReset && hsReset(hs); hs = null;
+      rdy = false; buzzed = false;
       if (capSel || e.touches.length !== 1) return;
       var r = e.target.closest('.row[id]'); if (!r || r.classList.contains('typing') || r.classList.contains('nvrow')) return;      // 현실방 글은 밀어서 답장 없음
       var t = e.touches[0]; if (t.clientX < 36) return;      // 왼쪽 끝은 뒤로가기
       row = r; sx = t.clientX; sy = t.clientY; dx = 0; on = true; lock = '';
-      if (HSW && e.target.classList && e.target.classList.contains('hsw')) {        // 스위치가 꺼지는 자리를 손가락 왼쪽 48px(답장 선)에 맞춤
-        hs = e.target; var bl = hs.parentNode.getBoundingClientRect().left, hh = hs.offsetHeight;
-        hs.checked = true; hs.style.width = '900px'; hs.style.left = (sx - 48 - hh - bl) + 'px';
-      }
     }, { passive: true });
     log.addEventListener('touchmove', function (e) {
       if (!on) return;
       var t = e.touches[0], mx = t.clientX - sx, my = t.clientY - sy;
       if (!lock) { if (Math.abs(mx) < 8 && Math.abs(my) < 8) return; lock = (Math.abs(mx) > Math.abs(my) * 1.3 && mx < 0) ? 'x' : 'y'; if (lock === 'x') { clearTimeout(pressT); pressT = null; log.querySelectorAll('.pressing').forEach(function (x) { x.classList.remove('pressing'); }); } }
       if (lock !== 'x') { on = false; return; }
-      if (!hs) e.preventDefault();        // 스위치가 받고 있을 땐 막지 않음 (막으면 아이폰이 스위치를 안 움직여서 진동이 안 남)
+      e.preventDefault();
       dx = Math.max(-90, Math.min(0, mx)); if (dx < -60) dx = -60 + (dx + 60) * 0.3;
       row.style.transition = 'none'; row.style.transform = 'translateX(' + dx + 'px)';
-      if (hs) hs.style.transform = 'translateX(' + (-dx) + 'px)';        // 말풍선이 따라 움직여도 스위치는 화면에서 제자리
       row.classList.toggle('rready', dx < -48); var was = rdy; rdy = dx < -48;
       if (rdy && !was && !buzzed) { buzzed = true; hapReply(); }        // 답장 선을 넘는 순간 울림: 손 뗄 때는 아이폰이 진동을 안 내줌
     }, { passive: false });
-    var hsReset = typeof hsReset === 'function' ? hsReset : null;
     function end() {
-      if (hs) { var h0 = hs; hs = null; setTimeout(function () { if (hsReset) hsReset(h0); }, 50); }
       if (!on) return; on = false; if (lock !== 'x' || !row) return;
       var go = dx < -48, r = row;
       r.style.transition = 'transform .3s cubic-bezier(.2,1.3,.4,1)'; r.style.transform = ''; r.classList.remove('rready');
@@ -4826,7 +4804,7 @@
       store.chat.forEach(function (m) {
         if (!capSel[m.id]) return;
         var src = document.getElementById('m-' + m.id); if (!src) return;
-        var c = src.cloneNode(true); c.removeAttribute('id'); c.classList.remove('capon', 'shit', 'scur', 'flash'); c.style.transform = ''; c.style.transition = ''; c.style.opacity = ''; c.querySelectorAll('.unr,.retry,.hsw').forEach(function (x) { x.remove(); });
+        var c = src.cloneNode(true); c.removeAttribute('id'); c.classList.remove('capon', 'shit', 'scur', 'flash'); c.style.transform = ''; c.style.transition = ''; c.style.opacity = ''; c.querySelectorAll('.unr,.retry').forEach(function (x) { x.remove(); });
         inner.appendChild(c);
       });
       // 아이폰은 blob 주소 그림을 캡처에 못 넣어서, 그림을 전부 data 주소로 바꿔 둠
