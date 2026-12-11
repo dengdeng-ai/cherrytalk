@@ -2328,13 +2328,15 @@ def ig_post(cfg, pid, data, story=False):
     try:
         n = int(re.sub(r'[^0-9]', '', ig_field(text, '좋아요')) or 0)
         if pid == 'main':        # 서미르: 학교에서 얼굴로 유명한 인기남. 본인이 적게 적어도 이 정도는 들름
-            n = max(int(n * 1.3), random.randint(30, 55))
-        elif pid == 'yuri' and IG_NOW:      # 표유리: 인스타에선 조용한 계정
+            n = min(max(n, random.randint(22, 34)), 45)
+        elif pid == 'yuri':      # 표유리: 조용한 계정
             n = min(n, random.randint(2, 7))
+        elif pid == 'wooju':     # 비우주: 아는 사람만 들르는 정도
+            n = min(n, random.randint(4, 11))
         elif pid == 'beom':      # 차범: 서미르보다는 늘 아래
-            n = min(n, random.randint(12, 26))
+            n = min(n, random.randint(9, 18))
         elif pid == 'bomin':     # 류보민: 꽤 인기 있는 편
-            n = max(int(n * 1.2), random.randint(20, 40))
+            n = min(max(n, random.randint(15, 24)), 30)
         if n > 0 and not story:
             post['likeN'] = min(n, 5000000)
     except ValueError:
@@ -2449,7 +2451,7 @@ def ig_react_char(cfg, pid, post, rel):
     return c if c and c not in ('비워', '없음', '(없음)') else ''
 
 
-IG_MOB_PLUS = {'main': 3, 'bomin': 2}       # 서미르: 댓글 많이 달리는 편
+IG_MOB_PLUS = {'main': 1, 'bomin': 1}       # 서미르: 댓글 많이 달리는 편
 
 
 def ig_mob(cfg, post):
@@ -2460,8 +2462,8 @@ def ig_mob(cfg, post):
     ln = int(post.get('likeN') or 0)        # 인기(공감 수)에 따라 모브 댓글 수
     n = random.choice([0, 0, 1]) if ln < 10 else random.choice([0, 1, 2]) if ln < 30 else random.choice([1, 2, 3]) if ln < 80 else random.choice([2, 3, 4]) if ln < 200 else random.choice([3, 4, 5])
     n += IG_MOB_PLUS.get(pid, 0) if au != 'me' else 0        # 원래 댓글 많이 달리는 애
-    if au == 'yuri' and IG_NOW:          # 표유리 인스타: 모르는 사람 댓글은 가끔 하나
-        n = 1 if random.random() < 0.2 else 0
+    if au in ('yuri', 'wooju'):          # 표유리 · 비우주: 모르는 사람 댓글은 가끔 하나
+        n = 1 if random.random() < (0.15 if au == 'yuri' else 0.25) else 0
     if not n:
         return []
     text, _ = ig_ask(cfg, pid, fix_josa(f"# 할 일\n이번엔 너 말고, {who}의 미니홈피 사진첩 글에 댓글을 다는 학교 사람들(일촌, 과 동기·선후배·동아리 사람 등) {n}명을 지어서 써.\n"
@@ -2570,7 +2572,7 @@ def ig_guest(cfg, pid, data):
     return '' if v in ('', '없음', '(없음)') else '\n'.join(x.strip() for x in v.split('/') if x.strip())[:400]
 
 
-IG_GUEST_MOB = {'main': 0.3, 'bomin': 0.18}      # 모르는 사람이 방명록 남기는 정도 (한 번 돌 때 확률)
+IG_GUEST_MOB = {'main': 0.15, 'bomin': 0.1}      # 모르는 사람이 방명록 남기는 정도 (한 번 돌 때 확률)
 IG_MOB_WHO = {'main': '서미르는 학교에서 얼굴로 유명한 인기남이야. 홈피엔 여자가 많이 와. 아는 누나, 과 후배, 예전에 썸 탔던 애, 연락 끊긴 애, 파도타기로 들어온 다른 과 애, 친구가 보여 줘서 구경 온 애 등. 은근히 관심 보이거나 말 한번 걸어 보려는 글이 섞여. 남자는 있어도 한 명.'}
 
 
