@@ -786,6 +786,7 @@
   async function loadInsta() {
     try { insta = (await Core.readJSON(INSTA, { posts: [] })).data || { posts: [] }; insta.posts = insta.posts || []; } catch (e) { return; }
     if (curTab === 'vInsta' || wide()) renderInsta();
+    igqFill();
     var pd = $('.igdet'); if (pd) igDetail(pd.dataset.id, true);
     (function () {        // 인스타 보고 DM이 왔는데 그 방이 아직 없으면 채팅 목록에 만듦
       var mk = {}; try { mk = JSON.parse(localStorage.getItem('dm_made') || '{}') || {}; } catch (e) {}
@@ -1056,11 +1057,20 @@
     var ex = { text: text.slice(0, 1000), ig: x.id, igDesc: (x.desc || '').slice(0, 160) }; ex[x.story ? 'igStory' : 'igPost'] = (x.caption || x.title || x.desc || '').slice(0, 60);
     send(ex);
   }
+  function igqFill() {        // 인용한 스토리 · 게시물 썸네일: 그림이 있으면 채움 (인스타를 아직 안 읽었으면 읽고 나서 다시)
+    document.querySelectorAll('.igqt[data-igqt]').forEach(function (el) {
+      if (el.querySelector('img')) return;
+      var x = igFind(el.dataset.igqt); if (!x) return;
+      var put = function (u) { if (!u || el.querySelector('img')) return; var i = new Image(); i.alt = ''; i.src = u; el.textContent = ''; el.appendChild(i); };
+      if (x.imgUrl) put(x.imgUrl);
+      else if (x.img) (igImg[x.img] ? Promise.resolve(igImg[x.img]) : Core.imageURL(x.img).then(function (u) { igImg[x.img] = u; return u; })).then(put).catch(function () {});
+    });
+  }
   function igQuote(m) {        // 스토리 · 게시물 보고 온 DM: 인스타처럼 어디에 답한 건지 위에 붙임 (그 반응의 첫 말풍선에만)
     if ((m.igStory == null && m.igPost == null) || (m.from !== 'me' && m !== store.chat.filter(function (y) { return y.ig === m.ig && y.from !== 'me'; })[0])) return '';
     var st = m.igStory != null, x = insta.posts.filter(function (y) { return y.id === m.ig; })[0], tx = (st ? m.igStory : m.igPost) || '';
-    setTimeout(function () { igFill(document.getElementById('vChat') || document.body); }, 0);
-    return '<div class="quote igq" data-igq="' + esc(m.ig) + '">' + (x && x.img ? '<i class="igqt" data-igimg="' + esc(x.img) + '"></i>' : '') + '<div><b>' + (st ? '스토리에 답장했습니다' : '게시물에 답장했습니다') + '</b>' + (tx ? '<span>' + esc(tx) + '</span>' : '') + '</div></div>';
+    setTimeout(igqFill, 0);
+    return '<div class="quote igq" data-igq="' + esc(m.ig) + '">' + '<i class="igqt" data-igqt="' + esc(m.ig) + '"><svg viewBox="0 0 24 24"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.8l1.2-2h5l1.2 2h1.8A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.3"/></svg></i>' + '<div><b>' + (st ? '스토리에 답장했습니다' : '게시물에 답장했습니다') + '</b>' + (tx ? '<span>' + esc(tx) + '</span>' : '') + '</div></div>';
   }
   function igFill(root) {
     root.querySelectorAll('[data-igimg]').forEach(function (el) {

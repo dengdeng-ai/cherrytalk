@@ -2084,3 +2084,5 @@ html.ignth-dark #vInsta .igph.igdesc{background:#161616;color:#a0a0a0}html.ignth
 .igsv .igsdm input::placeholder{color:rgba(255,255,255,.7)}
 .igsv .igsdm button{flex:none;width:42px;height:42px;display:grid;place-items:center;color:#fff}
 .igsv .igsdm button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.quote.igq .igqt{display:grid;place-items:center}
+.quote.igq .igqt svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;opacity:.6}
