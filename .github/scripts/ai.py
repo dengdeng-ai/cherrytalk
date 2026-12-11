@@ -2889,8 +2889,8 @@ def push(cfg, patch):
             return o.get('id') in my_g or bool(o.get('by_me'))
         return True
     for o in [x for x in ins_ops if x.get('op') not in ('comment', 'greply') or for_me(x)][:6]:       # 인스타: 게시물·댓글 (캐릭터 글에 달린 남의 댓글은 안 알림)
-        if o['op'] == 'post' and not o['post'].get('story'):
-            msgs.append({'title': ig_name(cfg, o['post']['by']), 'body': '사진첩: ' + clip(o['post'].get('title') or o['post'].get('caption') or o['post'].get('desc') or '', 80), 'room': 'insta', 'tag': o['post']['id']})
+        if o['op'] == 'post':            # 캐릭터가 올린 글은 알림 안 보냄 (나한테 온 반응만)
+            continue
         elif o['op'] == 'frn':
             msgs.append({'title': o.get('name') or '친구', 'body': '일촌신청을 보냈습니다' + (': ' + clip(o['msg'], 60) if o.get('msg') else ''), 'room': 'insta', 'tag': 'fr' + o['id']})
         elif o['op'] == 'guest' and o['g'].get('host') == 'me':
