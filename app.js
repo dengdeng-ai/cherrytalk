@@ -752,7 +752,10 @@
     if (curTab === 'vSet' && dirty && b.dataset.tab !== 'vSet') { toast('저장하거나 되돌려 주세요'); return; }
     if (b.dataset.tab === 'vSet' && !dirty) showSec('');
     if (curTab === 'vSet' && b.dataset.tab === 'vSet') { $('#setBody').scrollTo({ top: 0, behavior: 'smooth' }); return; }
-    if (b.dataset.tab === 'vInsta' && (wide() ? leftTab === 'vInsta' : curTab === 'vInsta')) { haptic(); igSetEra(igEra === 'now' ? '' : 'now'); return; }        // 홈피 탭을 한 번 더 누르면 미니홈피 ↔ 인스타
+    if (b.dataset.tab === 'vInsta') {        // 홈피 탭을 빠르게 두 번 누르면 미니홈피 ↔ 인스타
+      var tn = Date.now(), dbl = tn - (b._t || 0) < 380; b._t = dbl ? 0 : tn;
+      if (dbl) { haptic(); if (!(wide() ? leftTab === 'vInsta' : curTab === 'vInsta')) go('vInsta'); igSetEra(igEra === 'now' ? '' : 'now'); return; }
+    }        // 홈피 탭을 한 번 더 누르면 미니홈피 ↔ 인스타
     if (b.dataset.tab !== curTab) haptic();
     go(b.dataset.tab);
   };
