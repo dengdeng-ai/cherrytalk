@@ -4141,7 +4141,7 @@
       Core.modifyJSON(RP(r), EMPTY(), function (d) { norm(d); d.chat.forEach(function (x) { if (x.id === id) { if (v) x.note = v; else delete x.note; } }); return d; }, '장면 지침').then(function () { if (room === r) reloadChat(); }).catch(fail); });
   });
   log.addEventListener('pointerdown', function () { if (!capSel && ($('#stkPanel') || stkPick)) { stkPanel(false); if (stkPick) stkPrev(null); } });
-  var stkTab = null;
+  var stkTab = null; try { stkTab = localStorage.getItem('stk_tab'); } catch (e) {}        // 마지막에 고른 묶음 기억
   function stkRecentList() { try { return JSON.parse(localStorage.getItem('stk_recent') || '[]'); } catch (e) { return []; } }
   function stkRecent(id) { try { var a = stkRecentList().filter(function (x) { return x !== id; }); a.unshift(id); localStorage.setItem('stk_recent', JSON.stringify(a.slice(0, 30))); } catch (e) {} }
   function stkPanel(open) {
@@ -4162,7 +4162,7 @@
       return '<button type="button" data-stkt="' + esc(t) + '"' + (t === stkTab ? ' class="on"' : '') + ' title="' + esc(t === '\u0001recent' ? '최근' : t === '\u0001all' ? '전체' : (t || '기본')) + '">' + inner + '</button>';
     };
     pn.innerHTML = '<div class="stktabs">' + tabs.map(tabBtn).join('') + '<button type="button" class="stkadd" title="이모티콘 관리" aria-label="이모티콘 관리"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div><div class="stkgrid">' + grid() + '</div>';
-    pn.addEventListener('click', function (e) { var t = e.target.closest('[data-stkt]'); if (!t) return; e.stopPropagation(); stkTab = t.dataset.stkt; pn.querySelectorAll('[data-stkt]').forEach(function (x) { x.classList.toggle('on', x === t); }); $('.stkgrid', pn).innerHTML = grid(); fillUstk(pn); }, true);
+    pn.addEventListener('click', function (e) { var t = e.target.closest('[data-stkt]'); if (!t) return; e.stopPropagation(); stkTab = t.dataset.stkt; try { localStorage.setItem('stk_tab', stkTab); } catch (e2) {} pn.querySelectorAll('[data-stkt]').forEach(function (x) { x.classList.toggle('on', x === t); }); $('.stkgrid', pn).innerHTML = grid(); fillUstk(pn); }, true);
     $('#fChat').after(pn); tIn.blur(); fillUstk(pn);
     pn.addEventListener('contextmenu', function (e) { var b = e.target.closest('[data-stk]'); if (b && stkU(b.dataset.stk)) { e.preventDefault(); stkEdit(b.dataset.stk); } });
     var hold = null; pn.addEventListener('pointerdown', function (e) { var b = e.target.closest('[data-stk]'); if (!b || !stkU(b.dataset.stk)) return; hold = setTimeout(function () { hold = 'done'; haptic(); stkEdit(b.dataset.stk); }, 550); });
