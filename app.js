@@ -809,7 +809,7 @@
   function ignCfg(pid) {        // 인스타(현재) 프로필: 미니홈피랑 따로. 'me@키'는 그 페르소나의 인스타 프로필
     var m = /^me@(.+)$/.exec(String(pid)); return (cfg.ign || {})[m ? 'me:' + m[1] : pid] || {};
   }
-  var IGN_FOL = { main: [1380, 187], bomin: [2640, 96], beom: [846, 512], chanhee: [402, 388], wooju: [263, 141], yuri: [97, 64] };        // 팔로워 · 팔로잉 기본값 (프로필 편집에서 바꿀 수 있음)
+  var IGN_FOL = { main: [1380, 38], bomin: [2640, 96], beom: [846, 512], chanhee: [402, 388], wooju: [263, 141], yuri: [97, 64] };        // 팔로워 · 팔로잉 기본값 (프로필 편집에서 바꿀 수 있음)
   function ignFol(pid) { var c = ignCfg(pid), d = IGN_FOL[pid] || (ignIsMe(pid) ? [284, 301] : [150, 150]); return [c.fol != null && c.fol !== '' ? +c.fol : d[0], c.fing != null && c.fing !== '' ? +c.fing : d[1]]; }
   function ignBase(pid) { var m = /^me@(.+)$/.exec(String(pid)); return m ? 'me:' + m[1] : pid; }        // 이름 · 프사 기본값은 그 페르소나 것
   function ignIsMe(pid) { return /^me(@|$)/.test(String(pid)); }
