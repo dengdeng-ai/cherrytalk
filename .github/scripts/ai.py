@@ -759,8 +759,13 @@ def paired_recent(cfg, n=14):
     if GROUP:
         return ''
     me, pid, best = persona_of(cfg, ROOM), room_pid(cfg), None
+    rs = cfg.get('rooms') or []
+    g0 = next((x for x in rs if x.get('id') == ROOM), None) or {}
+    linked = ({g0['pair']} if FACE and g0.get('pair') else {x.get('id') for x in rs if x.get('face') and x.get('pair') == (ROOM or 'main')} if not FACE else set())        # 직접 이어 둔 짝이 있으면 그 방만
     for rid, era, face in one_rooms(cfg, pid):
-        if rid == (ROOM or 'main') or era != ERA or face == FACE or persona_of(cfg, rid) != me:
+        if rid == (ROOM or 'main') or face == FACE:
+            continue
+        if (rid not in linked) if linked else (era != ERA or persona_of(cfg, rid) != me):
             continue
         try:
             st = load('data/chat.json' if rid == 'main' else f'data/rooms/{rid}.json', None) or {}

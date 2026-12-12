@@ -3715,7 +3715,7 @@
     if (x.face) {          // 현실방: 소설에 맞는 메뉴
       h += '<div class="ricard">' + riRow('search', '대화 검색') + riRow('bm', '북마크') + riRow('cap', '대화 캡처') + '</div>';      // 보기
       h += '<div class="ricard">' + riRow('mem', '기억') + (x.group ? '' : riRow('style', '문체 지침')) + riRow('model', '모델 · ' + mName) + '</div>';      // AI
-      h += '<div class="ricard">' + riRow('fstyle', '글 모양 · ' + (x.novel ? '소설' : '말풍선')) + riRow('imp', '사칭 · ' + (x.imp === 'all' ? '대사까지' : x.imp === 'act' ? '행동만' : '안 함')) + (x.novel ? riRow('text', '화면') : '') + riRow('reload', '새로고침') + '</div>';      // 화면 (장면 시작 · 끝은 + 메뉴에)
+      h += '<div class="ricard">' + riRow('fstyle', '글 모양 · ' + (x.novel ? '소설' : '말풍선')) + (x.group ? '' : riRow('pair', '문자방 잇기' + ((pairOf(r) || {}).id ? ' · ' + pairName((pairOf(r) || {}).id) : ''))) + riRow('imp', '사칭 · ' + (x.imp === 'all' ? '대사까지' : x.imp === 'act' ? '행동만' : '안 함')) + (x.novel ? riRow('text', '화면') : '') + riRow('reload', '새로고침') + '</div>';      // 화면 (장면 시작 · 끝은 + 메뉴에)
     } else {
       h += '<div class="ricard">' + riRow('photo', '사진') + (photos.length ? '<div class="ristrip"></div>' : '') + '</div>';
       h += '<div class="ricard">' + riRow('search', '대화 검색') + riRow('bm', '북마크') + riRow('heart', '반응 모아 보기') + riRow('cap', '대화 캡처') + (r === 'main' ? riRow('letter', '편지') : '') + '</div>';      // 보기
@@ -3761,6 +3761,10 @@
       else if (k === 'font') { menu(FONTS.map(function (f) { return { label: f[1] + (f[0] === curFont('novel') ? '  ✓' : ''), run: function () { setFont('novel', f[0]); closeLayer(); } }; })); }
       else if (k === 'text') nvText(r);
       else if (k === 'fstyle') { closeLayer(); setFaceStyle(r, !x.novel); }
+      else if (k === 'pair') {        // 이 현실방이 어느 문자방과 같은 이야기인지 직접 고름 (프로필이 달라도 이어짐)
+        var cur0 = (pairOf(r) || {}).id || '', ids = [x.pid, x.pid + '-now'].concat(groups().filter(function (g) { return !g.face && !g.self && (g.members || []).length === 1 && g.members[0] === x.pid; }).map(function (g) { return g.id; })).filter(function (id, k2, a) { return a.indexOf(id) === k2 && (id !== x.pid + '-now' || groups().some(function (g) { return g.id === id; }) || stores[id]); });
+        menu(ids.map(function (id) { return { label: pairName(id) + (id === cur0 ? '  ✓' : ''), run: function () { closeLayer(); saveRooms(function (rs) { rs.forEach(function (y) { if (y.id === r) y.pair = id; }); }).then(function () { toast('문자방을 이었습니다'); }); } }; }));
+      }
       else if (k === 'imp') { menu([['', '안 함'], ['act', '행동만'], ['all', '대사까지']].map(function (o) { return { label: o[1] + ((x.imp || '') === o[0] ? '  ✓' : ''), run: function () { closeLayer(); saveRooms(function (rs) { rs.forEach(function (y) { if (y.id === r) { if (o[0]) y.imp = o[0]; else delete y.imp; } }); }).then(function () { toast('사칭 · ' + o[1] + '(으)로 바꿨습니다'); }); } }; })); }
       else if (k === 'end') { closeLayer(); endScene(); }
       else if (k === 'regen') { closeLayer(); if (!lastReply()) toast('다시 할 답장이 없습니다'); else setTimeout(regenMenu, 200); }
@@ -3795,6 +3799,11 @@
   })();
   $('#topAv').onclick = function () { var x = roomInfo(room); if (!x.group) openFriend(x.pid); };
   // 문자방 ↔ 현실방 짝 (같은 사람, 같은 시대, 같은 프로필)
+  function pairName(id) {        // 짝 고를 때 보이는 이름: 방 이름 · 시대 · 마지막 말 날짜 (이름이 같은 방이 많아서)
+    var x = roomInfo(id), lm = lastOf(id), d = lm && lm.at ? new Date(lm.at) : null;
+    var nm = /-now$/.test(id) && !groups().some(function (g) { return g.id === id; }) ? pname(id.slice(0, -4)) : x.name;
+    return nm + ' · ' + (x.era === 'now' || /-now$/.test(id) ? '현대' : '2004') + (d ? ' · ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일' : '');
+  }
   function pairOf(r) {
     var x = roomInfo(r); if (x.group) return null;
     var pid = x.pid, era = x.era === 'now' ? 'now' : '', me = roomMe(r), gs = groups(), g0 = gs.find(function (g) { return g.id === r; }) || {};
@@ -3806,7 +3815,7 @@
       return { id: tid, face: false, pid: pid, era: era };
     }
     var fs = gs.filter(function (g) { return g.face && (g.members || []).length === 1 && g.members[0] === pid && (g.era === 'now' ? 'now' : '') === era && roomMe(g.id) === me; });
-    var f = fs.filter(function (g) { return g.pair === r; })[0] || fs.filter(function (g) { return !g.pair || !has(g.pair); })[0] || fs[0];        // 이 방에 이어 둔 현실방 먼저 (분기는 뒤)
+    var f = gs.filter(function (g) { return g.face && g.pair === r && (g.members || []).length === 1 && g.members[0] === pid; })[0] || fs.filter(function (g) { return !g.pair || !has(g.pair); })[0] || fs[0];        // 이 방에 이어 둔 현실방 먼저 (분기는 뒤)
     return { id: f ? f.id : '', face: true, pid: pid, era: era, me: me };
   }
   async function switchPair() {
