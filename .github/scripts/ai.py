@@ -421,7 +421,7 @@ GROUP_RULE = ('- 할 말 있는 사람만 말해. 한 명만 답해도 되고, �
 def world_note(cfg):
     """설정의 세계관 칸: 시대별로 따로, 모든 캐릭터에게 같이 들어감"""
     v = str(cfg.get('world_now' if ERA == 'now' else 'world_2004') or '').strip()
-    return names(cfg, '세계관 (모든 인물이 같이 사는 배경. 캐릭터 설정과 겹치면 캐릭터 설정이 먼저)\n' + v) if v else ''
+    return names(cfg, '세계관 (모든 인물이 같이 사는 배경. 캐릭터 설정과 겹치면 캐릭터 설정이 먼저. 배경으로만 알고 있고, 여기 적힌 일을 대화에 일부러 꺼내거나 되풀이하지 마)\n' + v) if v else ''
 
 
 def group_prompt(cfg):
