@@ -759,13 +759,6 @@
       menu([['', '미니홈피'], ['now', 'Instagram']].map(function (o) { return { label: o[1] + (igEra === o[0] ? '  ✓' : ''), run: function () { igEra = o[0]; try { localStorage.setItem('ig_era', igEra); } catch (er) {} popHompy(); } }; }));
       return;
     }
-    if (b.dataset.tab === 'vInsta' && !PC) (function () {        // 임시 진단: 홈피 탭 누를 때 아래 탭 줄 색이 바뀌거나 뭐가 덮이면 그 정체를 한 번 띄움
-      var T = $('#tabs'), c0 = getComputedStyle(T).backgroundColor, said = false;
-      [0, 40, 100, 200, 350, 600, 900].forEach(function (ms) { setTimeout(function () {
-        if (said) return; var c1 = getComputedStyle(T).backgroundColor, r = T.getBoundingClientRect(), el = document.elementFromPoint(innerWidth / 2, r.top + r.height / 2), cover = el && !T.contains(el);
-        if (c1 !== c0 || cover) { said = true; toast('[탭] ' + ms + 'ms ' + c0 + ' → ' + c1 + (cover ? ' / 덮음: ' + el.tagName + '#' + el.id + '.' + String(el.className).slice(0, 40) + ' ' + getComputedStyle(el).backgroundColor : '') + ' / html.' + document.documentElement.className); }
-      }, ms); });
-    })();
     if (b.dataset.tab === 'vInsta') {        // 홈피 탭을 빠르게 두 번 누르면 미니홈피 ↔ 인스타
       var tn = Date.now(), dbl = tn - (b._t || 0) < 380; b._t = dbl ? 0 : tn;
       if (dbl) { haptic(); if (!(wide() ? leftTab === 'vInsta' : curTab === 'vInsta')) go('vInsta'); igSetEra(igEra === 'now' ? '' : 'now'); return; }
