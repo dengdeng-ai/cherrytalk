@@ -2039,10 +2039,12 @@
     try { insta = await Core.modifyJSON(INSTA, { posts: [] }, function (d) { d.posts = d.posts || []; fn(d); return d; }, '미니홈피'); insta.posts = insta.posts || []; renderInsta(); } catch (e) { fail(e); return; }
     if (then) then();
   }
-  function igPing() {        // 캐릭터들이 보고 반응하게
-    if (igBusy) return; igBusy = true;
-    var old = insta.updated_at;
-    Core.runAI('insta', { room: 'main', date: 'sync' }).then(function (r) { igBusy = false; if (r === 'success') Core.reloadUntilChanged(INSTA, { posts: [] }, old).then(function () { loadInsta(); }).catch(function () { loadInsta(); }); }).catch(function () { igBusy = false; });
+  var igAgain = false;
+  function igPing() {        // 캐릭터들이 보고 반응하게. 도는 중에 또 부르면 버리지 않고 끝난 뒤 한 번 더
+    if (igBusy) { igAgain = true; return; } igBusy = true;
+    var old = insta.updated_at, done = function () { igBusy = false; if (igAgain) { igAgain = false; setTimeout(igPing, 800); } };
+    var guard = setTimeout(function () { if (igBusy) done(); }, 240000);        // 끝났다는 답이 안 와도 4분 뒤엔 풀림
+    Core.runAI('insta', { room: 'main', date: 'sync' }).then(function (r) { clearTimeout(guard); done(); if (r === 'success') Core.reloadUntilChanged(INSTA, { posts: [] }, old).then(function () { loadInsta(); }).catch(function () { loadInsta(); }); }).catch(function () { clearTimeout(guard); done(); });
   }
   function igFind(id) { var x = insta.posts.filter(function (y) { return y.id === id; })[0] || ext.posts.filter(function (y) { return y.id === id; })[0]; return x ? extView(x) : x; }
   var IGEMO = ['❤️', '🙌', '🔥', '👏', '😢', '😍', '😮', '😂'];
