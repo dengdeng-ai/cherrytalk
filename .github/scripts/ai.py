@@ -762,10 +762,13 @@ def paired_recent(cfg, n=14):
     rs = cfg.get('rooms') or []
     g0 = next((x for x in rs if x.get('id') == ROOM), None) or {}
     linked = ({g0['pair']} if FACE and g0.get('pair') else {x.get('id') for x in rs if x.get('face') and x.get('pair') == (ROOM or 'main')} if not FACE else set())        # 직접 이어 둔 짝이 있으면 그 방만
+    ids0 = {x.get('id') for x in rs}
+    opp = list(dict.fromkeys(rid for rid, era, face in one_rooms(cfg, pid) if face != FACE and era == ERA and rid != (ROOM or 'main') and (rid in ids0 or (not face and ERA != 'now'))))
+    lone = set(opp) if len(opp) == 1 else set()        # 짝이 될 방이 하나뿐이면 프로필이 달라도 그 방
     for rid, era, face in one_rooms(cfg, pid):
         if rid == (ROOM or 'main') or face == FACE:
             continue
-        if (rid not in linked) if linked else (era != ERA or persona_of(cfg, rid) != me):
+        if (rid not in linked) if linked else (era != ERA or (persona_of(cfg, rid) != me and rid not in lone)):
             continue
         try:
             st = load('data/chat.json' if rid == 'main' else f'data/rooms/{rid}.json', None) or {}
@@ -817,9 +820,13 @@ def mem_host(cfg):
     g = next((x for x in cfg.get('rooms') or [] if x.get('id') == ROOM), None) or {}
     if g.get('pair') and re.fullmatch(r'[a-z0-9_-]{1,40}', str(g['pair'])) and any(rid == g['pair'] and not face for rid, _, face in one_rooms(cfg, pid)):      # 이어 둔 문자방
         return 'data/chat.json' if g['pair'] == 'main' else f"data/rooms/{g['pair']}.json"
+    ids = {x.get('id') for x in cfg.get('rooms') or []}
     for rid, era, face in one_rooms(cfg, pid):
         if not face and era == ERA and persona_of(cfg, rid) == me:
             return 'data/chat.json' if rid == 'main' else f'data/rooms/{rid}.json'
+    only = list(dict.fromkeys(rid for rid, era, face in one_rooms(cfg, pid) if not face and era == ERA and (rid in ids or ERA != 'now')))
+    if len(only) == 1:          # 그 사람과 쓰는 문자방이 하나뿐이면 프로필이 달라도 그 방
+        return 'data/chat.json' if only[0] == 'main' else f'data/rooms/{only[0]}.json'
     return None
 
 

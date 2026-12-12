@@ -3811,11 +3811,17 @@
     if (x.face) {        // 현실방 → 문자방: 이어 둔 방 먼저, 없으면 같은 프로필로 쓰는 문자방
       var tid = era === 'now' ? pid + '-now' : pid;
       if (g0.pair && has(g0.pair)) tid = g0.pair;
-      else if (roomMe(tid) !== me) { var t2 = gs.filter(function (g) { return !g.face && !g.self && (g.members || []).length === 1 && g.members[0] === pid && (g.era === 'now' ? 'now' : '') === era && roomMe(g.id) === me; })[0]; if (t2) tid = t2.id; }
+      else {
+        var ts = gs.filter(function (g) { return !g.face && !g.self && (g.members || []).length === 1 && g.members[0] === pid && (g.era === 'now' ? 'now' : '') === era; }), tOk = gs.some(function (g) { return g.id === tid; }) || era !== 'now';
+        var t2 = ts.filter(function (g) { return roomMe(g.id) === me; })[0];
+        if (tOk && roomMe(tid) === me) {} else if (t2) tid = t2.id;
+        else if (!tOk && ts.length === 1) tid = ts[0].id;        // 그 사람과 쓰는 문자방이 하나뿐이면 프로필이 달라도 그 방
+      }
       return { id: tid, face: false, pid: pid, era: era };
     }
     var fs = gs.filter(function (g) { return g.face && (g.members || []).length === 1 && g.members[0] === pid && (g.era === 'now' ? 'now' : '') === era && roomMe(g.id) === me; });
-    var f = gs.filter(function (g) { return g.face && g.pair === r && (g.members || []).length === 1 && g.members[0] === pid; })[0] || fs.filter(function (g) { return !g.pair || !has(g.pair); })[0] || fs[0];        // 이 방에 이어 둔 현실방 먼저 (분기는 뒤)
+    var fAll = gs.filter(function (g) { return g.face && (g.members || []).length === 1 && g.members[0] === pid && (g.era === 'now' ? 'now' : '') === era; });
+    var f = gs.filter(function (g) { return g.face && g.pair === r && (g.members || []).length === 1 && g.members[0] === pid; })[0] || fs.filter(function (g) { return !g.pair || !has(g.pair); })[0] || fs[0] || (fAll.length === 1 && (!fAll[0].pair || !has(fAll[0].pair)) ? fAll[0] : null);        // 현실방이 하나뿐이면 프로필이 달라도 그 방        // 이 방에 이어 둔 현실방 먼저 (분기는 뒤)
     return { id: f ? f.id : '', face: true, pid: pid, era: era, me: me };
   }
   async function switchPair() {
