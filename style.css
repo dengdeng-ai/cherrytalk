@@ -2094,4 +2094,3 @@ html.ignth-dim{--bg:#15202b!important;--bar:#15202b!important;--card:#1c2833!imp
 html.ignth-cream .ignedit,html.ignth-gray .ignedit,html.ignth-dim .ignedit{background:var(--chip)}
 html.ignth-dim #vInsta .igph.igdesc{background:#1c2833;color:#8b98a5}html.ignth-dim #vInsta .igph.igdesc span{color:#c5ced6}
 .viewer{top:var(--tbh,0px)}html.pc .viewer{top:calc(var(--tbh,0px) / var(--uiz))}       /* 설치한 PC 앱: 사진 · 스토리 보기가 제목 줄 밑으로 */
-html,#tabs,.tabs{-webkit-tap-highlight-color:transparent}       /* iOS: 누를 때 아래 탭 줄 전체가 푸르스름하게 번쩍이던 것 (기본 눌림 표시) */
