@@ -3753,6 +3753,22 @@
     };
   }
   $('#bMenu').onclick = roomPanel;
+  (function () {        // 채팅방: 오른쪽 끝에서 왼쪽으로 쓸면 메뉴
+    var x0 = 0, y0 = 0, on = false;
+    var mv = function (e) {
+      if (!on) return; var t = e.touches[0], dx = t.clientX - x0, dy = t.clientY - y0;
+      if (Math.abs(dy) > 40 && Math.abs(dy) > Math.abs(dx)) { on = false; document.removeEventListener('touchmove', mv); return; }
+      if (dx < -56 && Math.abs(dx) > Math.abs(dy) * 1.3) { on = false; document.removeEventListener('touchmove', mv); haptic(); roomPanel(); }
+    };
+    document.addEventListener('touchstart', function (e) {
+      on = false;
+      if (PC || wide() || e.touches.length !== 1 || curTab !== 'vChat' || !layer.hidden || capSel || document.querySelector('.callov:not(.mini),.viewer,.mbox')) return;
+      var t = e.touches[0]; if (t.clientX < innerWidth - 30 || !e.target.closest('#vChat')) return;
+      x0 = t.clientX; y0 = t.clientY; on = true; document.addEventListener('touchmove', mv, { passive: true });
+    }, { passive: true });
+    var end = function () { if (on) { on = false; document.removeEventListener('touchmove', mv); } };
+    document.addEventListener('touchend', end); document.addEventListener('touchcancel', end);
+  })();
   $('#topAv').onclick = function () { var x = roomInfo(room); if (!x.group) openFriend(x.pid); };
   // 문자방 ↔ 현실방 짝 (같은 사람, 같은 시대, 같은 프로필)
   function pairOf(r) {
@@ -4431,7 +4447,7 @@
       rdy = false; buzzed = false;
       if (capSel || e.touches.length !== 1) return;
       var r = e.target.closest('.row[id]'); if (!r || r.classList.contains('typing') || r.classList.contains('nvrow')) return;      // 현실방 글은 밀어서 답장 없음
-      var t = e.touches[0]; if (t.clientX < 36) return;      // 왼쪽 끝은 뒤로가기
+      var t = e.touches[0]; if (t.clientX < 36 || t.clientX > innerWidth - 30) return;      // 왼쪽 끝은 뒤로가기, 오른쪽 끝은 메뉴
       row = r; sx = t.clientX; sy = t.clientY; dx = 0; on = true; lock = '';
     }, { passive: true });
     log.addEventListener('touchmove', function (e) {
