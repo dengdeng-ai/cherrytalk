@@ -1022,12 +1022,22 @@
     else L.scrollTop = 0;
   }
   var ignTh = ''; try { ignTh = localStorage.getItem('ign_theme') || ''; } catch (e) {}        // 인스타 테마: '' 앱 테마 · light · dark
+  var ignPt = ''; try { ignPt = localStorage.getItem('ign_point') || ''; } catch (e) {}        // 인스타 포인트 색: '' 테마 기본 · #hex
+  var IGN_TH = [['', '앱 테마'], ['light', '밝게'], ['cream', '크림'], ['gray', '회색'], ['dim', '짙은 남색'], ['dark', '어둡게']];
+  var IGN_PT = [['', '기본'], ['#2f6fed', '파랑'], ['#1f8a5b', '초록'], ['#7a4fd6', '보라'], ['#e0702a', '주황'], ['#c8352b', '빨강'], ['#2b3a67', '남색'], ['#6b5a4a', '갈색']];
   function ignThemeSync() {
     var on = igEra === 'now' && (curTab === 'vInsta' || (wide() && leftTab === 'vInsta')), H = document.documentElement;
-    H.classList.toggle('ignth-light', on && ignTh === 'light'); H.classList.toggle('ignth-dark', on && ignTh === 'dark'); setTimeout(syncBar, 0);
+    IGN_TH.forEach(function (o) { if (o[0]) H.classList.toggle('ignth-' + o[0], on && ignTh === o[0]); });
+    ['--acc', '--tab', '--mine', '--mineInk'].forEach(function (k) { if (on && ignPt) H.style.setProperty(k, k === '--mineInk' ? '#fff' : ignPt, 'important'); else if (H.dataset.ignpt) H.style.removeProperty(k); });
+    if (on && ignPt) H.dataset.ignpt = '1'; else delete H.dataset.ignpt;
+    setTimeout(syncBar, 0);
   }
   function ignThemePick() {
-    menu([['', '앱 테마'], ['light', '밝게'], ['dark', '어둡게']].map(function (o) { return { label: o[1] + (ignTh === o[0] ? ' ✓' : ''), run: function () { ignTh = o[0]; try { localStorage.setItem('ign_theme', ignTh); } catch (e) {} ignThemeSync(); } }; }));
+    var ptName = (IGN_PT.filter(function (o) { return o[0] === ignPt; })[0] || ['', '기본'])[1];
+    menu(IGN_TH.map(function (o) { return { label: o[1] + (ignTh === o[0] ? '  ✓' : ''), run: function () { ignTh = o[0]; try { localStorage.setItem('ign_theme', ignTh); } catch (e) {} ignThemeSync(); } }; })
+      .concat([{ label: '포인트 색 · ' + ptName, run: function () { setTimeout(function () {
+        menu(IGN_PT.map(function (o) { return { label: o[1] + (ignPt === o[0] ? '  ✓' : ''), run: function () { ignPt = o[0]; try { localStorage.setItem('ign_point', ignPt); } catch (e) {} ignThemeSync(); } }; }));
+      }, 60); } }]));
   }
   function igRedo(id) {        // 캐릭터 글 내용 다시 받기
     var x = igFind(id); if (!x) return; if (igAsking['r' + id]) { toast('글을 다시 쓰는 중입니다'); return; }

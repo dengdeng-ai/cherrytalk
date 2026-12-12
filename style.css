@@ -2088,3 +2088,9 @@ html.ignth-dark #vInsta .igph.igdesc{background:#161616;color:#a0a0a0}html.ignth
 .quote.igq .igqt svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;opacity:.6}
 .acts.cbk{display:flex;gap:8px;justify-content:flex-start}
 html.pc #vChat.novel .bar .pill .send,html.pc #vChat.facechat .bar .pill .send{margin-left:4px}       /* PC 현실방: * 버튼이 가운데 뜨지 않게 전송 옆으로 */
+html.ignth-cream{--bg:#f7f1e6!important;--bar:#f7f1e6!important;--card:#fbf7ef!important;--ink:#2b2622!important;--sub:#8a7f72!important;--line:#e4dccd!important;--acc:#2b2622!important;--accSoft:#eee6d8!important;--mine:#2b2622!important;--mineInk:#fff!important;--chip:#eee6d8!important;--field:#f1eadd!important;--paper:#fbf7ef!important;--tab:#2b2622!important}
+html.ignth-gray{--bg:#f1f2f4!important;--bar:#f1f2f4!important;--card:#fff!important;--ink:#1c1e21!important;--sub:#6b7078!important;--line:#dcdfe4!important;--acc:#1c1e21!important;--accSoft:#e6e8ec!important;--mine:#1c1e21!important;--mineInk:#fff!important;--chip:#e6e8ec!important;--field:#e9ebef!important;--paper:#fff!important;--tab:#1c1e21!important}
+html.ignth-dim{--bg:#15202b!important;--bar:#15202b!important;--card:#1c2833!important;--ink:#eef2f5!important;--sub:#8b98a5!important;--line:#2b3947!important;--acc:#eef2f5!important;--accSoft:#22303c!important;--mine:#eef2f5!important;--mineInk:#15202b!important;--chip:#22303c!important;--field:#1c2833!important;--paper:#1c2833!important;--tab:#eef2f5!important}
+html.ignth-cream .ignedit,html.ignth-gray .ignedit,html.ignth-dim .ignedit{background:var(--chip)}
+html.ignth-dim #vInsta .igph.igdesc{background:#1c2833;color:#8b98a5}html.ignth-dim #vInsta .igph.igdesc span{color:#c5ced6}
+.viewer{top:var(--tbh,0px)}html.pc .viewer{top:calc(var(--tbh,0px) / var(--uiz))}       /* 설치한 PC 앱: 사진 · 스토리 보기가 제목 줄 밑으로 */
