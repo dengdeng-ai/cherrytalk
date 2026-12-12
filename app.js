@@ -1879,7 +1879,7 @@
       var b = e.target.closest('.cymg button'); if (!b) return; var m = b.textContent; closeLayer(); cySetMood(m);
     };
   }
-  var CYPRE = [['앱 테마', '', '', '', 'app'], ['하늘', '#cfe0f5', '#2f5f9e'], ['물빛', '#dcebf5', '#2f6f99'], ['크림', '#fff3d6', '#930501'], ['민트', '#d6eee4', '#2e7d64'], ['풀잎', '#e6f2e8', '#3f8a55'], ['라일락', '#f0e6f7', '#7c6bb1'], ['겨자', '#f7f0d4', '#a07f1f'], ['모래', '#ece3d3', '#7a5a3a'], ['회색', '#e6e6e6', '#333333'], ['밤', '#23252b', '#c9a227'], ['핫핑크', '', '', '', 'goth', '#1c171b', '#ff3f9a']];
+  var CYPRE = [['앱 테마', '', '', '', 'app'], ['하늘', '#cfe0f5', '#2f5f9e'], ['물빛', '#dcebf5', '#2f6f99'], ['크림', '#fff3d6', '#930501'], ['민트', '#d6eee4', '#2e7d64'], ['풀잎', '#e6f2e8', '#3f8a55'], ['라일락', '#f0e6f7', '#7c6bb1'], ['겨자', '#f7f0d4', '#a07f1f'], ['모래', '#ece3d3', '#7a5a3a'], ['회색', '#e6e6e6', '#333333'], ['잿빛', '#ebebeb', '#444444'], ['와인', '#f5e3e4', '#8e1c24'], ['밤', '#23252b', '#c9a227'], ['핫핑크', '', '', '', 'goth', '#1c171b', '#ff3f9a']];
   function cyPresetHTML(c) {
     return '<div class="cypre">' + CYPRE.map(function (p, i) { var th = c.theme === 'goth' ? 'goth' : 'app', on = (c.skin || '') === p[1] && (c.point || '') === p[2] && (!p[4] || p[4] === th); return '<button type="button" data-pre="' + i + '"' + (on ? ' class="on"' : '') + '><i style="background:' + (p[5] || p[1] || 'var(--bg)') + '"><em style="background:' + (p[6] || p[2] || 'var(--acc)') + '"></em></i>' + p[0] + '</button>'; }).join('') + '</div>';
   }
