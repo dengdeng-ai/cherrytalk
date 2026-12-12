@@ -809,6 +809,9 @@ def mem_host(cfg):
     if GROUP or not FACE:
         return None
     me, pid = persona_of(cfg, ROOM), room_pid(cfg)
+    g = next((x for x in cfg.get('rooms') or [] if x.get('id') == ROOM), None) or {}
+    if g.get('pair') and re.fullmatch(r'[a-z0-9_-]{1,40}', str(g['pair'])) and any(rid == g['pair'] and not face for rid, _, face in one_rooms(cfg, pid)):      # 이어 둔 문자방
+        return 'data/chat.json' if g['pair'] == 'main' else f"data/rooms/{g['pair']}.json"
     for rid, era, face in one_rooms(cfg, pid):
         if not face and era == ERA and persona_of(cfg, rid) == me:
             return 'data/chat.json' if rid == 'main' else f'data/rooms/{rid}.json'
@@ -1899,11 +1902,19 @@ def scene_note(store, cfg):
     cur = v[ends[-1] + 1:] if ends else v
     note = next((str(r.get('note') or '').strip() for r in reversed(cur) if r.get('sceneStart') and str(r.get('note') or '').strip()), '')
     place = next((str(r.get('place') or '').strip() for r in reversed(cur) if r.get('sceneStart') and str(r.get('place') or '').strip()), '')
+    apart = bool(next((r.get('apart') for r in reversed(cur) if r.get('sceneStart')), False))
     if not note and ends and len(cur):
         note = str(v[ends[-1]].get('note') or '').strip()
-    if not note and not place:
+    if not note and not place and not apart:
         return ''
     u = C(cfg, 'user_name')
+    if apart:          # 따로 있는 장면: 한자리에 없고 서로 메시지만 주고받음
+        return fix_josa(f"# 이번 장면 ({u}이(가) 정함, 장면 끝까지 꼭 따라. 아래 '직접 만나서 같이 있다'는 말보다 이게 먼저)\n"
+                        f"둘은 지금 한자리에 있지 않아. {u}은(는) {place or '자기 있는 곳'}에 있고, 너는 지금 시각에 네가 있을 만한 다른 곳에 있어. 서로 메신저로만 얘기하는 중이야.\n"
+                        f"- 지문은 네 쪽 모습만 써(네가 있는 곳, 하고 있는 행동). 대사는 네가 보내는 메시지야.\n"
+                        f"- {u}의 지문은 {u} 쪽 모습이라 너한테는 안 보여. 너는 {u}이(가) 보낸 메시지 내용만 알아. 안 보이는 걸 아는 척하지 마.\n"
+                        f"- {u}이(가) 만나자고 하거나 불러내기 전에는 찾아가지 마. 문 앞에 와 있다는 식으로 장면을 옮기지도 마.\n"
+                        + (f"지침: {note}\n" if note else '') + "\n")
     return fix_josa(f"# 이번 장면 ({u}이(가) 정함, 장면 끝까지 꼭 따라)\n" + (f"장소: {place} (따로 옮겨 가는 흐름이 없으면 여기서)\n" if place else '') + (f"지침: {note}\n" if note else '') + "\n")
 
 

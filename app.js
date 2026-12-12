@@ -3797,9 +3797,16 @@
   // 문자방 ↔ 현실방 짝 (같은 사람, 같은 시대, 같은 프로필)
   function pairOf(r) {
     var x = roomInfo(r); if (x.group) return null;
-    var pid = x.pid, era = x.era === 'now' ? 'now' : '', me = roomMe(r);
-    if (x.face) { var tid = era === 'now' ? pid + '-now' : pid; return { id: tid, face: false, pid: pid, era: era }; }
-    var f = groups().filter(function (g) { return g.face && (g.members || []).length === 1 && g.members[0] === pid && (g.era === 'now' ? 'now' : '') === era && roomMe(g.id) === me; })[0];
+    var pid = x.pid, era = x.era === 'now' ? 'now' : '', me = roomMe(r), gs = groups(), g0 = gs.find(function (g) { return g.id === r; }) || {};
+    var has = function (id) { return id === pid || id === pid + '-now' || gs.some(function (g) { return g.id === id; }); };
+    if (x.face) {        // 현실방 → 문자방: 이어 둔 방 먼저, 없으면 같은 프로필로 쓰는 문자방
+      var tid = era === 'now' ? pid + '-now' : pid;
+      if (g0.pair && has(g0.pair)) tid = g0.pair;
+      else if (roomMe(tid) !== me) { var t2 = gs.filter(function (g) { return !g.face && !g.self && (g.members || []).length === 1 && g.members[0] === pid && (g.era === 'now' ? 'now' : '') === era && roomMe(g.id) === me; })[0]; if (t2) tid = t2.id; }
+      return { id: tid, face: false, pid: pid, era: era };
+    }
+    var fs = gs.filter(function (g) { return g.face && (g.members || []).length === 1 && g.members[0] === pid && (g.era === 'now' ? 'now' : '') === era && roomMe(g.id) === me; });
+    var f = fs.filter(function (g) { return g.pair === r; })[0] || fs.filter(function (g) { return !g.pair || !has(g.pair); })[0] || fs[0];        // 이 방에 이어 둔 현실방 먼저 (분기는 뒤)
     return { id: f ? f.id : '', face: true, pid: pid, era: era, me: me };
   }
   async function switchPair() {
@@ -3807,7 +3814,7 @@
     var id = p.id;
     if (p.face && !id) {
       id = 'r' + Date.now().toString(36);
-      try { await saveRooms(function (rs) { rs.push({ id: id, name: pname(p.pid), members: [p.pid], era: p.era || undefined, face: true, persona: p.me === 'me' ? undefined : p.me.slice(3) }); }); } catch (e) { fail(e); return; }
+      try { await saveRooms(function (rs) { var from = room; rs.push({ id: id, name: pname(p.pid), members: [p.pid], era: p.era || undefined, face: true, persona: p.me === 'me' ? undefined : p.me.slice(3), pair: from }); }); } catch (e) { fail(e); return; }
     } else if (!p.face && p.era === 'now' && !groups().some(function (g) { return g.id === id; })) {
       try { await saveRooms(function (rs) { rs.push({ id: id, name: pname(p.pid), members: [p.pid], era: 'now' }); }); } catch (e) { fail(e); return; }
     }
@@ -3970,7 +3977,7 @@
       if (m.callEnd && (m.callEnd.missed || all.some(function (x) { return x.incoming && x.call === m.callEnd.id; }))) { h.push('<div class="row him callrow" id="m-' + esc(m.id) + '"><div class="col"><div class="b callb"><button type="button" class="callcard" ' + (m.callEnd.missed ? 'data-callback="1"' : 'data-callv="' + esc(m.callEnd.id) + '"') + '><svg viewBox="0 0 24 24"><path d="M5 4.5h3l1.5 4-2 1.3a11 11 0 0 0 6.7 6.7l1.3-2 4 1.5v3a1.5 1.5 0 0 1-1.6 1.5A16 16 0 0 1 3.5 6.1 1.5 1.5 0 0 1 5 4.5z"/></svg><span><b>음성통화</b><small' + (m.callEnd.missed ? ' class="miss"' : '') + '>' + (m.callEnd.missed ? '부재중' : mmss(m.callEnd.sec || 0)) + '</small></span></button></div></div><div class="meta"><span>' + timeLabel(m.at) + '</span></div></div>'); return; }
       if (m.callEnd) { h.push('<div class="row ' + (m.from === 'me' ? 'me' : 'him') + ' callrow" id="m-' + esc(m.id) + '"><div class="col"><div class="b callb"><button type="button" class="callcard" data-callv="' + esc(m.callEnd.id) + '"><svg viewBox="0 0 24 24"><path d="M5 4.5h3l1.5 4-2 1.3a11 11 0 0 0 6.7 6.7l1.3-2 4 1.5v3a1.5 1.5 0 0 1-1.6 1.5A16 16 0 0 1 3.5 6.1 1.5 1.5 0 0 1 5 4.5z"/></svg><span><b>음성통화</b><small>' + (m.callEnd.sec ? mmss(m.callEnd.sec) : '취소') + '</small></span></button></div></div><div class="meta"><span>' + timeLabel(m.at) + '</span></div></div>'); return; }
       if (m.cont && info.face) return;
-      if (m.sceneStart) { h.push('<div class="day skipline scend scstart" data-id="' + esc(m.id) + '" data-scnote="' + esc(m.id) + '" id="m-' + esc(m.id) + '">장면 시작' + (m.place ? '<em class="scnote scpln">' + esc(m.place) + '</em>' : '') + (m.note ? '<em class="scnote">' + esc(m.note) + '</em>' : '') + '</div>'); return; }
+      if (m.sceneStart) { h.push('<div class="day skipline scend scstart" data-id="' + esc(m.id) + '" data-scnote="' + esc(m.id) + '" id="m-' + esc(m.id) + '">장면 시작' + (m.apart ? ' · 따로' : '') + (m.place ? '<em class="scnote scpln">' + esc(m.place) + '</em>' : '') + (m.note ? '<em class="scnote">' + esc(m.note) + '</em>' : '') + '</div>'); return; }
       if (m.sceneEnd) { h.push('<div class="day skipline scend" data-id="' + esc(m.id) + '" data-scnote="' + esc(m.id) + '" id="m-' + esc(m.id) + '">장면 끝' + (m.note ? '<em class="scnote">' + esc(m.note) + '</em>' : '') + '</div>'); return; }
       if (m.skip || m.cont) { h.push('<div class="day skipline" data-id="' + esc(m.id) + '" id="m-' + esc(m.id) + '"><svg viewBox="0 0 24 24">' + (m.skip ? '<circle cx="12" cy="12.5" r="7.5"/><path d="M12 8.5v4l2.5 2M10 3h4"/>' : '<path d="M6 6l6 6-6 6M13 6l6 6-6 6"/>') + '</svg>' + esc(m.skip || ('이어서 · ' + (m.contLabel || ''))) + '</div>'); return; }
       if (info.novel && m.illu && m.img) { h.push('<div class="row nvrow illurow" id="m-' + esc(m.id) + '"><div class="photo nvill' + (m.land ? ' land' : '') + '" data-img="' + esc(m.img) + '" data-id="' + esc(m.id) + '"></div></div>'); return; }      // 장면 삽화
@@ -4608,11 +4615,12 @@
   function sceneBox(place) {        // 장면 시작: 장소 + 지침
     return new Promise(function (res) {
       layer.className = 'layer mid';
-      layer.innerHTML = '<div class="box ebs scbox"><h3>장면 시작</h3><input class="eline scpl" placeholder="장소" maxlength="40"><textarea placeholder="이번 장면 지침"></textarea><div class="acts"><button class="btn" type="button">취소</button><button class="btn pri" type="button">시작</button></div></div>';
+      layer.innerHTML = '<div class="box ebs scbox"><h3>장면 시작</h3><input class="eline scpl" placeholder="장소" maxlength="40"><textarea placeholder="이번 장면 지침"></textarea><button type="button" class="plsh scap" aria-pressed="false"><span>따로 있는 장면</span><i></i></button><div class="acts"><button class="btn" type="button">취소</button><button class="btn pri" type="button">시작</button></div></div>';
       var pl = $('.scpl', layer), ta = $('textarea', layer); pl.value = place || ''; layer.hidden = false; grow(ta, 140); ta.oninput = function () { grow(ta, 140); }; (place ? ta : pl).focus();
       var bs = layer.querySelectorAll('.acts button');
       bs[0].onclick = function () { closeLayer(); res(null); };
-      bs[1].onclick = function () { var v = { place: pl.value.trim(), note: ta.value.trim() }; closeLayer(); res(v); };
+      var ap = $('.scap', layer); ap.onclick = function () { ap.setAttribute('aria-pressed', ap.getAttribute('aria-pressed') === 'true' ? 'false' : 'true'); };
+      bs[1].onclick = function () { var v = { place: pl.value.trim(), note: ta.value.trim(), apart: ap.getAttribute('aria-pressed') === 'true' }; closeLayer(); res(v); };
     });
   }
   async function startScene() {        // 장면 시작: 앞 장면이 안 끝났으면 끝내고, 장소 · 이번 장면 지침을 붙여 새로 시작
@@ -4620,7 +4628,7 @@
     var sc = await sceneBox(lastPl); if (sc == null) return; var nt = sc.note;
     var lm = store.chat[store.chat.length - 1];
     if (store.chat.length && !(lm && (lm.sceneEnd || lm.sceneStart))) send({ sceneEnd: true });
-    var sm = { sceneStart: true }; if (nt.trim()) sm.note = nt.trim().slice(0, 500); if (sc.place) { sm.place = sc.place.slice(0, 40); sm.state = [['장소', sm.place]]; }
+    var sm = { sceneStart: true }; if (nt.trim()) sm.note = nt.trim().slice(0, 500); if (sc.place) { sm.place = sc.place.slice(0, 40); sm.state = [['장소', sm.place]]; } if (sc.apart) sm.apart = true;
     send(sm);
   }
   function plusAct(k) {
@@ -4837,7 +4845,7 @@
     var pv = roomMe(r), mem = x.group ? x.members : [x.pid];
     try {
       await Core.modifyJSON(RP(nid), EMPTY(), function (d) { norm(d); d.chat = copy; d.memory = JSON.parse(JSON.stringify(store.memory || {})); d.answered_upto = lastMe ? lastMe.at : ''; return d; }, '분기');
-      await saveRooms(function (rs) { rs.push({ id: nid, name: x.name.replace(/ \(분기\d*\)$/, '') + ' (분기)', members: mem, era: x.era === 'now' ? 'now' : '', persona: pv === 'me' ? undefined : pv.slice(3), face: x.face || undefined }); });
+      await saveRooms(function (rs) { rs.push({ id: nid, name: x.name.replace(/ \(분기\d*\)$/, '') + ' (분기)', members: mem, era: x.era === 'now' ? 'now' : '', persona: pv === 'me' ? undefined : pv.slice(3), face: x.face || undefined, novel: x.novel || undefined, imp: x.imp || undefined, pair: (groups().find(function (g) { return g.id === r; }) || {}).pair || undefined }); });
       toast('분기했습니다'); openRoom(nid);
     } catch (e) { fail(e); }
   }
@@ -4899,13 +4907,17 @@
     if (c) c.textContent = n ? n + '개 선택' : '';
     document.querySelectorAll('.capbar .cok').forEach(function (b) { b.disabled = !n; });
   }
+  function capRows() {        // 고를 수 있는 줄. 현실방은 한 메시지가 지문 · 말풍선 여러 줄로 나뉘어 같은 id를 쓰니까 id마다 한 번만
+    var seen = {}, out = []; [].forEach.call(log.querySelectorAll('.row[id]:not(.typing)'), function (x) { if (!seen[x.id]) { seen[x.id] = 1; out.push(x); } }); return out;
+  }
+  function capIdx(rows, r) { for (var k = 0; k < rows.length; k++) if (rows[k].id === r.id) return k; return -1; }
   log.addEventListener('click', function (e) {
     if (!capSel) return;
     var r = e.target.closest('.row[id]'); if (!r || r.classList.contains('typing')) return;
     e.stopPropagation(); e.preventDefault();
     if (log.dataset.capdrag) return;
     var id = r.id.slice(2);
-    var rows = [].slice.call(log.querySelectorAll('.row[id]:not(.typing)')), b = rows.indexOf(r);
+    var rows = capRows(), b = capIdx(rows, r);
     var on = rows.map(function (x, k) { return capSel[x.id.slice(2)] ? k : -1; }).filter(function (k) { return k >= 0; });
     var setR = function (a, z) { capSel = {}; for (var k = Math.min(a, z); k <= Math.max(a, z); k++) capSel[rows[k].id.slice(2)] = 1; };
     if (!on.length) capSel[id] = 1;                                   // 처음: 하나
@@ -4929,7 +4941,7 @@
     }
     function apply() {
       if (!dr) return;
-      var rows = [].slice.call(log.querySelectorAll('.row[id]:not(.typing)')), a = rows.indexOf(dr.start), cur = rowAt(lastY), b = cur ? rows.indexOf(cur) : dr.lastIdx;
+      var rows = capRows(), a = capIdx(rows, dr.start), cur = rowAt(lastY), b = cur ? capIdx(rows, cur) : dr.lastIdx;
       if (b < 0 || a < 0) return; dr.lastIdx = b;
       var sel = {}; Object.keys(dr.base).forEach(function (k) { sel[k] = 1; });
       for (var i = Math.min(a, b); i <= Math.max(a, b); i++) { var id = rows[i].id.slice(2); if (dr.on) sel[id] = 1; else delete sel[id]; }
