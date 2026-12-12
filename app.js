@@ -755,6 +755,10 @@
     if (curTab === 'vSet' && dirty && b.dataset.tab !== 'vSet') { toast('저장하거나 되돌려 주세요'); return; }
     if (b.dataset.tab === 'vSet' && !dirty) showSec('');
     if (curTab === 'vSet' && b.dataset.tab === 'vSet') { $('#setBody').scrollTo({ top: 0, behavior: 'smooth' }); return; }
+    if (b.dataset.tab === 'vInsta' && PC && !HOMPY && !SOLO) {        // PC: 홈피는 따로 창이라 어느 쪽을 열지 고름 (열려 있는 창도 따라 바뀜)
+      menu([['', '미니홈피'], ['now', 'Instagram']].map(function (o) { return { label: o[1] + (igEra === o[0] ? '  ✓' : ''), run: function () { igEra = o[0]; try { localStorage.setItem('ig_era', igEra); } catch (er) {} popHompy(); } }; }));
+      return;
+    }
     if (b.dataset.tab === 'vInsta') {        // 홈피 탭을 빠르게 두 번 누르면 미니홈피 ↔ 인스타
       var tn = Date.now(), dbl = tn - (b._t || 0) < 380; b._t = dbl ? 0 : tn;
       if (dbl) { haptic(); if (!(wide() ? leftTab === 'vInsta' : curTab === 'vInsta')) go('vInsta'); igSetEra(igEra === 'now' ? '' : 'now'); return; }
@@ -990,6 +994,10 @@
   var igN = { who: '', list: '' };        // 인스타: 보고 있는 프로필, 글 목록으로 펼친 글
   function eraOK(x) { return igEra === 'now' ? (x.era === 'now' || !!x.story) : x.era !== 'now'; }
   function igSetEra(e) { igEra = e === 'now' ? 'now' : ''; try { localStorage.setItem('ig_era', igEra); } catch (er) {} igN.who = ''; igN.list = ''; if (!wide() && !PC) cySplash(); renderInsta(); var F = $('#igFeed'); if (F) F.scrollTop = 0; syncBar && setTimeout(syncBar, 0); }
+  addEventListener('storage', function (e) {        // 다른 창에서 미니홈피 ↔ 인스타를 바꾸면 이 창도 따라감
+    if (e.key !== 'ig_era') return; var v = e.newValue === 'now' ? 'now' : ''; if (v === igEra) return;
+    if (HOMPY) igSetEra(v); else igEra = v;
+  });
   function igNowRender(L) {        // 인스타(현재): 스토리 줄 · 피드 · 프로필 격자
     document.documentElement.classList.remove('cyskinon'); L.style.background = '';
     var all = insta.posts.filter(function (x) { return x.era === 'now' && !x.story; }).sort(function (a, b) { return tms(b.at) - tms(a.at); });
