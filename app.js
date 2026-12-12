@@ -1017,7 +1017,7 @@
     }
     var vk = igN.who + '|' + igN.list, same = L.dataset.ignv === vk, st = L.scrollTop, hh = L.scrollHeight;
     L.style.minHeight = same ? hh + 'px' : ''; L.innerHTML = h; igFill(L); L.dataset.ignv = vk;
-    if (same) { var putN = function () { if (L.dataset.ignv === vk && Math.abs(L.scrollTop - st) > 4) L.scrollTop = st; }; L.scrollTop = st; requestAnimationFrame(putN); setTimeout(putN, 120); setTimeout(putN, 400); setTimeout(function () { putN(); L.style.minHeight = ''; }, 900); }        // 하트 · 댓글로 다시 그려도 보던 자리 그대로
+    if (same) { var putN = function () { if (L.dataset.ignv === vk && st > 4 && L.scrollTop < 4) L.scrollTop = st; }; L.scrollTop = st; requestAnimationFrame(putN); setTimeout(putN, 120); setTimeout(putN, 400); setTimeout(function () { putN(); L.style.minHeight = ''; }, 900); }        // 하트 · 댓글로 다시 그려도 보던 자리 그대로
     else if (igN.list) { var el = L.querySelector('[data-igp="' + igN.list + '"]'); if (el) el.scrollIntoView(); }
     else L.scrollTop = 0;
   }
@@ -1655,7 +1655,7 @@
       + '<div class="rings">' + ring + ring + ring + ring + '</div><div class="panel left">' + left + '</div>'
       + '<div class="panel right"><div class="rscroll"><div class="sec on">' + body + '</div></div></div></div></div></div></div>';
     W.dataset.rkey = rkey;
-    if (rsame && rst > 0) { var rs1 = $('.rscroll', W), sec1 = rs1 && rs1.querySelector('.sec'); if (rs1) { if (sec1) sec1.style.minHeight = rsh + 'px'; var putS = function () { if (W.dataset.rkey === rkey && rs1.isConnected) rs1.scrollTop = rst; }; putS(); requestAnimationFrame(putS); setTimeout(putS, 120); setTimeout(function () { putS(); if (sec1) sec1.style.minHeight = ''; }, 900); } }
+    if (rsame && rst > 0) { var rs1 = $('.rscroll', W), sec1 = rs1 && rs1.querySelector('.sec'); if (rs1) { if (sec1) sec1.style.minHeight = rsh + 'px'; var putS = function () { if (W.dataset.rkey === rkey && rs1.isConnected && rs1.scrollTop < 4) rs1.scrollTop = rst; }; putS(); requestAnimationFrame(putS); setTimeout(putS, 120); setTimeout(function () { putS(); if (sec1) sec1.style.minHeight = ''; }, 900); } }
     var rmW = $('#room', W); if (rmW && window.CYROOM) try { window.CYROOM.show(rmW, cyRoomOf(who).kind, cyLines(who), cyRoomPub(who)); } catch (e) { console.warn(e); }
     $('.heads .title', W).textContent = c.title; var ad = isX ? (cyHome(who).addr || '') : (igCfg(who).id || (who === 'me' ? '' : who)); $('.heads .url', W).textContent = ad ? 'http://www.cyworld.com/' + ad : '';
     var ip = $('.intro', W); if (ip) ip.textContent = inf.intro || '';
