@@ -2272,10 +2272,11 @@
     var base = ignIsMe(acct) ? 'me' : acct;
     return insta.posts.filter(function (x) { return x.story && x.by === base && !igLive(x) && (base !== 'me' || ignDp(x) === acct); }).sort(function (a, b) { return tms(b.at) - tms(a.at); });
   }
-  function igStory(who, arch) {
+  function igStory(who, arch, startId) {
     var list = arch ? igArch(who) : insta.posts.concat(ext.posts).filter(function (x) { return x.story && x.by === who && igLive(x); }); if (!list.length) return;
     if (arch) who = ignIsMe(who) ? 'me' : who;
     var i = 0, v = document.createElement('div'); v.className = 'viewer igsv'; document.body.appendChild(v);
+    if (startId) list.forEach(function (y, k) { if (y.id === startId) i = k; });
     var draw = function () {
       var x = list[i];
       v.innerHTML = '<div class="igsbar">' + list.map(function (_, k) { return '<i' + (k <= i ? ' class="on"' : '') + '></i>'; }).join('') + '</div><div class="igsh"><div class="av" data-pid="' + esc(igAvPid(who === 'me' && list[i] ? ignDp(list[i]) : who)) + '"></div><b>' + esc(igWho(who === 'me' && list[i] ? ignDp(list[i]) : who)) + '</b><span>' + igAgo(x.at) + '</span>' + (who === 'me' && !arch ? '<button type="button" class="igsadd">추가</button>' : '') + '<button type="button" class="igsdel igsmore" aria-label="더 보기">수정</button></div>' + igPhoto(x) + (x.caption ? '<div class="igstx">' + esc(x.caption) + '</div>' : '')
@@ -4475,7 +4476,11 @@
       }
       lastTap = { id: tid, t: now2 };
     }
-    var iq = e.target.closest('[data-igq]'); if (iq) { var px = insta.posts.filter(function (y) { return y.id === iq.dataset.igq; })[0]; if (!px) { toast('지워진 글입니다'); return; } if (px.story) { go('vInsta'); if (igEra !== 'now') igSetEra('now'); if (igLive(px)) igStory(px.by); else igStory(ignDp(px), true); } else igDetail(px.id); return; }
+    var iq = e.target.closest('[data-igq]'); if (iq) {
+      var qid = iq.dataset.igq, openQ = function (px) { if (px.story) { if (igLive(px)) igStory(px.by, false, px.id); else igStory(ignDp(px), true, px.id); } else igDetail(px.id); };
+      var px = igFind(qid);
+      if (px) openQ(px); else Promise.resolve(loadInsta()).catch(function () {}).then(function () { var p2 = igFind(qid); if (p2) openQ(p2); else toast('지워진 글입니다'); });        // 인스타를 아직 안 읽었으면 읽고 나서
+      return; }        // 스토리는 그 자리에서 그 장면부터 열림
     var qg = e.target.closest('[data-qgo]'); if (qg) { jumpTo(qg.dataset.qgo); return; }
     var cv = e.target.closest('[data-callv]'); if (cv) { callScript(cv.dataset.callv); return; }
     var cb = e.target.closest('[data-callback]'); if (cb) { SND.start(); callFrom(room); return; }
