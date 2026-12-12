@@ -222,6 +222,7 @@ PROMPT_DEF = {"wooju": {"character": "{ai}. 남, 22세(1983.5.5), 성운대 정�
 ROOMS_DEF = [{'id': 'house', 'name': '천사하우스', 'members': ['main', 'bomin']},
              {'id': 'haedam', 'name': '해담고', 'members': ['main', 'chanhee']}]
 FACE = False        # 대면 방(직접 만나서 같이 있는 장면)이면 True
+IMP = ''            # 대면 방 사칭 정도: '' 안 함 · 'act' 행동만 · 'all' 대사까지
 NOVEL = False       # 대면 방을 소설 글로 쓸 때 (아니면 말풍선 한 줄씩: 대사 · *행동*)
 GROUP = []          # 단톡이면 [(인물 id, 그 인물 설정), ...]
 ROOM_NAME = ''
@@ -385,7 +386,7 @@ def setup_room(cfg, room):
 
 
 def _setup_room(cfg, room):
-    global STORE, ROOM_NAME, ARCHIVE, ERA, FACE, NOVEL
+    global STORE, ROOM_NAME, ARCHIVE, ERA, FACE, NOVEL, IMP
     room = (room or 'main').strip()
     if room == 'main':
         return cfg
@@ -404,6 +405,7 @@ def _setup_room(cfg, room):
     if g.get('face'):
         FACE = True
         NOVEL = bool(g.get('novel'))
+        IMP = g.get('imp') if g.get('imp') in ('act', 'all') else ''
     if len(g.get('members') or []) == 1:   # 따로 만든 1:1 방
         return person_cfg(cfg, g['members'][0])
     GROUP[:] = [(m, person_cfg(cfg, m)) for m in g.get('members') or []]
@@ -416,6 +418,15 @@ def _setup_room(cfg, room):
 GROUP_RULE = ('- 할 말 있는 사람만 말해. 한 명만 답해도 되고, 둘이 서로 받아쳐도 돼.\n'
               '- 가끔은 {user} 말과 상관없이 저들끼리 얘기가 새도 돼.\n'
               '- 각자 자기 말투 그대로. 다른 사람 말투를 따라 하지 마.')
+
+
+def imp_rule(u):
+    """대면 방: 상대(유저) 몫을 어디까지 대신 써도 되는지 (방 설정 '사칭')"""
+    if IMP == 'all':
+        return f"장면을 이어가는 데 필요하면 {u}의 행동과 짧은 대사도 네가 써도 돼. {u}의 큰 결정이나 속마음을 단정하지는 마."
+    if IMP == 'act':
+        return f"장면을 이어가는 데 필요하면 {u}의 작은 동작, 표정, 몸의 반응은 네가 써도 돼. {u}의 말과 결정, 속마음은 대신 쓰지 마."
+    return f"{u}의 말이나 행동, 속마음은 대신 쓰지 마."
 
 
 def world_note(cfg):
@@ -1580,7 +1591,7 @@ def make_chat(store, cfg):
                            f"- 답은 딱 한 줄. 말 한마디, 평소 말투 그대로 짧게. 줄바꿈해서 여러 줄 쓰지 마.\n"
                            f"- 행동 지문은 꼭 필요할 때만, 그 줄 맨 앞에 *별표*로 짧게(주어 붙인 3인칭 현재형. 예: *그는 라이터를 켠다* 뭐.). 대부분은 말만.\n"
                            f"- 속마음, 감정 설명, 배경 묘사는 쓰지 마. 눈에 보이는 몸짓만.\n"
-                           f"- {u}의 말이나 행동은 대신 쓰지 마. {u}의 줄이 *별표*면 {u}의 행동이야. {u}의 말이 (사진: ...) 한 줄이면 그 자리에서 보여준 거야.\n"
+                           f"- {imp_rule(u)} {u}의 줄이 *별표*면 {u}의 행동이야. {u}의 말이 (사진: ...) 한 줄이면 그 자리에서 보여준 거야.\n"
                            f"- 사진, 이모티콘, 송금, 전화, 반응, 상메는 없어.\n"
                            + (f"- 정말 그림으로 남길 만한 순간에만(열 번에 한 번 이하) 맨 끝에 한 줄로 (삽화: 지금 장면 한 컷 — 누가 어디서 무엇을 하는지, 표정, 구도). 말풍선엔 안 보이고 그림으로만 나가.\n" if cfg.get('nai_on') and not GROUP else ''))
         own_f = P(cfg, 'face') or FACE_DEF.get(C(cfg, 'ai_name'), '')
@@ -1597,7 +1608,7 @@ def make_chat(store, cfg):
         prompt += fix_josa(f"\n\n# 이 방은 문자방이 아니라 소설이야\n"
                            f"- 지금 {u}이랑(랑) 직접 만나서 같이 있는 장면을 소설처럼 이어 써. 위에 있는 문자 규칙(말풍선, 짧게, 지문 금지, 띄어쓰기 대충, ~다 줄이기, 말줄임표 금지)은 이 방엔 안 맞으니 무시해.\n"
                            f"- {u}이(가) 방금 쓴 장면에서 바로 이어서.\n"
-                           f"- {u}의 말이나 행동, 속마음은 대신 쓰지 마. 끝은 {u}이(가) 받아칠 여지를 남겨.\n"
+                           f"- {imp_rule(u)} 끝은 {u}이(가) 받아칠 여지를 남겨.\n"
                            f"- 캐릭터 말투는 대사 안에서 그대로 살려. 사진, 이모티콘, 송금, 전화, 반응, 상메는 없어.\n"
                            + (f"- 대신 정말 그림으로 남길 만한 순간에만(대화 열 번에 한 번 이하, 평범한 장면엔 절대 안 붙임) 맨 끝에 한 줄로 (삽화: 지금 장면 한 컷 — 누가 어디서 무엇을 하는지, 표정, 구도) 를 붙여. 본문엔 안 보이고 그림으로만 나가.\n" if cfg.get('nai_on') and not GROUP else '') +
                            f"- {u}의 말이 (사진: ...) 한 줄이면 {u}이(가) 그 자리에서 폰이나 실물로 그 사진을 보여준 거야.\n"

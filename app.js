@@ -69,8 +69,8 @@
   function groups() { return (cfg.rooms && cfg.rooms.length) ? cfg.rooms : ROOMS_DEF; }
   function roomInfo(r) {
     var g = groups().find(function (x) { return x.id === r; });
-    if (g && (g.members || []).length === 1) return { id: r, group: false, name: g.name || pname(g.members[0]), pid: g.members[0], era: g.era || '', custom: true, self: !!g.self, face: !!g.face, novel: !!(g.face && g.novel) };
-    if (g) return { id: r, group: true, name: g.name || r, members: g.members || [], era: g.era || '', custom: true, face: !!g.face, novel: !!(g.face && g.novel) };
+    if (g && (g.members || []).length === 1) return { id: r, group: false, name: g.name || pname(g.members[0]), pid: g.members[0], era: g.era || '', custom: true, self: !!g.self, face: !!g.face, novel: !!(g.face && g.novel), imp: g.face ? (g.imp || '') : '' };
+    if (g) return { id: r, group: true, name: g.name || r, members: g.members || [], era: g.era || '', custom: true, face: !!g.face, novel: !!(g.face && g.novel), imp: g.face ? (g.imp || '') : '' };
     return { id: r, group: false, name: (cfg.room_names || {})[r] || pname(r), pid: r };
   }
   function roomList() { return [roomInfo('main')].concat(groups().map(function (g) { return roomInfo(g.id); })).concat(Object.keys(people()).map(roomInfo)); }
@@ -3692,7 +3692,7 @@
     if (x.face) {          // 현실방: 소설에 맞는 메뉴
       h += '<div class="ricard">' + riRow('search', '대화 검색') + riRow('bm', '북마크') + riRow('cap', '대화 캡처') + '</div>';      // 보기
       h += '<div class="ricard">' + riRow('mem', '기억') + (x.group ? '' : riRow('style', '문체 지침')) + riRow('model', '모델 · ' + mName) + '</div>';      // AI
-      h += '<div class="ricard">' + riRow('fstyle', '글 모양 · ' + (x.novel ? '소설' : '말풍선')) + (x.novel ? riRow('text', '화면') : '') + riRow('reload', '새로고침') + '</div>';      // 화면 (장면 시작 · 끝은 + 메뉴에)
+      h += '<div class="ricard">' + riRow('fstyle', '글 모양 · ' + (x.novel ? '소설' : '말풍선')) + riRow('imp', '사칭 · ' + (x.imp === 'all' ? '대사까지' : x.imp === 'act' ? '행동만' : '안 함')) + (x.novel ? riRow('text', '화면') : '') + riRow('reload', '새로고침') + '</div>';      // 화면 (장면 시작 · 끝은 + 메뉴에)
     } else {
       h += '<div class="ricard">' + riRow('photo', '사진') + (photos.length ? '<div class="ristrip"></div>' : '') + '</div>';
       h += '<div class="ricard">' + riRow('search', '대화 검색') + riRow('bm', '북마크') + riRow('heart', '반응 모아 보기') + riRow('cap', '대화 캡처') + (r === 'main' ? riRow('letter', '편지') : '') + '</div>';      // 보기
@@ -3738,6 +3738,7 @@
       else if (k === 'font') { menu(FONTS.map(function (f) { return { label: f[1] + (f[0] === curFont('novel') ? '  ✓' : ''), run: function () { setFont('novel', f[0]); closeLayer(); } }; })); }
       else if (k === 'text') nvText(r);
       else if (k === 'fstyle') { closeLayer(); setFaceStyle(r, !x.novel); }
+      else if (k === 'imp') { menu([['', '안 함'], ['act', '행동만'], ['all', '대사까지']].map(function (o) { return { label: o[1] + ((x.imp || '') === o[0] ? '  ✓' : ''), run: function () { closeLayer(); saveRooms(function (rs) { rs.forEach(function (y) { if (y.id === r) { if (o[0]) y.imp = o[0]; else delete y.imp; } }); }).then(function () { toast('사칭 · ' + o[1] + '(으)로 바꿨습니다'); }); } }; })); }
       else if (k === 'end') { closeLayer(); endScene(); }
       else if (k === 'regen') { closeLayer(); if (!lastReply()) toast('다시 할 답장이 없습니다'); else setTimeout(regenMenu, 200); }
       else if (k === 'mem') memSheet(r);
