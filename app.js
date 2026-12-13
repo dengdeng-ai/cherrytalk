@@ -998,6 +998,21 @@
     if (e.key !== 'ig_era') return; var v = e.newValue === 'now' ? 'now' : ''; if (v === igEra) return;
     if (HOMPY) igSetEra(v); else igEra = v;
   });
+  var keepN = 0;
+  function keepScroll(L, st, hh) {        // 목록을 다시 그린 뒤에도 보던 자리 유지. 그림이 아직 안 떠서 내용이 짧아진 동안은 밑에 빈 칸을 받쳐 둠
+    if (!(st > 4)) return;
+    var my = ++keepN, sp = document.createElement('div'), moved = false, stop = function () { moved = true; };
+    sp.className = 'kpsp'; sp.style.cssText = 'height:0;flex:none;pointer-events:none'; L.appendChild(sp);
+    L.addEventListener('touchstart', stop, { passive: true, once: true }); L.addEventListener('wheel', stop, { passive: true, once: true });
+    var fit = function (last) {
+      if (my !== keepN || !sp.isConnected) return;
+      var need = hh - (L.scrollHeight - sp.offsetHeight); sp.style.height = (last || need <= 0 ? 0 : need) + 'px';
+      if (!moved && Math.abs(L.scrollTop - st) > 2) L.scrollTop = st;
+      if (last) { L.removeEventListener('touchstart', stop); L.removeEventListener('wheel', stop); sp.remove(); if (!moved && Math.abs(L.scrollTop - st) > 2) L.scrollTop = st; }
+    };
+    fit(); requestAnimationFrame(function () { fit(); });
+    [80, 200, 450, 900, 1600, 2600].forEach(function (ms) { setTimeout(function () { fit(); }, ms); }); setTimeout(function () { fit(true); }, 4000);
+  }
   function igNowRender(L) {        // 인스타(현재): 스토리 줄 · 피드 · 프로필 격자
     document.documentElement.classList.remove('cyskinon'); L.style.background = '';
     var all = insta.posts.filter(function (x) { return x.era === 'now' && !x.story; }).sort(function (a, b) { return tms(b.at) - tms(a.at); });
@@ -1016,8 +1031,8 @@
         + (all.length ? all.slice(0, 60).map(function (x) { return igPostHTML(x); }).join('') : '<div class="ignempty"><i><svg viewBox="0 0 24 24"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.8l1.2-2h5l1.2 2h1.8A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.3"/></svg></i><b>아직 게시물이 없습니다</b></div>') + '</div>';
     }
     var vk = igN.who + '|' + igN.list, same = L.dataset.ignv === vk, st = L.scrollTop, hh = L.scrollHeight;
-    L.style.minHeight = same ? hh + 'px' : ''; L.innerHTML = h; igFill(L); L.dataset.ignv = vk;
-    if (same) { var putN = function () { if (L.dataset.ignv === vk && st > 4 && L.scrollTop < 4) L.scrollTop = st; }; L.scrollTop = st; requestAnimationFrame(putN); setTimeout(putN, 120); setTimeout(putN, 400); setTimeout(function () { putN(); L.style.minHeight = ''; }, 900); }        // 하트 · 댓글로 다시 그려도 보던 자리 그대로
+    L.innerHTML = h; igFill(L); L.dataset.ignv = vk;
+    if (same) keepScroll(L, st, hh);        // 하트 · 댓글로 다시 그려도 보던 자리 그대로
     else if (igN.list) { var el = L.querySelector('[data-igp="' + igN.list + '"]'); if (el) el.scrollIntoView(); }
     else L.scrollTop = 0;
   }
@@ -1665,7 +1680,7 @@
       + '<div class="rings">' + ring + ring + ring + ring + '</div><div class="panel left">' + left + '</div>'
       + '<div class="panel right"><div class="rscroll"><div class="sec on">' + body + '</div></div></div></div></div></div></div>';
     W.dataset.rkey = rkey;
-    if (rsame && rst > 0) { var rs1 = $('.rscroll', W), sec1 = rs1 && rs1.querySelector('.sec'); if (rs1) { if (sec1) sec1.style.minHeight = rsh + 'px'; var putS = function () { if (W.dataset.rkey === rkey && rs1.isConnected && rs1.scrollTop < 4) rs1.scrollTop = rst; }; putS(); requestAnimationFrame(putS); setTimeout(putS, 120); setTimeout(function () { putS(); if (sec1) sec1.style.minHeight = ''; }, 900); } }
+    if (rsame && rst > 0) { var rs1 = $('.rscroll', W); if (rs1) keepScroll(rs1, rst, rsh); }
     var rmW = $('#room', W); if (rmW && window.CYROOM) try { window.CYROOM.show(rmW, cyRoomOf(who).kind, cyLines(who), cyRoomPub(who)); } catch (e) { console.warn(e); }
     $('.heads .title', W).textContent = c.title; var ad = isX ? (cyHome(who).addr || '') : (igCfg(who).id || (who === 'me' ? '' : who)); $('.heads .url', W).textContent = ad ? 'http://www.cyworld.com/' + ad : '';
     var ip = $('.intro', W); if (ip) ip.textContent = inf.intro || '';
@@ -1830,8 +1845,8 @@
     }
     h += (cyS.tab === 'home' || cyS.tab === 'feed' ? '' : '</section>') + '</div></div>';
     var cvk = 'cy|' + who + '|' + cyS.tab + '|' + cyS.folder, csame = L.dataset.ignv === cvk, cst = L.scrollTop;        // 공감 · 댓글로 다시 그려도 보던 자리 그대로
-    L.innerHTML = h; L.dataset.ignv = cvk;
-    if (csame) { L.scrollTop = cst; requestAnimationFrame(function () { L.scrollTop = cst; }); setTimeout(function () { if (L.dataset.ignv === cvk && Math.abs(L.scrollTop - cst) > 4 && L.scrollTop < 4) L.scrollTop = cst; }, 120); }
+    var csh = L.scrollHeight; L.innerHTML = h; L.dataset.ignv = cvk;
+    if (csame) keepScroll(L, cst, csh);
     var cc2 = igCfg(who), root2 = $('.cy2', L);
     if (cyTheme(who) === 'goth' && !cc2.skin && !cc2.point) cc2 = Object.assign({}, cc2, { skin: '#1c171b', point: '#ff3f9a' });      // 채미소 스킨: 핫핑크가 기본
     if (cc2.point) { root2.style.setProperty('--acc', cc2.point); root2.style.setProperty('--mine', cc2.point); root2.style.setProperty('--tab', cc2.point); root2.style.setProperty('--pt', cc2.point); root2.style.setProperty('--mineInk', '#fff'); root2.style.setProperty('--tabInk', '#fff'); }
