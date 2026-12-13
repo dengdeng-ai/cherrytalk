@@ -3628,7 +3628,7 @@
   }
   async function openRoom(r) {
     if (pcNarrow()) { if (!layer.hidden) closeLayer(); markRead(r); popRoom(r); renderRooms(); return; }   // PC 좁은 창: 채팅은 늘 따로 창
-    keepDraft(); leaveUI();
+    keepDraft(); leaveUI(); setTimeout(function () { try { pairPin(r); } catch (e) {} }, 2500);
     if (typeof setReply === 'function') setReply(null);
     if (typeof closeSearch === 'function') closeSearch();
     room = r; store = stores[r] || (stores[r] = EMPTY()); shown = 200; loadDraft(r);
@@ -3823,21 +3823,26 @@
     var x = roomInfo(r); if (x.group) return null;
     var pid = x.pid, era = x.era === 'now' ? 'now' : '', me = roomMe(r), gs = groups(), g0 = gs.find(function (g) { return g.id === r; }) || {};
     var has = function (id) { return id === pid || id === pid + '-now' || gs.some(function (g) { return g.id === id; }); };
-    if (x.face) {        // 현실방 → 문자방: 이어 둔 방 먼저, 없으면 같은 프로필로 쓰는 문자방
-      var tid = era === 'now' ? pid + '-now' : pid;
-      if (g0.pair && has(g0.pair)) tid = g0.pair;
-      else {
-        var ts = gs.filter(function (g) { return !g.face && !g.self && (g.members || []).length === 1 && g.members[0] === pid && (g.era === 'now' ? 'now' : '') === era; }), tOk = gs.some(function (g) { return g.id === tid; }) || era !== 'now';
-        var t2 = ts.filter(function (g) { return roomMe(g.id) === me; })[0];
-        if (tOk && roomMe(tid) === me) {} else if (t2) tid = t2.id;
-        else if (!tOk && ts.length === 1) tid = ts[0].id;        // 그 사람과 쓰는 문자방이 하나뿐이면 프로필이 달라도 그 방
-      }
-      return { id: tid, face: false, pid: pid, era: era };
+    var seen = function (id) { try { return id === 'main' || listed(roomInfo(id)); } catch (e) { return true; } };        // 목록에 보이는 방인지 (비어서 숨은 방은 뒤로)
+    if (x.face) {        // 현실방 → 문자방: 이어 둔 방 먼저, 없으면 목록에 보이는 문자방 중 같은 프로필
+      var def = era === 'now' ? pid + '-now' : pid;
+      if (g0.pair && has(g0.pair)) return { id: g0.pair, face: false, pid: pid, era: era };
+      var ts = gs.filter(function (g) { return !g.face && !g.self && (g.members || []).length === 1 && g.members[0] === pid && (g.era === 'now' ? 'now' : '') === era; }).map(function (g) { return g.id; });
+      if (ts.indexOf(def) < 0 && era !== 'now') ts.unshift(def);
+      var pool = ts.filter(seen); if (!pool.length) pool = ts;
+      var same = pool.filter(function (id) { return roomMe(id) === me; });
+      return { id: same[0] || pool[0] || def, face: false, pid: pid, era: era };
     }
     var fs = gs.filter(function (g) { return g.face && (g.members || []).length === 1 && g.members[0] === pid && (g.era === 'now' ? 'now' : '') === era && roomMe(g.id) === me; });
     var fAll = gs.filter(function (g) { return g.face && (g.members || []).length === 1 && g.members[0] === pid && (g.era === 'now' ? 'now' : '') === era; });
     var f = gs.filter(function (g) { return g.face && g.pair === r && (g.members || []).length === 1 && g.members[0] === pid; })[0] || fs.filter(function (g) { return !g.pair || !has(g.pair); })[0] || fs[0] || (fAll.length === 1 && (!fAll[0].pair || !has(fAll[0].pair)) ? fAll[0] : null);        // 현실방이 하나뿐이면 프로필이 달라도 그 방        // 이 방에 이어 둔 현실방 먼저 (분기는 뒤)
+    if (f && !seen(f.id)) { var f2 = fAll.filter(function (g) { return seen(g.id) && (g.pair === r || !g.pair || !has(g.pair)); })[0]; if (f2) f = f2; }
     return { id: f ? f.id : '', face: true, pid: pid, era: era, me: me };
+  }
+  function pairPin(r) {        // 현실방에 들어가면 짝인 문자방을 한 번 적어 둠 (서버도 같은 방을 보게)
+    var x = roomInfo(r); if (!x.face || x.group) return; var g0 = groups().find(function (g) { return g.id === r; }); if (!g0 || g0.pair) return;
+    var p = pairOf(r); if (!p || !p.id) return; try { if (p.id !== 'main' && !listed(roomInfo(p.id))) return; } catch (e) { return; }
+    saveRooms(function (rs) { rs.forEach(function (y) { if (y.id === r && !y.pair) y.pair = p.id; }); });
   }
   async function switchPair() {
     var p = pairOf(room); if (!p) return; haptic();
@@ -5681,7 +5686,7 @@
       + '<div class="two">' + fld('max_chat_replies_per_day', '하루 답장 한도', { num: 1, min: 1, max: 999 }) + fld('max_letter_replies', '편지 답글 한도', { num: 1, min: 0, max: 50 }) + '</div>'
       + fld('memory_every', '기억 정리 주기 (메시지)', { num: 1, min: 5, max: 500 })
       + '<div class="two">' + fld('history', '읽을 대화 (개)', { num: 1, min: 4, max: 200 }) + fld('history_days', '읽을 대화 (일)', { num: 1, step: 0.5, min: 0.5, max: 60 }) + '</div></details>';
-    h += secOpen('memory', '기억') + '<select class="memsel" id="memRoom">' + roomList().filter(function (x) { return x.id === 'main' || (stores[x.id] && stores[x.id].chat.length) || readAt[x.id] !== undefined; }).map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === memRoom ? ' selected' : '') + '>' + esc(x.name + (x.era === 'now' ? ' · 현대' : '') + (x.face ? ' · 현실' : '')) + '</option>'; }).join('') + '</select>'
+    h += secOpen('memory', '기억') + '<select class="memsel" id="memRoom">' + roomList().filter(function (x) { return x.id === 'main' || x.id === memRoom || listed(x); }).map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === memRoom ? ' selected' : '') + '>' + esc(x.name + (x.era === 'now' ? ' · 현대' : '') + (x.face ? ' · 현실' : '')) + '</option>'; }).join('') + '</select>'
       + '<div class="fld"><label for="memTa">지금 기억<small id="memLeft"></small></label><textarea id="memTa"></textarea></div>'
       + '<div class="btns"><button class="btn" type="button" id="memSave" disabled>기억 저장</button><button class="btn" type="button" id="memRun">지금 다시 정리</button></div><div id="memLog"></div>'
       + '<div class="fld dlyhd"><label>하루 결산</label></div><div class="btns"><button class="btn" type="button" id="dlyRun">어제 결산 다시 만들기</button><button class="btn" type="button" id="dlyCopy">최근 7일 복사</button></div><div id="dlyList"></div></details>';
