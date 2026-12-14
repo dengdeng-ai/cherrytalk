@@ -2112,6 +2112,22 @@ def ig_name(cfg, pid):
     return C(person_cfg(cfg, pid), 'ai_name')
 
 
+def ig_known(cfg):
+    """실제로 있는 사람들 이름 (캐릭터 · 나 · 내 프로필들). 지어낸 학교 사람한테 이 이름을 붙이면 안 됨"""
+    out = set()
+    for k in ig_people(cfg, True):
+        try:
+            pc = person_cfg(cfg, k)
+            out.add(str(C(pc, 'ai_name') or '').strip())
+            out.add(str((cfg.get('ai_real') if k == 'main' else ((cfg.get('people') or {}).get(k) or {}).get('real')) or '').strip())
+        except Exception:
+            pass
+    out.add(str(C(cfg, 'user_name') or '').strip())
+    for p in (cfg.get('personas') or {}).values():
+        out.add(str((p or {}).get('name') or '').strip())
+    return {re.sub(r'\s+', '', n) for n in out if len(re.sub(r'\s+', '', n)) >= 2}
+
+
 def ig_ctx(cfg, pid):
     """그 캐릭터가 현대에서 나랑 나눈 기억 (있으면)"""
     if (cfg.get('_persona') or '') != persona_of(cfg, f'{pid}-now'):        # 그 방은 다른 프로필로 나눈 대화: 섞지 않음
@@ -2561,11 +2577,14 @@ def ig_mob(cfg, post):
                      "- ㅋㅋ, ~, ^^, 외계어는 많아야 한 명. 나머지는 안 써.\n"
                      f"- {IG_MOB_WHO.get(pid, '') if au != 'me' else ''}\n"
                      f"- {who}의 평판, 성격에 맞는 반응으로(무서워하는 후배, 친한 척하는 동기, 얼굴 보고 들어온 사람 등). @이름 붙이지 마.\n"
-                     "- 이름은 흔한 한국 이름 세 글자.\n\n"
+                     "- 이름은 흔한 한국 이름 세 글자.\n"
+                     f"- 이 이름들은 실제 있는 사람이라 쓰면 안 돼: {', '.join(sorted(ig_known(cfg)))}\n\n"
                      "# 형식\n한 줄에 한 명씩:\n이름 | 댓글"), images=ig_img(post), free=True)
-    out = []
+    out, known = [], ig_known(cfg)
     for row in text.split('\n'):
         m = re.match(r'^\s*[-*·]?\s*([가-힣]{2,4})\s*[|｜:：]\s*(.+)$', row)
+        if m and m.group(1) in known:          # 지어낸 사람한테 실제 캐릭터 이름이 붙은 건 버림 (같은 사람이 두 번 단 것처럼 보임)
+            continue
         if m and len(out) < n:
             out.append((m.group(1), no_at(m.group(2))[:120]))
     return out
@@ -2674,7 +2693,7 @@ def ig_mob_guest(cfg, host, old):
                      "# 형식\n이름: (싸이 닉네임. 실명 세 글자도 되고, 특수문자 섞은 2004년식 닉도 돼. 10자 안쪽)\n방명록: (줄을 나누려면 / )"), free=True)
     nm, v = ig_field(text, '이름'), ig_field(text, '방명록')
     nm = re.sub(r'\s+', '', nm or '')[:10]
-    if not nm or nm in ('없음', '(없음)') or not v or v in ('없음', '(없음)'):
+    if not nm or nm in ('없음', '(없음)') or not v or v in ('없음', '(없음)') or any(k in nm for k in ig_known(cfg)):          # 실제 캐릭터 이름을 단 가짜 방명록은 버림
         return '', ''
     return nm, '\n'.join(x.strip() for x in v.split('/') if x.strip())[:300]
 
