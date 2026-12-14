@@ -3728,7 +3728,7 @@
     var curM = (cfg.room_model || {})[r], mName = curM ? ((AI_MODELS.filter(function (o) { return o[0] === curM; })[0] || [0, curM])[1]) : '기본';
     var af0 = !x.group ? affOf(r) : '';
     var afn = af0 ? affOf.n : null;
-    if (af0) h += '<div class="ricard riaff"><b>호감' + (afn != null ? '<em>' + AFF_ST[afn] + '</em>' : '') + '</b><span>' + esc(af0) + '</span>' + (afn != null ? '<i class="affbar">' + AFF_ST.map(function (_, k) { return '<u' + (k <= afn ? ' class="on"' : '') + '></u>'; }).join('') + '</i>' : '') + '</div>';
+    if (af0) h += '<div class="ricard riaff' + (afn != null ? ' shut' : '') + '"><b>호감' + (afn != null ? '<em>' + AFF_ST[afn] + '</em>' : '') + '</b><span>' + esc(af0) + '</span>' + (afn != null ? '<i class="affbar">' + AFF_ST.map(function (_, k) { return '<u' + (k <= afn ? ' class="on"' : '') + '></u>'; }).join('') + '</i>' : '') + '</div>';
     if (x.face) {          // 현실방: 소설에 맞는 메뉴
       h += '<div class="ricard">' + riRow('search', '대화 검색') + riRow('bm', '북마크') + riRow('cap', '대화 캡처') + '</div>';      // 보기
       h += '<div class="ricard">' + riRow('mem', '기억') + (x.group ? '' : riRow('style', '문체 지침')) + riRow('model', '모델 · ' + mName) + '</div>';      // AI
@@ -3742,6 +3742,7 @@
     h += '<div class="ricard"><h4>대화상대</h4><div class="rimem"></div></div>';
     h += '<div class="ricard">' + riRow('name', '채팅방 수정') + riRow('clear', '대화 내용 모두 지우기', 'del') + (x.custom ? riRow('leave', '채팅방 나가기', 'del') : '') + '</div>';
     box.innerHTML = h;
+    var afc = $('.riaff.shut', box); if (afc) afc.onclick = function () { afc.classList.toggle('shut'); };        // 지금 사이(칸)는 눌렀을 때만 보임
     $('.rihead b', box).textContent = x.name + (x.group ? ' ' + (mem.length + 1) : '');
     var A = $('#riAv', box);
     if (x.group) mem.slice(0, 2).forEach(function (pid) { var d = document.createElement('div'); d.className = 'av'; A.appendChild(d); avatarHTML(d, pid); });
@@ -3974,7 +3975,7 @@
     var kv = {}; sm.state.forEach(function (p) { kv[p[0]] = p[1]; });
     var head = [kv['장소'], kv['시각']].filter(Boolean).join(' · ') || '지금 상태';
     var rest = sm.state.filter(function (p) { return p[0] !== '장소' && p[0] !== '시각' && p[0] !== '제목' && p[0] !== '분위기'; });
-    var af = affOf(room); if (af) rest = rest.concat([['호감', af + (affOf.n != null ? ' · ' + AFF_ST[affOf.n] : '')]]);
+    var af = affOf(room); if (af) rest = rest.concat([['호감', af + '']]);
     bar.dataset.id = sm.id;
     bar.innerHTML = '<button type="button" class="fsth"><span></span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><div class="fstb">' + rest.map(function (p) { return '<div><b>' + esc(p[0]) + '</b><span>' + esc(p[1]) + '</span></div>'; }).join('') + '</div>';
     bar.querySelector('.fsth span').textContent = head;

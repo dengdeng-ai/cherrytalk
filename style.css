@@ -2100,3 +2100,4 @@ html.ignth-dim #vInsta .igph.igdesc{background:#1c2833;color:#8b98a5}html.ignth-
 .ricard.riaff .affbar{display:flex;gap:4px;margin-top:8px}
 .ricard.riaff .affbar u{flex:1;height:5px;border-radius:3px;background:var(--line)}
 .ricard.riaff .affbar u.on{background:var(--acc)}
+.ricard.riaff.shut b em,.ricard.riaff.shut .affbar{display:none}
