@@ -3727,7 +3727,8 @@
     var h = '<div class="rihead"><div class="' + (x.group ? 'gav big' : 'av huge') + '" id="riAv"></div><b></b></div>';
     var curM = (cfg.room_model || {})[r], mName = curM ? ((AI_MODELS.filter(function (o) { return o[0] === curM; })[0] || [0, curM])[1]) : '기본';
     var af0 = !x.group ? affOf(r) : '';
-    if (af0) h += '<div class="ricard riaff"><b>호감</b><span>' + esc(af0) + '</span></div>';
+    var afn = af0 ? affOf.n : null;
+    if (af0) h += '<div class="ricard riaff"><b>호감' + (afn != null ? '<em>' + afn + '</em>' : '') + '</b><span>' + esc(af0) + '</span>' + (afn != null ? '<i class="affbar"><u style="width:' + afn + '%"></u></i>' : '') + '</div>';
     if (x.face) {          // 현실방: 소설에 맞는 메뉴
       h += '<div class="ricard">' + riRow('search', '대화 검색') + riRow('bm', '북마크') + riRow('cap', '대화 캡처') + '</div>';      // 보기
       h += '<div class="ricard">' + riRow('mem', '기억') + (x.group ? '' : riRow('style', '문체 지침')) + riRow('model', '모델 · ' + mName) + '</div>';      // AI
@@ -3961,6 +3962,7 @@
   function affOf(r) {        // 캐릭터가 지금 나를 어떻게 보는지 한 줄 (이 방 · 짝인 방 중 최근)
     var best = null, look = function (st) { ((st && st.chat) || []).forEach(function (m) { if (m.aff && !m.hid && (!best || m.at > best.at)) best = m; }); };
     look(stores[r]); var pr = pairOf(r); if (pr) look(stores[pr]);
+    affOf.n = best && typeof best.affn === 'number' ? best.affn : null;        // 가까운 정도 0~100 (있으면)
     return best ? best.aff : '';
   }
   function renderState() {        // 현실방(한 줄): 지금 상태(시각 · 장소 · 의상 · 자세 · 상황)를 위에 접어 두기
@@ -3971,7 +3973,7 @@
     var kv = {}; sm.state.forEach(function (p) { kv[p[0]] = p[1]; });
     var head = [kv['장소'], kv['시각']].filter(Boolean).join(' · ') || '지금 상태';
     var rest = sm.state.filter(function (p) { return p[0] !== '장소' && p[0] !== '시각' && p[0] !== '제목' && p[0] !== '분위기'; });
-    var af = affOf(room); if (af) rest = rest.concat([['호감', af]]);
+    var af = affOf(room); if (af) rest = rest.concat([['호감', af + (affOf.n != null ? ' · ' + affOf.n : '')]]);
     bar.dataset.id = sm.id;
     bar.innerHTML = '<button type="button" class="fsth"><span></span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><div class="fstb">' + rest.map(function (p) { return '<div><b>' + esc(p[0]) + '</b><span>' + esc(p[1]) + '</span></div>'; }).join('') + '</div>';
     bar.querySelector('.fsth span').textContent = head;

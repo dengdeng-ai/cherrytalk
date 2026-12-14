@@ -791,11 +791,15 @@ def paired_recent(cfg, n=14):
     return '\n'.join(lines)
 
 
+LAST_AFFN = None     # 직전 친밀도 숫자 (last_aff가 같이 찾아 둠)
+
+
 def last_aff(store, cfg):
     """지금 {user}를 어떻게 보는지(호감 한 줄): 이 방이랑 짝인 방(문자방 ↔ 현실방) 중 제일 최근 것"""
     if GROUP:
         return ''
-    best = max(((r['at'], r['aff']) for r in store['view'] if r.get('aff')), default=('', ''))
+    global LAST_AFFN
+    best = max(((r['at'], r['aff'], r.get('affn')) for r in store['view'] if r.get('aff')), key=lambda t: t[0], default=('', '', None))
     me, pid = persona_of(cfg, ROOM), room_pid(cfg)
     for rid, era, face in one_rooms(cfg, pid):
         if rid == (ROOM or 'main') or era != ERA or persona_of(cfg, rid) != me:
@@ -807,8 +811,9 @@ def last_aff(store, cfg):
         for r in reversed(st.get('chat') or []):
             if r.get('aff'):
                 if r['at'] > best[0]:
-                    best = (r['at'], r['aff'])
+                    best = (r['at'], r['aff'], r.get('affn'))
                 break
+    LAST_AFFN = best[2] if isinstance(best[2], int) else None
     return best[1]
 
 
@@ -1652,10 +1657,11 @@ def make_chat(store, cfg):
         prompt += fix_josa(f"\n- {u}이(가) 이모티콘을 보냈어 ({', '.join(sticker_name(r['sticker']) for r in stk)}). 말끝에 붙은 표정 정도야.") + STK_GOT
     if not GROUP and not call_id:          # 호감: 지금 {user}를 어떻게 보는지 한 줄 (화면엔 메뉴 · 상태 줄에서만)
         la = last_aff(store, cfg)
-        prompt += fix_josa(f"\n\n# 마음 기록\n" + (f"직전: {la}\n" if la else '') +
-                           f"답 맨 끝에 <마음>{C(cfg, 'ai_name')}이(가) {u}을(를) 어떻게 여기는지 짧은 명사구 하나, 10자 안쪽</마음> 을 붙여. 화면엔 안 나가는 기록이야.\n"
-                           "- 지금 장면, 물건, 행동 얘기는 빼고 {u}을(를) 대하는 마음만. 예: 귀찮은 후배 / 신경 쓰이는 애 / 편한 동생\n"
-                           "- 캐릭터 설정의 관계 진행 속도 그대로. 한두 마디로 안 바뀌어. 바뀐 게 없으면 직전 그대로 다시 적어. 점수나 숫자는 쓰지 마.")
+        prompt += fix_josa(f"\n\n# 마음 기록\n" + (f"직전: {la}" + (f" | {LAST_AFFN}" if LAST_AFFN is not None else '') + "\n" if la else '') +
+                           f"답 맨 끝에 <마음>{C(cfg, 'ai_name')}이(가) {u}을(를) 어떻게 여기는지 짧은 명사구 하나, 10자 안쪽 | 가까운 정도 숫자</마음> 을 붙여. 화면엔 안 나가는 기록이야. 예: <마음>신경 쓰이는 애 | 46</마음>\n"
+                           "- 명사구: 지금 장면, 물건, 행동 얘기는 빼고 {u}을(를) 대하는 마음만. 예: 귀찮은 후배 / 신경 쓰이는 애 / 편한 동생\n"
+                           "- 숫자(0~100): 0 남 · 20 얼굴 아는 사이 · 40 편하게 말 섞는 사이 · 60 자꾸 신경 쓰이는 사이 · 80 마음을 인정한 사이 · 100 연인. 지금까지 쌓인 것 기준으로 솔직하게.\n"
+                           "- 캐릭터 설정의 관계 진행 속도 그대로. 한두 마디로 안 바뀌어. 숫자는 한 번에 많아야 3쯤 움직이고, 바뀐 게 없으면 명사구도 숫자도 직전 그대로 다시 적어.")
     status_push = ''
     if cfg.get('ai_status', True):
         cur = {k: status_of(cfg, k) for k, _ in GROUP} if GROUP else {room_pid(cfg): status_of(cfg, room_pid(cfg))}
@@ -1716,10 +1722,13 @@ def make_chat(store, cfg):
         text = AMB_RE.sub('', text).strip()
         hang = bool(HANG_RE.search(text))
         text = HANG_RE.sub('', text).strip()
-    aff = ''
+    aff, affn = '', None
     am_ = re.search(r'<\s*마음\s*>(.*?)(?:<\s*/\s*마음\s*>|$)', text or '', re.S)
     if am_:
-        aff = am_.group(1).strip().split('\n')[0].strip('()（） ')[:20]
+        aff = am_.group(1).strip().split('\n')[0].strip('()（） ')
+        nm_ = re.search(r'[|｜/]\s*(\d{1,3})\s*$', aff)
+        affn = max(0, min(100, int(nm_.group(1)))) if nm_ else None
+        aff = (aff[:nm_.start()] if nm_ else aff).strip(' |｜')[:20]
         text = (text or '')[:am_.start()] + (text or '')[am_.end():]
     if FACE and not NOVEL:
         illu = None
@@ -1810,6 +1819,8 @@ def make_chat(store, cfg):
         draw_photos(cfg, items)
     if aff and items and not GROUP:
         items[-1]['aff'] = aff          # 호감(지금 {user}를 어떻게 보는지 한 줄)
+        if affn is not None:
+            items[-1]['affn'] = affn    # 가까운 정도 0~100
     patch = {'chat': items,
              'answered_upto': max(r['at'] for r in pending)}
     if sent:
@@ -3194,7 +3205,7 @@ def push(cfg, patch):
         return                              # 통화 중 대사는 알림 안 보냄
     if patch.get('chat'):
         # 말풍선마다 알림 하나씩 (카톡처럼). 첫 알림에 답장 내용을 실어서 앱이 바로 띄우게
-        keep = ('id', 'from', 'who', 'text', 'at', 'img', 'land', 'caption', 'money', 'sticker', 'amb', 'call', 'ring', 'state', 'rc', 'first', 'model', 'aff')
+        keep = ('id', 'from', 'who', 'text', 'at', 'img', 'land', 'caption', 'money', 'sticker', 'amb', 'call', 'ring', 'state', 'rc', 'first', 'model', 'aff', 'affn')
         extra = {'items': [{k: r[k] for k in keep if k in r} for r in patch['chat']], 'upto': patch.get('answered_upto') or '',
                  'react': patch.get('react'), 'got': patch.get('got')}
         for i, r in enumerate(patch['chat'][:8]):
