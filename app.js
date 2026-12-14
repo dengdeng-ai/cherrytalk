@@ -764,7 +764,8 @@
       if (dbl) { haptic(); if (!(wide() ? leftTab === 'vInsta' : curTab === 'vInsta')) go('vInsta'); igSetEra(igEra === 'now' ? '' : 'now'); return; }
       if (wide() ? leftTab === 'vInsta' : curTab === 'vInsta') {        // 이미 홈피면 한 번 눌러 피드로
         if (igEra === 'now') { igN.who = ''; igN.list = ''; } else { cyHist.length = 0; cyS.who = 'me'; cyS.tab = 'feed'; cyS.folder = ''; cyKeep(); }
-        renderInsta(); var F0 = $('#igFeed'); if (F0) F0.scrollTo({ top: 0, behavior: 'smooth' }); return;
+        var F0 = $('#igFeed'); keepN++; if (F0) { var far = F0.scrollTop > 4; delete F0.dataset.ignv; renderInsta(); if (far) { F0.scrollTop = Math.min(F0.scrollTop, 600); F0.scrollTo({ top: 0, behavior: 'smooth' }); } else F0.scrollTop = 0; var rs9 = $('#igFeed .rscroll'); if (rs9) rs9.scrollTop = 0; } else renderInsta();        // 보던 자리 붙들기를 풀고 맨 위로
+        return;
       }
     }        // 홈피 탭을 한 번 더 누르면 미니홈피 ↔ 인스타
     if (b.dataset.tab !== curTab) haptic();
