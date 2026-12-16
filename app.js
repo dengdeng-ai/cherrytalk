@@ -3313,7 +3313,8 @@
   function made(id) { var m = /^r([0-9a-z]+)$/.exec(id); var n = m ? parseInt(m[1], 36) : 0; return n > 1.5e12 && n < 4e12 ? n : 0; }   // 만든 시각 (새 채팅 방)
   function lockedRoom(r) {        // 설정 '○○하고만 대화': 그 사람과의 1:1 방 말고는 잠금 (목록에서 숨기고 못 들어감)
     if (!cfg.only_main) return false; var x = roomInfo(r); if (x.self) return false;
-    return x.group || x.pid !== 'main';
+    if (x.group) { var g = groups().find(function (y) { return y.id === r; }); return !(g && (g.members || []).indexOf('main') >= 0); }        // 단톡은 그 사람이 끼어 있으면 열어 둠
+    return x.pid !== 'main';
   }
   function lockSay() { toast('지금은 ' + pname('main') + '하고만 대화하도록 잠겨 있습니다'); }
   function listed(x) {        // 대화한 적 없는 기본 방은 숨김 (만든 방, 고정한 방, 메인은 항상)
