@@ -717,7 +717,7 @@ def history(store, cfg, n=None, days=None):
             return x
         if r.get('from') == 'me':
             return x + f" (이 말에 {em} 공감이 달림)"
-        return x + fix_josa(f" ({me_name}이(가) 이 말에 {em} 공감을 닮. 읽었다는 뜻이고 따로 답은 안 했을 수 있음)")
+        return x + fix_josa(f" ({me_name}이(가) 이 말에 {em} 공감을 닮. 읽고 넘겼다는 뜻. 이 공감을 대화에서 언급하지 마)")
     return '\n'.join(tap(r, x) for r, x in ((r, line(r)) for r in rows) if x)
 
 
