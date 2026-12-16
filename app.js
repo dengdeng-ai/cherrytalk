@@ -1082,6 +1082,7 @@
   function igCanDM(x) { return x && !x.ext && x.by !== 'me' && String(x.by).indexOf('mob:') !== 0 && String(x.by).indexOf('x:') !== 0; }
   async function igDM(x, text) {        // 스토리 · 게시물을 인용해서 그 사람 채팅방(지금 시대)으로 보냄
     text = (text || '').trim(); if (!text || !igCanDM(x)) return;
+    if (cfg.only_main && x.by !== 'main') { lockSay(); return; }
     var pid = x.by, nid = pid + '-now', meK = ignCur() === 'me' ? roomMe('main') : 'me:' + ignCur().slice(3);        // 인스타 기본 계정은 기본 방(main)에서 쓰는 프로필과 같은 사람
     var cands = (cfg.rooms || []).filter(function (g) { return (g.members || []).length === 1 && g.members[0] === pid && !g.face && !g.self && roomMe(g.id) === meK; });        // 그 프로필로 그 사람과 쓰던 방이 있으면 거기로
     var old0 = pid === 'main' ? 'main' : pid, pick = cands.filter(function (g) { return g.era === 'now'; })[0] || (meK !== 'me' ? cands[0] || (roomMe(old0) === meK ? { id: old0 } : null) : null);
@@ -3310,7 +3311,13 @@
     try { if (navigator.setAppBadge) { if (tot) navigator.setAppBadge(tot); else navigator.clearAppBadge(); } } catch (e) {}
   }
   function made(id) { var m = /^r([0-9a-z]+)$/.exec(id); var n = m ? parseInt(m[1], 36) : 0; return n > 1.5e12 && n < 4e12 ? n : 0; }   // 만든 시각 (새 채팅 방)
+  function lockedRoom(r) {        // 설정 '○○하고만 대화': 그 사람과의 1:1 방 말고는 잠금 (목록에서 숨기고 못 들어감)
+    if (!cfg.only_main) return false; var x = roomInfo(r); if (x.self) return false;
+    return x.group || x.pid !== 'main';
+  }
+  function lockSay() { toast('지금은 ' + pname('main') + '하고만 대화하도록 잠겨 있습니다'); }
   function listed(x) {        // 대화한 적 없는 기본 방은 숨김 (만든 방, 고정한 방, 메인은 항상)
+    if (lockedRoom(x.id)) return false;
     var lf = (cfg.room_left || {})[x.id]; if (lf) { var lm = lastOf(x.id); if (!lm || lm.at <= lf) return false; }      // 나간 방: 새 말이 오면 다시
     if (x.id === 'main' || (x.custom && made(x.id)) || (cfg.room_pin || []).indexOf(x.id) >= 0) return true;
     var st = stores[x.id]; return !!(st && (st.chat || []).length);
@@ -3628,6 +3635,7 @@
     } catch (e) {}
   }
   async function openRoom(r) {
+    if (lockedRoom(r)) { lockSay(); return; }
     if (pcNarrow()) { if (!layer.hidden) closeLayer(); markRead(r); popRoom(r); renderRooms(); return; }   // PC 좁은 창: 채팅은 늘 따로 창
     keepDraft(); leaveUI(); setTimeout(function () { try { pairPin(r); } catch (e) {} }, 2500);
     if (typeof setReply === 'function') setReply(null);
@@ -4353,6 +4361,7 @@
     if (room === r) renderChat(); renderRooms();
   }
   function send(extra) {
+    if (lockedRoom(room)) { lockSay(); return; }
     var r = room, st = store;
     var m = Object.assign({ id: uid('m'), from: 'me', text: '', at: stamp(), dev: DEV }, extra);
     st.chat.push(m); (localR[r] = localR[r] || {})[m.id] = m; renderChat(true);
@@ -5683,6 +5692,7 @@
       + '<label class="sw">캐릭터가 상메 바꾸기<input type="checkbox" data-k="ai_status"' + (draft.ai_status !== false ? ' checked' : '') + '></label>'
       + '<label class="sw">캐릭터도 이모지 반응<input type="checkbox" data-k="ai_react"' + (draft.ai_react !== false ? ' checked' : '') + '></label>'
       + '<label class="sw">가끔 읽씹<input type="checkbox" data-k="allow_ignore"' + (draft.allow_ignore ? ' checked' : '') + '></label>'
+      + '<label class="sw">' + esc(pname('main')) + '하고만 대화<input type="checkbox" data-k="only_main"' + (draft.only_main ? ' checked' : '') + '></label>'
       + '<label class="sw">현대 방 인터넷 검색<input type="checkbox" data-k="web_search"' + (draft.web_search ? ' checked' : '') + '></label>'
       + fld('ig_space', '친구 홈피 공유 암호', {})
       + '<div class="fld"><label for="f-cy_freq">미니홈피 캐릭터 글</label><select id="f-cy_freq" data-k="cy_freq">' + [['', '성격대로'], ['often', '자주'], ['daily', '하루 한 번쯤'], ['rare', '이틀에 한 번쯤'], ['off', '안 올림']].map(function (o) { return '<option value="' + o[0] + '"' + ((draft.cy_freq || '') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>'
@@ -5870,7 +5880,7 @@
     try {
       cfg = await Core.modifyJSON(CFG, {}, function (d) {
         // 고친 칸만 반영
-        var keys = ['ai_name', 'user_name', 'timezone', 'ai_photo', 'temperature', 'max_bubbles', 'one_sentence', 'max_chat_replies_per_day', 'max_letter_replies', 'memory_every', 'memory_chars', 'history', 'history_days', 'models.main', 'models.light', 'reply_delay', 'allow_ignore', 'first_msg', 'quiet_from', 'quiet_to', 'ai_react', 'nai_on', 'ai_status', 'web_search', 'ig_space', 'cy_year', 'ig_now', 'cy_freq', 'world_2004', 'world_now', 'nai_style', 'nai_neg', 'nai_model', 'nai_sampler', 'nai_steps', 'nai_scale', 'nai_rescale', 'nai_seed', 'nai_size', 'loose_space']
+        var keys = ['ai_name', 'user_name', 'timezone', 'ai_photo', 'temperature', 'max_bubbles', 'one_sentence', 'max_chat_replies_per_day', 'max_letter_replies', 'memory_every', 'memory_chars', 'history', 'history_days', 'models.main', 'models.light', 'reply_delay', 'allow_ignore', 'only_main', 'first_msg', 'quiet_from', 'quiet_to', 'ai_react', 'nai_on', 'ai_status', 'web_search', 'ig_space', 'cy_year', 'ig_now', 'cy_freq', 'world_2004', 'world_now', 'nai_style', 'nai_neg', 'nai_model', 'nai_sampler', 'nai_steps', 'nai_scale', 'nai_rescale', 'nai_seed', 'nai_size', 'loose_space']
           .concat(FIELDS.map(function (f) { return f.k; })).concat(['rooms', 'prompt.group']);
         keys.forEach(function (k) { if (JSON.stringify(get(mine, k)) !== JSON.stringify(get(base, k))) set(d, k, get(mine, k)); });
         return d;

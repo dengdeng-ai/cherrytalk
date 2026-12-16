@@ -731,6 +731,8 @@ def one_rooms(cfg, pid):
 
 def dm_room(cfg, pid, pers, now=True):
     """홈피 · 인스타 보고 말 걸 방: 그 프로필로 그 사람과 쓰던 1:1 방 먼저. (방 id, 이미 있는지). 보낼 데가 없으면 (None, False)"""
+    if cfg.get('only_main') and pid != 'main':          # '○○하고만 대화': 다른 사람은 DM · 카톡 안 보냄 (공감 · 댓글은 그대로)
+        return None, False
     ids = {g.get('id') for g in cfg.get('rooms') or []}
     cands = []
     for rid, era, face in one_rooms(cfg, pid):
@@ -1874,7 +1876,7 @@ def first_room(cfg):
     if cfg.get('ignore_react', True):          # 읽씹: 내 마지막 말을 읽고 한참 답이 없는 방이 있으면 그쪽에 반응 (방마다 한 번)
         rd = load('data/read.json', None) or {}
         ign = []
-        for r in ['main'] + [k for k in dict.fromkeys(list(PEOPLE_DEF) + list(people)) if not (people.get(k) or {}).get('removed')]:
+        for r in ['main'] + ([] if cfg.get('only_main') else [k for k in dict.fromkeys(list(PEOPLE_DEF) + list(people)) if not (people.get(k) or {}).get('removed')]):
             ch = (load('data/chat.json' if r == 'main' else f'data/rooms/{r}.json', None) or {}).get('chat') or []
             lm = ch[-1] if ch else None
             if lm and lm.get('from') == 'ai' and not lm.get('first') and not lm.get('call') and str(rd.get(r) or '') >= str(lm.get('at') or '~') and 50 <= (mins(lm['at'], t.isoformat()) or 0) <= 36 * 60:
@@ -1885,7 +1887,7 @@ def first_room(cfg):
     if not os.environ.get('FIRST_FORCE') and random.random() > prob:
         print('이번엔 안 보냄')
         return None
-    ids = ['main'] + [k for k in dict.fromkeys(list(PEOPLE_DEF) + list(people)) if not (people.get(k) or {}).get('removed')]
+    ids = ['main'] + ([] if cfg.get('only_main') else [k for k in dict.fromkeys(list(PEOPLE_DEF) + list(people)) if not (people.get(k) or {}).get('removed')])        # '○○하고만 대화'면 다른 사람은 먼저 말 안 검
     day = t.strftime('%Y-%m-%d')
     sent, cands = 0, []
     for r in ids:
