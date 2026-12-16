@@ -637,7 +637,7 @@ def load_store():
         if r.get('hid'):
             continue                # 다시 답하기로 넘겨 둔 이전 답
         t = re.sub(r'[ \t]{2,}', ' ', OOC_RE.sub(' ', str(r.get('text') or ''))).strip()
-        if r.get('from') == 'me' and not t and not r.get('img') and not any(r.get(k) for k in ('skip', 'cont', 'regen', 'money', 'sticker', 'callStart', 'callEnd', 'sceneEnd', 'sceneStart')):
+        if r.get('from') == 'me' and not t and not r.get('img') and not any(r.get(k) for k in ('skip', 'cont', 'regen', 'money', 'omok', 'sticker', 'callStart', 'callEnd', 'sceneEnd', 'sceneStart')):
             continue
         view.append(dict(r, text=t))
     s['view'] = view
