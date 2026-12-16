@@ -2101,3 +2101,18 @@ html.ignth-dim #vInsta .igph.igdesc{background:#1c2833;color:#8b98a5}html.ignth-
 .ricard.riaff .affbar u{flex:1;height:5px;border-radius:3px;background:var(--line)}
 .ricard.riaff .affbar u.on{background:var(--acc)}
 .ricard.riaff.shut b em,.ricard.riaff.shut .affbar{display:none}
+.ombox{gap:12px;padding:18px 16px 16px}
+.omhd{display:flex;align-items:baseline;justify-content:space-between}
+.omst{font-size:13.5px;color:var(--sub)}
+.ombd{border-radius:12px;overflow:hidden;background:#e3c58f;touch-action:manipulation;cursor:pointer}
+.omsvg{display:block;width:100%;height:auto}
+.oml{stroke:#7a5a2e;stroke-width:.7;fill:none}
+.omdot,.omsvg .omdot{fill:#7a5a2e;stroke:none}
+.omsvg .oms.b{fill:#1d1d1f;stroke:none}
+.omsvg .oms.w{fill:#fafafa;stroke:#9a9a9a;stroke-width:.5}
+.omsvg .oms.g{opacity:.45}
+.omsvg .omlast{fill:#c8352b;stroke:none}
+.omcard{width:176px;border-radius:16px;overflow:hidden;background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.omcard .omth{background:#e3c58f}
+.omcard .omcap{display:flex;justify-content:space-between;align-items:baseline;padding:9px 12px;font-size:13px}
+.omcard .omcap span{color:var(--sub)}

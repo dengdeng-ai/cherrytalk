@@ -3053,6 +3053,96 @@
     };
   }
   document.addEventListener('click', function (e) { var c = e.target.closest('.shc[data-shurl]'); if (!c || (typeof capSel !== 'undefined' && capSel)) return; try { window.open(c.dataset.shurl, '_blank', 'noopener'); } catch (er) {} });
+  // ------------------------------------------------------------ 오목
+  var OMN = 15, OMD = [[1, 0], [0, 1], [1, 1], [1, -1]];
+  function omLoad(r) { try { var g = JSON.parse(localStorage.getItem('omok_' + r) || 'null'); if (g && Array.isArray(g.mv)) return g; } catch (e) {} return { mv: [], first: 'me', done: '' }; }
+  function omSave(r, g) { try { localStorage.setItem('omok_' + r, JSON.stringify(g)); } catch (e) {} }
+  function omGrid(mv) { var b = []; for (var i = 0; i < OMN * OMN; i++) b.push(0); mv.forEach(function (p, i) { b[p[1] * OMN + p[0]] = i % 2 ? 2 : 1; }); return b; }
+  function omIn(x, y) { return x >= 0 && y >= 0 && x < OMN && y < OMN; }
+  function omRun(b, x, y, dx, dy, c) { var n = 0; x += dx; y += dy; while (omIn(x, y) && b[y * OMN + x] === c) { n++; x += dx; y += dy; } return [n, omIn(x, y) && b[y * OMN + x] === 0]; }
+  function omWin(b, x, y) { var c = b[y * OMN + x]; return OMD.some(function (d) { return 1 + omRun(b, x, y, d[0], d[1], c)[0] + omRun(b, x, y, -d[0], -d[1], c)[0] >= 5; }); }
+  function omScore(b, x, y, c) {
+    var s = 0;
+    OMD.forEach(function (d) {
+      var a = omRun(b, x, y, d[0], d[1], c), z = omRun(b, x, y, -d[0], -d[1], c), n = 1 + a[0] + z[0], o = (a[1] ? 1 : 0) + (z[1] ? 1 : 0);
+      if (n >= 5) s += 1000000; else if (n === 4) s += o === 2 ? 100000 : o ? 12000 : 0; else if (n === 3) s += o === 2 ? 9000 : o ? 700 : 0; else if (n === 2) s += o === 2 ? 500 : o ? 60 : 0; else s += o === 2 ? 20 : o ? 4 : 0;
+    });
+    return s;
+  }
+  function omPick(b, c) {
+    var o = c === 1 ? 2 : 1, all = [];
+    for (var y = 0; y < OMN; y++) for (var x = 0; x < OMN; x++) {
+      if (b[y * OMN + x]) continue;
+      var near = false;
+      for (var j = -2; j <= 2 && !near; j++) for (var i = -2; i <= 2; i++) if (omIn(x + i, y + j) && b[(y + j) * OMN + x + i]) { near = true; break; }
+      if (!near) continue;
+      var mine = omScore(b, x, y, c), his = omScore(b, x, y, o);
+      all.push([mine >= 1000000 ? 1e9 : his >= 1000000 ? 1e8 : mine * 1.1 + his, x, y]);
+    }
+    if (!all.length) return [7, 7];
+    var top = Math.max.apply(null, all.map(function (v) { return v[0]; })), best = all.filter(function (v) { return v[0] >= top * 0.97; }), p = best[Math.floor(Math.random() * best.length)];
+    return [p[1], p[2]];
+  }
+  function omSVG(mv, ghost, gc) {
+    var h = '<svg class="omsvg" viewBox="0 0 300 300">', at = function (v) { return 10 + v * 20; };
+    for (var i = 0; i < OMN; i++) h += '<path class="oml" d="M10 ' + at(i) + 'H290M' + at(i) + ' 10V290"/>';
+    [[3, 3], [11, 3], [7, 7], [3, 11], [11, 11]].forEach(function (q) { h += '<circle class="omdot" cx="' + at(q[0]) + '" cy="' + at(q[1]) + '" r="2"/>'; });
+    mv.forEach(function (q, i) { h += '<circle class="oms ' + (i % 2 ? 'w' : 'b') + '" cx="' + at(q[0]) + '" cy="' + at(q[1]) + '" r="8.6"/>'; });
+    if (mv.length) { var l = mv[mv.length - 1]; h += '<circle class="omlast" cx="' + at(l[0]) + '" cy="' + at(l[1]) + '" r="2.6"/>'; }
+    if (ghost) h += '<circle class="oms g ' + gc + '" cx="' + at(ghost[0]) + '" cy="' + at(ghost[1]) + '" r="8.6"/>';
+    return h + '</svg>';
+  }
+  function omokBox() {
+    var r = room, inf = roomInfo(r) || {};
+    if (inf.group) { toast('단톡에서는 둘 수 없습니다'); return; }
+    var pid = inf.pid || 'main', g = omLoad(r), ghost = null, busy = false, hov = false;
+    try { hov = matchMedia('(hover: hover) and (pointer: fine)').matches; } catch (e) {}
+    layer.className = 'layer mid';
+    layer.innerHTML = '<div class="box ombox"><div class="omhd"><h3>오목</h3><span class="omst"></span></div><div class="ombd"></div><div class="acts"><button class="btn" type="button" data-om="undo">무르기</button><button class="btn" type="button" data-om="new">새 판</button><button class="btn pri" type="button" data-om="send">결과 보내기</button></div></div>';
+    layer.hidden = false;
+    var box = $('.ombox', layer), bd = $('.ombd', box), stEl = $('.omst', box), bt = function (k) { return $('[data-om=' + k + ']', box); };
+    var turn = function () { return (g.mv.length % 2 === 0) === (g.first === 'me') ? 'me' : 'ai'; };
+    var draw = function () {
+      bd.innerHTML = omSVG(g.mv, ghost, g.first === 'me' ? 'b' : 'w');
+      stEl.textContent = g.done === 'me' ? '이겼습니다' : g.done === 'ai' ? '졌습니다' : g.done === 'draw' ? '비겼습니다' : turn() === 'me' ? '내 차례' : pname(pid) + ' 차례';
+      bt('send').disabled = !g.done || !!g.sent;
+      bt('undo').disabled = !!g.done || busy || turn() !== 'me' || g.mv.length < 2;
+      bt('new').disabled = busy || !g.mv.length;
+    };
+    var put = function (x, y) {
+      var who = turn(); g.mv.push([x, y]);
+      if (omWin(omGrid(g.mv), x, y)) g.done = who; else if (g.mv.length >= OMN * OMN) g.done = 'draw';
+      omSave(r, g);
+    };
+    var aiGo = function () {
+      if (g.done || turn() !== 'ai') return;
+      busy = true; draw();
+      setTimeout(function () {
+        busy = false; if (!box.isConnected) return;
+        var p = omPick(omGrid(g.mv), g.mv.length % 2 ? 2 : 1); put(p[0], p[1]); haptic(); draw();
+      }, 420 + Math.random() * 380);
+    };
+    bd.onclick = function (e) {
+      if (g.done || busy || turn() !== 'me') return;
+      var rc = $('svg', bd).getBoundingClientRect(), x = Math.round(((e.clientX - rc.left) / rc.width * 300 - 10) / 20), y = Math.round(((e.clientY - rc.top) / rc.height * 300 - 10) / 20);
+      if (!omIn(x, y) || omGrid(g.mv)[y * OMN + x]) return;
+      if (!hov && !(ghost && ghost[0] === x && ghost[1] === y)) { ghost = [x, y]; draw(); return; }
+      ghost = null; put(x, y); haptic(); draw(); aiGo();
+    };
+    bt('undo').onclick = function () { ghost = null; g.mv.splice(-2, 2); omSave(r, g); draw(); };
+    bt('new').onclick = function () { ghost = null; g = { mv: [], first: g.first === 'me' ? 'ai' : 'me', done: '' }; omSave(r, g); draw(); aiGo(); };
+    bt('send').onclick = function () {
+      var o = { res: g.done === 'me' ? 'win' : g.done === 'ai' ? 'lose' : 'draw', n: g.mv.length, first: g.first, mv: g.mv.map(function (q) { return q[0].toString(15) + q[1].toString(15); }).join('') };
+      g.sent = true; omSave(r, g); closeLayer(); send({ omok: o });
+    };
+    draw(); aiGo();
+  }
+  function omokHTML(m) {
+    var o = m.omok || {}, mv = [];
+    String(o.mv || '').replace(/(.)(.)/g, function (_, a, b) { mv.push([parseInt(a, 15), parseInt(b, 15)]); return ''; });
+    mv = mv.filter(function (q) { return omIn(q[0], q[1]); });
+    return '<div class="omcard" data-id="' + esc(m.id) + '"><div class="omth">' + omSVG(mv) + '</div><div class="omcap"><b>오목</b><span>' + (o.res === 'win' ? '승' : o.res === 'lose' ? '패' : '무승부') + ' · ' + (+o.n || mv.length) + '수</span></div></div>';
+  }
   function moneyBox() {
     layer.className = 'layer mid';
     layer.innerHTML = '<div class="box mbox"><h3>송금</h3><div class="mamt"><input class="mi1" inputmode="numeric" autocomplete="off" placeholder="0"><span>원</span></div>'
@@ -3390,7 +3480,7 @@
       return a.i - b.i;
     });
     L.innerHTML = list.map(function (o) { return o.x; }).map(function (x) {
-      var m = lastOf(x.id), t = m ? (m.callEnd ? '음성통화' + (m.callEnd.sec ? ' ' + mmss(m.callEnd.sec) : '') : vis(m.text).replace(SHARE_RE, function (_, k) { return k; }).replace(/\*/g, '').replace(/\s+/g, ' ').trim() || (m.money ? '송금 ' + won(m.money.amt) : m.sticker ? '이모티콘' : '사진')) : '';
+      var m = lastOf(x.id), t = m ? (m.callEnd ? '음성통화' + (m.callEnd.sec ? ' ' + mmss(m.callEnd.sec) : '') : vis(m.text).replace(SHARE_RE, function (_, k) { return k; }).replace(/\*/g, '').replace(/\s+/g, ' ').trim() || (m.omok ? '오목' : m.money ? '송금 ' + won(m.money.amt) : m.sticker ? '이모티콘' : '사진')) : '';
       if (m && x.group && m.from === 'ai' && m.who) t = pname(m.who) + ': ' + t;
       var pics = x.group ? '<div class="gav">' + x.members.slice(0, 2).map(function (pid) { return '<div class="av" data-pid="' + esc(pid) + '"></div>'; }).join('') + '</div>' : '<div class="av" data-pid="' + esc(x.pid) + '"></div>';
       var pinOn = pins.indexOf(x.id) >= 0, favOn = !!favs[x.id], muteOn = !!mutes[x.id];
@@ -4088,6 +4178,7 @@
         segs.forEach(function (sg, si) { var act = /^\*[^*\n]+\*$/.test(sg), tx = act ? sg.slice(1, -1).trim() : sg.replace(/^\*+|\*+$/g, '').trim(); if (tx) parts.push('<div class="b' + (act ? ' act' : '') + '" data-id="' + esc(m.id) + '">' + (act ? esc(tx) : linky(tx)) + (si === segs.length - 1 ? heart : '') + '</div>'); });
       }
       else if (t) parts.push('<div class="b" data-id="' + esc(m.id) + '">' + igQuote(m) + (m.reply ? '<div class="quote" data-qgo="' + esc(m.reply.id) + '"><b>' + esc(m.reply.who) + '</b><span>' + esc(m.reply.text) + '</span></div>' : '') + linky(t) + heart + '</div>');
+      else if (m.omok) parts.push(omokHTML(m));
       else if (m.money) parts.push(moneyHTML(m, me));
       else if (!m.img && !m.sticker) parts.push('<div class="ooc" data-id="' + esc(m.id) + '">OOC</div>');
       body = '<div class="col">' + (!me && first ? '<div class="nm">' + esc(pname(spk)) + '</div>' : '') + parts.join('') + '</div>';
@@ -4493,7 +4584,7 @@
             return !(lastMe && lastMe.dev && lastMe.dev !== DEV);      // 다른 브라우저에서 대화 중이면 여기선 조용히
           });
           fresh.slice(0, 4).forEach(function (m) {
-            var body = m.ring ? '음성통화' : vis(m.text) || (m.img ? '사진' : m.money ? '송금' : m.sticker ? '이모티콘' : '');
+            var body = m.ring ? '음성통화' : vis(m.text) || (m.img ? '사진' : m.omok ? '오목' : m.money ? '송금' : m.sticker ? '이모티콘' : '');
             if (!body) return;
             try {
               var n = new Notification(x.group ? (pname(m.who || '') + ' · ' + x.name) : x.name, { body: body, icon: 'icon-180.png', tag: 'm-' + m.id, silent: false });
@@ -4514,7 +4605,7 @@
     var old = $('#fChat .rq'); if (old) old.remove();
     if (!m) { replyTo = null; return; }
     var who = m.from === 'me' ? pname(roomMe(room)) : pname(roomInfo(room).group ? (m.who || 'main') : (roomInfo(room).pid || 'main'));
-    var txt = vis(m.text) || (m.img ? '사진' : m.money ? '송금 ' + won(m.money.amt) : m.sticker ? '이모티콘' : '');
+    var txt = vis(m.text) || (m.img ? '사진' : m.omok ? '오목' : m.money ? '송금 ' + won(m.money.amt) : m.sticker ? '이모티콘' : '');
     replyTo = { id: m.id, who: who, text: txt.slice(0, 80) };
     var q = document.createElement('div'); q.className = 'rq';
     q.innerHTML = '<div><b></b><span></span></div><button type="button" class="ic" aria-label="답장 취소"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
@@ -4627,6 +4718,7 @@
     { k: 'link', label: '링크', bg: '#7a6bb0', svg: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>' },
     { k: 'plan', label: '일정', bg: '#5b7fc2', svg: '<rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>' },
     { k: 'money', label: '송금', bg: '#3d7a5a', svg: '<rect x="3.5" y="6" width="17" height="12" rx="2.5"/><path d="M8 10l1.6 4.5L12 10l2.4 4.5L16 10M7.5 12h9"/>' },
+    { k: 'omok', label: '오목', bg: '#8a6a3f', svg: '<path d="M4 8h16M4 12h16M4 16h16M8 4v16M12 4v16M16 4v16"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/>' },
     { k: 'start', label: '장면 시작', bg: '#5d7a6a', svg: '<path d="M8 5.5v13l10.5-6.5z"/>' },
     { k: 'end', label: '장면 끝내기', bg: '#6f6a64', svg: '<rect x="6" y="6" width="12" height="12" rx="2.5"/>' },
     { k: 'ooc', label: 'OOC 지시', bg: '#8d6bc7', svg: '<path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5H10l-4 3v-3H5A1.5 1.5 0 0 1 3.5 15V7A1.5 1.5 0 0 1 5 5.5z"/><path d="M8.5 11h7"/>' },
@@ -4634,8 +4726,8 @@
     { k: 'letter', label: '오늘 편지', bg: '#d65b5b', svg: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M4 7l8 6 8-6"/>' }
   ];
   $('#bPhoto').onclick = function () {
-    var TEXTK = ['album', 'camera', 'pcard', 'gift', 'money', 'loc', 'plan', 'link', 'call', 'cap', 'letter'];      // 문자방
-    var FACEK = ['album', 'pcard', 'cap', 'cont', 'suggest', 'ooc', 'skip', 'start', 'end'];      // 현실방
+    var TEXTK = ['album', 'camera', 'pcard', 'gift', 'money', 'loc', 'plan', 'link', 'call', 'cap', 'letter', 'omok'];      // 문자방
+    var FACEK = ['album', 'pcard', 'cap', 'cont', 'suggest', 'ooc', 'skip', 'start', 'end', 'omok'];      // 현실방
     var items = PLUS.filter(function (it) {
       if (PC && it.k === 'camera') return false;
       if (roomInfo(room).face) return FACEK.indexOf(it.k) >= 0;
@@ -4652,8 +4744,8 @@
     top.style.gridTemplateColumns = big.length > 1 ? '1fr 1fr' : '1fr';
     big.forEach(function (k) { var it = by[k], b = document.createElement('button'); b.type = 'button'; b.className = 'pltile'; b.innerHTML = ic(it) + '<b></b>'; b.lastChild.textContent = k === 'album' ? '앨범' : it.label; b.onclick = function () { run(k); }; top.appendChild(b); });
     var GROUPS = roomInfo(room).face
-      ? [['pcard', 'cap'], ['cont', 'suggest', 'skip'], ['ooc'], ['start', 'end']]
-      : [['gift', 'money'], ['pcard', 'cap', 'letter'], ['call'], ['loc', 'plan', 'link']];
+      ? [['pcard', 'cap'], ['cont', 'suggest', 'skip'], ['ooc', 'omok'], ['start', 'end']]
+      : [['gift', 'money'], ['pcard', 'cap', 'letter'], ['call', 'omok'], ['loc', 'plan', 'link']];
     GROUPS.forEach(function (g) {
       g = g.filter(function (k) { return by[k]; }); if (!g.length) return;
       var box = document.createElement('div'); box.className = 'plg';
@@ -4699,6 +4791,7 @@
     else if (k === 'regen') { if (!lastReply()) toast('다시 할 답장이 없습니다'); else setTimeout(regenMenu, 180); }
     else if (k === 'skip') setTimeout(skipTime, 180);
     else if (k === 'money') setTimeout(moneyBox, 180);
+    else if (k === 'omok') setTimeout(omokBox, 180);
     else if (k === 'gift' || k === 'loc' || k === 'plan' || k === 'link') setTimeout(function () { shareBox(k); }, 180);
     else if (k === 'suggest') autoReply();
     else if (k === 'call') { SND.start(); setTimeout(function () { callFrom(room); }, 150); }
@@ -5383,7 +5476,7 @@
     return $('.scroll', layer);
   }
   function hitHTML(m, q) {
-    var t = vis(m.text) || (m.img ? '사진' : m.money ? '송금 ' + won(m.money.amt) : m.sticker ? '이모티콘' : 'OOC'), s = esc(t);
+    var t = vis(m.text) || (m.img ? '사진' : m.omok ? '오목' : m.money ? '송금 ' + won(m.money.amt) : m.sticker ? '이모티콘' : 'OOC'), s = esc(t);
     if (q) { var re = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'); s = s.replace(re, function (x) { return '<mark>' + x + '</mark>'; }); }
     var who = m.from === 'me' ? pname(roomMe(room)) : pname(roomInfo(room).group ? (m.who || 'main') : (roomInfo(room).pid || 'main'));
     return '<button class="hit" type="button" data-go="' + esc(m.id) + '"><small>' + esc(who) + ' · ' + dayLabel(dayOf(m.at)) + ' ' + timeLabel(m.at) + '</small><span>' + s + '</span></button>';

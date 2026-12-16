@@ -697,6 +697,9 @@ def history(store, cfg, n=None, days=None):
         if r.get('money'):
             mo = r['money']
             return t + f"(송금 {int(mo.get('amt') or 0):,}원{' · ' + mo['memo'] if mo.get('memo') else ''}{' · 받음' if mo.get('got') else ''})"
+        if r.get('omok'):
+            om = r['omok']
+            return t + f"(둘이 오목 한 판을 뒀고 그 결과를 보냄: {'내가 이김' if om.get('res') == 'win' else '내가 짐' if om.get('res') == 'lose' else '비김'} · {int(om.get('n') or 0)}수)"
         if r.get('sticker'):
             t += f"(이모티콘: {sticker_name(r['sticker'])}) "
             if not r.get('text'):
@@ -1615,6 +1618,10 @@ def make_chat(store, cfg):
     sent = [r for r in pending if r.get('money')]
     if sent:
         prompt += fix_josa(f"\n- {u}이(가) 너한테 돈을 보냈어 ({', '.join(format(int(r['money'].get('amt') or 0), ',') + '원' for r in sent)}). 캐릭터답게 반응해.")
+    played = [r for r in pending if r.get('omok')]
+    if played:
+        om = played[-1]['omok']
+        prompt += fix_josa(f"\n- 방금 {u}하고 오목을 한 판 뒀어. 결과는 {u + ' 승' if om.get('res') == 'win' else '네 승' if om.get('res') == 'lose' else '무승부'} ({int(om.get('n') or 0)}수). 캐릭터답게 반응해.")
     if not FACE and not call_id:
         extras.append('송금(아주 드물게): 말풍선 하나를 통째로 (송금: 10000원, 메모)')
     if FACE and not NOVEL:
@@ -3090,7 +3097,7 @@ def make_daily(store, cfg, day='', force=False):
         return None
     rows = [r for r in store['view'] if (r.get('at') or '')[:10] == day and not r.get('call')]
     def line(r):
-        tx = r.get('text') or ('(사진)' if r.get('img') else '(이모티콘)' if r.get('sticker') else '(송금)' if r.get('money') else
+        tx = r.get('text') or ('(사진)' if r.get('img') else '(이모티콘)' if r.get('sticker') else '(송금)' if r.get('money') else '(오목)' if r.get('omok') else
                                f"(시간 건너뜀: {r['skip']})" if r.get('skip') else '(통화)' if r.get('callEnd') else '')
         return f"[{r['at'][11:16]}] {who(cfg, r)}: {clip(tx, 500)}" if tx else ''
     convo = '\n'.join(x for x in map(line, rows[-300:]) if x)
@@ -3224,7 +3231,7 @@ def push(cfg, patch):
         extra = {'items': [{k: r[k] for k in keep if k in r} for r in patch['chat']], 'upto': patch.get('answered_upto') or '',
                  'react': patch.get('react'), 'got': patch.get('got')}
         for i, r in enumerate(patch['chat'][:8]):
-            t = '음성통화' if r.get('ring') else '사진' if (r.get('img') or PHOTO.fullmatch(r.get('text') or '')) else ('송금' if r.get('money') else ('이모티콘' if r.get('sticker') else (r.get('text') or '')))
+            t = '음성통화' if r.get('ring') else '사진' if (r.get('img') or PHOTO.fullmatch(r.get('text') or '')) else ('송금' if r.get('money') else '오목' if r.get('omok') else ('이모티콘' if r.get('sticker') else (r.get('text') or '')))
             m0 = {'title': (who(cfg, r) if GROUP else room_name), 'body': t, 'room': ROOM or 'main', 'tag': r.get('id')}
             if GROUP:
                 m0['sub'] = room_name
