@@ -3056,6 +3056,7 @@
   // ------------------------------------------------------------ 오목
   var OMN = 15, OMD = [[1, 0], [0, 1], [1, 1], [1, -1]];
   function omLoad(r) { try { var g = JSON.parse(localStorage.getItem('omok_' + r) || 'null'); if (g && Array.isArray(g.mv)) return g; } catch (e) {} return { mv: [], first: 'me', done: '' }; }
+  function omRec(r) { try { var v = JSON.parse(localStorage.getItem('omok_rec_' + r) || 'null'); if (Array.isArray(v) && v.length === 3) return v.map(function (n) { return +n || 0; }); } catch (e) {} return [0, 0, 0]; }        // 이 방 전적: 내 승 · 패 · 무
   function omSave(r, g) { try { localStorage.setItem('omok_' + r, JSON.stringify(g)); } catch (e) {} }
   function omGrid(mv) { var b = []; for (var i = 0; i < OMN * OMN; i++) b.push(0); mv.forEach(function (p, i) { b[p[1] * OMN + p[0]] = i % 2 ? 2 : 1; }); return b; }
   function omIn(x, y) { return x >= 0 && y >= 0 && x < OMN && y < OMN; }
@@ -3112,6 +3113,7 @@
     var put = function (x, y) {
       var who = turn(); g.mv.push([x, y]);
       if (omWin(omGrid(g.mv), x, y)) g.done = who; else if (g.mv.length >= OMN * OMN) g.done = 'draw';
+      if (g.done) { var rc = omRec(r); rc[g.done === 'me' ? 0 : g.done === 'ai' ? 1 : 2]++; try { localStorage.setItem('omok_rec_' + r, JSON.stringify(rc)); } catch (e) {} }
       omSave(r, g);
     };
     var aiGo = function () {
@@ -3129,10 +3131,18 @@
       if (!hov && !(ghost && ghost[0] === x && ghost[1] === y)) { ghost = [x, y]; draw(); return; }
       ghost = null; put(x, y); haptic(); draw(); aiGo();
     };
-    bt('undo').onclick = function () { ghost = null; g.mv.splice(-2, 2); omSave(r, g); draw(); };
+    bt('undo').onclick = function () { ghost = null; g.mv.splice(-2, 2); g.undo = (g.undo || 0) + 1; omSave(r, g); draw(); };
     bt('new').onclick = function () { ghost = null; g = { mv: [], first: g.first === 'me' ? 'ai' : 'me', done: '' }; omSave(r, g); draw(); aiGo(); };
     bt('send').onclick = function () {
       var o = { res: g.done === 'me' ? 'win' : g.done === 'ai' ? 'lose' : 'draw', n: g.mv.length, first: g.first, mv: g.mv.map(function (q) { return q[0].toString(15) + q[1].toString(15); }).join('') };
+      var b = omGrid(g.mv), l = g.mv[g.mv.length - 1], wc = b[l[1] * OMN + l[0]], lc = wc === 1 ? 2 : 1, lmax = 0;
+      if (g.done !== 'draw') {
+        OMD.forEach(function (d, i) { if (1 + omRun(b, l[0], l[1], d[0], d[1], wc)[0] + omRun(b, l[0], l[1], -d[0], -d[1], wc)[0] >= 5) o.dir = ['가로', '세로', '대각선', '대각선'][i]; });
+        g.mv.forEach(function (q, i) { if ((i % 2 ? 2 : 1) !== lc) return; OMD.forEach(function (d) { lmax = Math.max(lmax, 1 + omRun(b, q[0], q[1], d[0], d[1], lc)[0] + omRun(b, q[0], q[1], -d[0], -d[1], lc)[0]); }); });
+        o.lmax = lmax;
+      }
+      if (g.undo) o.undo = g.undo;
+      o.rec = omRec(r);
       g.sent = true; omSave(r, g); closeLayer(); send({ omok: o });
     };
     draw(); aiGo();

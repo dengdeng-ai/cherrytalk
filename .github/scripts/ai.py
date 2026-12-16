@@ -652,6 +652,28 @@ def who(cfg, r):
     return C(cfg, 'ai_name') if r['from'] == 'ai' else C(cfg, 'user_name')
 
 
+def omok_desc(om, u, a):
+    """오목 결과 카드 → 한 줄 설명 (u: 사용자 이름, a: 캐릭터를 부르는 말)"""
+    def num(k):
+        try:
+            return max(0, int(om.get(k) or 0))
+        except (TypeError, ValueError):
+            return 0
+    res = om.get('res')
+    out = [f"{u} 승" if res == 'win' else f"{a} 승" if res == 'lose' else '무승부', f"{num('n')}수", f"선(흑)은 {u if om.get('first') == 'me' else a}"]
+    if res in ('win', 'lose'):
+        if om.get('dir') in ('가로', '세로', '대각선'):
+            out.append(f"{om['dir']} 다섯으로 끝남")
+        if 1 <= num('lmax') <= 4:
+            out.append(f"진 쪽은 {num('lmax')}개까지 이음")
+    if num('undo'):
+        out.append(f"{u}이(가) {num('undo')}번 무름")
+    rec = om.get('rec')
+    if isinstance(rec, list) and len(rec) == 3 and all(isinstance(x, int) for x in rec) and sum(rec) > 1:
+        out.append(f"이 방 전적은 {u} 기준 {rec[0]}승 {rec[1]}패" + (f" {rec[2]}무" if rec[2] else ''))
+    return fix_josa(' · '.join(out))
+
+
 def history(store, cfg, n=None, days=None):
     n = n or int(C(cfg, 'history'))
     days = days if days is not None else float(C(cfg, 'history_days'))
@@ -698,8 +720,7 @@ def history(store, cfg, n=None, days=None):
             mo = r['money']
             return t + f"(송금 {int(mo.get('amt') or 0):,}원{' · ' + mo['memo'] if mo.get('memo') else ''}{' · 받음' if mo.get('got') else ''})"
         if r.get('omok'):
-            om = r['omok']
-            return t + f"(둘이 오목 한 판을 뒀고 그 결과를 보냄: {'내가 이김' if om.get('res') == 'win' else '내가 짐' if om.get('res') == 'lose' else '비김'} · {int(om.get('n') or 0)}수)"
+            return t + f"(둘이 오목 한 판을 뒀고 그 결과를 보냄: {omok_desc(r['omok'], who(cfg, r), C(cfg, 'ai_name'))})"
         if r.get('sticker'):
             t += f"(이모티콘: {sticker_name(r['sticker'])}) "
             if not r.get('text'):
@@ -1671,8 +1692,7 @@ def make_chat(store, cfg):
         prompt += fix_josa(f"\n- {u}이(가) 너한테 돈을 보냈어 ({', '.join(format(int(r['money'].get('amt') or 0), ',') + '원' for r in sent)}). 캐릭터답게 반응해.")
     played = [r for r in pending if r.get('omok')]
     if played:
-        om = played[-1]['omok']
-        prompt += fix_josa(f"\n- 방금 {u}하고 오목을 한 판 뒀어. 결과는 {u + ' 승' if om.get('res') == 'win' else '네 승' if om.get('res') == 'lose' else '무승부'} ({int(om.get('n') or 0)}수). 캐릭터답게 반응해.")
+        prompt += fix_josa(f"\n- 방금 {u}하고 오목을 한 판 뒀고 {u}이(가) 그 결과를 보냈어: {omok_desc(played[-1]['omok'], u, '너')}. 이번 답은 그 판 얘기로 해. 이기고 진 것, 판이 어떻게 흘렀는지에 캐릭터답게 반응해.")
     if not FACE and not call_id and not GROUP:
         extras.append('인용 답장(가끔만. 여러 말 중 하나를 콕 집어 받거나 앞에 한 말을 다시 꺼낼 때): 그 말풍선 맨 앞에 (답장: 상대 말 일부 그대로)')
     if not FACE and not call_id:
