@@ -707,7 +707,18 @@ def history(store, cfg, n=None, days=None):
         if r.get('img'):
             return t + f"(사진을 보냄{' — 아래 첨부' if r.get('_new') else ''}) {r.get('caption') or r.get('text') or ''}".rstrip()
         return t + r['text']
-    return '\n'.join(x for x in (line(r) for r in rows) if x)
+
+    me_row = next((x for x in rows if x.get('from') == 'me'), None)
+    me_name = who(cfg, me_row) if me_row else C(cfg, 'user_name')
+
+    def tap(r, x):                  # 말풍선에 달린 공감 (탭백): 누가 달았는지까지 보이게
+        em = r.get('react') or ('❤️' if r.get('fav') else '')
+        if not em or x.startswith('---'):
+            return x
+        if r.get('from') == 'me':
+            return x + f" (이 말에 {em} 공감이 달림)"
+        return x + fix_josa(f" ({me_name}이(가) 이 말에 {em} 공감을 닮. 읽었다는 뜻이고 따로 답은 안 했을 수 있음)")
+    return '\n'.join(tap(r, x) for r, x in ((r, line(r)) for r in rows) if x)
 
 
 def room_pid(cfg):
