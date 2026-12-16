@@ -1233,6 +1233,46 @@ def steer_note(store, pending, cfg, u):
 MONEY_RE = re.compile(r'^\(\s*송금\s*[:：]\s*([0-9,]+)\s*원?\s*(?:[,/·]\s*([^()]*?))?\s*\)$')
 
 
+QUOTE_RE = re.compile(r'\(\s*(?:답장|인용)\s*[:：]\s*([^()\n]{1,80})\)')
+QMARK_RE = re.compile(r'⟦q(\d+)⟧')
+
+
+def quote_marks(text):
+    """'(답장: 상대 말 일부)' → 말풍선 나누는 동안 안 깨지게 표시로 바꿔 둠. (바꾼 글, 인용한 말들)"""
+    qs = []
+
+    def f(m):
+        qs.append(m.group(1).strip().strip('"“”\''))
+        return f' ⟦q{len(qs) - 1}⟧ '
+    return QUOTE_RE.sub(f, text or ''), qs
+
+
+def quote_items(items, qs, store, cfg):
+    """표시가 붙은 말풍선 → 내 말 인용 답장 (못 찾으면 표시만 떼고 그냥 말풍선)"""
+    pool = [r for r in store['view'][-40:] if r.get('from') == 'me' and (r.get('text') or '').strip() and not r.get('regen')]
+    norm = lambda x: re.sub(r'[\s.…~!?,]+', '', x or '')
+    carry, out = None, []
+    for it in items:
+        t = it.get('text') or ''
+        ids = [int(x) for x in QMARK_RE.findall(t)]
+        t = re.sub(r'\s*⟦q\d+⟧\s*', ' ', t).strip()
+        if ids:
+            carry = ids[0]
+        if ids and not t:              # 표시만 있는 말풍선: 다음 말풍선에 붙임
+            continue
+        it['text'] = t
+        if carry is not None and t:
+            q = norm(qs[carry]) if carry < len(qs) else ''
+            hit = next((r for r in reversed(pool) if q and q in norm(r['text'])), None)
+            if not hit and len(q) >= 4:
+                hit = next((r for r in reversed(pool) if q[:4] in norm(r['text']) or norm(r['text']) in q), None)
+            if hit:
+                it['reply'] = {'id': hit['id'], 'who': who(cfg, hit), 'text': clip(hit['text'], 80)}
+            carry = None
+        out.append(it)
+    return out
+
+
 def money_item(item):
     """'(송금: 30000원, 메모)' 말풍선 → 송금 카드"""
     m = MONEY_RE.match(item.get('text') or '')
@@ -1633,6 +1673,8 @@ def make_chat(store, cfg):
     if played:
         om = played[-1]['omok']
         prompt += fix_josa(f"\n- 방금 {u}하고 오목을 한 판 뒀어. 결과는 {u + ' 승' if om.get('res') == 'win' else '네 승' if om.get('res') == 'lose' else '무승부'} ({int(om.get('n') or 0)}수). 캐릭터답게 반응해.")
+    if not FACE and not call_id and not GROUP:
+        extras.append('인용 답장(가끔만. 여러 말 중 하나를 콕 집어 받거나 앞에 한 말을 다시 꺼낼 때): 그 말풍선 맨 앞에 (답장: 상대 말 일부 그대로)')
     if not FACE and not call_id:
         extras.append('송금(아주 드물게): 말풍선 하나를 통째로 (송금: 10000원, 메모)')
     if FACE and not NOVEL:
@@ -1836,7 +1878,9 @@ def make_chat(store, cfg):
     elif GROUP:
         items = [sticker_item(money_item({'id': new_id('a'), 'from': 'ai', 'who': w, 'text': b, 'at': at, 'model': model})) for w, b in group_bubbles(cfg, text)]
     else:
-        items = [sticker_item(money_item({'id': new_id('a'), 'from': 'ai', 'text': b, 'at': at, 'model': model})) for b in bubbles(cfg, text, keep=bool(call_id))]
+        qtext, qmarks = (text, []) if call_id else quote_marks(text)
+        items = [sticker_item(money_item({'id': new_id('a'), 'from': 'ai', 'text': b, 'at': at, 'model': model})) for b in bubbles(cfg, qtext, keep=bool(call_id))]
+        items = quote_items(items, qmarks, store, cfg)
     if ring:
         items.append({'id': new_id('a'), 'from': 'ai', 'text': '', 'at': stamp(), 'model': model, 'ring': new_id('c')})
     if call_id:
@@ -3238,7 +3282,7 @@ def push(cfg, patch):
         return                              # 통화 중 대사는 알림 안 보냄
     if patch.get('chat'):
         # 말풍선마다 알림 하나씩 (카톡처럼). 첫 알림에 답장 내용을 실어서 앱이 바로 띄우게
-        keep = ('id', 'from', 'who', 'text', 'at', 'img', 'land', 'caption', 'money', 'sticker', 'amb', 'call', 'ring', 'state', 'rc', 'first', 'model', 'aff', 'affn', 'affs')
+        keep = ('id', 'from', 'who', 'text', 'at', 'img', 'land', 'caption', 'money', 'sticker', 'amb', 'call', 'ring', 'state', 'rc', 'first', 'model', 'aff', 'affn', 'affs', 'reply')
         extra = {'items': [{k: r[k] for k in keep if k in r} for r in patch['chat']], 'upto': patch.get('answered_upto') or '',
                  'react': patch.get('react'), 'got': patch.get('got')}
         for i, r in enumerate(patch['chat'][:8]):
