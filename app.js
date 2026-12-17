@@ -5590,13 +5590,13 @@
   var liveSha = {}, liveBusy = false;
   setInterval(async function () {
     var r = room;
-    if (!ready || liveBusy || !r || busyR[r] || document.visibilityState !== 'visible' || $('#vChat').hidden) return;
+    if (!ready || liveBusy || !r || busyR[r] || document.visibilityState !== 'visible' || !document.hasFocus() || !$('#vChat').getClientRects().length) return;        // 보고 있는 창 하나만 (창 여러 개가 한꺼번에 묻지 않게)
     liveBusy = true;
     try {
       var c = await Core.api('/commits?path=' + encodeURIComponent(RP(r)) + '&per_page=1'), sha = c && c[0] && c[0].sha;
       if (sha && liveSha[r] !== sha) { liveSha[r] = sha; await peek(r, true); }
     } catch (e) {} finally { liveBusy = false; }
-  }, 12000);
+  }, 15000);
   pullRefresh($('#roomList'), pullRooms);
   pullRefresh($('#faceList'), pullRooms);
   pullRefresh($('#friendList'), async function () { await pullCfg(); try { await loadCy(); } catch (e) {} renderFriends(); });
