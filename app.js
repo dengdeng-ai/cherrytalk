@@ -3776,6 +3776,7 @@
     keepDraft(); leaveUI(); setTimeout(function () { try { pairPin(r); } catch (e) {} }, 2500);
     if (typeof setReply === 'function') setReply(null);
     if (typeof closeSearch === 'function') closeSearch();
+    var ie = log.querySelector('.ined'); if (ie) ie.remove(); rcWait = false;        // 고치던 칸이 남아 있으면 새 방을 못 그림
     room = r; store = stores[r] || (stores[r] = EMPTY()); shown = 200; loadDraft(r);
     go('vChat'); renderHead(); renderChat(true);
     if (r !== 'main' || !ready) {
@@ -4131,7 +4132,15 @@
       editBox('상태 고치기', txt).then(function (v) { if (v == null) return; var ns = v.split('\n').map(function (ln) { var i = ln.indexOf(':'); return i > 0 ? [ln.slice(0, i).trim(), ln.slice(i + 1).trim()] : null; }).filter(function (p) { return p && p[0] && p[1]; }); change(m0.id, function (y) { if (ns.length) y.state = ns; else delete y.state; }); });
     };
   }
+  var rcWait = false;
+  function edKeep() {          // 말풍선을 그 자리에서 고치는 중이면: 맨 아래로 끌려가지 않게 하고, 고치는 칸이 (키보드에 가려지지 않게) 보이는 데 있게만 맞춤
+    var ed = log.querySelector('.ined'); if (!ed) return false;
+    var a = ed.getBoundingClientRect(), b = log.getBoundingClientRect();
+    if (a.bottom > b.bottom - 8) log.scrollTop += Math.min(a.bottom - b.bottom + 8, a.top - b.top - 8); else if (a.top < b.top + 8) log.scrollTop -= b.top + 8 - a.top;
+    return true;
+  }
   function renderChat(jump) {
+    if (log.querySelector('.ined')) { rcWait = true; return; }        // 고치는 중에는 다시 그리지 않음 (칸이 사라지고 자리가 튐). 끝나면 그때 그림
     if (curTab === 'vChat' && document.visibilityState === 'visible') markRead(room);
     try { renderState(); } catch (e) {} setTimeout(updSend, 0);
     var near = log.scrollHeight - log.scrollTop - log.clientHeight < 140;
@@ -4254,10 +4263,10 @@
   }
   // 처음 열 때 사진, 프사, 테마가 늦게 떠서 높이가 바뀌어도 맨 아래에 붙어 있게
   var stickT = 0;
-  log.addEventListener('load', function () { if (Date.now() - stickT < 4000) log.scrollTop = log.scrollHeight; }, true);
+  log.addEventListener('load', function () { if (edKeep()) return; if (Date.now() - stickT < 4000) log.scrollTop = log.scrollHeight; }, true);
   log.addEventListener('wheel', function () { stickT = 0; }, { passive: true });
   log.addEventListener('touchstart', function () { stickT = 0; }, { passive: true });
-  if (window.ResizeObserver) new ResizeObserver(function () { if (Date.now() - stickT < 4000) log.scrollTop = log.scrollHeight; }).observe(log);
+  if (window.ResizeObserver) new ResizeObserver(function () { if (edKeep()) return; if (Date.now() - stickT < 4000) log.scrollTop = log.scrollHeight; }).observe(log);
   log.addEventListener('scroll', function () {
     if (log.scrollTop < 40 && shown < store.chat.length) {
       var h = log.scrollHeight; shown += 200; renderChat(); log.scrollTop = log.scrollHeight - h;
@@ -5385,8 +5394,9 @@
     var ta = box.firstChild; ta.value = value;
     el.style.display = 'none'; el.parentNode.insertBefore(box, el.nextSibling);
     var fit = function () { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 2 + 'px'; };
-    ta.oninput = fit; setTimeout(function () { fit(); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); box.scrollIntoView({ block: 'nearest' }); }, 30);
-    var end = function () { box.remove(); el.style.display = ''; };
+    var inLog = log.contains(el), keep = function () { if (inLog) edKeep(); else box.scrollIntoView({ block: 'nearest' }); };
+    ta.oninput = function () { fit(); keep(); }; setTimeout(function () { fit(); ta.focus({ preventScroll: true }); ta.setSelectionRange(ta.value.length, ta.value.length); keep(); }, 30);
+    var end = function () { box.remove(); el.style.display = ''; if (inLog && rcWait) { rcWait = false; renderChat(); } };
     box.querySelector('.ix').onclick = end;
     box.querySelector('.io').onclick = function () { var v = ta.value; end(); done(v); };
     return true;
@@ -6093,6 +6103,7 @@
         if (kb && vv && act && ly.contains(act)) { if (window.scrollY) window.scrollTo(0, 0); ly.style.bottom = 'auto'; ly.style.height = Math.round(vv.height) + 'px'; ly.style.transform = vv.offsetTop ? 'translateY(' + Math.round(vv.offsetTop) + 'px)' : ''; ly.classList.add('kbup'); if (ly.querySelector('.full')) { ly.style.background = 'var(--bg)'; var sc = act.closest('.scroll'); if (sc) { var r = act.getBoundingClientRect(), rs = sc.getBoundingClientRect(); if (r.bottom > rs.bottom - 8 || r.top < rs.top) sc.scrollTop += r.top - rs.top - 60; } } }
         else if (ly.classList.contains('kbup') || ly.style.height) { ly.style.bottom = ''; ly.style.height = ''; ly.style.background = ''; ly.style.transform = ''; ly.classList.remove('kbup'); }
       }
+      if (edKeep()) return;
       if (atEnd) log.scrollTop = log.scrollHeight;
     }
     var q = 0; function later() { fit(); clearTimeout(q); q = setTimeout(fit, 120); setTimeout(fit, 400); }
