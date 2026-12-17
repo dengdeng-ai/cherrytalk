@@ -2173,7 +2173,21 @@ def make_memory(store, cfg, extra_chat=(), letter=None, force=False):
     forget = [f for f in (store.get('forget') or []) if isinstance(f, dict) and f.get('text')]
     if not rows and not letter and not forget:
         return None
-    convo = '\n'.join(f"[{r['at'][5:16].replace('T', ' ')}] {who(cfg, r)}: {r.get('text') or '(사진)'}" for r in rows[-200:])
+    def said(r):                    # 글 없는 메시지를 전부 '(사진)'으로 적던 것 → 실제로 뭐였는지대로 (통화 · 장면 표시 같은 건 뺌)
+        if r.get('text'):
+            return r['text']
+        if r.get('img'):
+            return '(사진)'
+        if r.get('sticker'):
+            return f"(이모티콘: {sticker_name(r['sticker'])})"
+        if r.get('money'):
+            return f"(송금 {int((r['money'] or {}).get('amt') or 0):,}원)"
+        if r.get('omok'):
+            return f"(오목 한 판 결과: {omok_desc(r['omok'], C(cfg, 'user_name'), C(cfg, 'ai_name'))})"
+        if r.get('callEnd') and int((r['callEnd'] or {}).get('sec') or 0):
+            return '(통화함)'
+        return ''
+    convo = '\n'.join(f"[{r['at'][5:16].replace('T', ' ')}] {who(cfg, r)}: {t}" for r, t in ((r, said(r)) for r in rows[-200:]) if t)
     lt = f"\n\n# 오늘 쓴 편지\n{letter[1]}" if letter else ''
     u, a = C(cfg, 'user_name'), C(cfg, 'ai_name')
     grp = f"\n※여러 NPC가 나오는 방이면 N 대신 이름 첫 글자로 구분(P={u})." if GROUP else ''
