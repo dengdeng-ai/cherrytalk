@@ -1371,6 +1371,7 @@ html.nvdark #vChat.novel #fChat .pill{background:color-mix(in srgb,var(--nvbg) 8
 #vInsta{position:relative}
 .igptr i{width:18px;height:18px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--sub);opacity:.6;transition:transform .2s}
 .igptr.ready i{opacity:1;transform:rotate(180deg)}
+.igptr.up{top:auto;bottom:0;margin-top:0;margin-bottom:-40px}
 .igptr.spin i{animation:igsp .7s linear infinite;opacity:1}
 @keyframes igsp{to{transform:rotate(360deg)}}
 .igsc>div:nth-child(2){flex:1;min-width:0}

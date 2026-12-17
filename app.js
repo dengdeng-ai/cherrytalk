@@ -2194,6 +2194,28 @@
     };
     document.addEventListener('touchend', end, true); document.addEventListener('touchcancel', end, true);
   })();
+  function pullUp(F, fn) {          // 맨 아래에서 위로 끌면 새로고침 (채팅방)
+    if (!F) return;
+    var sy = 0, sx = 0, dy = 0, on = false, busy = false, P = F.parentNode, ind = document.createElement('div'); ind.className = 'igptr up'; ind.innerHTML = '<i></i>';
+    if (getComputedStyle(P).position === 'static') P.style.position = 'relative';
+    P.appendChild(ind);
+    var atEnd = function () { return F.scrollHeight - F.scrollTop - F.clientHeight <= 2; };
+    var clear = function () { ind.style.transform = ''; ind.style.opacity = ''; ind.classList.remove('ready'); };
+    F.addEventListener('touchstart', function (e) { if (busy || e.touches.length !== 1 || !atEnd()) return; sy = e.touches[0].clientY; sx = e.touches[0].clientX; dy = 0; on = true; ind.style.bottom = Math.max(0, P.clientHeight - F.offsetTop - F.offsetHeight) + 'px'; }, { passive: true });
+    F.addEventListener('touchmove', function (e) {
+      if (!on) return;
+      dy = sy - e.touches[0].clientY; var dx = Math.abs(e.touches[0].clientX - sx);
+      if (dy < -8 || !atEnd() || (dy < 30 && dx > Math.max(dy, 10))) { on = false; clear(); return; }
+      if (dy <= 0) { clear(); return; }
+      ind.style.transition = 'none'; ind.style.transform = 'translate(-50%,' + -Math.min(70, dy * 0.45) + 'px)'; ind.style.opacity = String(Math.min(1, dy * 0.45 / 40)); ind.classList.toggle('ready', dy * 0.45 > 52);
+    }, { passive: true });
+    var end = async function () {
+      if (!on) return; on = false; ind.style.transition = '';
+      if (dy * 0.45 > 52) { busy = true; ind.style.transform = 'translate(-50%,-48px)'; ind.classList.add('spin'); haptic(); try { await fn(); } catch (e) {} setTimeout(function () { ind.classList.remove('spin'); clear(); busy = false; }, 350); }
+      else clear();
+    };
+    F.addEventListener('touchend', end); F.addEventListener('touchcancel', end);
+  }
   function pullRefresh(F, fn) {     // 맨 위에서 아래로 끌면 새로고침
     if (!F) return;
     var sy = 0, dy = 0, on = false, busy = false, ind = document.createElement('div'); ind.className = 'igptr'; ind.innerHTML = '<i></i>';
@@ -4499,7 +4521,7 @@
   function pendingIn(r) {
     var st = stores[r]; if (!st || !st.chat) return false;
     var up = st.answered_upto || '';
-    return st.chat.some(function (m) { return m.from === 'me' && m.at > up && (vis(m.text) || m.img || m.sticker || m.skip || m.cont || m.regen || m.money || m.callStart); });
+    return st.chat.some(function (m) { return m.from === 'me' && m.at > up && (vis(m.text) || m.img || m.sticker || m.skip || m.cont || m.regen || m.money || m.omok || m.callStart); });
   }
   function catchUp(r) {   // 앱을 닫아둔 사이 답 못 받은 방
     if (busyR[r] || timers[r] || !pendingIn(r)) return;
@@ -5563,6 +5585,18 @@
     previewAt = 0; renderRooms(); loadPreviews();
   }
   async function pullCfg() { var x = await Core.readJSON(CFG, {}); cfg = x.data || cfg; }
+  pullUp($('#log'), async function () { if (busyR[room]) await peek(room, true); else await reloadChat(); });
+  // 열어 둔 방: 알림이 안 와도 새 말을 받게. 대화 파일을 통째로 받지 않고 그 파일의 마지막 커밋만 가볍게 확인해서, 바뀌었을 때만 읽음
+  var liveSha = {}, liveBusy = false;
+  setInterval(async function () {
+    var r = room;
+    if (!ready || liveBusy || !r || busyR[r] || document.visibilityState !== 'visible' || $('#vChat').hidden) return;
+    liveBusy = true;
+    try {
+      var c = await Core.api('/commits?path=' + encodeURIComponent(RP(r)) + '&per_page=1'), sha = c && c[0] && c[0].sha;
+      if (sha && liveSha[r] !== sha) { liveSha[r] = sha; await peek(r, true); }
+    } catch (e) {} finally { liveBusy = false; }
+  }, 12000);
   pullRefresh($('#roomList'), pullRooms);
   pullRefresh($('#faceList'), pullRooms);
   pullRefresh($('#friendList'), async function () { await pullCfg(); try { await loadCy(); } catch (e) {} renderFriends(); });
