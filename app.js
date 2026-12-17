@@ -3138,8 +3138,9 @@
       var b = omGrid(g.mv), l = g.mv[g.mv.length - 1], wc = b[l[1] * OMN + l[0]], lc = wc === 1 ? 2 : 1, lmax = 0;
       if (g.done !== 'draw') {
         OMD.forEach(function (d, i) { if (1 + omRun(b, l[0], l[1], d[0], d[1], wc)[0] + omRun(b, l[0], l[1], -d[0], -d[1], wc)[0] >= 5) o.dir = ['가로', '세로', '대각선', '대각선'][i]; });
-        g.mv.forEach(function (q, i) { if ((i % 2 ? 2 : 1) !== lc) return; OMD.forEach(function (d) { lmax = Math.max(lmax, 1 + omRun(b, q[0], q[1], d[0], d[1], lc)[0] + omRun(b, q[0], q[1], -d[0], -d[1], lc)[0]); }); });
-        o.lmax = lmax;
+        var lopen = 0;        // 진 쪽이 제일 길게 이은 줄 + 그 줄 끝이 몇 군데 비어 있었는지 (0이면 양쪽 다 막힌 것)
+        g.mv.forEach(function (q, i) { if ((i % 2 ? 2 : 1) !== lc) return; OMD.forEach(function (d) { var f = omRun(b, q[0], q[1], d[0], d[1], lc), k = omRun(b, q[0], q[1], -d[0], -d[1], lc), n = 1 + f[0] + k[0], op = (f[1] ? 1 : 0) + (k[1] ? 1 : 0); if (n > lmax || (n === lmax && op > lopen)) { lmax = n; lopen = op; } }); });
+        o.lmax = lmax; o.lopen = lopen;
       }
       if (g.undo) o.undo = g.undo;
       o.rec = omRec(r);

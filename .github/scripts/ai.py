@@ -665,7 +665,8 @@ def omok_desc(om, u, a):
         if om.get('dir') in ('가로', '세로', '대각선'):
             out.append(f"{om['dir']} 다섯으로 끝남")
         if 1 <= num('lmax') <= 4:
-            out.append(f"진 쪽은 {num('lmax')}개까지 이음")
+            lo = om.get('lopen')
+            out.append(f"진 쪽은 {num('lmax')}개까지 이음" + (' (그 줄은 양 끝이 다 막혀서 더 못 감)' if lo == 0 else ' (그 줄 끝이 비어 있었지만 이긴 쪽이 먼저 다섯을 만듦)' if lo in (1, 2) and num('lmax') >= 3 else ''))
     if num('undo'):
         out.append(f"{u}이(가) {num('undo')}번 무름")
     rec = om.get('rec')
@@ -1692,7 +1693,7 @@ def make_chat(store, cfg):
         prompt += fix_josa(f"\n- {u}이(가) 너한테 돈을 보냈어 ({', '.join(format(int(r['money'].get('amt') or 0), ',') + '원' for r in sent)}). 캐릭터답게 반응해.")
     played = [r for r in pending if r.get('omok')]
     if played:
-        prompt += fix_josa(f"\n- 방금 {u}하고 오목을 한 판 뒀고 {u}이(가) 그 결과를 보냈어: {omok_desc(played[-1]['omok'], u, '너')}. 이번 답은 그 판 얘기로 해. 이기고 진 것, 판이 어떻게 흘렀는지에 캐릭터답게 반응해.")
+        prompt += fix_josa(f"\n- 방금 {u}하고 오목을 한 판 뒀고 {u}이(가) 그 결과를 보냈어: {omok_desc(played[-1]['omok'], u, '너')}. 이번 답은 그 판 얘기로 해. 이기고 진 것, 판이 어떻게 흘렀는지에 캐릭터답게 반응해. 판 모양을 직접 본 건 아니니까 여기 적힌 것 말고 구체적인 수나 자리를 지어내지는 마.")
     if not FACE and not call_id and not GROUP:
         extras.append('인용 답장(가끔만. 여러 말 중 하나를 콕 집어 받거나 앞에 한 말을 다시 꺼낼 때): 그 말풍선 맨 앞에 (답장: 상대 말 일부 그대로)')
     if not FACE and not call_id:
