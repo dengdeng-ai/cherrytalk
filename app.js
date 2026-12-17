@@ -691,14 +691,26 @@
   function wide() { return WIDE.matches && !SOLO && !HOMPY; }
   try { if (localStorage.getItem('cherry_fold') === '1') document.documentElement.classList.add('fold'); } catch (e) {}
   // 따로 연 창 위치·크기 기억
+  function winOk(p) {          // 기억한 자리가 지금 화면에서 보이는 자리인지
+    if (!p || !isFinite(p.x) || !isFinite(p.y) || !(p.w >= 200) || !(p.h >= 200)) return false;
+    if (p.x <= -10000 || p.y <= -10000) return false;        // 윈도우: 최소화한 창은 -32000으로 나옴
+    try {
+      if (screen.isExtended === false) {        // 모니터 하나일 때만 화면 안인지 따짐 (여러 대면 좌표가 음수일 수도 있어서 그대로 둠)
+        var L = screen.availLeft || 0, T = screen.availTop || 0, W = screen.availWidth, H = screen.availHeight;
+        if (p.x + 120 > L + W || p.y + 80 > T + H || p.x + p.w < L + 120 || p.y < T - 20) return false;
+      }
+    } catch (e) {}
+    return true;
+  }
   function winFeat(key, w, h) {
     var p = null; try { p = JSON.parse(localStorage.getItem('cherry_win_' + key) || 'null'); } catch (e) {}
+    if (p && !winOk(p)) p = null;        // 화면 밖으로 기억된 자리(최소화한 채 닫음 · 모니터 뺌)는 버림
     if (p && p.w) { w = p.w; h = p.h; }
     return 'popup,width=' + w + ',height=' + h + (p ? ',left=' + p.x + ',top=' + p.y : '');
   }
   if (SOLO || HOMPY) {
     var wkey = HOMPY ? 'hompy' : /[?&](call|ring)=/.test(location.search) ? 'call' : 'room:' + SOLO, wlast = '';
-    var wsave = function () { var v = JSON.stringify({ x: window.screenX, y: window.screenY, w: window.innerWidth, h: window.innerHeight }); if (v !== wlast) { wlast = v; try { localStorage.setItem('cherry_win_' + wkey, v); } catch (e) {} } };
+    var wsave = function () { if (document.visibilityState !== 'visible' || window.screenX <= -10000 || window.screenY <= -10000 || window.innerWidth < 200 || window.innerHeight < 200) return; var v = JSON.stringify({ x: window.screenX, y: window.screenY, w: window.innerWidth, h: window.innerHeight }); if (v !== wlast) { wlast = v; try { localStorage.setItem('cherry_win_' + wkey, v); } catch (e) {} } };
     setInterval(wsave, 1500); window.addEventListener('resize', wsave); window.addEventListener('beforeunload', wsave);
   }
   var popWins = {};
