@@ -2062,6 +2062,7 @@ html.ignth-dark #vInsta .igph.igdesc{background:#161616;color:#a0a0a0}html.ignth
 .fsub.cbkh{display:flex;justify-content:space-between;align-items:center}.fsub.cbkh button{font-size:12.5px;color:var(--acc);padding:2px 0}
 .acts.cbk{padding:10px 16px calc(14px + env(safe-area-inset-bottom));justify-content:flex-end}
 .callov.mini{flex-direction:column;align-items:stretch;width:calc(100% - 24px);max-width:440px;border-radius:18px;padding:9px 14px 10px}
+.callov.mini{padding-top:9px!important;padding-bottom:10px!important;height:auto!important}      /* 키보드가 올라와도 작은 카드는 그대로 (통화 전체 화면용 여백이 카드에 먹어서 늘어나던 것) */
 .callov.mini .chead{justify-content:space-between}
 .callov.mini .cscript{flex:none;max-height:4.5em;overflow:hidden;padding:6px 0 0;margin:0;font-size:13.5px;line-height:1.5;-webkit-mask-image:linear-gradient(transparent,#000 35%);mask-image:linear-gradient(transparent,#000 35%)}
 .callov.mini .cscript .cl{margin:0;padding:0;background:none;max-width:none;display:block}
