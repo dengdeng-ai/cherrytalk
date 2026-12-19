@@ -2074,6 +2074,11 @@ def make_first(store, cfg):
     if last and last.get('from') == 'ai' and not last.get('first') and cfg.get('ignore_react', True):
         rd = load('data/read.json', None) or {}
         ign = str(rd.get(ROOM or 'main') or '') >= str(last.get('at') or '~')
+    # 먼저 거는 전화: 모델한테 '가끔'이라고만 하면 거의 안 걸어서, 몇 번에 한 번은 이쪽에서 전화 차례로 정해 줌 (설정 call_first: '' 가끔 · often 자주 · off 안 걺)
+    cf = str(cfg.get('call_first') or '')
+    can_call = bool(cfg.get('ai_call', True)) and not GROUP and not FACE and cf != 'off'
+    call_now = can_call and random.random() < (0.5 if cf == 'often' else 0.25)
+    print(f"[먼저 연락] 전화 차례: {'O' if call_now else 'X'}", flush=True)
     prompt = (fix_josa((f"지금은 {date_label(t.strftime('%Y-%m-%d'))} {t.strftime('%H:%M')}. 네가 {gap}에 보낸 마지막 말을 {u}이(가) 읽었는데(읽음 표시가 떴어) 답이 없어. 읽씹당한 거야. 거기에 네 성격대로 반응해서 한마디 보내.\n\n" if ign else
                         f"지금은 {date_label(t.strftime('%Y-%m-%d'))} {t.strftime('%H:%M')}. {u}이(가) 한동안 조용해. 마지막 대화는 {gap}. 네가 먼저 메시지를 보내.\n\n")) +
               f"# 기억 (지금까지 알게 된 것)\n{memory(store)}\n\n"
@@ -2088,11 +2093,13 @@ def make_first(store, cfg):
               + ("- 띄어쓰기는 카톡 치듯 대충. 짧은 말은 붙여 써.\n" if cfg.get('loose_space', True) else '') +
               "- 시각은 고유어로 읽어(한 시, 일곱 시). 시간은 위에 적힌 숫자만 써."
               + persona_note(cfg) + plan_note(cfg) + special_note(cfg)
-              + ("\n- 문자 대신 전화를 거는 게 더 캐릭터다우면(급한 용건, 할 말이 길 때, 문자 치기 귀찮을 때) 다른 말 없이 (전화) 한 줄만 써. 가끔만." if cfg.get('ai_call', True) and not GROUP else ''))
+              + (('\n- 이번에는 문자 말고 전화를 걸 생각이야. 지금 시각이나 흐름상 전화가 정말 어색한 게 아니면, 다른 말 없이 (전화) 한 줄만 써.' if call_now else
+                  '\n- 문자 대신 전화를 거는 게 더 캐릭터다우면(급한 용건, 할 말이 길 때, 문자 치기 귀찮을 때) 다른 말 없이 (전화) 한 줄만 써. 가끔만.') if can_call else ''))
     text, model = gemini(models(cfg, 'light'), system_prompt(cfg), prompt, temperature=float(C(cfg, 'temperature')),
                          think_level=think(cfg, 'chat'))
     at = stamp()
-    if not GROUP and cfg.get('ai_call', True) and re.fullmatch(r'\s*\(\s*전화\s*(?:걸기|걺|검)?\s*\)\s*', text or ''):
+    if can_call and re.fullmatch(r'\s*\(\s*전화\s*(?:걸기|걺|검)?\s*\)\s*', text or ''):
+        print('[먼저 연락] 전화를 걺', flush=True)
         return {'chat': [{'id': new_id('a'), 'from': 'ai', 'text': '', 'at': at, 'model': model, 'first': True, 'ring': new_id('c')}]}
     items = draw_photos(cfg, [{'id': new_id('a'), 'from': 'ai', 'text': b, 'at': at, 'model': model, 'first': True} for b in bubbles(cfg, text)])
     return {'chat': items}
