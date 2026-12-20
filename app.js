@@ -4557,17 +4557,26 @@
   }
   async function fire(r, noWait) {
     r = r || room; if (roomInfo(r).self) return;
-    if (busyR[r]) { againR[r] = true; return; }
+    if (busyR[r]) {
+      againR[r] = true;
+      // 앞 답장이 '읽고 뜸 들이는' 중인데 전화를 걸었으면: 그게 끝나길(몇 분) 기다리지 않고 통화용으로 바로 하나 더 돌림
+      if (CALL && CALL.room === r && waitR[r] && !nowR[r]) {
+        nowR[r] = true;
+        Promise.all(savesR[r] || []).catch(function () {}).then(function () { return Core.runAI('chat', { room: r, wait: '0', seen: 'true' }); }).catch(function () {}).then(function () { nowR[r] = false; peek(r, true); });
+      }
+      return;
+    }
     busyR[r] = true; if (room === r) renderChat(true);
     var ok = true;
     try { await Promise.all(savesR[r] || []); } catch (e) { ok = false; }
     savesR[r] = [];
     if (ok) {
       var old = (stores[r] || {}).updated_at, res;
-      var wait = (noWait || roomInfo(r).face || (CALL && CALL.room === r)) ? 0 : Math.round(replyDelay() / 1000); waitR[r] = wait > 0;      // 현실방은 바로 쓰기 시작
+      var lastMe = ((stores[r] || {}).chat || []).filter(function (m) { return m.from === 'me'; }).pop(), hung = !!(lastMe && lastMe.callEnd);        // 전화 끊은 기록은 답할 게 없으니 뜸 들이지 않음 (몇 분씩 붙잡고 있으면 그동안 다시 건 전화가 안 받아짐)
+      var wait = (noWait || hung || roomInfo(r).face || (CALL && CALL.room === r)) ? 0 : Math.round(replyDelay() / 1000); waitR[r] = wait > 0;      // 현실방은 바로 쓰기 시작
       if (wait > 0 && room === r) renderChat();
       var wt = wait > 0 ? setTimeout(function () { if (busyR[r] && waitR[r]) { waitR[r] = false; if (room === r) renderChat(); } }, wait * 1000 + 15000) : 0;   // 기다리는 시간 지나면 쓰는 중 보이기
-      var pk = setInterval(function () { if (!waitR[r] || Date.now() - t0 > wait * 1000) peek(r, true); }, 7000), t0 = Date.now();
+      var pk = setInterval(function () { if (!waitR[r] || Date.now() - t0 > wait * 1000 || (CALL && CALL.room === r)) peek(r, true); }, 7000), t0 = Date.now();        // 통화 중엔 뜸 들이는 중이어도 계속 확인
       try { res = await Core.runAI('chat', { room: r, wait: String(wait), seen: document.visibilityState === 'visible' ? 'true' : '' }); } catch (e) { res = 'failure'; fail(e); }      // 보고 있을 때 보낸 답은 폰 알림 대신 앱 안 띠로
       clearInterval(pk); clearTimeout(wt);
       waitR[r] = false;
@@ -4586,7 +4595,7 @@
     if (againR[r]) { againR[r] = false; fire(r); }
   }
   // 답장 도착을 Actions 끝나길 기다리지 않고 바로 확인 (알림 왔는데 입력 중으로 남는 문제)
-  var peeking = {};
+  var peeking = {}, nowR = {};
   // 알림에 실려 온 답장을 저장소 다시 읽기 전에 바로 넣기
   function mergePush(d) {
     var r = d && d.room, st = r && stores[r]; if (!st || !d.items) { if (r) peek(r, true); return false; }
@@ -5619,7 +5628,7 @@
   var liveSha = {}, liveBusy = false;
   setInterval(async function () {
     var r = room;
-    if (!ready || liveBusy || !r || busyR[r] || document.visibilityState !== 'visible' || !document.hasFocus() || !$('#vChat').getClientRects().length) return;        // 보고 있는 창 하나만 (창 여러 개가 한꺼번에 묻지 않게)
+    if (!ready || liveBusy || !r || (busyR[r] && !waitR[r]) || document.visibilityState !== 'visible' || !document.hasFocus() || !$('#vChat').getClientRects().length) return;        // 보고 있는 창 하나만 (창 여러 개가 한꺼번에 묻지 않게)
     liveBusy = true;
     try {
       var c = await Core.api('/commits?path=' + encodeURIComponent(RP(r)) + '&per_page=1'), sha = c && c[0] && c[0].sha;
