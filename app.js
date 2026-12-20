@@ -149,7 +149,8 @@
     redo: '<path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4v4h-4"/>',
     cap: '<path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/>',
     star: '<path d="M12 4.5l2.3 4.7 5.2.8-3.8 3.6.9 5.1L12 16.3l-4.6 2.4.9-5.1-3.8-3.6 5.2-.8z"/>',
-    out: '<path d="M10 5H6a1.5 1.5 0 0 0-1.5 1.5v11A1.5 1.5 0 0 0 6 19h4"/><path d="M14 8l4 4-4 4M18 12H9"/>'
+    out: '<path d="M10 5H6a1.5 1.5 0 0 0-1.5 1.5v11A1.5 1.5 0 0 0 6 19h4"/><path d="M14 8l4 4-4 4M18 12H9"/>',
+    pin: '<path d="M9 4h6l-1 5 3 3v2H7v-2l3-3z"/><path d="M12 14v6"/>'
   };
   var REACTS = ['❤️', '😂', '😮', '😢', '👍', '🔥'], reactFor = null;
   function popMenu(src, items) {
@@ -354,7 +355,8 @@
         for (var hi = 0; hi < hits.length; hi++) { hv = hits[hi].closest('.view'); if (hv) { hit = hits[hi]; break; } }
         if (hv) { v = hv; el = hv.querySelector('.top') || hit; }
       }
-      [el, v, document.body].some(function (x) { if (!x) return false; var b = getComputedStyle(x).backgroundColor; if (b && b !== 'transparent' && !/rgba\([^)]*,\s*0\)$/.test(b)) { c = b; return true; } return false; });
+      var co = !PC && document.querySelector('.callov:not(.mini):not(.out)');        // 통화 화면이 덮고 있으면 그 색으로 (밝은 상단바가 어두운 통화 화면 위에 따로 뜨지 않게)
+      [co, el, v, document.body].some(function (x) { if (!x) return false; var b = getComputedStyle(x).backgroundColor; if (b && b !== 'transparent' && !/rgba\([^)]*,\s*0\)$/.test(b)) { c = b; return true; } return false; });
       if (!c) return;
       if (!/^(rgb|#)/.test(c)) try {        // color-mix 같은 건 color(srgb 0.9 …)로 나와서 PC 앱이 검정으로 읽음 → rgb로
         var cv = syncBar.cv || (syncBar.cv = document.createElement('canvas')); cv.width = cv.height = 1;
@@ -2893,12 +2895,12 @@
     ov.innerHTML = '<div class="chead"><div class="av huge" id="rAv"></div><b></b><small>음성통화</small></div><div class="cscript"></div>'
       + '<div class="rbtns"><button type="button" class="chang" data-r="no" aria-label="거절"><svg viewBox="0 0 24 24"><path d="M3 13.5c5-4.5 13-4.5 18 0l-2.2 2.6-3.6-1.4v-2.4a11 11 0 0 0-6.4 0v2.4l-3.6 1.4z"/></svg></button>'
       + '<button type="button" class="chang ok" data-r="ok" aria-label="받기"><svg viewBox="0 0 24 24"><path d="M5 4.5h3l1.5 4-2 1.3a11 11 0 0 0 6.7 6.7l1.3-2 4 1.5v3a1.5 1.5 0 0 1-1.6 1.5A16 16 0 0 1 3.5 6.1 1.5 1.5 0 0 1 5 4.5z"/></svg></button></div>';
-    document.body.appendChild(ov);
+    document.body.appendChild(ov); syncBar();
     ov.querySelector('.chead b').textContent = pname(info.pid || 'main'); avatarHTML(ov.querySelector('#rAv'), info.pid || 'main'); callBg(ov, info.pid || 'main');
     SND.start(); SND.bell(); haptic();
     var to = setTimeout(function () { done('miss'); }, 40000);
     function done(how) {
-      clearTimeout(to); SND.stop(); SND.quiet(); ov.classList.add('out'); setTimeout(function () { ov.remove(); }, 250);
+      clearTimeout(to); SND.stop(); SND.quiet(); ov.classList.add('out'); setTimeout(function () { ov.remove(); syncBar(); }, 250);
       if (how === 'ok') { openRoom(r).then(function () { setTimeout(function () { startCall(m.ring); }, 200); }); return; }
       var rec = { id: uid('m'), from: 'me', text: '', at: stamp(), dev: DEV, call: m.ring, callEnd: { id: m.ring, sec: 0, missed: true } };
       if (room === r && curTab === 'vChat') send(rec);
@@ -2948,7 +2950,7 @@
       + '<form class="cbar" id="cForm"><button type="button" class="cmic" id="cMic" aria-label="말하기"><svg viewBox="0 0 24 24"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button>'
       + '<input id="cIn" autocomplete="off" placeholder="말하기"><button type="submit" class="csend" aria-label="보내기"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></form>'
       + '<button type="button" class="chang" id="cHang" aria-label="끊기"><svg viewBox="0 0 24 24"><path d="M3 13.5c5-4.5 13-4.5 18 0l-2.2 2.6-3.6-1.4v-2.4a11 11 0 0 0-6.4 0v2.4l-3.6 1.4z"/></svg></button>';
-    document.body.appendChild(ov);
+    document.body.appendChild(ov); syncBar();
     ov.querySelector('.chead b').textContent = who;
     if (info.group) ov.querySelector('#cAv').textContent = info.name.slice(0, 1); else { avatarHTML(ov.querySelector('#cAv'), info.pid || 'main'); callBg(ov, info.pid || 'main'); }
     CALL = { id: id, room: r, ov: ov, t0: inc ? Date.now() : 0, tick: null, inc: !!inc };
@@ -3024,7 +3026,7 @@
     if (!CALL) return;
     if (them === true && CALL.ov) { var ct = CALL.ov.querySelector('#cTime'); if (ct) ct.textContent = '통화 종료'; }
     var c = CALL; CALL = null; clearInterval(c.tick); SND.stop(); SND.quiet(); try { c.rec && c.rec.stop(); } catch (e) {}
-    var dl = them === true ? 900 : 0; setTimeout(function () { c.ov.classList.add('out'); setTimeout(function () { c.ov.remove(); }, 250); }, dl); haptic();
+    var dl = them === true ? 900 : 0; setTimeout(function () { c.ov.classList.add('out'); syncBar(); setTimeout(function () { c.ov.remove(); syncBar(); }, 250); }, dl); haptic();
     var sec = c.t0 ? (Date.now() - c.t0) / 1000 : 0;
     if (room === c.room) send({ callEnd: { id: c.id, sec: Math.round(sec) }, call: c.id, text: '' });
     if (SOLO && /[?&](call|ring)=/.test(location.search)) setTimeout(function () { window.close(); }, 1200);
@@ -3618,7 +3620,12 @@
   ['pointerup', 'pointercancel', 'pointerleave', 'pointermove'].forEach(function (ev) { $('#roomList').addEventListener(ev, function (e) { if (ev === 'pointermove' && Math.abs(e.movementY || 0) < 4) return; clearTimeout(roomPress); roomPress = null; $('#roomList').querySelectorAll('.pressing').forEach(function (x) { x.classList.remove('pressing'); }); }); });
   $('#roomList').addEventListener('contextmenu', function (e) { var b = e.target.closest('[data-room]'); if (b) { e.preventDefault(); clearTimeout(roomPress); roomLong = true; b.classList.remove('pressing'); roomMenu(b.dataset.room, b); } });
   function roomMenu(r, el) {
-    var x = roomInfo(r), items = [{ label: '채팅방 수정', icon: 'edit', run: function () { editRoom(r); } }];
+    var x = roomInfo(r), pinOn = (cfg.room_pin || []).indexOf(r) >= 0, items = [{ label: pinOn ? '상단 고정 해제' : '상단 고정', icon: 'pin', run: async function () {
+      try {
+        cfg = await Core.modifyJSON(CFG, {}, function (d) { var p2 = (d.room_pin || []).filter(function (y) { return y !== r; }); if (!pinOn) p2.unshift(r); d.room_pin = p2; return d; }, '채팅 목록');
+        renderRooms(); toast(pinOn ? '고정 풀었습니다' : '위에 고정했습니다');
+      } catch (err) { fail(err); }
+    } }, { label: '채팅방 수정', icon: 'edit', run: function () { editRoom(r); } }];
     if (x.custom) items.push({ label: '방 나가기', icon: 'out', del: true, run: async function () {
       if (!(await ask(x.name + ' 방에서 나가시겠습니까?', '목록에서만 빠지고 대화 기록은 저장소에 남습니다.', '나가기', true))) return;
       saveRooms(function (rs) { return rs.filter(function (g) { return g.id !== r; }); });
@@ -5074,7 +5081,7 @@
     if (capMode !== 'del' && PC) { var cb = document.createElement('button'); cb.type = 'button'; cb.className = 'cok ccp'; cb.textContent = '복사'; cb.onclick = doCopy; bar.insertBefore(cb, bar.querySelector('.cok')); var gp = document.createElement('span'); gp.className = 'cbtns'; bar.insertBefore(gp, cb); gp.appendChild(cb); gp.appendChild(bar.querySelector('.cok:not(.ccp)')); }
     $('#vChat').appendChild(bar);
     bar.querySelector('.cx').onclick = endCap;
-    bar.querySelector('.cok').onclick = capMode === 'del' ? doDel : doCap;
+    bar.querySelector('.cok:not(.ccp)').onclick = capMode === 'del' ? doDel : doCap;        // 복사 버튼도 .cok이라 첫 번째를 집으면 복사가 캡처로 덮어써짐
     paintCap();
   }
   // 고른 말풍선 글로 복사
