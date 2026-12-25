@@ -2740,26 +2740,15 @@
     },
     out: function (vol) { var g = this.ctx.createGain(); g.gain.value = 0; g.gain.setTargetAtTime(vol, this.ctx.currentTime, 1.2); g.connect(this.bus || this.ctx.destination); return this.keep(g); },
     filt: function (type, f, q) { var b = this.ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; if (q) b.Q.value = q; return b; },
-    babble: function (n, vol) {      // 멀리서 웅성거리는 사람 말소리
-      var c = this.ctx, S = this, V = [[730, 1090], [270, 2290], [530, 1840], [570, 840], [440, 1020], [300, 870], [660, 1700]];
-      for (var i = 0; i < n; i++) (function () {
-        var f0 = 100 + Math.random() * 130, o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f0; o.start(); S.keep(o);
-        var f1 = S.filt('bandpass', 600, 6), f2 = S.filt('bandpass', 1500, 8), env = c.createGain(); env.gain.value = 0;
-        o.connect(f1); o.connect(f2); f1.connect(env); f2.connect(env); env.connect(S.out(vol)); S.keep(env);
-        var talking = Math.random() < .6;
-        var step = function () {
-          var t = c.currentTime;
-          if (Math.random() < (talking ? .08 : .25)) talking = !talking;
-          if (talking) {
-            var v = V[Math.floor(Math.random() * V.length)], d = .09 + Math.random() * .16;
-            f1.frequency.setTargetAtTime(v[0], t, .03); f2.frequency.setTargetAtTime(v[1], t, .03);
-            o.frequency.setTargetAtTime(f0 * (.85 + Math.random() * .35), t, .05);
-            env.gain.setTargetAtTime(.5 + Math.random() * .5, t, .02); env.gain.setTargetAtTime(.05, t + d, .04);
-            S.timers.push(setTimeout(step, (d + .04 + Math.random() * .08) * 1000));
-          } else { env.gain.setTargetAtTime(0, t, .08); S.timers.push(setTimeout(step, 300 + Math.random() * 1400)); }
-        };
-        S.timers.push(setTimeout(step, Math.random() * 1500));
-      })();
+    babble: function (n, vol) {      // 사람 많은 곳의 웅성거림. 목소리 흉내(음높이 · 모음)는 기계 같아서 안 냄: 음높이 없는 낮은 소음이 불규칙하게 오르내리기만
+      if (n < 3) return;             // 한두 명 말소리는 소음으로도 어색해서 아예 없음
+      var c = this.ctx, S = this;
+      [[260, .8, 1], [430, .9, .7], [700, 1, .3]].forEach(function (b) {
+        var env = c.createGain(), base = .55; env.gain.value = base;
+        S.noise('brown').connect(S.filt('bandpass', b[0], b[1])).connect(env); env.connect(S.out(vol * Math.sqrt(n) * b[2] * .55)); S.keep(env);
+        var step = function () { var d = .5 + Math.random() * 1.6; env.gain.setTargetAtTime(base * (.6 + Math.random() * .8), c.currentTime, d * .45); S.timers.push(setTimeout(step, d * 1000)); };
+        S.timers.push(setTimeout(step, Math.random() * 800));
+      });
     },
     bell: function () {             // 걸려 올 때 벨소리
       if (!this.start()) return; this.stop(); this.loud();
