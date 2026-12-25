@@ -4136,7 +4136,7 @@
     return true;
   }
   function renderChat(jump) {
-    if (log.querySelector('.ined')) { rcWait = true; return; }        // 고치는 중에는 다시 그리지 않음 (칸이 사라지고 자리가 튐). 끝나면 그때 그림
+    if (log.querySelector('.ined')) { rcWait = true; if (CALL) renderCall(); return; }        // 고치는 중에는 다시 그리지 않음 (칸이 사라지고 자리가 튐). 끝나면 그때 그림
     if (curTab === 'vChat' && document.visibilityState === 'visible') markRead(room);
     try { renderState(); } catch (e) {} setTimeout(updSend, 0);
     var near = log.scrollHeight - log.scrollTop - log.clientHeight < 140;
@@ -4575,6 +4575,7 @@
           if (nw.length) { var lm0 = nw[nw.length - 1]; inBanner({ title: roomInfo(r).name || '체리톡', body: lm0.sticker ? '이모티콘' : lm0.photo || lm0.img ? '사진' : String(lm0.text || '').replace(/\*[^*]*\*/g, '').trim() || '…', room: r }); }
         } catch (e) { fail(e); }
         Core.readJSON(CFG, {}).then(function (x) { if (x && x.data && Object.keys(x.data).length) { cfg = x.data; if (curTab === 'vFriends') renderFriends(); } }).catch(function () {});   // 캐릭터가 상메를 바꿨을 수도
+      } else if (res === 'cancelled') { peek(r, true);        // 뒤에 보낸 말이 대신 줄 선 것: 실패가 아님
       } else {
         toast('답장을 못 받았습니다. GitHub → Actions → ai 기록을 확인해 주세요');
         var lm = (stores[r].chat || []).filter(function (x) { return x.from === 'me'; }).pop(); if (lm) failed[lm.id] = 1;

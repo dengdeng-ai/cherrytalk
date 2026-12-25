@@ -64,7 +64,22 @@ jobs:
       FORCE: ${{ inputs.force }}
       SEEN: ${{ inputs.seen }}
     steps:
-      - uses: actions/checkout@v4
+      # checkout@v4 는 받다가 멈추면 몇 분씩 붙잡고 있어서(그동안 답장이 줄줄이 밀림) 직접 받음: 멈추면 끊고 다시
+      - name: 저장소 받기
+        env:
+          GIT_TOKEN: ${{ github.token }}
+        run: |
+          b="$(printf 'x-access-token:%s' "$GIT_TOKEN" | base64 -w0)"; echo "::add-mask::$b"
+          git init -q -b "$GITHUB_REF_NAME" .
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY"
+          git config http.https://github.com/.extraheader "AUTHORIZATION: basic $b"
+          git config http.lowSpeedLimit 1000
+          git config http.lowSpeedTime 12
+          for t in 25 35 60 120; do
+            timeout "$t" git fetch -q --no-tags --depth 1 origin "$GITHUB_REF_NAME" && { git reset -q --hard FETCH_HEAD; exit 0; }
+            echo "받다가 멈춤 · 다시"; rm -f .git/shallow.lock; sleep 1
+          done
+          exit 1
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'

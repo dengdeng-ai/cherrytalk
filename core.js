@@ -188,7 +188,7 @@
             var run = null;
             try { run = ((await api(wf + '/runs?event=workflow_dispatch&per_page=10')).workflow_runs || []).filter(function (r) { return !before[r.id]; }).pop(); } catch (e) {}
             if (!run || run.status !== 'completed') continue;
-            return run.conclusion === 'success' ? 'success' : 'failure';
+            return run.conclusion === 'success' ? 'success' : run.conclusion === 'cancelled' ? 'cancelled' : 'failure';
         }
         return 'timeout';
     }
