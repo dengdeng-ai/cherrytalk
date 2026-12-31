@@ -246,7 +246,24 @@ def person_cfg(cfg, pid):
     c['nai_look'] = p.get('nai_look') or ''
     c['nai_lookx'] = p.get('nai_lookx') or ''
     c['nai_wear'] = p.get('nai_wear') or ''
+    c['_world'] = pworld(cfg, pid)
     return c
+
+
+def pworld(cfg, pid):
+    """따로 쓰는 세계관 이름 ('' = 공통 세계관). 이름이 같은 캐릭터끼리 한 세계관"""
+    return str(((cfg.get('people') or {}).get(pid) or {}).get('world') or '').strip()
+
+
+def persona_world(cfg, pers):
+    """그 멀티프로필로 대화하는, 세계관이 따로인 캐릭터 id ('' = 없음)"""
+    if not pers:
+        return ''
+    for g in cfg.get('rooms') or []:
+        m = g.get('members') or []
+        if len(m) == 1 and pworld(cfg, m[0]) and persona_of(cfg, g.get('id')) == pers:
+            return m[0]
+    return ''
 
 
 def persona_of(cfg, room):
@@ -431,6 +448,11 @@ def imp_rule(u):
 
 def world_note(cfg):
     """설정의 세계관 칸: 시대별로 따로, 모든 캐릭터에게 같이 들어감"""
+    ws = {str(pc.get('_world') or '') for _, pc in GROUP} if GROUP else {str(cfg.get('_world') or '')}
+    w = ws.pop() if len(ws) == 1 else ''
+    if w:          # 세계관을 따로 쓰는 캐릭터: 공통 세계관은 아예 안 들어감
+        v = str((cfg.get('worlds') or {}).get(w) or '').strip()
+        return names(cfg, f'세계관: {w} (배경으로만 알고 있고, 여기 적힌 일을 대화에 일부러 꺼내거나 되풀이하지 마)' + ('\n' + v if v else ''))
     v = str(cfg.get('world_now' if ERA == 'now' else 'world_2004') or '').strip()
     return names(cfg, '세계관 (모든 인물이 같이 사는 배경. 캐릭터 설정과 겹치면 캐릭터 설정이 먼저. 배경으로만 알고 있고, 여기 적힌 일을 대화에 일부러 꺼내거나 되풀이하지 마)\n' + v) if v else ''
 
@@ -2231,7 +2253,7 @@ INSTA = 'data/insta.json'
 def ig_people(cfg, all_=False):
     people = cfg.get('people') or {}
     ig = cfg.get('ig') or {}
-    return [k for k in ['main'] + [k for k in dict.fromkeys(list(PEOPLE_DEF) + list(people)) if not (people.get(k) or {}).get('removed')] if all_ or not (ig.get(k) or {}).get('off')]   # 미니홈피 숨긴 사람은 안 올림
+    return [k for k in ['main'] + [k for k in dict.fromkeys(list(PEOPLE_DEF) + list(people)) if not (people.get(k) or {}).get('removed')] if all_ or not ((ig.get(k) or {}).get('off') or pworld(cfg, k))]   # 미니홈피 숨긴 사람은 안 올림
 
 
 def ig_name(cfg, pid):
@@ -2648,6 +2670,8 @@ def ig_rel_name(cfg, pid, name):
 
 def ig_knows(cfg, a, b):
     """a가 b 글에 댓글 달 만큼 아는 사이면 그 관계 (직접 본 적 없으면 빈칸)"""
+    if pworld(cfg, a) != pworld(cfg, b):
+        return ''
     r = ig_rels(cfg, a).get(b, '')
     return '' if re.search(r'본 적 없|접점 없|모르는 사이', r) else r
 
@@ -2689,8 +2713,9 @@ IG_MOB_PLUS = {'main': 1, 'bomin': 2}       # 서미르: 댓글 많이 달리는
 def ig_mob(cfg, post):
     """모르는 학교 사람들(모브) 댓글 몇 개"""
     au = post.get('by')
-    pid = au if au != 'me' else 'main'
+    pid = au if au != 'me' else (persona_world(cfg, post.get('acct') or '') or 'main')
     who = ig_name(cfg, au)
+    wd = pworld(cfg, pid)
     ln = int(post.get('likeN') or 0)        # 인기(공감 수)에 따라 모브 댓글 수
     n = random.choice([0, 0, 1]) if ln < 10 else random.choice([0, 1, 2]) if ln < 30 else random.choice([1, 2, 3]) if ln < 80 else random.choice([2, 3, 4]) if ln < 200 else random.choice([3, 4, 5])
     n += IG_MOB_PLUS.get(pid, 0) if au != 'me' else 0        # 원래 댓글 많이 달리는 애
@@ -2700,10 +2725,10 @@ def ig_mob(cfg, post):
         n = 1 if random.random() < (0.15 if au == 'yuri' else 0.25) else 0
     if not n:
         return []
-    text, _ = ig_ask(cfg, pid, fix_josa(f"# 할 일\n이번엔 너 말고, {who}의 미니홈피 사진첩 글에 댓글을 다는 학교 사람들(일촌, 과 동기·선후배·동아리 사람 등) {n}명을 지어서 써.\n"
+    text, _ = ig_ask(cfg, pid, fix_josa(f"# 할 일\n이번엔 너 말고, {who}의 미니홈피 사진첩 글에 댓글을 다는 {'같은 세계관의 주변 사람들(동료, 아는 사람, 지나가던 팔로워 등)' if wd else '학교 사람들(일촌, 과 동기·선후배·동아리 사람 등)'} {n}명을 지어서 써.\n"
                      f"- 글쓴이: {who}\n- 제목: {post.get('title') or ''}\n- 사진: {post.get('desc') or '(첨부)'}\n- 글: {post.get('caption') or '(없음)'}\n\n"
                      "- 2004년 대학생 싸이월드 댓글 느낌. 짧게 한 줄.\n"
-                     "- 사람마다 말투가 확실히 달라야 해: 단답하는 애, 깍듯한 존댓말 후배, 무뚝뚝한 남자 동기, 장난치는 애, 맞춤법 대충 쓰는 애 등. 다 같은 텐션으로 쓰지 마.\n"
+                     "- 사람마다 말투가 확실히 달라야 해: 단답하는 사람, 깍듯한 존댓말 {'신입' if wd else '후배'}, 무뚝뚝한 남자 {'동료' if wd else '동기'}, 장난치는 사람, 맞춤법 대충 쓰는 애 등. 다 같은 텐션으로 쓰지 마.\n"
                      "- ㅋㅋ, ~, ^^, 외계어는 많아야 한 명. 나머지는 안 써.\n"
                      f"- {IG_MOB_WHO.get(pid, '') if au != 'me' else ''}\n"
                      f"- {who}의 평판, 성격에 맞는 반응으로(무서워하는 후배, 친한 척하는 동기, 얼굴 보고 들어온 사람 등). @이름 붙이지 마.\n"
@@ -2975,7 +3000,8 @@ def make_insta(cfg, act='sync'):
             ops.append({'op': 'img', 'id': post['id'], 'img': (got or {}).get('img') or '', 'nai': (got or {}).get('nai') or ''})
         cfgq = wear_persona(cfg, post.get('acct') or '', cfg) if post.get('by') == 'me' else cfg        # 내 글은 올린 프로필의 사람으로 보고 반응
         pers = (cfgq.get('_persona') or '') if post.get('by') == 'me' else ''
-        ppr = ppq
+        ids_ = {g.get('id') for g in cfg.get('rooms') or []}
+        ppr = [q for q in ppq if not pworld(cfg, q) or any(rid in ids_ and persona_of(cfg, rid) == '' for rid, _, _ in one_rooms(cfg, q))]        # 세계관이 다르면, 기본 프로필로 대화하는 방이 있을 때만 앎
         if pers:        # 다른 프로필로 올린 글: 그 프로필을 아는 애만 (그 프로필로 채팅하는 방이 있거나, 프로필 설정 · 관계 칸에 이름이 나옴)
             pz = (cfg.get('personas') or {}).get(pers) or {}
             ptxt = f"{pz.get('info') or ''}\n{pz.get('rel') or ''}"
