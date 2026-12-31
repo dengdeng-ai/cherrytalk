@@ -2140,6 +2140,7 @@
       if (px && !px.ext) items.push({ label: '수정', run: function () { setTimeout(function () { igPostNew(px); }, 60); } });
       if (px && !px.ext && px.by !== 'me') items.push({ label: '글 다시 받기', run: function () { igRedo(pid0); } });
       if (px && px.img && (px.desc || px.nai)) items.push({ label: '다시 그리기', run: function () { redrawPost(px, false); } }, { label: '태그 고쳐서 그리기', run: function () { setTimeout(function () { redrawPost(px, true); }, 60); } });
+        if (px && px.img && px.nai && (cfg.nai_styles || []).length) items.push({ label: '그림체 바꿔 그리기', run: function () { stMenu(px, redrawPost); } });
       if (px && px.by === 'me' && !px.ext) items.push({ label: '반응 다시 받기', run: function () { igSave(function (d) { var y = d.posts.filter(function (z) { return z.id === pid0; })[0]; if (!y) return; delete y.handled; }, function () { toast('다시 보는 중입니다'); igPing(); }); } });
       if (px && !px.ext && px.img && px.desc) items.push({ label: '그림 빼기', run: function () { igSave(function (d) { var y = d.posts.filter(function (z) { return z.id === pid0; })[0]; if (!y) return; delete y.img; delete y.drawing; y.noDraw = true; }, function () { if ($('.igdet')) igDetail(pid0, true); toast('그림을 뺐습니다'); }); } });
       else if (px && !px.ext && !px.img && px.desc && !px.drawing) items.push({ label: '그림 그리기', run: function () { igSave(function (d) { var y = d.posts.filter(function (z) { return z.id === pid0; })[0]; if (!y) return; delete y.noDraw; delete y.drawn; delete y.nai; delete y.naiReq; y.drawing = true; }, function () { toast('그리는 중입니다'); Core.runAI('draw', { room: 'main', date: 'ig:' + pid0 }).then(function (res) { if (res !== 'success') toast('그림을 못 그렸습니다'); loadInsta(); }).catch(fail); }); } });
@@ -2382,6 +2383,7 @@
     v.onclick = function (e) { if (e.target.closest('.igsdm')) return; if (e.target.closest('.igsdel')) {        // 스토리 고치기: 그림 다시 · 태그 · 글 · 삭제
         var x = list[i], id = x.id, items = []; v.remove();
         if (x.img && (x.desc || x.nai)) items.push({ label: '다시 그리기', run: function () { redrawPost(x, false); } }, { label: '태그 고쳐서 그리기', run: function () { setTimeout(function () { redrawPost(x, true); }, 60); } });
+        if (x && x.img && x.nai && (cfg.nai_styles || []).length) items.push({ label: '그림체 바꿔 그리기', run: function () { stMenu(x, redrawPost); } });
         if (!x.ext && x.img && x.desc) items.push({ label: '그림 빼기', run: function () { igSave(function (d) { var y = d.posts.filter(function (z) { return z.id === id; })[0]; if (!y) return; delete y.img; delete y.drawing; y.noDraw = true; }, function () { toast('그림을 뺐습니다'); }); } });
         if (!x.img && x.desc) items.push({ label: '그림 그리기', run: function () { igSave(function (d) { var y = d.posts.filter(function (z) { return z.id === id; })[0]; if (!y) return; delete y.noDraw; delete y.drawn; delete y.nai; delete y.naiReq; y.drawing = true; }, function () { toast('그리는 중입니다'); Core.runAI('draw', { room: 'main', date: 'ig:' + id }).then(function (res) { if (res !== 'success') toast('그림을 못 그렸습니다'); loadInsta(); }).catch(fail); }); } });
         if (x.by !== 'me') items.push({ label: '글 다시 받기', run: function () { igRedo(id); } });
@@ -2596,7 +2598,7 @@
   $('#fAdd').onclick = function () { editFriend(null); };
   var MEKEY = { real: 'user_real', name: 'user_name', photo: 'user_photo', status: 'user_status', character: 'prompt.user', cover: 'user_cover', look: 'user_look', lookx: 'user_lookx', wear: 'user_wear' };
   function pcover(pid) { var pp = persona(pid); if (pp) return pp.cover; return pid === 'me' ? cfg.user_cover : pid === 'main' ? cfg.ai_cover : (people()[pid] || {}).cover; }
-  function fkey(pid, k) { if (pid === 'me') return MEKEY[k]; if (String(pid).indexOf('me:') === 0) return 'personas.' + pid.slice(3) + '.' + ({ character: 'info' }[k] || k); return pid === 'main' ? ({ name: 'ai_name', photo: 'ai_photo', status: 'status', nick: 'ai_nick', look: 'nai_look', lookx: 'nai_lookx', wear: 'nai_wear', cover: 'ai_cover' }[k] || 'prompt.' + k) : 'people.' + pid + '.' + ({ name: 'ai_name', photo: 'ai_photo', status: 'status', nick: 'nick', look: 'nai_look', lookx: 'nai_lookx', wear: 'nai_wear', cover: 'cover', world: 'world' }[k] || 'prompt.' + k); }
+  function fkey(pid, k) { if (pid === 'me') return MEKEY[k]; if (String(pid).indexOf('me:') === 0) return 'personas.' + pid.slice(3) + '.' + ({ character: 'info' }[k] || k); return pid === 'main' ? ({ name: 'ai_name', photo: 'ai_photo', status: 'status', nick: 'ai_nick', look: 'nai_look', lookx: 'nai_lookx', wear: 'nai_wear', cover: 'ai_cover', pick: 'nai_pick_main' }[k] || 'prompt.' + k) : 'people.' + pid + '.' + ({ name: 'ai_name', photo: 'ai_photo', status: 'status', nick: 'nick', look: 'nai_look', lookx: 'nai_lookx', wear: 'nai_wear', cover: 'cover', world: 'world', pick: 'nai_pick' }[k] || 'prompt.' + k); }
   function swipeDown(el, scroller, onClose) {
     var sy = 0, sx = 0, dy = 0, t0 = 0, on = false, dir = '';
     el.addEventListener('touchstart', function (e) {
@@ -3306,6 +3308,7 @@
         + '<div class="fld"><label for="feFace">현실방 문체 지침</label><textarea id="feFace"></textarea></div>'
         + '<div class="fld"><label for="feRels">관계</label><textarea id="feRels" placeholder="이름: 관계"></textarea></div>'
         + (pid === 'main' ? '' : '<div class="fld"><label for="feWn">따로 쓰는 세계관 이름</label><input id="feWn" maxlength="20"></div><div class="fld"><label for="feWt">따로 쓰는 세계관 내용</label><textarea id="feWt"></textarea></div>')
+        + ((cfg.nai_styles || []).length ? '<div class="fld"><label for="feSt">그림체</label><select id="feSt">' + stOpts(cfg.nai_styles, isNew ? '' : pid === 'main' ? cfg.nai_pick_main : (people()[pid] || {}).nai_pick, '설정 따라가기') + '</select></div>' : '')
         + '<div class="fld"><label for="feLook">외모 태그</label><p>사진을 그림으로 그릴 때 본인이 나오면 들어가는 NovelAI 태그</p><textarea id="feLook"></textarea></div><div class="fld"><label for="feWear">의상 태그</label><textarea id="feWear" class="sm"></textarea></div><div class="fld"><label for="feLookX">웃을 때 태그</label><textarea id="feLookX" class="sm"></textarea></div>')
       + (!isNew && pid !== 'main' && pid !== 'me' ? '<div class="btns"><button class="btn del" type="button" id="feDel">' + (persona(pid) ? '멀티프로필 삭제' : '친구 삭제') + '</button></div>' : '') + '</div>';
     $('#feName').value = src.name || ''; if ($('#feReal')) $('#feReal').value = src.real || ''; if ($('#feNick')) $('#feNick').value = isNew ? '' : pnick(pid); $('#feStat').value = src.status || '';
@@ -3358,6 +3361,7 @@
       vals.cover = cover;
       if ($('#feLook')) vals.look = $('#feLook').value.trim();
       if ($('#feLookX')) vals.lookx = $('#feLookX').value.trim();
+      if ($('#feSt')) vals.pick = $('#feSt').value;
       if ($('#feWear')) vals.wear = $('#feWear').value.trim();
       if ($('#feRel')) vals.rel = $('#feRel').value.trim();
       if ($('#feEx')) { vals.examples = $('#feEx').value; vals.rules = $('#feRule').value; vals.face = $('#feFace').value; } if ($('#feRels')) vals.rels = $('#feRels').value.trim();
@@ -4928,7 +4932,7 @@
     ].concat(m.from === 'ai' && m.img && (m.caption || m.nai) ? [
       { icon: 'redo', label: '다시 그리기', run: function () { redrawMsg(m, false); } },
       { icon: 'edit', label: '태그 고쳐서 그리기', run: function () { setTimeout(function () { redrawMsg(m, true); }, 60); } }
-    ] : []).concat(m.rc ? [{ icon: 'info', label: '영수증', run: function () { receipt(m); } }] : []).concat([
+    ].concat(m.nai && (cfg.nai_styles || []).length ? [{ icon: 'redo', label: '그림체 바꿔 그리기', run: function () { stMenu(m, redrawMsg); } }] : []) : []).concat(m.rc ? [{ icon: 'info', label: '영수증', run: function () { receipt(m); } }] : []).concat([
       { icon: 'del', label: '삭제', del: true, run: function () { delMsg(id); } }
     ]));
     if (roomInfo(room).novel) items = items.filter(function (it) { return it.icon !== 'reply'; });      // 현실방엔 답장 없음
@@ -4936,13 +4940,24 @@
   }
   // 그림 다시 뽑기 · 프롬 고쳐서 다시 그리기 (NovelAI)
   function naiFixed() {        // 내가 정해 둔 태그 (그림체 · 외모 · 시대 · 품질): 고치기 창에선 숨기고 그대로 둠
-    var src = [cfg.nai_style, cfg.nai_look, cfg.user_look, '2000s (style), y2k', 'masterpiece, best quality'];
+    var src = (cfg.nai_styles || []).map(function (x) { return x.t; }).concat([cfg.nai_style, cfg.nai_look, cfg.user_look, '2000s (style), y2k', 'masterpiece, best quality']);
     Object.keys(cfg.people || {}).forEach(function (k) { src.push((cfg.people[k] || {}).nai_look); });
     Object.keys(cfg.personas || {}).forEach(function (k) { src.push((cfg.personas[k] || {}).look); });
     var set = {}; src.forEach(function (t) { String(t || '').split(',').forEach(function (x) { x = x.trim().toLowerCase(); if (x) set[x] = 1; }); });
     return set;
   }
+  function stClean(t) { return String(t || '').replace(/[\r\n]+/g, ' ').trim().replace(/^,+|,+$/g, ''); }
+  function stSwap(nai, id) {        // 태그 맨 앞에 붙은 그림체만 다른 그림체로 갈아 끼움
+    var all = [cfg.nai_style].concat((cfg.nai_styles || []).map(function (x) { return x.t; })).map(stClean).filter(Boolean).sort(function (a, b) { return b.length - a.length; }), rest = String(nai || '');
+    var hit = all.filter(function (t) { return rest === t || rest.indexOf(t + ',') === 0; })[0];
+    if (hit) rest = rest.slice(hit.length);
+    rest = rest.replace(/^[,\s]+/, '');
+    var to = stClean(id === 'base' ? cfg.nai_style : ((cfg.nai_styles || []).filter(function (x) { return x.id === id; })[0] || {}).t);
+    return [to, rest].filter(Boolean).join(', ');
+  }
+  function stMenu(x, go2) { setTimeout(function () { menu([{ label: '기본', run: function () { go2(x, { pr: stSwap(x.nai, 'base') }); } }].concat((cfg.nai_styles || []).map(function (y) { return { label: y.n || '이름 없음', run: function () { go2(x, { pr: stSwap(x.nai, y.id) }); } }; }))); }, 60); }
   async function nai2(m, edit) {
+    if (edit && edit.pr) return edit.pr;
     if (!edit) return '';
     var fx = naiFixed(), toks = String(m.nai || '').split(',').map(function (x) { return x.replace(/^\s*(?:\d+[.)]|[-*•·])(?=\s)\s*/, '').trim(); }).filter(function (x) { return x && !/^\d+[.)]?$/.test(x); });      // 1. 같은 번호 조각은 버림
     var mine = toks.filter(function (t) { return !fx[t.toLowerCase()]; });
@@ -5765,6 +5780,19 @@
     if (opt.area) return '<div class="fld"><label for="f-' + k + '">' + label + '<small data-cnt="' + k + '"></small></label>' + (opt.d ? '<p>' + esc(opt.d) + '</p>' : '') + '<textarea id="f-' + k + '" data-k="' + k + '"' + (opt.lines ? ' data-lines="1"' : '') + (opt.big ? ' class="big"' : '') + ' placeholder="' + esc(opt.ph || '') + '">' + esc(v || '') + '</textarea></div>';
     return '<div class="fld"><label for="f-' + k + '">' + label + '</label><input id="f-' + k + '" data-k="' + k + '" value="' + esc(v == null ? '' : v) + '" placeholder="' + esc(opt.ph || '') + '"></div>';
   }
+  // 그림체 여러 개: cfg.nai_styles = [{ id, n(이름), t(태그) }], 기본 그림체는 cfg.nai_style 그대로
+  function stOpts(list, cur, first) {
+    return (first ? [['', first], ['base', '기본']] : [['', '기본']]).concat((list || []).map(function (x) { return [x.id, x.n || '이름 없음']; })).concat([['*', '섞어 쓰기']])
+      .map(function (o) { return '<option value="' + esc(o[0]) + '"' + ((cur || '') === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('');
+  }
+  function stRows() {
+    return (draft.nai_styles || []).map(function (x) { return '<div class="fld strow" data-st="' + esc(x.id) + '"><div class="sthd"><input data-stn maxlength="20" placeholder="그림체 이름" aria-label="그림체 이름" value="' + esc(x.n || '') + '"><button class="btn del" type="button" data-stdel>삭제</button></div><textarea data-stt placeholder="artist:..." aria-label="그림체 태그">' + esc(x.t || '') + '</textarea></div>'; }).join('');
+  }
+  function stSync(redraw) {
+    if (redraw) { $('#stList').innerHTML = stRows(); $('#stList').querySelectorAll('textarea').forEach(function (t) { grow(t); }); }
+    $('#f-nai_pick').innerHTML = stOpts(draft.nai_styles, draft.nai_pick);
+    dirty = JSON.stringify(draft) !== JSON.stringify(baseN || {}); $('#saveBar').hidden = !dirty;
+  }
   var curSec = '', secTitles = {};
   function secOpen(key, title) { secTitles[key] = title; return '<details class="sec" data-s="' + key + '" open' + (curSec === key ? '' : ' hidden') + '><summary>' + esc(title) + '</summary>'; }
   var ICON = {
@@ -5885,7 +5913,9 @@
     var NAI_NEG_DEF = 'nsfw, nude, lowres, bad anatomy, bad hands, missing fingers, extra digits, fewer digits, text, logo, signature, watermark, username, error, cropped, worst quality, low quality, jpeg artifacts, blurry';
     h += secOpen('nai', '그림 (NovelAI)')
       + '<label class="sw">사진을 그림으로 그리기<input type="checkbox" data-k="nai_on"' + (draft.nai_on ? ' checked' : '') + '></label>'
-      + fld('nai_style', '그림체 태그', { area: 1, ph: 'artist:..., year 2005, ...' })
+      + fld('nai_style', '기본 그림체 태그', { area: 1, ph: 'artist:..., year 2005, ...' })
+      + '<div id="stList">' + stRows() + '</div><div class="btns"><button class="btn" type="button" id="stAdd">그림체 추가</button></div>'
+      + '<div class="fld"><label for="f-nai_pick">쓸 그림체</label><select id="f-nai_pick" data-k="nai_pick">' + stOpts(draft.nai_styles, draft.nai_pick) + '</select></div>'
       + fld('nai_neg', '네거티브', { area: 1, ph: NAI_NEG_DEF })
       + '<div class="fld"><label for="f-nai_model">모델</label><select id="f-nai_model" data-k="nai_model">'
       + [['nai-diffusion-5-full', 'V5 Full'], ['nai-diffusion-5-curated', 'V5 Curated'], ['nai-diffusion-4-5-full', 'V4.5 Full'], ['nai-diffusion-4-5-curated', 'V4.5 Curated']].map(function (o) { return '<option value="' + o[0] + '"' + ((draft.nai_model || 'nai-diffusion-5-full') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>'
@@ -5949,6 +5979,8 @@
   setBody.addEventListener('input', function (e) {
     var el = e.target;
     if (el.id === 'memTa') { el.dataset.touched = '1'; $('#memSave').disabled = false; grow(el); return; }
+    var sr = el.closest('[data-st]');
+    if (sr) { (draft.nai_styles || []).forEach(function (x) { if (x.id === sr.dataset.st) { if (el.hasAttribute('data-stn')) x.n = el.value; else x.t = el.value; } }); if (el.tagName === 'TEXTAREA') grow(el); stSync(); return; }
     if (!el.dataset.k) return;
     var v;
     if (el.type === 'checkbox') v = el.checked;
@@ -5962,6 +5994,8 @@
   var pickFor = 'main';
   setBody.addEventListener('click', async function (e) {
     var gi = e.target.closest('[data-sec]'); if (gi) { if (gi.dataset.sec === 'letter') { letterFrom = 'vSet'; go('vLetter'); return; } if (gi.dataset.sec === 'cal') { planAll(); return; } if (gi.dataset.sec === 'call') { callBack = 'vSet'; go('vCall'); try { renderCalls(); } catch (er) {} return; } showSec(gi.dataset.sec); return; }
+    if (e.target.closest('#stAdd')) { draft.nai_styles = (draft.nai_styles || []).concat([{ id: 's' + Date.now().toString(36), n: '', t: '' }]); stSync(true); var ns = $('#stList').lastElementChild; if (ns) ns.querySelector('input').focus(); return; }
+    var sx = e.target.closest('[data-stdel]'); if (sx) { var sid = sx.closest('[data-st]').dataset.st; draft.nai_styles = draft.nai_styles.filter(function (x) { return x.id !== sid; }); if (draft.nai_pick === sid) draft.nai_pick = ''; stSync(true); return; }
     var pk = e.target.closest('[data-pick]'); if (pk) { pickFor = pk.dataset.pick; $('#pfIn').click(); return; }
     var pb = e.target.closest('#palRow [data-pal]'); if (pb) { setPal(pb.dataset.pal); document.querySelectorAll('#palRow button').forEach(function (b) { b.setAttribute('aria-pressed', b === pb); }); return; }
     var mb = e.target.closest('#modeSeg [data-mode]'); if (mb) { setMode(mb.dataset.mode); document.querySelectorAll('#modeSeg button').forEach(function (b) { b.setAttribute('aria-pressed', b === mb); }); return; }
@@ -6057,7 +6091,7 @@
     try {
       cfg = await Core.modifyJSON(CFG, {}, function (d) {
         // 고친 칸만 반영
-        var keys = ['ai_name', 'user_name', 'timezone', 'ai_photo', 'temperature', 'max_bubbles', 'one_sentence', 'max_chat_replies_per_day', 'max_letter_replies', 'memory_every', 'memory_chars', 'history', 'history_days', 'models.main', 'models.light', 'reply_delay', 'allow_ignore', 'only_main', 'first_msg', 'quiet_from', 'quiet_to', 'ai_react', 'nai_on', 'ai_status', 'web_search', 'ig_space', 'cy_year', 'ig_now', 'cy_freq', 'world_2004', 'world_now', 'nai_style', 'nai_neg', 'nai_model', 'nai_sampler', 'nai_steps', 'nai_scale', 'nai_rescale', 'nai_seed', 'nai_size', 'loose_space']
+        var keys = ['ai_name', 'user_name', 'timezone', 'ai_photo', 'temperature', 'max_bubbles', 'one_sentence', 'max_chat_replies_per_day', 'max_letter_replies', 'memory_every', 'memory_chars', 'history', 'history_days', 'models.main', 'models.light', 'reply_delay', 'allow_ignore', 'only_main', 'first_msg', 'quiet_from', 'quiet_to', 'ai_react', 'nai_on', 'ai_status', 'web_search', 'ig_space', 'cy_year', 'ig_now', 'cy_freq', 'world_2004', 'world_now', 'nai_style', 'nai_neg', 'nai_model', 'nai_sampler', 'nai_steps', 'nai_scale', 'nai_rescale', 'nai_seed', 'nai_size', 'loose_space', 'call_first', 'nai_styles', 'nai_pick']
           .concat(FIELDS.map(function (f) { return f.k; })).concat(['rooms', 'prompt.group']);
         keys.forEach(function (k) { if (JSON.stringify(get(mine, k)) !== JSON.stringify(get(base, k))) set(d, k, get(mine, k)); });
         return d;

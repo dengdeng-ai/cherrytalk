@@ -247,6 +247,7 @@ def person_cfg(cfg, pid):
     c['nai_lookx'] = p.get('nai_lookx') or ''
     c['nai_wear'] = p.get('nai_wear') or ''
     c['_world'] = pworld(cfg, pid)
+    c['_pick'] = p.get('nai_pick') or ''
     return c
 
 
@@ -1402,6 +1403,16 @@ def drop_look(tags, style):
     return ', '.join(out)
 
 
+def nai_style(cfg, mine=False):
+    """쓸 그림체 태그: 캐릭터에 정해 둔 것 → 설정의 '쓸 그림체' → 기본. '*'면 그릴 때마다 아무거나"""
+    base = str(cfg.get('nai_style') or '')
+    sts = {str(x.get('id')): str(x.get('t') or '') for x in cfg.get('nai_styles') or [] if isinstance(x, dict) and str(x.get('t') or '').strip()}
+    own = '' if mine is True else str((cfg['_pick'] if '_pick' in cfg else cfg.get('nai_pick_main')) or '')          # 내가 올린 사진은 캐릭터 그림체 말고 설정대로
+    k = own or str(cfg.get('nai_pick') or '')
+    st = random.choice([x for x in [base] + list(sts.values()) if x.strip()] or ['']) if k == '*' else base if k == 'base' else sts.get(k, base)
+    return re.sub(r'[\r\n]+', ' ', st).strip().strip(',')
+
+
 def nai_prompt(cfg, desc, mine=False):
     """사진 설명 → NovelAI 태그. 본인이 찍힌 사진이면 외모 태그를 그대로 넣음 (mine: 사용자가 올린 사진, 'scene': 현실방 삽화)"""
     look = (cfg.get('nai_look') or '').strip()
@@ -1418,7 +1429,7 @@ def nai_prompt(cfg, desc, mine=False):
         except SystemExit:
             return ''
         tags = re.sub(r'[\r\n]+', ' ', tags).strip().strip('`').strip()
-        style = re.sub(r'[\r\n]+', ' ', str(cfg.get('nai_style') or '')).strip().strip(',')
+        style = nai_style(cfg, mine)
         tags = drop_look(tags, style)
         era = '2000s (style), y2k' if ERA == '2004' else ''
         return ', '.join(x for x in [style, tags, era, '' if style else 'masterpiece, best quality'] if x)
@@ -1434,7 +1445,7 @@ def nai_prompt(cfg, desc, mine=False):
         except SystemExit:
             return ''
         tags = clean_tags(tags)
-        style = re.sub(r'[\r\n]+', ' ', str(cfg.get('nai_style') or '')).strip().strip(',')
+        style = nai_style(cfg, mine)
         tags = drop_look(tags, style)
         return ', '.join(x for x in [style, tags, '2000s (style), y2k' if ERA == '2004' else '', '' if style else 'masterpiece, best quality'] if x)
     era = '2000s (style), y2k' if ERA == '2004' else ''
@@ -1452,7 +1463,7 @@ def nai_prompt(cfg, desc, mine=False):
     except SystemExit:
         return ''
     tags = clean_tags(tags)
-    style = re.sub(r'[\r\n]+', ' ', str(cfg.get('nai_style') or '')).strip().strip(',')
+    style = nai_style(cfg, mine)
     tags = drop_look(tags, style)
     return ', '.join(x for x in [style, tags, era, '' if style else 'masterpiece, best quality'] if x)
 

@@ -2118,3 +2118,6 @@ html.ignth-dim #vInsta .igph.igdesc{background:#1c2833;color:#8b98a5}html.ignth-
 .omcard .omth{background:#e3c58f}
 .omcard .omcap{display:flex;justify-content:space-between;align-items:baseline;padding:9px 12px;font-size:13px}
 .omcard .omcap span{color:var(--sub)}
+.sthd{display:flex;gap:8px;margin-bottom:8px}
+.sthd input{flex:1;min-width:0}
+.sthd .btn{flex:none}
