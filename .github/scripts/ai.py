@@ -545,7 +545,7 @@ def fix_hours(t):
 def nodot(t):
     """메신저처럼: 말풍선 끝 마침표 하나는 뗌 (... 이나 사진은 그대로)"""
     t = fix_hours(t)
-    return t if PHOTO.fullmatch(t) or t.endswith('..') else re.sub(r'(?<=\S)\.$', '', t)
+    return t if VOICE_ONE.fullmatch(t) or PHOTO.fullmatch(t) or t.endswith('..') else re.sub(r'(?<=\S)\.$', '', t)
 
 
 def group_bubbles(cfg, text):
@@ -566,7 +566,7 @@ def group_bubbles(cfg, text):
         mm = re.match(r'^([^:：\s][^:：]{0,11}?)\s*[:：]\s*(.+)$', line)
         if mm and mm.group(1).strip() in look:
             last, line = look[mm.group(1).strip()], mm.group(2).strip()
-        elif mm and not PHOTO.fullmatch(line) and len(mm.group(1)) <= 6:
+        elif mm and not PHOTO.fullmatch(line) and not VOICE_ONE.fullmatch(line) and len(mm.group(1)) <= 6:
             continue                  # 모르는 이름 → 버림
         line = line.strip('"“”').strip()
         if line:
@@ -1019,6 +1019,27 @@ def ark_away(rows):
     return last if last and last['ark']['k'] == 'out' else None
 
 
+def ark_can_go(store, cfg):
+    """캐릭터가 스스로 임무 나가도 되는 때: 문자방, 임무 중 아님, 수치 80 미만, 지난 임무에서 5시간 넘게 지남"""
+    if FACE or not own_world(cfg) or not str(cfg.get('mt_name') or '').strip():
+        return False
+    rows = same_rooms(store, cfg)
+    if ark_away(rows) or (last_mt(store, cfg)[0] or 0) >= 80:
+        return False
+    last = max([str(r.get('at') or '') for ch in rows for r in ch if (r.get('ark') or {}).get('k') in ('out', 'back', 'burst', 'ward')] or [''])
+    gap = mins(last, stamp()) if last else None
+    return gap is None or gap >= 300
+
+
+def ark_go(store, cfg, model, mt=None):
+    """스스로 나간 임무 기록. 12~40분 뒤 돌아오고, 수치가 높을수록 도중에 폭주하기 쉬움"""
+    n = mt if mt is not None else (last_mt(store, cfg)[0] or 0)
+    k = {'k': 'out', 'until': (now() + timedelta(minutes=random.uniform(12, 40))).isoformat(timespec='seconds')}
+    if random.random() < .12 + n * .006:
+        k['bad'] = True
+    return {'id': new_id('a'), 'from': 'ai', 'text': '', 'at': stamp(), 'model': model, 'ark': k}
+
+
 def ark_over(r):
     try:
         return datetime.fromisoformat(r['ark']['until']) <= now()
@@ -1146,20 +1167,39 @@ SENT_END = re.compile(r'(?<=[.!?…~])\s+(?=\S)')
 
 
 def clean(text, keep=False):
+    text = voice_fix(text)
     if not keep:          # 메신저 방: 행동 지문(*…*)은 뺌. 통화는 그대로 둠
         text = re.sub(r'\*[^*\n]+\*', '', text)
     lines = []
     for l in text.split('\n'):
         t = l.strip()
-        if re.fullmatch(r'\([^()]*\)', t) and not PHOTO.fullmatch(t) and not MONEY_RE.match(t) and not STICKER_RE.fullmatch(t):
+        if re.fullmatch(r'\([^()]*\)', t) and not VOICE_ONE.fullmatch(t) and not PHOTO.fullmatch(t) and not MONEY_RE.match(t) and not STICKER_RE.fullmatch(t):
             continue
         t = re.sub(r'^\[[0-9: \-]+\]\s*', '', t)                      # [11-28 14:30] 같은 시각 표시
         lines.append(t)
     return '\n'.join(lines).strip()
 
 
+VOICE = re.compile(r'\(\s*음성\s*메시지\s*[:：]\s*((?:[^()]|\([^()\n]*\))+?)\s*\)')
+VOICE_ONE = re.compile(r'\(음성메시지: [^()\n]+\)')
+OUT_RE = re.compile(r'^\s*\(\s*임무\s*(?:투입|출동|나감)?\s*\)\s*$', re.M)
+
+
+def voice_fix(text):
+    """음성메시지는 한 줄에 하나로: (음성메시지: 목소리 느낌 · 한 말). 안에 든 괄호 · 별표 · 줄바꿈은 풀어 줌"""
+    def one(m):
+        b = re.sub(r'\s+', ' ', m.group(1)).strip()
+        mm = re.match(r'^(?:\(([^()]*)\)|\*([^*]*)\*)\s*·?\s*(.+)$', b)
+        if mm:
+            b = f"{(mm.group(1) or mm.group(2) or '').strip()} · {mm.group(3)}"
+        b = re.sub(r'\s*\([^()]*\)|\*[^*]*\*', '', b)
+        b = re.sub(r'[()*"“”]', '', b).strip(' ·')
+        return f'\n(음성메시지: {b})\n' if b else ''
+    return VOICE.sub(one, text or '')
+
+
 def solo(p):
-    return bool(PHOTO.fullmatch(p) or MONEY_RE.match(p) or STICKER_RE.fullmatch(p))
+    return bool(VOICE_ONE.fullmatch(p) or PHOTO.fullmatch(p) or MONEY_RE.match(p) or STICKER_RE.fullmatch(p))
 
 
 CARE_RE = re.compile(r'데리러|데리고 갈|마중|기다릴게|기다려줄|기다리고 있|밥은?\s*먹|밥 먹었|조심해서|걱정|챙겨|나와 있|태워다|바래다|데려다|집에 갈 때 말')
@@ -1852,6 +1892,9 @@ def make_chat(store, cfg):
     extras = []                       # 가끔 쓸 수 있는 기능: 한 줄씩, 한곳에 모음
     if not FACE and not call_id_peek(store, pending):
         extras.append(names(cfg, P(cfg, 'photo', '사진: 말풍선 하나를 통째로 (사진: 무엇을 찍은 건지 짧게)')).lstrip('- '))
+        extras.append('음성메시지(손이 안 비거나, 지쳤거나, 글로 치기 애매한 말일 때): 말풍선 하나를 통째로 (음성메시지: 목소리 느낌 · 한 말). 예: (음성메시지: 숨찬 목소리로 · 나 방금 끝났어). 한 말은 입으로 한 그대로 한두 문장')
+        if ark_can_go(store, cfg):
+            extras.append('임무 나가기(갑자기 호출이 왔거나 나갈 때가 된 흐름일 때만): 나간다는 말을 하고 맨 마지막 줄에 (임무 투입). 이걸 안 썼으면 지금 나간다고 하지 마')
     prompt += fix_josa('\n\n# 지킬 것'
                        '\n- 방금 온 말에 먼저 반응해. 오타나 대충 친 말은 바로 앞 흐름에 넣어 보고 제일 말 되는 뜻으로 읽어. 정말 모르겠으면 되물어.'
                        + ('\n- 성격, 말투, 거리감은 캐릭터 설정이랑 상대 프로필에 적힌 관계 그대로. 거기 적힌 호칭, 애칭, 애정 표현, 챙김은 아끼지 말고 그대로 써. 애칭은 답마다 붙이진 말고 자연스럽게 자주. 위의 쓰는 법이 캐릭터 설정이랑 다르면 캐릭터 설정이 먼저야.'
@@ -1901,7 +1944,9 @@ def make_chat(store, cfg):
     if imgs:
         prompt += fix_josa(f'\n- {u}이(가) 사진을 보냈어 (첨부). 사진을 직접 보고 그 내용에 맞게 반응해.')
     pend_txt = ' '.join(str(r.get('text') or '') for r in (store.get('view') or store.get('chat') or [])[-12:] if r.get('from') == 'me')
-    if re.search(r'\(\s*(선물|위치|일정)\s*[:：]', pend_txt):
+    if VOICE.search(pend_txt):
+        prompt += fix_josa(f'\n- {u}의 메시지가 (음성메시지: 목소리 느낌 · 한 말)이면 {u}이(가) 목소리로 녹음해서 보낸 거고, 너는 그걸 들었어. 한 말에 답하되 목소리에서 티 나는 게 있으면 알아챌 수 있어. 글자를 읽었다고 하지 마.')
+    if re.search(r'\(\s*(선물|위치|일정|링크)\s*[:：]', pend_txt):
         prompt += fix_josa(f'\n- {u}의 메시지가 (선물: ...)이면 {u}이(가) 너한테 그걸 선물로 보낸 거야. (위치: ...)면 지금 있는 곳이나 보자는 장소를 지도 위치로 보낸 거고, (일정: 내용 · 언제)면 그 약속을 같이 잡자고 일정을 공유한 거야. (링크: 제목 · 주소)면 볼 만한 링크를 보낸 거야(주소 내용을 네가 열어 본 건 아니니까 제목이랑 주소로 짐작만 해). 선물 · 위치 뒤에 · 로 붙은 말은 같이 보낸 한마디야. 성격대로 반응해. 괄호 형식은 따라 쓰지 마.')
     pic_now = pic_seen = None
     if not FACE:                         # 내 프사가 바뀌었으면 알아보게
@@ -2055,6 +2100,8 @@ def make_chat(store, cfg):
         return out
     amb, hang = None, False
     ring = False
+    go_out = not GROUP and not call_id and bool(OUT_RE.search(text or '')) and ark_can_go(store, cfg)
+    text = OUT_RE.sub('', text or '').strip()
     if not call_id and not GROUP and not FACE and cfg.get('ai_call', True) and RING_RE.search(text):
         ring = True
         text = RING_RE.sub('', text).strip()
@@ -2169,6 +2216,8 @@ def make_chat(store, cfg):
         items[-1]['mt'] = mt
         if not FACE and not call_id and mt >= 80 and (last_mt(store, cfg)[0] or 0) < 80:          # 80을 막 넘김: 관리국이 전속 가이드(나)를 부름
             items.append({'id': new_id('a'), 'from': 'ai', 'text': '', 'at': stamp(), 'ark': {'k': 'call', 'n': mt}})
+    if go_out and items and not any(r.get('ark') for r in items):
+        items.append(ark_go(store, cfg, model, mt))
     if aff and items and not GROUP:
         items[-1]['aff'] = aff          # 호감(지금 {user}를 어떻게 보는지 한 줄)
         if affn is not None:
@@ -2380,13 +2429,20 @@ def make_first(store, cfg):
               + persona_note(cfg) + plan_note(cfg) + special_note(cfg)
               + (('\n- 이번에는 문자 말고 전화를 걸 생각이야. 지금 시각이나 흐름상 전화가 정말 어색한 게 아니면, 다른 말 없이 (전화) 한 줄만 써.' if call_now else
                   '\n- 문자 대신 전화를 거는 게 더 캐릭터다우면(급한 용건, 할 말이 길 때, 문자 치기 귀찮을 때) 다른 말 없이 (전화) 한 줄만 써. 가끔만.') if can_call else ''))
+    may_go = not GROUP and not ign and not call_now and ark_can_go(store, cfg)
+    go_now = may_go and random.random() < .3          # 몇 번에 한 번은 임무 나가는 길에 연락
+    if go_now:
+        prompt += '\n- 이번에는 방금 호출이 와서 임무 나가기 직전이야. 나간다고 성격대로 짧게 한두 마디만 보내. 언제 오는지 장담하지 마.'
     text, model = gemini(models(cfg, 'light'), system_prompt(cfg), prompt, temperature=float(C(cfg, 'temperature')),
                          think_level=think(cfg, 'chat'))
+    text = OUT_RE.sub('', text or '').strip()
     at = stamp()
     if can_call and re.fullmatch(r'\s*\(\s*전화\s*(?:걸기|걺|검)?\s*\)\s*', text or ''):
         print('[먼저 연락] 전화를 걺', flush=True)
         return {'chat': [{'id': new_id('a'), 'from': 'ai', 'text': '', 'at': at, 'model': model, 'first': True, 'ring': new_id('c')}]}
     items = draw_photos(cfg, [{'id': new_id('a'), 'from': 'ai', 'text': b, 'at': at, 'model': model, 'first': True} for b in bubbles(cfg, text)])
+    if go_now and items:
+        items.append(dict(ark_go(store, cfg, model), first=True))
     return {'chat': items}
 
 
@@ -3624,8 +3680,8 @@ def push(cfg, patch):
         extra = {'items': [{k: r[k] for k in keep if k in r} for r in patch['chat']], 'upto': patch.get('answered_upto') or '',
                  'react': patch.get('react'), 'got': patch.get('got')}
         for i, r in enumerate([r for r in patch['chat'] if r.get('from') != 'me'][:8]):
-            t = f"{C(cfg, 'ai_name')} 수치 {r['ark'].get('n')}%. 비상 안정화실 이송. 전속 가이드 출석 요망" if r.get('ark') else '음성통화' if r.get('ring') else '사진' if (r.get('img') or PHOTO.fullmatch(r.get('text') or '')) else ('송금' if r.get('money') else '오목' if r.get('omok') else ('이모티콘' if r.get('sticker') else (r.get('text') or '')))
-            m0 = {'title': (f"{cfg.get('_world') or ''} 긴급 호출".strip() if r.get('ark') else who(cfg, r) if GROUP else room_name), 'body': t, 'room': ROOM or 'main', 'tag': r.get('id')}
+            t = f"{C(cfg, 'ai_name')} 수치 {r['ark'].get('n')}%. 비상 안정화실 이송. 전속 가이드 출석 요망" if (r.get('ark') or {}).get('k') == 'call' else '임무 투입' if r.get('ark') else '음성메시지' if VOICE_ONE.fullmatch(r.get('text') or '') else '음성통화' if r.get('ring') else '사진' if (r.get('img') or PHOTO.fullmatch(r.get('text') or '')) else ('송금' if r.get('money') else '오목' if r.get('omok') else ('이모티콘' if r.get('sticker') else (r.get('text') or '')))
+            m0 = {'title': (f"{cfg.get('_world') or ''} 긴급 호출".strip() if (r.get('ark') or {}).get('k') == 'call' else who(cfg, r) if GROUP else room_name), 'body': t, 'room': ROOM or 'main', 'tag': r.get('id')}
             if GROUP:
                 m0['sub'] = room_name
             if i == 0:

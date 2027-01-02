@@ -2261,3 +2261,16 @@ html.pc #vChat.mton .chat-top{padding-bottom:8px}
 .bdv i.rl{font-style:normal;color:#a5b1bc;font-weight:600}
 .bdc i.rl{margin-left:7px;font-size:12.5px}
 .bdin textarea::placeholder,.bdw input::placeholder,.bdw textarea::placeholder{color:#8a97a3;opacity:1}
+.b.vm{white-space:normal}
+.vmp{display:flex;align-items:center;gap:9px;padding:3px 0;background:none;border:0;color:inherit;font:inherit}
+.vmp svg{flex:none;width:22px;height:22px;fill:currentColor}.vmp .ps,.vm.run .vmp .pl{display:none}.vm.run .vmp .ps{display:inline}
+.vmw{display:flex;align-items:center;gap:2px;height:24px}
+.vmw i{flex:none;width:2.5px;border-radius:2px;background:currentColor;opacity:.5}
+.vm.run .vmw i{animation:vmr .2s linear both;animation-delay:calc(var(--s)*var(--i))}
+@keyframes vmr{from{opacity:.3}to{opacity:1}}
+.vmp small{flex:none;font-size:12.5px;opacity:.8;font-variant-numeric:tabular-nums}
+.vmt{display:none;max-width:230px;padding:6px 0 3px}.vm.on .vmt{display:block}
+.vmt em{display:block;font-style:normal;font-size:13px;opacity:.72}
+.layer .box.shbox textarea.vmin{resize:none;height:112px;min-height:0;flex:none;line-height:1.5;font-size:16px;font-family:inherit;color:var(--ink);display:block}
+.shbox .shvo button.on{background:var(--acc);color:var(--mineInk,#fff)}
+.layer.kbup .box.shbox:has(textarea){height:auto}

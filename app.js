@@ -18,9 +18,25 @@
   };
   var OOC_RE = /\*\s*OOC\s*[:：][\s\S]*?\*/gi;
   var PHOTO_RE = /^\(\s*사진\s*[:：]\s*([^()]+?)\s*\)$/;
-  var SHARE_RE = /^\(\s*(선물|위치|일정|링크)\s*[:：]\s*([^()]+?)\s*\)$/;      // 선물 · 위치 · 일정 카드
+  var SHARE_RE = /^\(\s*(선물|위치|일정|링크|음성메시지)\s*[:：]\s*([^()]+?)\s*\)$/;      // 선물 · 위치 · 일정 카드
   var SHARE_IC = { '선물': '<rect x="4" y="9" width="16" height="11" rx="2"/><path d="M3 9h18v-3H3zM12 6v14M12 6c-1.5-3-5-3-5-.5S12 6 12 6zm0 0c1.5-3 5-3 5-.5S12 6 12 6z"/>', '위치': '<path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>', '일정': '<rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4M8.5 14l2 2 4-4"/>', '링크': '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>' };
+  var vmOpen = {}, vmT = {};
+  function vmParts(body) { var p = String(body).split(/\s*·\s*/); return p.length > 1 ? [p[0], p.slice(1).join(' ')] : ['', p[0]]; }        // [목소리 느낌, 한 말]
+  function vmSec(t) { return Math.max(2, Math.min(59, Math.round(t.replace(/\s/g, '').length / 4.5) + (t.match(/[.,?!]/g) || []).length)); }        // 말 길이로 잰 시간
+  function voiceMsg(body, m, heart) {        // 음성메시지: 소리 없이 파형 + 길이, 누르면 한 말이 글로 펼쳐짐
+    var p = vmParts(body), n = vmSec(p[1]), h = 7, bars = '', k = Math.min(34, 16 + n), i;
+    for (i = 0; i < m.id.length; i++) h = (h * 31 + m.id.charCodeAt(i)) >>> 0;
+    for (i = 0; i < k; i++) { h = (h * 1103515245 + 12345) >>> 0; var v = (h >>> 16) % 100 / 100, env = .45 + .55 * Math.abs(Math.sin(i * .55 + n)); bars += '<i style="height:' + Math.round(4 + 18 * v * env) + 'px;--i:' + (i / k).toFixed(3) + '"></i>'; }
+    return '<div class="b vm' + (vmOpen[m.id] ? ' on' : '') + '" data-id="' + esc(m.id) + '" style="--s:' + n + 's"><button type="button" class="vmp" data-vm="' + esc(m.id) + '" aria-label="음성메시지 ' + n + '초"><svg viewBox="0 0 24 24"><path class="pl" d="M8 5.2v13.6L19 12z"/><path class="ps" d="M7.5 5.5h3.2v13H7.5zM13.3 5.5h3.2v13h-3.2z"/></svg><span class="vmw">' + bars + '</span><small>' + mmss(n) + '</small></button><div class="vmt">' + (p[0] ? '<em>' + esc(p[0]) + '</em>' : '') + esc(p[1]) + '</div>' + heart + '</div>';
+  }
+  function vmTap(id, el) {
+    var b = el.closest('.vm'), t = find(id); if (!b || !t) return;
+    var open = vmOpen[id] = !vmOpen[id]; b.classList.toggle('on', open); clearTimeout(vmT[id]);
+    b.classList.toggle('run', open);
+    if (open) { vmT[id] = setTimeout(function () { var q = document.querySelector('.vm[data-id="' + id + '"]'); if (q) q.classList.remove('run'); }, parseFloat(b.style.getPropertyValue('--s')) * 1000 + 100); b.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+  }
   function shareCard(kind, body, m, heart) {
+    if (kind === '음성메시지') return voiceMsg(body, m, heart);
     var sub = kind === '선물' ? '선물이 도착했습니다' : kind === '위치' ? '위치를 보냈습니다' : kind === '링크' ? '링크를 보냈습니다' : '일정을 공유했습니다', parts = String(body).split(/\s*[·|]\s*/);
     var url = kind === '링크' ? (parts.filter(function (x) { return /^https?:\/\//i.test(x); })[0] || '') : '';
     return '<div class="shc shc-' + ({ '선물': 'g', '위치': 'l', '일정': 'p', '링크': 'k' }[kind]) + '" data-id="' + esc(m.id) + '"' + (url ? ' data-shurl="' + esc(url) + '"' : '') + '>' + heart + '<div class="shch"><svg viewBox="0 0 24 24">' + SHARE_IC[kind] + '</svg><span>' + esc(sub) + '</span></div><div class="shcb"><b>' + esc(parts[0]) + '</b>' + (parts[1] ? '<span>' + esc(parts.slice(1).join(' · ')) + '</span>' : '') + '</div></div>';
@@ -3049,8 +3065,9 @@
     var clean = function (v) { return String(v || '').replace(/[()·|]/g, ' ').replace(/\s+/g, ' ').trim(); };
     var chips = function (list) { return list.length ? '<div class="shq">' + list.map(function (x) { return '<button type="button" data-shq="' + esc(x) + '">' + esc(x) + '</button>'; }).join('') + '</div>' : ''; };
     var uniq = function (a) { return a.filter(function (x, i) { return x && a.indexOf(x) === i; }); };
-    var T = { gift: '선물', loc: '위치', plan: '일정', link: '링크' }[kind], h = '<div class="box mbox shbox"><h3>' + T + '</h3>';
+    var T = { gift: '선물', loc: '위치', plan: '일정', link: '링크', voice: '음성메시지' }[kind], h = '<div class="box mbox shbox"><h3>' + T + '</h3>';
     if (kind === 'gift') h += '<input class="mi2 sh1" maxlength="30" placeholder="선물">' + chips(uniq(rec.concat(['커피', '케이크', '꽃다발', '초콜릿', '치킨', '아이스크림'])).slice(0, 8)) + '<input class="mi2 sh2" maxlength="40" placeholder="한마디">';
+    else if (kind === 'voice') h += '<textarea class="mi2 sh1 vmin" rows="3" maxlength="300" placeholder="말할 내용"></textarea><div class="shq shvo">' + ['작게', '잠긴 목소리로', '웃으면서', '숨차게', '졸린 목소리로', '울먹이면서'].map(function (x) { return '<button type="button" data-shv="' + x + '">' + x + '</button>'; }).join('') + '</div>';
     else if (kind === 'loc') h += '<input class="mi2 sh1" maxlength="30" placeholder="장소">' + chips(uniq(rec.concat(['집', '학교', '회사', '카페', '편의점', '역 앞'])).slice(0, 8)) + '<div class="shseg"><button type="button" class="on" data-shm="">지금 여기</button><button type="button" data-shm="여기서 보자">여기서 보자</button><button type="button" data-shm="여기로 와">여기로 와</button></div>';
     else if (kind === 'plan') { var n = new Date(), d0 = ymd(n);
       h += '<input class="mi2 sh1" maxlength="30" placeholder="일정">' + chips(uniq(rec.concat(['밥', '영화', '카페', '산책', '술'])).slice(0, 7))
@@ -3063,6 +3080,7 @@
     layer.querySelectorAll('[data-shq]').forEach(function (q) { q.onclick = function () { a.value = q.dataset.shq; haptic(); }; });
     layer.querySelectorAll('[data-shm]').forEach(function (q) { q.onclick = function () { mode = q.dataset.shm; layer.querySelectorAll('[data-shm]').forEach(function (x) { x.classList.toggle('on', x === q); }); }; });
     layer.querySelectorAll('[data-shday]').forEach(function (q) { q.onclick = function () { var d = new Date(), k = q.dataset.shday; if (k === 'w') d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7)); else d.setDate(d.getDate() + +k); $('.shd', layer).value = ymd(d); layer.querySelectorAll('[data-shday]').forEach(function (x) { x.classList.toggle('on', x === q); }); }; });
+    layer.querySelectorAll('[data-shv]').forEach(function (q) { q.onclick = function () { mode = mode === q.dataset.shv ? '' : q.dataset.shv; layer.querySelectorAll('[data-shv]').forEach(function (x) { x.classList.toggle('on', x.dataset.shv === mode); }); haptic(); }; });
     if ($('.shd', layer)) $('.shd', layer).onchange = function () { layer.querySelectorAll('[data-shday]').forEach(function (x) { x.classList.remove('on'); }); };
     if ($('.shpaste', layer)) $('.shpaste', layer).onclick = function () { try { navigator.clipboard.readText().then(function (t) { t = String(t || '').trim(); if (t) a.value = t; }, function () { a.focus(); }); } catch (e) { a.focus(); } };
     a.focus(); bs[0].onclick = closeLayer;
@@ -3070,6 +3088,7 @@
       var v = clean(a.value), out = '';
       if (kind === 'link') { v = String(a.value || '').trim().replace(/[()\s]/g, ''); if (v && !/^https?:\/\//i.test(v)) v = 'https://' + v; if (!/^https?:\/\/[^.\s]+\.[^\s]+/i.test(v)) { a.focus(); return; } var tt = clean(b2.value); out = '(링크: ' + (tt ? tt + ' · ' : '') + v + ')'; }
       else { if (!v) { a.focus(); return; }
+        if (kind === 'voice') { closeLayer(); send({ text: '(음성메시지: ' + (mode ? mode + ' · ' : '') + v + ')' }); return; }
         if (kind === 'gift') { var ms0 = clean(b2.value); out = '(선물: ' + v + (ms0 ? ' · ' + ms0 : '') + ')'; }
         else if (kind === 'loc') out = '(위치: ' + v + (mode ? ' · ' + mode : '') + ')';
         else { var dv = $('.shd', layer).value, tv = $('.sht', layer).value, d = dv ? new Date(dv + 'T00:00') : new Date(), w = (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + '일월화수목금토'[d.getDay()] + '요일';
@@ -4880,7 +4899,7 @@
             return !(lastMe && lastMe.dev && lastMe.dev !== DEV);      // 다른 브라우저에서 대화 중이면 여기선 조용히
           });
           fresh.slice(0, 4).forEach(function (m) {
-            var body = m.ark ? arkLabel(m.ark, r) : m.ring ? '음성통화' : vis(m.text) || (m.img ? '사진' : m.omok ? '오목' : m.money ? '송금' : m.sticker ? '이모티콘' : '');
+            var body = m.ark ? arkLabel(m.ark, r) : m.ring ? '음성통화' : vis(m.text).replace(SHARE_RE, function (a, k) { return k === '음성메시지' ? k : a; }) || (m.img ? '사진' : m.omok ? '오목' : m.money ? '송금' : m.sticker ? '이모티콘' : '');
             if (!body) return;
             try {
               var n = new Notification(x.group ? (pname(m.who || '') + ' · ' + x.name) : x.name, { body: body, icon: 'icon-180.png', tag: 'm-' + m.id, silent: false });
@@ -4949,6 +4968,7 @@
       var sel = window.getSelection && String(getSelection()), now = Date.now();
       if (!sel && nvTap.id === nb.dataset.id && now - nvTap.t < 350) { nvTap = { id: '', t: 0 }; msgMenu(nb.dataset.id, nb); } else nvTap = { id: nb.dataset.id, t: now };
       return; } }
+    var vmb = !capSel && e.target.closest('[data-vm]'); if (vmb) { haptic(); vmTap(vmb.dataset.vm, vmb); return; }
     var tb = e.target.closest('.b[data-id],.pcard[data-id]');
     if (tb && !tb.closest('.typing')) {         // 두 번 톡톡 → 하트
       var now2 = Date.now(), tid = tb.dataset.id;
@@ -5014,6 +5034,7 @@
     { k: 'link', label: '링크', bg: '#7a6bb0', svg: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>' },
     { k: 'plan', label: '일정', bg: '#5b7fc2', svg: '<rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>' },
     { k: 'money', label: '송금', bg: '#3d7a5a', svg: '<rect x="3.5" y="6" width="17" height="12" rx="2.5"/><path d="M8 10l1.6 4.5L12 10l2.4 4.5L16 10M7.5 12h9"/>' },
+    { k: 'voice', label: '음성메시지', bg: '#3f7f94', svg: '<rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/>' },
     { k: 'omok', label: '오목', bg: '#8a6a3f', svg: '<path d="M4 8h16M4 12h16M4 16h16M8 4v16M12 4v16M16 4v16"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/>' },
     { k: 'start', label: '장면 시작', bg: '#5d7a6a', svg: '<path d="M8 5.5v13l10.5-6.5z"/>' },
     { k: 'end', label: '장면 끝내기', bg: '#6f6a64', svg: '<rect x="6" y="6" width="12" height="12" rx="2.5"/>' },
@@ -5022,7 +5043,7 @@
     { k: 'letter', label: '오늘 편지', bg: '#d65b5b', svg: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M4 7l8 6 8-6"/>' }
   ];
   $('#bPhoto').onclick = function () {
-    var TEXTK = ['album', 'camera', 'pcard', 'gift', 'money', 'loc', 'plan', 'link', 'call', 'cap', 'letter', 'omok'];      // 문자방
+    var TEXTK = ['album', 'camera', 'pcard', 'gift', 'money', 'loc', 'plan', 'link', 'call', 'voice', 'cap', 'letter', 'omok'];      // 문자방
     var FACEK = ['album', 'pcard', 'cap', 'cont', 'suggest', 'ooc', 'skip', 'start', 'end', 'omok'];      // 현실방
     var items = PLUS.filter(function (it) {
       if (PC && it.k === 'camera') return false;
@@ -5041,7 +5062,7 @@
     big.forEach(function (k) { var it = by[k], b = document.createElement('button'); b.type = 'button'; b.className = 'pltile'; b.innerHTML = ic(it) + '<b></b>'; b.lastChild.textContent = k === 'album' ? '앨범' : it.label; b.onclick = function () { run(k); }; top.appendChild(b); });
     var GROUPS = roomInfo(room).face
       ? [['pcard', 'cap'], ['cont', 'suggest', 'skip'], ['ooc', 'omok'], ['start', 'end']]
-      : [['gift', 'money'], ['pcard', 'cap', 'letter'], ['call', 'omok'], ['loc', 'plan', 'link']];
+      : [['gift', 'money'], ['pcard', 'cap', 'letter'], ['call', 'voice', 'omok'], ['loc', 'plan', 'link']];
     GROUPS.forEach(function (g) {
       g = g.filter(function (k) { return by[k]; }); if (!g.length) return;
       var box = document.createElement('div'); box.className = 'plg';
@@ -5088,7 +5109,7 @@
     else if (k === 'skip') setTimeout(skipTime, 180);
     else if (k === 'money') setTimeout(moneyBox, 180);
     else if (k === 'omok') setTimeout(omokBox, 180);
-    else if (k === 'gift' || k === 'loc' || k === 'plan' || k === 'link') setTimeout(function () { shareBox(k); }, 180);
+    else if (k === 'gift' || k === 'loc' || k === 'plan' || k === 'link' || k === 'voice') setTimeout(function () { shareBox(k); }, 180);
     else if (k === 'suggest') autoReply();
     else if (k === 'call') { SND.start(); setTimeout(function () { callFrom(room); }, 150); }
     else if (k === 'cap') { var lm = store.chat[store.chat.length - 1]; startCap(lm && lm.id); }
