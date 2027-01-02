@@ -2258,3 +2258,5 @@ html.pc #vChat.mton .chat-top{padding-bottom:8px}
 #vChat.capmode .arkc.capon{outline:2px solid var(--acc);outline-offset:3px}
 #vChat.capmode .skipline.capon{background:color-mix(in srgb,var(--acc) 11%,transparent);border-radius:10px}
 .capsheet .arkc>div *,.capsheet .skipline{white-space:nowrap}
+.bdv i.rl{font-style:normal;color:#a5b1bc;font-weight:600}
+.bdc i.rl{margin-left:7px;font-size:12.5px}

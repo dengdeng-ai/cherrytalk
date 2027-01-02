@@ -4241,15 +4241,15 @@
     var drawList = function () {
       cur = ''; var l = mine(), np = Math.max(1, Math.ceil(l.length / PER)); pg = Math.min(pg, np - 1);
       box.innerHTML = crumb('익명게시판', true) + '<div class="bdtab">' + [''].concat(CATS).map(function (q) { return '<button type="button" data-cat="' + q + '" aria-pressed="' + (q === cat) + '">' + (q || '전체') + '</button>'; }).join('') + '</div>'
-        + l.slice(pg * PER, pg * PER + PER).map(function (x) { return '<button type="button" class="bdr" data-id="' + esc(x.id) + '"><b>' + esc(x.title) + '</b><span>' + esc(String(x.body || '').replace(/\s+/g, ' ')) + '</span><small><em>' + esc(x.cat || '잡담') + '</em>' + (x.me ? '<i>내 글</i>' : '') + '<i>' + when(x.at) + '</i><i>추천 ' + ups(x) + '</i><i>댓글 ' + (x.comments || []).length + '</i></small></button>'; }).join('') + (l.length ? '' : '<p class="bdno">' + (bdBusy[w] ? '글을 불러오는 중입니다' : '등록된 글이 없습니다') + '</p>')
+        + l.slice(pg * PER, pg * PER + PER).map(function (x) { return '<button type="button" class="bdr" data-id="' + esc(x.id) + '"><b>' + esc(x.title) + '</b><span>' + esc(String(x.body || '').replace(/\s+/g, ' ')) + '</span><small><em>' + esc(x.cat || '잡담') + '</em>' + (x.role ? '<i class="rl">' + esc(x.role) + '</i>' : '') + (x.me ? '<i>내 글</i>' : '') + '<i>' + when(x.at) + '</i><i>추천 ' + ups(x) + '</i><i>댓글 ' + (x.comments || []).length + '</i></small></button>'; }).join('') + (l.length ? '' : '<p class="bdno">' + (bdBusy[w] ? '글을 불러오는 중입니다' : '등록된 글이 없습니다') + '</p>')
         + (np > 1 ? '<div class="bdpg">' + Array.from({ length: np }, function (_, i) { return '<button type="button" data-pg="' + i + '" aria-pressed="' + (i === pg) + '">' + (i + 1) + '</button>'; }).join('') + '</div>' : '') + '<i class="bdsp"></i>';
       if (!$('.bdfab', F)) box.insertAdjacentHTML('afterend', '<button type="button" class="bdfab" data-bd="wr">글쓰기</button>');
     };
     var drawPost = function (keep) {
       var x = get(cur); if (!x) { drawList(); return; } nofab();
       var no = 0, old = $('.bdin textarea', F), txt = old ? old.value : '';
-      box.innerHTML = '<article class="bdp"><em>' + esc(x.cat || '잡담') + '</em><h3>' + esc(x.title) + '</h3><small>' + (x.me ? '내 글' : '익명') + '<i>' + when(x.at) + '</i></small><p>' + esc(x.body) + '</p><div><button type="button" data-bd="up" aria-pressed="' + !!x.liked + '">추천 ' + ups(x) + '</button><button type="button" data-bd="del">삭제</button></div></article>'
-        + (x.comments || []).map(function (c) { var op = c.op || (c.me && x.me); return '<div class="bdc' + (op ? ' op' : '') + '"><b>' + (op ? '글쓴이' : c.me ? '나' : '익명' + (++no)) + '</b><small>' + when(c.at) + '</small><p>' + esc(c.text) + '</p></div>'; }).join('') + (bdBusy[x.id] ? '<div class="bdc wait"><i></i><i></i><i></i></div>' : '');
+      box.innerHTML = '<article class="bdp"><em>' + esc(x.cat || '잡담') + '</em><h3>' + esc(x.title) + '</h3><small>' + (x.role ? '<i class="rl">' + esc(x.role) + '</i>' : '') + (x.me ? '내 글' : '익명') + '<i>' + when(x.at) + '</i></small><p>' + esc(x.body) + '</p><div><button type="button" data-bd="up" aria-pressed="' + !!x.liked + '">추천 ' + ups(x) + '</button><button type="button" data-bd="del">삭제</button></div></article>'
+        + (x.comments || []).map(function (c) { var op = c.op || (c.me && x.me); return '<div class="bdc' + (op ? ' op' : '') + '"><b>' + (op ? '글쓴이' : c.me ? '나' : '익명' + (++no)) + '</b>' + (c.role || (op && x.role) ? '<i class="rl">' + esc(c.role || x.role) + '</i>' : '') + '<small>' + when(c.at) + '</small><p>' + esc(c.text) + '</p></div>'; }).join('') + (bdBusy[x.id] ? '<div class="bdc wait"><i></i><i></i><i></i></div>' : '');
       if (!$('.bdin', F)) { box.insertAdjacentHTML('afterend', '<form class="bdin"><textarea rows="1" maxlength="300" aria-label="댓글"></textarea><button type="submit">등록</button></form>'); $('.bdin', F).onsubmit = function (e) { e.preventDefault(); var t = $('.bdin textarea', F), q = t.value.trim(); if (!q) return; t.value = ''; comment(q); }; }
       if (txt) $('.bdin textarea', F).value = txt;
       if (!keep) box.scrollTop = 0;
@@ -4269,7 +4269,11 @@
       if (res === 'success') { try { bdData = await Core.reloadUntilChanged(BOARD, {}, was, 3) || bdData; } catch (e) {} }
       delete bdBusy[key]; if (live()) { if (res === 'failure') toast('글을 못 불러왔습니다'); draw(true); }
     };
-    var comment = async function (v) { var id = cur; if (await save(function (l) { var x = l.find(function (q) { return q.id === id; }); if (x) (x.comments = x.comments || []).push({ id: uid('bc'), at: stamp(), text: v, me: true }); })) { box.scrollTop = box.scrollHeight; ask('post:' + id, id); } };
+    var myRole = (function () {        // 내 프로필에서 직군 찾기: '가이드' · '센티넬' ('S급 가이드'처럼 등급 옆에 붙은 걸 먼저)
+      var me = roomMe(r), t = me === 'me' ? String((cfg.prompt || {}).user || '') : String(((cfg.personas || {})[String(me).slice(3)] || {}).info || ''), m = /급[^\n,.]{0,12}?(가이드|센티넬)/.exec(t) || /(가이드|센티넬)/.exec(t);
+      return m ? m[1] : '';
+    })();
+    var comment = async function (v) { var id = cur; if (await save(function (l) { var x = l.find(function (q) { return q.id === id; }); if (x) (x.comments = x.comments || []).push({ id: uid('bc'), at: stamp(), text: v, me: true, role: myRole }); })) { box.scrollTop = box.scrollHeight; ask('post:' + id, id); } };
     var write = function () {
       cur = 'wr'; nofab(); var cats = CATS, c = cats[0];
       box.innerHTML = crumb('글쓰기') + '<form class="bdw"><div class="bdcat">' + cats.map(function (q, i) { return '<button type="button" data-c="' + q + '" aria-pressed="' + !i + '">' + q + '</button>'; }).join('') + '</div><input maxlength="60" aria-label="제목" placeholder="제목"><textarea maxlength="900" aria-label="내용" placeholder="내용"></textarea><button type="submit">등록</button></form>';
@@ -4277,7 +4281,7 @@
       f.onsubmit = async function (e) {
         e.preventDefault(); var t = $('input', f).value.trim(), b = $('textarea', f).value.trim(); if (!t) { toast('제목을 넣어 주세요'); return; }
         var bt = $('button[type=submit]', f); bt.disabled = true; var id = uid('bp');
-        cur = id; if (await save(function (l) { l.push({ id: id, at: stamp(), cat: c, title: t, body: b, me: true, up: 0, comments: [] }); })) ask('post:' + id, id); else { cur = 'wr'; bt.disabled = false; }
+        cur = id; if (await save(function (l) { l.push({ id: id, at: stamp(), cat: c, title: t, body: b, me: true, role: myRole, up: 0, comments: [] }); })) ask('post:' + id, id); else { cur = 'wr'; bt.disabled = false; }
       };
     };
     back.onclick = function () { if (cur) { gone(); drawList(); box.scrollTop = listY; } else slideClose(); };

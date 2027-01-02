@@ -3783,6 +3783,7 @@ def make_board(cfg, act):
             f"- 소재는 이 세계관에서만 나올 일상: 식당, 숙소, 훈련, 매칭, 서류, 상사, 시설, 소문. 세계관에 나온 장소랑 제도를 써.\n"
             f"- {a}이랑 {u}의 사이는 비밀이야. 사람들은 겉으로 보이는 것(같이 다니더라, 분위기 이상하더라)만 알고 추측만 해. 사실을 확인해 주는 글은 쓰지 마.\n"
             f"- 코드네임이 있는 세계관이면 사람은 코드네임으로만 불러. 본명은 직원들 사이에 거의 안 알려져 있어서, 설정에 적혀 있어도 글이나 댓글에 쓰지 마.\n"
+            f"- 익명이지만 직군은 게시판에 떠. role 에 쓴 사람의 직군을 짧게(센티넬, 가이드, 연구원, 행정, 의무실, 식당처럼. 세계관에 센티넬이 없으면 거기 맞는 직군). 센티넬이랑 가이드가 제일 많아. 말하는 입장이 직군이랑 맞아야 하고, 글쓴이가 다시 단 댓글은 글이랑 같은 직군.\n"
             f"- 야한 얘기, 특정인 외모 비하, 혐오 표현은 쓰지 마.\n- JSON 하나만 출력해. 다른 말은 붙이지 마.\n")
     light = models(cfg, 'light')
     if act == 'new':
@@ -3791,7 +3792,7 @@ def make_board(cfg, act):
         prompt = fix_josa(f"지금은 {date_label(t.strftime('%Y-%m-%d'))} {t.strftime('%H:%M')}. 게시판에 새로 올라온 글 4개를 써 줘. 그중 {a}이(가) 언급되는 글은 1개까지.\n\n"
                           + (f"# 요즘 겉으로 드러난 일 (소문이 날 수 있음)\n{news}\n\n" if news else '') + f"# 전에 올라온 글 (겹치지 않게)\n{old}\n\n# 쓰는 법\n{rule}"
                           f"- cat 은 {', '.join(BOARD_CAT)} 중 하나. title 은 30자 안, body 는 1~5줄. 댓글은 글마다 2~6개. 글쓴이가 다시 단 댓글은 op 를 true 로. ago 는 몇 분 전에 쓴 건지(글은 5~600, 댓글은 글보다 작게). up 은 추천 수.\n"
-                          '{"posts":[{"cat":"잡담","title":"","body":"","ago":40,"up":7,"comments":[{"text":"","ago":31,"op":false}]}]}')
+                          '{"posts":[{"cat":"잡담","title":"","body":"","role":"센티넬","ago":40,"up":7,"comments":[{"text":"","role":"가이드","ago":31,"op":false}]}]}')
         txt, _ = gemini(light, sysp, prompt, max_tokens=6000, temperature=0.95, think_level='low')
         d = board_json(txt)
         out = []
@@ -3799,9 +3800,9 @@ def make_board(cfg, act):
             if not isinstance(x, dict) or not str(x.get('title') or '').strip():
                 continue
             ago = board_int(x.get('ago'), 5, 600, 60)
-            cs = [{'id': new_id('bc'), 'at': board_at(t, min(ago - 1, board_int(c.get('ago'), 0, 600, ago // 2))), 'text': str(c.get('text')).strip()[:300], **({'op': True} if c.get('op') is True else {})}
+            cs = [{'id': new_id('bc'), 'at': board_at(t, min(ago - 1, board_int(c.get('ago'), 0, 600, ago // 2))), 'text': str(c.get('text')).strip()[:300], 'role': board_role(c), **({'op': True} if c.get('op') is True else {})}
                   for c in (x.get('comments') or [])[:8] if isinstance(c, dict) and str(c.get('text') or '').strip()]
-            out.append({'id': new_id('bp'), 'at': board_at(t, ago), 'cat': x.get('cat') if x.get('cat') in BOARD_CAT else '잡담', 'title': str(x['title']).strip()[:60], 'body': str(x.get('body') or '').strip()[:900],
+            out.append({'id': new_id('bp'), 'at': board_at(t, ago), 'cat': x.get('cat') if x.get('cat') in BOARD_CAT else '잡담', 'role': board_role(x), 'title': str(x['title']).strip()[:60], 'body': str(x.get('body') or '').strip()[:900],
                         'up': board_int(x.get('up'), 0, 300, 3), 'comments': sorted(cs, key=lambda c: c['at'])})
         print(f'[게시판] 새 글 {len(out)}개')
         return {'board': {'world': w, 'posts': out}} if out else None
@@ -3811,17 +3812,21 @@ def make_board(cfg, act):
         print('[게시판] 글이 없음')
         return None
     mine = x.get('me')
-    talk = '\n'.join(f"- {'글쓴이' if c.get('op') else '지금 말 건 사람' if c.get('me') else '익명'}: {c.get('text')}" for c in x.get('comments') or []) or '(없음)'
-    prompt = fix_josa(f"아래 글에 새로 달릴 댓글을 써 줘. {'3~6개' if mine and not x.get('comments') else '1~3개'}.\n\n# 글\n[{x.get('cat')}] {x.get('title')}\n{x.get('body')}\n\n# 지금까지 댓글\n{talk}\n\n# 쓰는 법\n{rule}"
+    talk = '\n'.join(f"- {'글쓴이' if c.get('op') else '지금 말 건 사람' if c.get('me') else '익명'}{(' (' + c['role'] + ')') if c.get('role') else ''}: {c.get('text')}" for c in x.get('comments') or []) or '(없음)'
+    prompt = fix_josa(f"아래 글에 새로 달릴 댓글을 써 줘. {'3~6개' if mine and not x.get('comments') else '1~3개'}.\n\n# 글\n[{x.get('cat')}] {x.get('title')} (글쓴이: {x.get('role') or '직군 모름'})\n{x.get('body')}\n\n# 지금까지 댓글\n{talk}\n\n# 쓰는 법\n{rule}"
                       + ("- 맨 마지막에 단 사람한테 답이 가야 해.\n" if x.get('comments') else '')
                       + (f"- {a}도 이 게시판을 봐. 이 글이 {u}이(가) 쓴 것 같다고 {a}이(가) 눈치챌 만하면, 댓글 중 하나를 {a}이(가) 익명으로 달아도 돼. 이름은 안 밝히고 말투로만 티 나게.\n" if mine else '')
-                      + '- text 는 한두 줄. 글쓴이가 다시 단 댓글이면 op 를 true 로' + (' (이 글의 글쓴이는 사람이라 op 는 쓰지 마)' if mine else '') + '.\n{"comments":[{"text":"","op":false}]}')
+                      + '- text 는 한두 줄. 글쓴이가 다시 단 댓글이면 op 를 true 로' + (' (이 글의 글쓴이는 사람이라 op 는 쓰지 마)' if mine else '') + '.\n{"comments":[{"text":"","role":"가이드","op":false}]}')
     txt, _ = gemini(light, sysp, prompt, max_tokens=2000, temperature=0.95, think_level='low')
     d = board_json(txt)
-    cs = [{'id': new_id('bc'), 'at': board_at(t, 0, i), 'text': str(c.get('text')).strip()[:300], **({'op': True} if c.get('op') is True and not mine else {})}
+    cs = [{'id': new_id('bc'), 'at': board_at(t, 0, i), 'text': str(c.get('text')).strip()[:300], 'role': board_role(c), **({'op': True} if c.get('op') is True and not mine else {})}
           for i, c in enumerate(((d or {}).get('comments') or [])[:6]) if isinstance(c, dict) and str(c.get('text') or '').strip()]
     print(f'[게시판] 댓글 {len(cs)}개')
     return {'board': {'world': w, 'to': pid, 'comments': cs}} if cs else None
+
+
+def board_role(x):
+    return re.sub(r'[^가-힣A-Za-z ]', '', str(x.get('role') or '')).strip()[:8]
 
 
 def board_int(v, lo, hi, d):
