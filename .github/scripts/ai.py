@@ -391,6 +391,13 @@ def own_world(cfg):
     return bool(cfg.get('_world')) and not GROUP
 
 
+def chat_how(cfg):
+    """메신저 쓰는 법. 따로 세계관이 있는 캐릭터한테는 공통 칸(서미르 말투 기준) 대신 중립적인 것만"""
+    if own_world(cfg):
+        return '말풍선 1~3개. 캐릭터 설정의 말투랑 말투 예시를 그대로 살려서, 그 사람이 진짜로 이 상대한테 보낼 법한 톡으로. 예시의 어미, 호칭, 장난치는 방식, 문장 길이를 따라가. 예시에 없는 퉁명스러운 단답이나 명령조는 쓰지 마.'
+    return P(cfg, 'chat', '짧은 말풍선 1~3개. 메신저처럼 자연스럽게.')
+
+
 def persona_note(cfg):
     u = C(cfg, 'user_name')
     out = fix_josa(f"\n- {u}이(가) 너보다 나이가 많으면 '너', '네'로 부르지 마. 누나(남자면 형)라고 부르거나 이름으로. 반말은 캐릭터대로 해도 돼.")
@@ -1827,9 +1834,9 @@ def make_chat(store, cfg):
         how = (f"# 쓰는 법\n{names(cfg, P(cfg, 'group', GROUP_RULE))}\n"
                f"- 전부 합쳐 최대 {int(C(cfg, 'max_bubbles')) + 3}줄. 줄마다 맨 앞에 '이름: '.\n")
     else:
-        how = (f"# 쓰는 법\n{names(cfg, P(cfg, 'chat', '짧은 말풍선 1~3개. 메신저처럼 자연스럽게.'))}\n"
+        how = (f"# 쓰는 법\n{names(cfg, chat_how(cfg))}\n"
                f"- 말풍선마다 줄을 바꿔. 메시지 본문만, 최대 {C(cfg, 'max_bubbles')}줄.\n"
-               f"- 말투의 길이와 리듬은 캐릭터 설정의 말투·예시 그대로. 예시가 짧고 툭툭 던지는 말이면 말풍선도 그만큼 짧게 끊어. 한 말풍선에 말 두 개를 붙이거나, 이유·설명·덧말을 늘어놓지 마. 꼭 할 말이 아니면 빼.\n")
+               + ('' if own_world(cfg) else f"- 말투의 길이와 리듬은 캐릭터 설정의 말투·예시 그대로. 예시가 짧고 툭툭 던지는 말이면 말풍선도 그만큼 짧게 끊어. 한 말풍선에 말 두 개를 붙이거나, 이유·설명·덧말을 늘어놓지 마. 꼭 할 말이 아니면 빼.\n"))
     prompt = (fix_josa(f"지금은 {date_label(day)} {t.strftime('%H:%M')}. {u}이(가) 메시지를 보냈어. 이어서 답장해.\n\n") +
               f"# 기억 (지금까지 알게 된 것)\n{memory(store)}\n\n"
               + (f"# 다른 방에서 있었던 일\n{other_memory(cfg)}\n\n" if other_memory(cfg) else '')
@@ -1851,7 +1858,10 @@ def make_chat(store, cfg):
                        ('\n- 상대 얘기에 관심을 보이고 받아 줘. 다만 질문은 한 답에 하나까지만, 캐묻듯 이어 묻지 마.' if own_world(cfg) else
                         '\n- 관심은 적게. 상대 말을 다 받아주지 않아도 되고, 반은 대충 넘기거나 씹어도 돼. 상대 얘기를 파고들거나 이유, 기분, 근황, 일정을 캐묻지 마. 질문은 대부분 0개, 많아야 1개. 받아치고 나면 자기 얘기나 딴소리로 새거나 그냥 끝내.') +
                        '\n- 대화에 없던 상황, 행동, 시간을 지어내지 마. 시각은 기록에 찍힌 대로, 읽을 땐 고유어(한 시, 열한 시, 십 분).')
-    if not FACE or not NOVEL:
+    if own_world(cfg):
+        if not FACE or not NOVEL:
+            prompt += '\n- 글말체(~했다, ~이다)로 쓰지 말고 입말로. 어미는 말투 예시를 따라가.'
+    elif not FACE or not NOVEL:
         prompt += ('\n- 말끝 \'~다\'는 한 답에 많아야 하나. 나머지는 카톡 반말(~어, ~지, ~냐, ~네, ~거든, 툭 끊기).'
                    + (' 띄어쓰기는 카톡 치듯 짧은 말은 붙여(뭐하냐, 왜그래). 너무 다 붙이진 말고.' if cfg.get('loose_space', True) else ''))
     qs = sum((r.get('text') or '').count('?') + len(re.findall(r'(냐|니|래|어\?|지\?)\s*$', r.get('text') or '')) for r in store['view'][-12:] if r['from'] == 'ai')
@@ -1961,7 +1971,7 @@ def make_chat(store, cfg):
             f"{u} 의상: (지금 입은 것. 나온 적 없으면 시각·장소에 맞게 무난하게 정해 두고, 그다음부턴 바뀌기 전까지 그대로)\n{u} 자세: (현재 자세·행동 한 줄. 예: 책상에 엎드려 있음)\n</상태>")
     elif not call_id and stickers():
         extras.append('이모티콘: 말풍선 하나를 통째로 (이모티콘: 이름). 목록: ' + ' / '.join(f"{x['name']}({x['use']})" if x.get('use') else x['name'] for x in stickers()))
-    prompt += persona_note(cfg) + plan_note(cfg) + special_note(cfg) + overused_note(store)
+    prompt += persona_note(cfg) + plan_note(cfg) + special_note(cfg) + overused_note(store, cfg)
     if not call_id and not GROUP and not FACE and cfg.get('ai_call', True):
         extras.append('전화 걸기: 마지막 줄에 (전화). 이걸 안 썼으면 걸었다고 하지 마')
     stk = [r for r in pending if r.get('sticker')]
@@ -2251,7 +2261,7 @@ def first_room(cfg):
     return random.choice(cands)
 
 
-def overused_note(store, n=12):
+def overused_note(store, cfg=None, n=12):
     """요즘 답에 자꾸 나오는 말: 그만 쓰게"""
     rows = [r.get('text') or '' for r in store['view'] if r.get('from') == 'ai' and not r.get('call')][-n:]
     if len(rows) < 4:
@@ -2263,6 +2273,9 @@ def overused_note(store, n=12):
             if len(w) >= 2:
                 seen[w] = seen.get(w, 0) + 1
     stop = {'그냥', '근데', '그럼', '이거', '그거', '지금', '진짜', '아니', '오늘', '내가', '너도', '누나', '그래', '뭐야', '없어', '있어', '해라', '하지'}
+    if cfg and own_world(cfg):          # 설정에 적힌 호칭 · 말버릇은 자주 나와도 막지 않음
+        said = str(P(cfg, 'character') or '') + str(P(cfg, 'examples') or '')
+        stop |= {w for w in seen if w in said}
     hot = [w for w, c in sorted(seen.items(), key=lambda x: -x[1]) if c >= max(3, len(rows) // 3) and w not in stop][:6]
     if not hot:
         return ''
@@ -2350,14 +2363,14 @@ def make_first(store, cfg):
                         f"지금은 {date_label(t.strftime('%Y-%m-%d'))} {t.strftime('%H:%M')}. {u}이(가) 한동안 조용해. 마지막 대화는 {gap}. 네가 먼저 메시지를 보내.\n\n")) +
               f"# 기억 (지금까지 알게 된 것)\n{memory(store)}\n\n"
               f"# 대화 (최근)\n{history(store, cfg) or '(없음)'}\n\n"
-              f"# 쓰는 법\n{names(cfg, P(cfg, 'chat', '짧은 말풍선 1~3개. 메신저처럼 자연스럽게.'))}\n"
+              f"# 쓰는 법\n{names(cfg, chat_how(cfg))}\n"
               f"- 말풍선마다 줄을 바꿔. 메시지 본문만, 최대 {C(cfg, 'max_bubbles')}줄.\n"
               + ("- 읽씹에 대한 반응은 캐릭터마다 달라: 신경 안 쓰는 척 딴 얘기로 툭 건드리기, 짧게 한마디 찌르기, 대놓고 뭐라 하기, 아예 쿨하게 용건만 다시. 네 성격에 맞는 걸로 1~2개. 구구절절 따지거나 매달리진 마.\n"
                  "- 마지막에 네가 한 말이 답이 필요 없는 말(인사, 잘 자 등)이었으면 읽씹으로 치지 말고 그냥 새 얘기를 꺼내.\n" if ign else
                  "- 먼저 연락하는 이유는 캐릭터답게 사소하고 자연스럽게 (지금 하는 일, 문득 생각난 것, 용건 하나). 1~2개면 충분.\n"
                  "- 앞에서 끝난 얘기를 굳이 다시 꺼내지 마. 연락 없었던 걸 따지거나 서운해하지 마.\n") +
-              "- 말끝을 '~다'로 맺는 문어투 말고 카톡 반말로.\n"
-              + ("- 띄어쓰기는 카톡 치듯 대충. 짧은 말은 붙여 써.\n" if cfg.get('loose_space', True) else '') +
+              ("- 글말체 말고 입말로. 어미랑 호칭은 말투 예시 그대로.\n" if own_world(cfg) else "- 말끝을 '~다'로 맺는 문어투 말고 카톡 반말로.\n")
+              + ("- 띄어쓰기는 카톡 치듯 대충. 짧은 말은 붙여 써.\n" if cfg.get('loose_space', True) and not own_world(cfg) else '') +
               "- 시각은 고유어로 읽어(한 시, 일곱 시). 시간은 위에 적힌 숫자만 써."
               + persona_note(cfg) + plan_note(cfg) + special_note(cfg)
               + (('\n- 이번에는 문자 말고 전화를 걸 생각이야. 지금 시각이나 흐름상 전화가 정말 어색한 게 아니면, 다른 말 없이 (전화) 한 줄만 써.' if call_now else
