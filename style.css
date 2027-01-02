@@ -2244,3 +2244,5 @@ html.pc #vChat.mton .chat-top{padding-bottom:8px}
 .bdw input{font-weight:600}
 .bdw textarea{min-height:220px;line-height:1.6;resize:none}
 .bdw button:disabled{opacity:.4}
+#feWl{height:150px!important;max-height:150px;overflow-y:auto}
+.ghostb{align-self:flex-start;min-height:40px;margin-top:8px;padding:0 15px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font-size:14px}

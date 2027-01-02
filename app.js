@@ -3307,7 +3307,7 @@
         + '<div class="fld"><label for="feRule">절대 규칙</label><textarea id="feRule"></textarea></div>'
         + '<div class="fld"><label for="feFace">현실방 문체 지침</label><textarea id="feFace"></textarea></div>'
         + '<div class="fld"><label for="feRels">관계</label><textarea id="feRels" placeholder="이름: 관계"></textarea></div>'
-        + (pid === 'main' ? '' : '<div class="fld"><label for="feWn">세계관 이름</label><input id="feWn" maxlength="20"></div><div class="fld"><label for="feWt">세계관</label><textarea id="feWt"></textarea></div>')
+        + (pid === 'main' ? '' : '<div class="fld"><label for="feWn">세계관 이름</label><input id="feWn" maxlength="20"></div><div class="fld"><label for="feWt">세계관</label><textarea id="feWt"></textarea></div><div class="fld"><label for="feWl">로어북</label><textarea id="feWl"></textarea><input type="file" id="feWf" accept=".txt,.md,text/plain" hidden><button type="button" class="ghostb" id="feWb">파일에서 불러오기</button></div>')
         + '<div class="fld"><label for="feMn">수치 이름</label><input id="feMn" maxlength="16"></div><div class="fld"><label for="feMs">동기화율</label><input id="feMs" type="number" inputmode="numeric" min="0" max="100"></div><div class="fld"><label for="feMi">상태창 정보</label><textarea id="feMi"></textarea></div><div class="fld"><label for="feMr">수치 규칙</label><textarea id="feMr"></textarea></div><label class="sw">채팅방 전용 화면<input type="checkbox" id="feMk"></label>'
         + ((cfg.nai_styles || []).length ? '<div class="fld"><label for="feSt">그림체</label><select id="feSt">' + stOpts(cfg.nai_styles, isNew ? '' : pid === 'main' ? cfg.nai_pick_main : (people()[pid] || {}).nai_pick, '설정 따라가기') + '</select></div>' : '')
         + '<div class="fld"><label for="feLook">외모 태그</label><p>사진을 그림으로 그릴 때 본인이 나오면 들어가는 NovelAI 태그</p><textarea id="feLook"></textarea></div><div class="fld"><label for="feWear">의상 태그</label><textarea id="feWear" class="sm"></textarea></div><div class="fld"><label for="feLookX">웃을 때 태그</label><textarea id="feLookX" class="sm"></textarea></div>')
@@ -3317,8 +3317,10 @@
     if ($('#feLook')) $('#feLook').value = isNew ? '' : (pid === 'me' ? cfg.user_look : persona(pid) ? persona(pid).look : pid === 'main' ? cfg.nai_look : (people()[pid] || {}).nai_look) || '';
     if ($('#feMn')) { var mo = isNew ? {} : pid === 'main' ? cfg : people()[pid] || {}; $('#feMn').value = mo.mt_name || ''; $('#feMr').value = mo.mt_rule || ''; $('#feMs').value = arkSync(mo); $('#feMi').value = mo.mt_info || ''; $('#feMk').checked = mo.mt_skin !== 'off'; }
     if ($('#feWn')) {
-      var wName = isNew ? '' : (people()[pid] || {}).world || ''; $('#feWn').value = wName; $('#feWt').value = (cfg.worlds || {})[wName] || '';
-      $('#feWn').onchange = function () { var t = (cfg.worlds || {})[this.value.trim()]; if (t) { $('#feWt').value = t; grow($('#feWt')); } };      // 이미 있는 세계관 이름이면 내용을 불러옴
+      var wName = isNew ? '' : (people()[pid] || {}).world || ''; $('#feWn').value = wName; $('#feWt').value = (cfg.worlds || {})[wName] || ''; $('#feWl').value = (cfg.lore || {})[wName] || '';
+      $('#feWb').onclick = function () { $('#feWf').click(); };
+      $('#feWf').onchange = function () { var f = this.files[0], el = this; if (!f) return; f.text().then(function (t) { el.value = ''; t = t.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').trim(); var n = loreN(t); if (!n) { toast('로어북 형식이 아닙니다'); return; } $('#feWl').value = t; toast('항목 ' + n + '개를 불러왔습니다'); }).catch(fail); };
+      $('#feWn').onchange = function () { var t = (cfg.worlds || {})[this.value.trim()]; if (t) { $('#feWt').value = t; grow($('#feWt')); } var l = (cfg.lore || {})[this.value.trim()]; if (l) $('#feWl').value = l; };      // 이미 있는 세계관 이름이면 내용을 불러옴
     }
     if ($('#feRel')) $('#feRel').value = isNew ? '' : ((persona(pid) || {}).rel || '');
     if ($('#feWear')) $('#feWear').value = isNew ? '' : (pid === 'me' ? cfg.user_wear : persona(pid) ? persona(pid).wear : pid === 'main' ? cfg.nai_wear : (people()[pid] || {}).nai_wear) || '';
@@ -3368,13 +3370,13 @@
       if ($('#feWear')) vals.wear = $('#feWear').value.trim();
       if ($('#feRel')) vals.rel = $('#feRel').value.trim();
       if ($('#feEx')) { vals.examples = $('#feEx').value; vals.rules = $('#feRule').value; vals.face = $('#feFace').value; } if ($('#feRels')) vals.rels = $('#feRels').value.trim();
-      var wn = $('#feWn') ? $('#feWn').value.trim() : '', wt = $('#feWt') ? $('#feWt').value.trim() : '';
-      if (wt && !wn) { toast('세계관 이름을 넣어 주세요'); $('#feWn').focus(); return; }
+      var wn = $('#feWn') ? $('#feWn').value.trim() : '', wt = $('#feWt') ? $('#feWt').value.trim() : '', wl = $('#feWl') ? $('#feWl').value.trim() : '';
+      if ((wt || wl) && !wn) { toast('세계관 이름을 넣어 주세요'); $('#feWn').focus(); return; }
       if ($('#feWn')) vals.world = wn;
       sv.disabled = true;
       try {
         cfg = await Core.modifyJSON(CFG, {}, function (d) {
-          if (wn) { d.worlds = d.worlds || {}; d.worlds[wn] = wt; }
+          if (wn) { d.worlds = d.worlds || {}; d.worlds[wn] = wt; d.lore = d.lore || {}; if (wl) d.lore[wn] = wl; else delete d.lore[wn]; }
           var oldP = fkey(id, 'photo').split('.').reduce(function (o, k) { return o && o[k]; }, d);
           if (oldP && oldP !== vals.photo) {          // 바꾸기 전 프사는 기록으로
             d.photo_hist = d.photo_hist || {}; var hl = (d.photo_hist[id] || []).filter(function (x) { return x !== oldP && x !== vals.photo; });
@@ -4138,6 +4140,7 @@
     var st = /처음\s*(?:값|수치)?\s*[은는이가:]?\s*(\d{1,3})/.exec(o.mt_rule || '');        // 아직 기록이 없으면 규칙에 적힌 처음 값
     return { name: o.mt_name, n: best ? best.mt : st ? Math.min(100, +st[1]) : null };
   }
+  function loreN(t) { return (String(t || '').match(/^\[[^\]\n]+\]\s*$/gm) || []).length; }        // 로어북 항목 수: '[단어, 단어]' 한 줄 + 아래 내용
   // ------------------------------------------------------------ 세계관 상태창 (수치를 쓰는 캐릭터만)
   var ARK_T = ['손 잡기', '이마 맞대기', '안기', '입맞춤'];
   function arkLabel(k, r) { return k.k === 'out' ? '임무 투입' : k.k === 'back' ? '임무 종료' : k.k === 'guide' ? '가이딩 · ' + (k.t || '') : k.k === 'check' ? '정기 검진' : k.k === 'call' ? '긴급 호출' : k.k === 'ward' ? '비상 안정화실' : '폭주'; }

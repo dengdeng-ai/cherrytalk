@@ -464,6 +464,39 @@ def world_note(cfg):
     return names(cfg, '세계관 (모든 인물이 같이 사는 배경. 캐릭터 설정과 겹치면 캐릭터 설정이 먼저. 배경으로만 알고 있고, 여기 적힌 일을 대화에 일부러 꺼내거나 되풀이하지 마)\n' + v) if v else ''
 
 
+def lore_items(cfg):
+    """세계관 로어북: [([단어...], 내용)]. '[단어, 단어]' 한 줄 아래가 내용"""
+    ws = {str(pc.get('_world') or '') for _, pc in GROUP} if GROUP else {str(cfg.get('_world') or '')}
+    w = ws.pop() if len(ws) == 1 else ''
+    out = []
+    for ln in str((cfg.get('lore') or {}).get(w) or '').splitlines() if w else []:
+        m = re.match(r'^\[([^\]]+)\]\s*$', ln)
+        if m:
+            out.append(([k.strip() for k in m.group(1).split(',') if len(k.strip()) > 1], []))
+        elif out:
+            out[-1][1].append(ln)
+    return [(k, '\n'.join(v).strip()) for k, v in out if k and '\n'.join(v).strip()]
+
+
+def lore_note(cfg, text, most=5, room=2200):
+    """최근 대화에 나온 단어의 로어북 항목만. 뒤쪽(최근)에 나온 것부터"""
+    text, hit = str(text or '').lower(), []
+    for ks, body in lore_items(cfg):
+        at = max(text.rfind(k.lower()) for k in ks)
+        if at >= 0:
+            hit.append((at, ks[0], body))
+    out = []
+    for _, k, body in sorted(hit, key=lambda x: -x[0])[:most]:
+        t = f'[{k}]\n{names(cfg, body)}'
+        if room - len(t) < 0:
+            continue
+        room -= len(t)
+        out.append(t)
+    if out:
+        print(f'[로어북] {len(out)}개')
+    return '# 세계관 사전 (방금 나온 말에 대한 배경 지식. 알고만 있고 설명하듯 읊지 마)\n' + '\n\n'.join(out) + '\n\n' if out else ''
+
+
 def group_prompt(cfg):
     parts = []
     for m, pc in GROUP:
@@ -993,9 +1026,9 @@ def ark_event(store, cfg, was):
         if k.get('k') == 'out':
             return ('방금 임무에 투입됐어. 너는 지금 바로 나가. 나가면서 짧게 한두 마디만. 언제 오는지 장담하지 마.', was, was + 4)
         if k.get('k') == 'back':
-            lo = was + 22
+            lo = was + 10
             return ('임무가 끝나고 방금 돌아왔어. 이번엔 네가 먼저 연락하는 거야. 능력을 크게 써서 수치가 많이 올랐고 지쳐 있어. 가볍게 다쳤을 수도 있어. '
-                    '무슨 임무였는지는 세계관에 맞게 정하되 보고하듯 늘어놓지 말고 네 성격대로 툭. 괜찮은 척하는 성격이면 그렇게.', lo, lo + 22)
+                    '무슨 임무였는지는 세계관에 맞게 정하되 보고하듯 늘어놓지 말고 네 성격대로 툭. 괜찮은 척하는 성격이면 그렇게.', lo, lo + 15)
         if k.get('k') == 'burst':
             return ('수치가 한꺼번에 치솟아 폭주 직전이야. 설정에 적힌 폭주 징조와 상태 그대로 굴어. 말이 거의 안 나오거나 상대를 못 알아볼 수 있어.', 95, 99)
         if k.get('k') == 'ward':
@@ -1796,6 +1829,7 @@ def make_chat(store, cfg):
               f"# 기억 (지금까지 알게 된 것)\n{memory(store)}\n\n"
               + (f"# 다른 방에서 있었던 일\n{other_memory(cfg)}\n\n" if other_memory(cfg) else '')
               + ((f"# {'바로 전까지 주고받은 문자' if FACE else '최근에 직접 만나서 있었던 장면'} (같은 이야기의 앞뒤야. 시각 보고 이어서)\n{paired_recent(cfg)}\n\n") if paired_recent(cfg) else '') +
+              lore_note(cfg, history(store, cfg)[-900:]) +
               shift_note(store, cfg) +
               f"# 최근 편지\n{clip((store['letters'].get(max(store['letters'] or [''])) or {}).get('body'), 400) or '(없음)'}\n\n"
               f"# 대화 (마지막이 방금 온 메시지)\n{history(store, cfg)}\n\n" +
@@ -3722,8 +3756,10 @@ def make_board(cfg, act):
         return None
     u, a, t = C(cfg, 'user_name'), C(cfg, 'ai_name'), now()
     posts = ((load(BOARD, None) or {}).get('worlds') or {}).get(w) or []
+    its = lore_items(cfg)
+    lore = '\n\n'.join(f'[{k[0]}]\n{clip(names(cfg, b), 260)}' for k, b in random.sample(its, min(9, len(its))))
     sysp = (f"너는 '{w}' 세계관 안에 있는 직원 전용 익명 게시판을 쓰는 사람들이야. 한 명이 아니라 서로 모르는 여러 직원(센티넬, 가이드, 연구원, 행정, 식당, 신입 등 세계관에 맞게)이 각자 쓴 글처럼 써.\n\n"
-            + world_note(cfg) + f"\n\n# 여기 사는 인물\n{board_who(cfg)}\n\n# {u} (이 사람도 여기 직원)\n{clip(names(cfg, str(P(cfg, 'user') or '')), 500)}")
+            + world_note(cfg) + (f"\n\n# 세계관 사전 (이 중에서 골라 소재로)\n{lore}" if lore else '') + f"\n\n# 여기 사는 인물\n{board_who(cfg)}\n\n# {u} (이 사람도 여기 직원)\n{clip(names(cfg, str(P(cfg, 'user') or '')), 500)}")
     rule = (f"- 진짜 한국 직장 익명 게시판 말투. 짧고 건조하게, 줄임말이랑 ㅋㅋ도 자연스럽게. 글마다 말투, 길이, 텐션이 달라야 해. 설정을 설명하듯 쓰지 마.\n"
             f"- 소재는 이 세계관에서만 나올 일상: 식당, 숙소, 훈련, 매칭, 서류, 상사, 시설, 소문. 세계관에 나온 장소랑 제도를 써.\n"
             f"- {a}이랑 {u}의 사이는 비밀이야. 사람들은 겉으로 보이는 것(같이 다니더라, 분위기 이상하더라)만 알고 추측만 해. 사실을 확인해 주는 글은 쓰지 마.\n"
