@@ -4143,7 +4143,7 @@
   function loreN(t) { return (String(t || '').match(/^\[[^\]\n]+\]\s*$/gm) || []).length; }        // 로어북 항목 수: '[단어, 단어]' 한 줄 + 아래 내용
   // ------------------------------------------------------------ 세계관 상태창 (수치를 쓰는 캐릭터만)
   var ARK_T = ['손 잡기', '이마 맞대기', '안기', '입맞춤'];
-  function arkLabel(k, r) { return k.k === 'out' ? '임무 투입' : k.k === 'back' ? '임무 종료' : k.k === 'guide' ? '가이딩 · ' + (k.t || '') : k.k === 'check' ? '정기 검진' : k.k === 'call' ? '긴급 호출' : k.k === 'ward' ? '비상 안정화실' : '폭주'; }
+  function arkLabel(k, r) { return k.k === 'out' ? '임무 투입' : k.k === 'back' ? (k.bad ? '임무 중 폭주' : '임무 종료') : k.k === 'guide' ? '가이딩 · ' + (k.t || '') : k.k === 'check' ? '정기 검진' : k.k === 'call' ? '긴급 호출' : k.k === 'ward' ? '비상 안정화실' : '폭주'; }
   function arkWho(r) { var x = roomInfo(r); return x.group ? {} : x.pid === 'main' ? cfg : people()[x.pid] || {}; }
   function arkSync(o) { return o.mt_sync == null ? '17' : String(o.mt_sync); }        // 동기화율 (따로 안 적으면 17)
   function arkStage(n) { return n == null ? '기록 없음' : n >= 95 ? '폭주 직전' : n >= 80 ? '감각 과부하' : n >= 50 ? '주의' : '안정'; }
@@ -4167,7 +4167,7 @@
   async function arkBack(r, w) {        // 돌아옴: 나갔던 방에 기록을 남기고 바로 답을 받음 (다른 기기가 먼저 했으면 안 함)
     var row = { id: uid('m'), from: 'me', text: '', at: stamp(), dev: DEV, ark: { k: 'back' } }, did = false;
     try {
-      var d = await Core.modifyJSON(RP(w.id), EMPTY(), function (d) { norm(d); did = false; var l = d.chat.filter(function (x) { return x.ark && (x.ark.k === 'out' || x.ark.k === 'back'); }).pop(); if (l && l.ark.k === 'out') { d.chat.push(row); did = true; } return d; }, '복귀');
+      var d = await Core.modifyJSON(RP(w.id), EMPTY(), function (d) { norm(d); did = false; var l = d.chat.filter(function (x) { return x.ark && (x.ark.k === 'out' || x.ark.k === 'back'); }).pop(); if (l && l.ark.k === 'out') { if (l.ark.bad && Date.parse(l.ark.until || 0) <= Date.now()) row.ark.bad = true; else delete row.ark.bad; d.chat.push(row); did = true; } return d; }, '복귀');
       setStore(w.id, d); if (room === w.id) { store = stores[w.id]; renderChat(true); }
       if (did) fire(w.id, true);
     } catch (e) { fail(e); }
@@ -4212,7 +4212,7 @@
     closeLayer();
     if (k === 'back') { arkBack(r, aw); return; }
     if (k === 'check') { send({ ark: { k: 'check', n: v.n, sync: sy, note: arkNote(v.n, sy) } }); return; }
-    send({ ark: k === 'out' ? { k: 'out', until: stamp(new Date(Date.now() + (12 + Math.random() * 28) * 60000)) } : { k: 'burst' } });
+    send({ ark: k === 'out' ? Object.assign({ k: 'out', until: stamp(new Date(Date.now() + (12 + Math.random() * 28) * 60000)) }, Math.random() < .12 + (v.n || 0) * .006 ? { bad: true } : {}) : { k: 'burst' } });
   }
   function arkInfo(o) {        // 상태창 정보: '항목: 값' 한 줄씩. 비어 있으면 캐릭터 설정에서 같은 항목을 찾아 씀
     var t = o.mt_info || '', own = !!t.trim(), out = { rows: [], sign: [] };

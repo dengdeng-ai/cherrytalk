@@ -978,7 +978,7 @@ def ark_line(k, cfg):
         return fix_josa(f"{a} 수치 {k.get('n')}%. 중앙 관리국이 전속 가이드 {u}에게 긴급 호출을 보냄. {a}은(는) 비상 안정화실로 옮겨지는 중")
     if w == 'ward':
         return fix_josa(f"{a}은(는) 제압당해 비상 안정화실(흰 조명, 무음, 능력 억제 벽, 구속 장치)에 묶여 있음. 거기로 {u}이(가) 들어옴")
-    return fix_josa(f"{a}이(가) 임무에 투입됨" if w == 'out' else f"{a}이(가) 임무를 마치고 돌아옴" if w == 'back' else
+    return fix_josa(f"{a}이(가) 임무에 투입됨" if w == 'out' else f"{a}이(가) 임무 중에 폭주하기 시작해서 제압당함" if w == 'back' and k.get('bad') else f"{a}이(가) 임무를 마치고 돌아옴" if w == 'back' else
                     f"{u}이(가) {a}을(를) 가이딩함: {k.get('t') or '손 잡기'}" if w == 'guide' else f"{a}의 수치가 치솟아 폭주 직전까지 감")
 
 
@@ -1037,6 +1037,9 @@ def ark_event(store, cfg, was):
         k, kinds = ev[-1], [x.get('k') for x in ev]
         if k.get('k') == 'out':
             return ('방금 임무에 투입됐어. 너는 지금 바로 나가. 나가면서 짧게 한두 마디만. 언제 오는지 장담하지 마.', was, was + 4)
+        if k.get('k') == 'back' and k.get('bad'):
+            return ('임무 중에 일이 틀어져서 능력을 한계까지 썼고, 현장에서 폭주하기 시작했어. 제압팀이 막 도착해서 너를 누르고 있어. 정신이 끊기기 직전에 겨우 보내는 톡이야. '
+                    '설정에 적힌 폭주 징조 그대로, 말이 끊기거나 엉키고 아주 짧게 한두 마디. 상황을 차분하게 설명하지 마. 돌아왔다고 하지 마.', max(84, was), max(95, was))
         if k.get('k') == 'back':
             lo = was + 10
             return ('임무가 끝나고 방금 돌아왔어. 이번엔 네가 먼저 연락하는 거야. 능력을 크게 써서 수치가 많이 올랐고 지쳐 있어. 가볍게 다쳤을 수도 있어. '
@@ -2343,7 +2346,8 @@ def make_first(store, cfg):
     t = now()
     aw = None if GROUP else ark_away([store['view']])
     if aw and ark_over(aw):          # 임무 끝: 돌아온 기록을 남기고 그 얘기로 먼저 연락
-        row = {'id': new_id('m'), 'from': 'me', 'text': '', 'at': stamp(), 'ark': {'k': 'back'}}
+        out_ = ark_away(same_rooms(store, cfg)) or {}
+        row = {'id': new_id('m'), 'from': 'me', 'text': '', 'at': stamp(), 'ark': {'k': 'back', **({'bad': True} if (out_.get('ark') or {}).get('bad') else {})}}
         out = make_chat(dict(store, view=store['view'] + [row]), cfg)
         if out and out.get('chat'):
             out['chat'] = [row] + [dict(x, first=True) for x in out['chat']]
@@ -3752,7 +3756,7 @@ def board_news(cfg):
     """요 며칠 겉으로 드러난 일만 (임무, 이송). 둘이 나눈 얘기는 게시판이 모름"""
     a, out = C(cfg, 'ai_name'), []
     for r in sorted((r for ch in same_rooms(load_store(), cfg) for r in ch if r.get('ark') and not r.get('hid')), key=lambda r: r['at'])[-6:]:
-        t = {'out': f'{a} 임무 투입', 'back': f'{a} 임무에서 복귀', 'burst': f'{a} 폭주 직전까지 감', 'call': f'{a} 수치 80 넘어서 긴급 호출 울림', 'ward': f'{a} 비상 안정화실로 이송됨'}.get(r['ark'].get('k'))
+        t = {'out': f'{a} 임무 투입', 'back': f'{a} 임무 중에 폭주해서 제압팀 출동' if r['ark'].get('bad') else f'{a} 임무에서 복귀', 'burst': f'{a} 폭주 직전까지 감', 'call': f'{a} 수치 80 넘어서 긴급 호출 울림', 'ward': f'{a} 비상 안정화실로 이송됨'}.get(r['ark'].get('k'))
         if t and (mins(r['at'], stamp()) or 0) < 3 * 1440:
             out.append(f"- {say_gap(mins(r['at'], stamp())).replace(' 만에', '')} 전: {t}")
     return '\n'.join(out)
