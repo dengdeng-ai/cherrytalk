@@ -930,7 +930,9 @@ def ark_line(k, cfg):
     if w == 'check':
         return f"정기 검진 결과지가 나옴: 수치 {k.get('n')}%" + (f", 둘의 동기화율 {k['sync']}%" if k.get('sync') not in (None, '') else '') + f", 담당자 소견 '{k.get('note') or ''}'"
     if w == 'call':
-        return f"{a} 수치 {k.get('n')}%. 중앙 관리국이 전속 가이드 {u}에게 긴급 호출을 보냄"
+        return fix_josa(f"{a} 수치 {k.get('n')}%. 중앙 관리국이 전속 가이드 {u}에게 긴급 호출을 보냄. {a}은(는) 비상 안정화실로 옮겨지는 중")
+    if w == 'ward':
+        return fix_josa(f"{a}은(는) 제압당해 비상 안정화실(흰 조명, 무음, 능력 억제 벽, 구속 장치)에 묶여 있음. 거기로 {u}이(가) 들어옴")
     return fix_josa(f"{a}이(가) 임무에 투입됨" if w == 'out' else f"{a}이(가) 임무를 마치고 돌아옴" if w == 'back' else
                     f"{u}이(가) {a}을(를) 가이딩함: {k.get('t') or '손 잡기'}" if w == 'guide' else f"{a}의 수치가 치솟아 폭주 직전까지 감")
 
@@ -996,6 +998,10 @@ def ark_event(store, cfg, was):
                     '무슨 임무였는지는 세계관에 맞게 정하되 보고하듯 늘어놓지 말고 네 성격대로 툭. 괜찮은 척하는 성격이면 그렇게.', lo, lo + 22)
         if k.get('k') == 'burst':
             return ('수치가 한꺼번에 치솟아 폭주 직전이야. 설정에 적힌 폭주 징조와 상태 그대로 굴어. 말이 거의 안 나오거나 상대를 못 알아볼 수 있어.', 95, 99)
+        if k.get('k') == 'ward':
+            u = C(cfg, 'user_name')
+            return (fix_josa(f"수치가 80을 넘어서 S급 센티넬들한테 제압돼 비상 안정화실로 옮겨졌어. 차가운 흰 조명에 소리 하나 없고, 벽이 능력을 눌러서 힘이 안 나와. 구속 장치에 묶여 있고, 벽에는 전에 누가 남긴 그을음이랑 흠집이 있어. 방금 {u}이(가) 들어왔어. "
+                             f"이런 꼴로 가이딩받는 게 수치스러워서 처음엔 거부하거나 밀어내려 해. 아픈 거랑 창피한 게 같이 보이게. 그래도 {u}을(를) 다치게 하진 않아. 아직 가이딩은 시작 안 했어."), max(80, was), max(80, was) + 3)
         if k.get('k') == 'check':
             return (f"방금 정기 검진 결과지가 너랑 {C(cfg, 'user_name')}한테 같이 왔어. {ark_line(k, cfg)}. 그 결과지를 본 네 반응을 보여 줘. 숫자를 그대로 읊지는 마.", was, was + 1)
         a, b = 0, 0
@@ -3561,7 +3567,7 @@ def push(cfg, patch):
         extra = {'items': [{k: r[k] for k in keep if k in r} for r in patch['chat']], 'upto': patch.get('answered_upto') or '',
                  'react': patch.get('react'), 'got': patch.get('got')}
         for i, r in enumerate([r for r in patch['chat'] if r.get('from') != 'me'][:8]):
-            t = f"{C(cfg, 'ai_name')} 수치 {r['ark'].get('n')}%. 전속 가이드 출석 요망" if r.get('ark') else '음성통화' if r.get('ring') else '사진' if (r.get('img') or PHOTO.fullmatch(r.get('text') or '')) else ('송금' if r.get('money') else '오목' if r.get('omok') else ('이모티콘' if r.get('sticker') else (r.get('text') or '')))
+            t = f"{C(cfg, 'ai_name')} 수치 {r['ark'].get('n')}%. 비상 안정화실 이송. 전속 가이드 출석 요망" if r.get('ark') else '음성통화' if r.get('ring') else '사진' if (r.get('img') or PHOTO.fullmatch(r.get('text') or '')) else ('송금' if r.get('money') else '오목' if r.get('omok') else ('이모티콘' if r.get('sticker') else (r.get('text') or '')))
             m0 = {'title': (f"{cfg.get('_world') or ''} 긴급 호출".strip() if r.get('ark') else who(cfg, r) if GROUP else room_name), 'body': t, 'room': ROOM or 'main', 'tag': r.get('id')}
             if GROUP:
                 m0['sub'] = room_name
@@ -3674,10 +3680,124 @@ def refresh():
         return False
 
 
+# ---------------------------------------------------------------- 세계관 익명 게시판
+BOARD = 'data/board.json'
+BOARD_CAT = ['잡담', '질문', '썰', '불만', '목격담', '찾습니다']
+
+
+def board_who(cfg):
+    """같은 세계관에 사는 인물들 (게시판에 이름이 오르내릴 수 있음)"""
+    w, out = str(cfg.get('_world') or ''), []
+    for pid in (cfg.get('people') or {}):
+        if pworld(cfg, pid) == w and not ((cfg['people'][pid]) or {}).get('removed'):
+            pc = person_cfg(cfg, pid)
+            out.append(f"## {C(pc, 'ai_name')}\n" + clip(names(cfg, str(P(pc, 'character') or '')), 700) + (('\n' + clip(names(cfg, str(P(pc, 'rels') or '')), 500)) if P(pc, 'rels') else ''))
+    return '\n\n'.join(out)
+
+
+def board_news(cfg):
+    """요 며칠 겉으로 드러난 일만 (임무, 이송). 둘이 나눈 얘기는 게시판이 모름"""
+    a, out = C(cfg, 'ai_name'), []
+    for r in sorted((r for ch in same_rooms(load_store(), cfg) for r in ch if r.get('ark') and not r.get('hid')), key=lambda r: r['at'])[-6:]:
+        t = {'out': f'{a} 임무 투입', 'back': f'{a} 임무에서 복귀', 'burst': f'{a} 폭주 직전까지 감', 'call': f'{a} 수치 80 넘어서 긴급 호출 울림', 'ward': f'{a} 비상 안정화실로 이송됨'}.get(r['ark'].get('k'))
+        if t and (mins(r['at'], stamp()) or 0) < 3 * 1440:
+            out.append(f"- {say_gap(mins(r['at'], stamp())).replace(' 만에', '')} 전: {t}")
+    return '\n'.join(out)
+
+
+def board_json(t):
+    t = t[t.find('{'):t.rfind('}') + 1]
+    try:
+        return json.loads(t)
+    except ValueError:
+        print('[게시판] 형식이 안 맞아서 버림')
+        return None
+
+
+def make_board(cfg, act):
+    """new = 새 글 몇 개 · post:글id = 그 글에 댓글"""
+    w = str(cfg.get('_world') or '')
+    if not w:
+        print('[게시판] 세계관이 없는 캐릭터')
+        return None
+    u, a, t = C(cfg, 'user_name'), C(cfg, 'ai_name'), now()
+    posts = ((load(BOARD, None) or {}).get('worlds') or {}).get(w) or []
+    sysp = (f"너는 '{w}' 세계관 안에 있는 직원 전용 익명 게시판을 쓰는 사람들이야. 한 명이 아니라 서로 모르는 여러 직원(센티넬, 가이드, 연구원, 행정, 식당, 신입 등 세계관에 맞게)이 각자 쓴 글처럼 써.\n\n"
+            + world_note(cfg) + f"\n\n# 여기 사는 인물\n{board_who(cfg)}\n\n# {u} (이 사람도 여기 직원)\n{clip(names(cfg, str(P(cfg, 'user') or '')), 500)}")
+    rule = (f"- 진짜 한국 직장 익명 게시판 말투. 짧고 건조하게, 줄임말이랑 ㅋㅋ도 자연스럽게. 글마다 말투, 길이, 텐션이 달라야 해. 설정을 설명하듯 쓰지 마.\n"
+            f"- 소재는 이 세계관에서만 나올 일상: 식당, 숙소, 훈련, 매칭, 서류, 상사, 시설, 소문. 세계관에 나온 장소랑 제도를 써.\n"
+            f"- {a}이랑 {u}의 사이는 비밀이야. 사람들은 겉으로 보이는 것(같이 다니더라, 분위기 이상하더라)만 알고 추측만 해. 사실을 확인해 주는 글은 쓰지 마.\n"
+            f"- 야한 얘기, 특정인 외모 비하, 혐오 표현은 쓰지 마.\n- JSON 하나만 출력해. 다른 말은 붙이지 마.\n")
+    light = models(cfg, 'light')
+    if act == 'new':
+        news = board_news(cfg)
+        old = '\n'.join(f"- {x.get('title')}" for x in posts[-25:]) or '(없음)'
+        prompt = fix_josa(f"지금은 {date_label(t.strftime('%Y-%m-%d'))} {t.strftime('%H:%M')}. 게시판에 새로 올라온 글 4개를 써 줘. 그중 {a}이(가) 언급되는 글은 1개까지.\n\n"
+                          + (f"# 요즘 겉으로 드러난 일 (소문이 날 수 있음)\n{news}\n\n" if news else '') + f"# 전에 올라온 글 (겹치지 않게)\n{old}\n\n# 쓰는 법\n{rule}"
+                          f"- cat 은 {', '.join(BOARD_CAT)} 중 하나. title 은 30자 안, body 는 1~5줄. 댓글은 글마다 2~6개. 글쓴이가 다시 단 댓글은 op 를 true 로. ago 는 몇 분 전에 쓴 건지(글은 5~600, 댓글은 글보다 작게). up 은 추천 수.\n"
+                          '{"posts":[{"cat":"잡담","title":"","body":"","ago":40,"up":7,"comments":[{"text":"","ago":31,"op":false}]}]}')
+        txt, _ = gemini(light, sysp, prompt, max_tokens=6000, temperature=0.95, think_level='low')
+        d = board_json(txt)
+        out = []
+        for x in (d or {}).get('posts') or []:
+            if not isinstance(x, dict) or not str(x.get('title') or '').strip():
+                continue
+            ago = board_int(x.get('ago'), 5, 600, 60)
+            cs = [{'id': new_id('bc'), 'at': board_at(t, min(ago - 1, board_int(c.get('ago'), 0, 600, ago // 2))), 'text': str(c.get('text')).strip()[:300], **({'op': True} if c.get('op') is True else {})}
+                  for c in (x.get('comments') or [])[:8] if isinstance(c, dict) and str(c.get('text') or '').strip()]
+            out.append({'id': new_id('bp'), 'at': board_at(t, ago), 'cat': x.get('cat') if x.get('cat') in BOARD_CAT else '잡담', 'title': str(x['title']).strip()[:60], 'body': str(x.get('body') or '').strip()[:900],
+                        'up': board_int(x.get('up'), 0, 300, 3), 'comments': sorted(cs, key=lambda c: c['at'])})
+        print(f'[게시판] 새 글 {len(out)}개')
+        return {'board': {'world': w, 'posts': out}} if out else None
+    pid = act.split(':', 1)[-1]
+    x = next((q for q in posts if q.get('id') == pid), None)
+    if not x:
+        print('[게시판] 글이 없음')
+        return None
+    mine = x.get('me')
+    talk = '\n'.join(f"- {'글쓴이' if c.get('op') else '지금 말 건 사람' if c.get('me') else '익명'}: {c.get('text')}" for c in x.get('comments') or []) or '(없음)'
+    prompt = fix_josa(f"아래 글에 새로 달릴 댓글을 써 줘. {'3~6개' if mine and not x.get('comments') else '1~3개'}.\n\n# 글\n[{x.get('cat')}] {x.get('title')}\n{x.get('body')}\n\n# 지금까지 댓글\n{talk}\n\n# 쓰는 법\n{rule}"
+                      + ("- 맨 마지막에 단 사람한테 답이 가야 해.\n" if x.get('comments') else '')
+                      + (f"- {a}도 이 게시판을 봐. 이 글이 {u}이(가) 쓴 것 같다고 {a}이(가) 눈치챌 만하면, 댓글 중 하나를 {a}이(가) 익명으로 달아도 돼. 이름은 안 밝히고 말투로만 티 나게.\n" if mine else '')
+                      + '- text 는 한두 줄. 글쓴이가 다시 단 댓글이면 op 를 true 로' + (' (이 글의 글쓴이는 사람이라 op 는 쓰지 마)' if mine else '') + '.\n{"comments":[{"text":"","op":false}]}')
+    txt, _ = gemini(light, sysp, prompt, max_tokens=2000, temperature=0.95, think_level='low')
+    d = board_json(txt)
+    cs = [{'id': new_id('bc'), 'at': board_at(t, 0, i), 'text': str(c.get('text')).strip()[:300], **({'op': True} if c.get('op') is True and not mine else {})}
+          for i, c in enumerate(((d or {}).get('comments') or [])[:6]) if isinstance(c, dict) and str(c.get('text') or '').strip()]
+    print(f'[게시판] 댓글 {len(cs)}개')
+    return {'board': {'world': w, 'to': pid, 'comments': cs}} if cs else None
+
+
+def board_int(v, lo, hi, d):
+    try:
+        return max(lo, min(hi, int(v)))
+    except (TypeError, ValueError):
+        return d
+
+
+def board_at(t, ago, sec=0):
+    return (t - timedelta(minutes=max(0, ago)) + timedelta(seconds=sec)).replace(microsecond=0).isoformat()
+
+
+def apply_board(b):
+    data = load(BOARD, None) or {}
+    ps = data.setdefault('worlds', {}).setdefault(b['world'], [])
+    have = {x.get('id') for x in ps}
+    ps += [x for x in b.get('posts') or [] if x['id'] not in have]
+    for x in ps:
+        if x.get('id') == b.get('to'):
+            x.setdefault('comments', []).extend(b.get('comments') or [])
+    ps.sort(key=lambda x: x.get('at') or '')
+    data['worlds'][b['world']] = ps[-120:]
+    data.setdefault('made', {})[b['world']] = stamp() if b.get('posts') else (data.get('made') or {}).get(b['world'], '')
+    data['updated_at'] = stamp()
+    write(BOARD, data)
+
+
 def main():
     global TZ, ERA, ROOM
     ap = argparse.ArgumentParser()
-    ap.add_argument('mode', choices=['chat', 'letter', 'reply', 'memory', 'apply', 'push', 'first', 'suggest', 'daily', 'insta', 'draw', 'stickers', 'drip'])
+    ap.add_argument('mode', choices=['chat', 'letter', 'reply', 'memory', 'apply', 'push', 'first', 'suggest', 'daily', 'insta', 'draw', 'stickers', 'drip', 'board'])
     ap.add_argument('patch', nargs='?')
     ap.add_argument('--date', default='')
     ap.add_argument('--force', action='store_true')
@@ -3748,6 +3868,8 @@ def main():
             done = set(patch.get('later_done') or [])
             lt['items'] = [x for x in lt.get('items') or [] if x.get('key') not in done] + [dict(x, key=x.get('key') or ('l' + str(random.getrandbits(40)))) for x in patch.get('later') or []]
             write(LATER, lt)
+        if patch.get('board'):
+            apply_board(patch['board'])
         if patch.get('stickers'):
             sd = load('data/stickers.json', None) or {'items': []}
             nm = {x['id']: x for x in patch['stickers']}
@@ -3767,7 +3889,7 @@ def main():
                     hs['memory_log'] = lg[-40:]
                 hs['memory'] = dict(old, summary=patch['memory'].get('summary', ''), at=patch['memory'].get('at') or stamp())
                 write(host, hs)
-        if any(k not in ('usage', 'status', 'insta', 'stickers', 'later', 'later_done') for k in patch):
+        if any(k not in ('usage', 'status', 'insta', 'stickers', 'later', 'later_done', 'board') for k in patch):
             write(STORE, apply(load_store(), patch))
         if patch.get('status'):            # 캐릭터가 바꾼 상메 → 설정 파일
             c0 = load(CONFIG, None)
@@ -3820,6 +3942,8 @@ def main():
         patch = make_redraw(store, cfg, a.date)
     elif a.mode == 'stickers':
         patch = make_stickers()
+    elif a.mode == 'board':
+        patch = make_board(cfg, a.date or 'new')
     else:
         mem = make_memory(store, cfg, force=True)
         patch = {'memory': mem} if mem else None

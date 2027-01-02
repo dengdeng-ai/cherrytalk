@@ -14,7 +14,7 @@ on:
         required: true
         default: chat
         type: choice
-        options: [chat, letter, reply, memory, first, suggest, daily, insta, draw, stickers]
+        options: [chat, letter, reply, memory, first, suggest, daily, insta, draw, stickers, board]
       room:
         description: '방 (main · 사람 id · 단톡 id)'
         required: false
@@ -50,7 +50,7 @@ jobs:
     timeout-minutes: 10
     # 한 번에 하나씩 (메시지 여러 번 보내도 차례로)
     concurrency:
-      group: ai-${{ inputs.room || 'main' }}${{ inputs.mode == 'suggest' && '-s' || '' }}${{ inputs.mode == 'chat' && inputs.wait == '0' && '-now' || '' }}
+      group: ai-${{ inputs.room || 'main' }}${{ inputs.mode == 'suggest' && '-s' || '' }}${{ inputs.mode == 'board' && '-b' || '' }}${{ inputs.mode == 'chat' && inputs.wait == '0' && '-now' || '' }}
       cancel-in-progress: false
     env:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}

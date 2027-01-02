@@ -2198,3 +2198,49 @@ html.pc #vChat.mton .chat-top{padding-bottom:8px}
 .arkc p{word-break:keep-all;margin:9px 0 0;line-height:1.5}
 .arkc button{width:100%;min-height:42px;margin-top:14px;border:0;border-radius:21px;background:#f3f5f7;color:#07090d;font-size:14px;font-weight:600}
 .skipline.arkline svg{fill:none}
+
+.arkbd{position:absolute!important;top:calc(env(safe-area-inset-top) + 6px);left:10px;z-index:2;height:44px;padding:0 12px;border:0;background:none;color:#a9b5bf;font-size:14.5px;font-weight:600}
+.full.bdv{--bg:#fff;--bar:#fff;--card:#f0f1f3;--ink:#14171a;--sub:#747a81;--line:#eceef0;--acc:#14171a;--field:#f0f1f3;--bdk:#16847f;background:#fff;color:var(--ink)}
+@media (prefers-color-scheme:dark){:root:not([data-mode=light]) .full.bdv{--bg:#0f1113;--bar:#0f1113;--card:#1b1e22;--ink:#f1f3f5;--sub:#8d949c;--line:#22262b;--acc:#f1f3f5;--field:#1b1e22;--bdk:#4fd3cc;background:#0f1113}}
+:root[data-mode=dark] .full.bdv{--bg:#0f1113;--bar:#0f1113;--card:#1b1e22;--ink:#f1f3f5;--sub:#8d949c;--line:#22262b;--acc:#f1f3f5;--field:#1b1e22;--bdk:#4fd3cc;background:#0f1113}
+.bdv .ttl{flex:1}
+.bdv svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.bdt.spin svg{animation:bdsp 1s linear infinite}
+@keyframes bdsp{to{transform:rotate(360deg)}}
+.bdr{display:block;width:100%;padding:15px 20px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);text-align:left}
+.bdr:active{background:var(--card)}
+.bdr em{display:block;font-style:normal;font-size:12.5px;font-weight:600;color:var(--bdk)}
+.bdr b{display:block;margin-top:2px;font-size:16px;line-height:1.4;font-weight:600;word-break:keep-all;overflow-wrap:anywhere}
+.bdr>span{display:block;margin-top:2px;font-size:14px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bdr small{display:flex;align-items:center;gap:4px;margin-top:8px;font-size:12.5px;color:var(--sub);font-variant-numeric:tabular-nums}
+.bdr small i,.bdp small i{margin-left:5px;font-style:normal}
+.bdr small svg{width:15px;height:15px;margin-left:9px}
+.bdr small svg:first-of-type{margin-left:auto}
+.bdno{margin:38vh 0 0;text-align:center;color:var(--sub);font-size:14.5px}
+.bdp{padding:18px 20px 14px;border-bottom:8px solid var(--card)}
+.bdp h2{margin:0 0 4px;font-size:20px;line-height:1.4;font-weight:700;word-break:keep-all;overflow-wrap:anywhere}
+.bdp small{font-size:12.5px;color:var(--sub)}
+.bdp>p{margin:16px 0 20px;font-size:15.5px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
+.bdp>div{display:flex;justify-content:space-between}
+.bdp button{display:flex;align-items:center;gap:6px;min-height:38px;padding:0;border:0;background:none;color:var(--sub);font-size:14px}
+.bdp button svg{width:19px;height:19px}
+.bdp button[aria-pressed=true]{color:var(--bdk);font-weight:600}
+.bdc{padding:13px 20px;border-bottom:1px solid var(--line)}
+.bdc b{font-size:13.5px;font-weight:600}
+.bdc.op b{color:var(--bdk)}
+.bdc small{margin-left:7px;font-size:12px;color:var(--sub)}
+.bdc p{margin:3px 0 0;font-size:15px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.bdc.wait i{display:inline-block;width:6px;height:6px;margin-right:5px;border-radius:50%;background:var(--sub);animation:bdw 1.2s infinite}
+.bdc.wait i:nth-child(2){animation-delay:.2s}.bdc.wait i:nth-child(3){animation-delay:.4s}
+@keyframes bdw{0%,60%,100%{opacity:.25}30%{opacity:1}}
+.bdin{flex:none;display:flex;align-items:center;gap:8px;padding:8px 14px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.bdin textarea{flex:1;min-width:0;height:44px;padding:10px 16px;border:0;border-radius:22px;background:var(--card);color:var(--ink);font-size:16px;line-height:24px;resize:none}
+.bdin button,.bdw>button{flex:none;height:44px;padding:0 16px;border:0;border-radius:22px;background:var(--ink);color:var(--bg);font-size:14.5px;font-weight:600}
+.bdw{display:flex;flex-direction:column;gap:12px;padding:16px 20px}
+.bdcat{display:flex;flex-wrap:wrap;gap:6px}
+.bdcat button{height:36px;padding:0 13px;border:0;border-radius:18px;background:var(--card);color:var(--sub);font-size:14px}
+.bdcat button[aria-pressed=true]{background:var(--bdk);color:var(--bg);font-weight:600}
+.bdw input,.bdw textarea{padding:12px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;color:var(--ink);font-size:16px}
+.bdw input{font-weight:600}
+.bdw textarea{min-height:220px;line-height:1.6;resize:none}
+.bdw button:disabled{opacity:.4}
