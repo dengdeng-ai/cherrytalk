@@ -391,10 +391,18 @@ def own_world(cfg):
     return bool(cfg.get('_world')) and not GROUP
 
 
+def bub_max(cfg):
+    """말풍선 최대. 따로 세계관이 있는 캐릭터는 짧게 여러 개로 끊어 보내니 넉넉하게 (넘치면 한 덩어리로 합쳐져서 말이 길어 보임)"""
+    n = int(C(cfg, 'max_bubbles'))
+    return max(n, 7) if own_world(cfg) else n
+
+
 def chat_how(cfg):
     """메신저 쓰는 법. 따로 세계관이 있는 캐릭터한테는 공통 칸(서미르 말투 기준) 대신 중립적인 것만"""
     if own_world(cfg):
-        return '말풍선 1~2개(할 말이 정말 많을 때만 3개), 하나에 한 문장, 20자 안팎. 길어도 35자를 넘기지 마. 캐릭터 설정의 말투랑 말투 예시를 그대로 살려서, 그 사람이 진짜로 이 상대한테 보낼 법한 톡으로. 예시의 어미, 호칭, 장난치는 방식을 따라가. 짧아도 다정하게. 설명, 비유, 덧말을 줄줄이 붙이지 말고 제일 하고 싶은 말 하나만. 예시에 없는 퉁명스러운 단답이나 명령조는 쓰지 마.'
+        return ('짧은 말풍선을 연달아 여러 개(보통 3~5개). 한 말풍선은 대개 한 호흡, 한 문장. 첫 말풍선은 방금 온 말에 툭 나오는 짧은 반응이고, 마지막 쪽 하나만 조금 길어도 돼. 할 말이 짧으면 한두 개로 끝내도 되고. '
+                '캐릭터 설정의 말투랑 말투 예시를 그대로 살려서, 그 사람이 진짜로 이 상대한테 보낼 법한 톡으로. 말풍선을 끊는 박자, 어미, 호칭, 문장부호, 농담하는 방식, 챙기는 방식까지 예시를 따라가(문장을 그대로 베끼진 말고). '
+                '예시처럼 뻔히 농담인 허풍이나 과장은 해도 돼. 예시에 없는 퉁명스러운 단답이나 명령조는 쓰지 마.')
     return P(cfg, 'chat', '짧은 말풍선 1~3개. 메신저처럼 자연스럽게.')
 
 
@@ -1400,7 +1408,7 @@ def sticker_rule():
 
 
 def bubbles(cfg, text, keep=False):
-    limit = int(C(cfg, 'max_bubbles'))
+    limit = bub_max(cfg)
     name = re.escape(C(cfg, 'ai_name'))
     raw = text
     text = clean(raw, keep)
@@ -1426,7 +1434,7 @@ def bubbles(cfg, text, keep=False):
         parts[i - 1:i + 1] = [parts[i - 1] + ' ' + parts[i]]
     if not parts:          # 뭘 받았길래 다 지워졌는지 모양만 남김 (글자는 가림)
         print(f"[빈 답] 길이 {len(raw or '')} · 모양 {re.sub(r'[0-9A-Za-z가-힣ㄱ-ㅎㅏ-ㅣ]', 'x', (raw or '')[:160])!r}")
-    return [nodot(p) for p in parts] or ['…']
+    return [fix_hours(p) if own_world(cfg) else nodot(p) for p in parts] or ['…']        # 세계관 캐릭터는 마침표도 말투라 그대로 둠
 
 
 # ---------------------------------------------------------------- 내 메시지에 답장
@@ -1878,7 +1886,7 @@ def make_chat(store, cfg):
                f"- 전부 합쳐 최대 {int(C(cfg, 'max_bubbles')) + 3}줄. 줄마다 맨 앞에 '이름: '.\n")
     else:
         how = (f"# 쓰는 법\n{names(cfg, chat_how(cfg))}\n"
-               f"- 말풍선마다 줄을 바꿔. 메시지 본문만, 최대 {C(cfg, 'max_bubbles')}줄.\n"
+               f"- 말풍선마다 줄을 바꿔. 메시지 본문만, 최대 {bub_max(cfg)}줄.\n"
                + ('' if own_world(cfg) else f"- 말투의 길이와 리듬은 캐릭터 설정의 말투·예시 그대로. 예시가 짧고 툭툭 던지는 말이면 말풍선도 그만큼 짧게 끊어. 한 말풍선에 말 두 개를 붙이거나, 이유·설명·덧말을 늘어놓지 마. 꼭 할 말이 아니면 빼.\n"))
     prompt = (fix_josa(f"지금은 {date_label(day)} {t.strftime('%H:%M')}. {u}이(가) 메시지를 보냈어. 이어서 답장해.\n\n") +
               f"# 기억 (지금까지 알게 된 것)\n{memory(store)}\n\n"
@@ -1911,7 +1919,7 @@ def make_chat(store, cfg):
         if not FACE or not NOVEL:
             prompt += '\n- 글말체(~했다, ~이다)로 쓰지 말고 입말로. 어미는 말투 예시를 따라가.'
             if not FACE and not call_id_peek(store, pending):
-                prompt += '\n- 앞에서 네가 길게 썼더라도 이번엔 짧게. 다 쓰고 나서 35자 넘는 말풍선은 줄이고, 없어도 되는 말풍선은 지워. 상대가 진지하게 긴 얘기를 했을 때만 조금 길어져도 돼.'
+                prompt += '\n- 최근 대화에서 네 말투가 예시랑 달랐으면 그건 따라가지 말고 말투 예시 쪽으로 돌아와. 한 말풍선에 문장 여러 개를 몰아넣지 말고 끊어서 보내.'
     elif not FACE or not NOVEL:
         prompt += ('\n- 말끝 \'~다\'는 한 답에 많아야 하나. 나머지는 카톡 반말(~어, ~지, ~냐, ~네, ~거든, 툭 끊기).'
                    + (' 띄어쓰기는 카톡 치듯 짧은 말은 붙여(뭐하냐, 왜그래). 너무 다 붙이진 말고.' if cfg.get('loose_space', True) else ''))
@@ -2422,10 +2430,10 @@ def make_first(store, cfg):
               f"# 기억 (지금까지 알게 된 것)\n{memory(store)}\n\n"
               f"# 대화 (최근)\n{history(store, cfg) or '(없음)'}\n\n"
               f"# 쓰는 법\n{names(cfg, chat_how(cfg))}\n"
-              f"- 말풍선마다 줄을 바꿔. 메시지 본문만, 최대 {C(cfg, 'max_bubbles')}줄.\n"
+              f"- 말풍선마다 줄을 바꿔. 메시지 본문만, 최대 {bub_max(cfg)}줄.\n"
               + ("- 읽씹에 대한 반응은 캐릭터마다 달라: 신경 안 쓰는 척 딴 얘기로 툭 건드리기, 짧게 한마디 찌르기, 대놓고 뭐라 하기, 아예 쿨하게 용건만 다시. 네 성격에 맞는 걸로 1~2개. 구구절절 따지거나 매달리진 마.\n"
                  "- 마지막에 네가 한 말이 답이 필요 없는 말(인사, 잘 자 등)이었으면 읽씹으로 치지 말고 그냥 새 얘기를 꺼내.\n" if ign else
-                 "- 먼저 연락하는 이유는 캐릭터답게 사소하고 자연스럽게 (지금 하는 일, 문득 생각난 것, 용건 하나). 1~2개면 충분.\n"
+                 "- 먼저 연락하는 이유는 캐릭터답게 사소하고 자연스럽게 (지금 하는 일, 문득 생각난 것, 용건 하나). " + ('2~3개.' if own_world(cfg) else '1~2개면 충분.') + "\n"
                  "- 앞에서 끝난 얘기를 굳이 다시 꺼내지 마. 연락 없었던 걸 따지거나 서운해하지 마.\n") +
               ("- 글말체 말고 입말로. 어미랑 호칭은 말투 예시 그대로.\n" if own_world(cfg) else "- 말끝을 '~다'로 맺는 문어투 말고 카톡 반말로.\n")
               + ("- 띄어쓰기는 카톡 치듯 대충. 짧은 말은 붙여 써.\n" if cfg.get('loose_space', True) and not own_world(cfg) else '') +
