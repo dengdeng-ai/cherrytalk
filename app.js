@@ -4137,12 +4137,12 @@
   }
   // ------------------------------------------------------------ 세계관 상태창 (수치를 쓰는 캐릭터만)
   var ARK_T = ['손 잡기', '이마 맞대기', '안기', '입맞춤'];
-  function arkLabel(k, r) { var n = pname(roomInfo(r || room).pid); return k.k === 'out' ? n + ' 출동' : k.k === 'back' ? n + ' 복귀' : k.k === 'guide' ? '가이딩 · ' + (k.t || '') : k.k === 'check' ? '정기 검진' : k.k === 'call' ? '긴급 호출' : '폭주'; }
+  function arkLabel(k, r) { return k.k === 'out' ? '임무 투입' : k.k === 'back' ? '임무 종료' : k.k === 'guide' ? '가이딩 · ' + (k.t || '') : k.k === 'check' ? '정기 검진' : k.k === 'call' ? '긴급 호출' : '폭주'; }
   function arkWho(r) { var x = roomInfo(r); return x.pid === 'main' ? cfg : people()[x.pid] || {}; }
   function arkSync(o) { return o.mt_sync == null ? '17' : String(o.mt_sync); }        // 동기화율 (따로 안 적으면 17)
   function arkStage(n) { return n == null ? '기록 없음' : n >= 95 ? '폭주 직전' : n >= 80 ? '감각 과부하' : n >= 50 ? '주의' : '안정'; }
   function arkNote(n, sy) {
-    var a = n >= 95 ? '격리 검토. 전속 가이드 즉시 호출.' : n >= 80 ? '출동 제한. 즉시 가이딩 요망.' : n >= 50 ? '수치 상승 중. 48시간 내 가이딩 권장.' : '이상 없음. 현 상태 유지.';
+    var a = n >= 95 ? '격리 검토. 전속 가이드 즉시 호출.' : n >= 80 ? '임무 투입 제한. 즉시 가이딩 요망.' : n >= 50 ? '수치 상승 중. 48시간 내 가이딩 권장.' : '이상 없음. 현 상태 유지.';
     return a + (sy !== '' && +sy < 30 ? ' 동기화율 기준 미달로 재배정 대상이나, 실측 가이딩 효율은 상위권. 원인 불명.' : '');
   }
   function arkCard(m) {
@@ -4185,7 +4185,7 @@
       + '<div class="arkn"><strong>' + (n == null ? '-' : n) + (n == null ? '' : '<small>%</small>') + '</strong><span></span>' + (sy !== '' ? '<i>동기화율 <b>' + esc(sy) + '%</b></i>' : '') + '</div>'
       + (hs.length > 1 ? '<svg class="arkg" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none"><polyline points="' + pts.join(' ') + '"/></svg>' : '<div class="arkl"><u style="width:' + (n || 0) + '%"></u></div>')
       + '<div class="arka">' + (step === 'g' ? ARK_T.map(function (t) { return '<button type="button" data-gt="' + t + '">' + t + '</button>'; }).join('')
-        : '<button type="button" data-ak="' + (aw ? 'back' : 'out') + '">' + (aw ? '복귀' : '출동') + '</button><button type="button" data-ak="guide"' + (aw ? ' disabled' : '') + '>가이딩</button><button type="button" data-ak="check"' + (aw || n == null ? ' disabled' : '') + '>검진</button><button type="button" data-ak="burst"' + (aw ? ' disabled' : '') + '>폭주</button>') + '</div></div>';
+        : '<button type="button" data-ak="' + (aw ? 'back' : 'out') + '">' + (aw ? '복귀' : '임무') + '</button><button type="button" data-ak="guide"' + (aw ? ' disabled' : '') + '>가이딩</button><button type="button" data-ak="check"' + (aw || n == null ? ' disabled' : '') + '>검진</button><button type="button" data-ak="burst"' + (aw ? ' disabled' : '') + '>폭주</button>') + '</div></div>';
     layer.hidden = false;
     avatarHTML($('#arkAv'), x.pid);
     $('.arkh b', layer).textContent = pname(x.pid); $('.arkh div span', layer).textContent = [o.world, me !== 'me' ? pname(me) + ' 전속' : ''].filter(Boolean).join(' · '); $('.arkh em', layer).textContent = st; $('.arkn span', layer).textContent = v.name;

@@ -926,7 +926,7 @@ def ark_line(k, cfg):
         return f"정기 검진 결과지가 나옴: 수치 {k.get('n')}%" + (f", 둘의 동기화율 {k['sync']}%" if k.get('sync') not in (None, '') else '') + f", 담당자 소견 '{k.get('note') or ''}'"
     if w == 'call':
         return f"{a} 수치 {k.get('n')}%. 중앙 관리국이 전속 가이드 {u}에게 긴급 호출을 보냄"
-    return fix_josa(f"{a}에게 출동 명령이 떨어짐" if w == 'out' else f"{a}이(가) 임무를 마치고 돌아옴" if w == 'back' else
+    return fix_josa(f"{a}이(가) 임무에 투입됨" if w == 'out' else f"{a}이(가) 임무를 마치고 돌아옴" if w == 'back' else
                     f"{u}이(가) {a}을(를) 가이딩함: {k.get('t') or '손 잡기'}" if w == 'guide' else f"{a}의 수치가 치솟아 폭주 직전까지 감")
 
 
@@ -984,7 +984,7 @@ def ark_event(store, cfg, was):
     if ev:
         k, kinds = ev[-1], [x.get('k') for x in ev]
         if k.get('k') == 'out':
-            return ('방금 출동 명령이 떨어졌어. 너는 지금 바로 나가. 나가면서 짧게 한두 마디만. 언제 오는지 장담하지 마.', was, was + 4)
+            return ('방금 임무에 투입됐어. 너는 지금 바로 나가. 나가면서 짧게 한두 마디만. 언제 오는지 장담하지 마.', was, was + 4)
         if k.get('k') == 'back':
             lo = was + 22
             return ('임무가 끝나고 방금 돌아왔어. 이번엔 네가 먼저 연락하는 거야. 능력을 크게 써서 수치가 많이 올랐고 지쳐 있어. 가볍게 다쳤을 수도 있어. '
