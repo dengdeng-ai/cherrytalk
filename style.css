@@ -2253,3 +2253,8 @@ html.pc #vChat.mton .chat-top{padding-bottom:8px}
 .bdw button:disabled{opacity:.4}
 #feWl{height:150px!important;max-height:150px;overflow-y:auto}
 .ghostb{align-self:flex-start;min-height:40px;margin-top:8px;padding:0 15px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font-size:14px}
+
+#vChat.capmode .skipline,#vChat.capmode .arkc{cursor:pointer}
+#vChat.capmode .arkc.capon{outline:2px solid var(--acc);outline-offset:3px}
+#vChat.capmode .skipline.capon{background:color-mix(in srgb,var(--acc) 11%,transparent);border-radius:10px}
+.capsheet .arkc>div *,.capsheet .skipline{white-space:nowrap}

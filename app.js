@@ -4257,8 +4257,11 @@
     var draw = function (keep) { if (!live()) return; if (cur === 'wr') return; if (cur) drawPost(keep); else { var y = box.scrollTop; drawList(); if (keep) box.scrollTop = y; } };
     var listY = 0, nofab = function () { var f = $('.bdfab', F); if (f) f.remove(); };
     var gone = function () { var f = $('.bdin', F); if (f) f.remove(); };
-    var save = async function (fn) {
-      try { bdData = await Core.modifyJSON(BOARD, {}, function (d) { d.worlds = d.worlds || {}; d.worlds[w] = d.worlds[w] || []; fn(d.worlds[w]); d.updated_at = stamp(); return d; }, '게시판'); draw(true); return true; } catch (e) { fail(e); return false; }
+    var wait = 0, save = async function (fn) {        // 화면부터 바로 바꾸고 저장은 뒤에서. 저장이 안 되면 원래대로
+      var put = function (d) { d.worlds = d.worlds || {}; d.worlds[w] = d.worlds[w] || []; fn(d.worlds[w]); return d; };
+      bdData = put(JSON.parse(JSON.stringify(bdData || {}))); draw(true); wait++;
+      try { var d = await Core.modifyJSON(BOARD, {}, function (x) { put(x); x.updated_at = stamp(); return x; }, '게시판'); if (!--wait && d) { bdData = d; draw(true); } return true; }
+      catch (e) { wait--; fail(e); try { bdData = (await Core.readJSON(BOARD, {})).data || {}; } catch (x) {} draw(true); return false; }
     };
     var ask = async function (act, key) {
       if (bdBusy[key]) return; bdBusy[key] = true; draw(true); var was = (bdData || {}).updated_at, res;
@@ -4279,11 +4282,12 @@
     };
     back.onclick = function () { if (cur) { gone(); drawList(); box.scrollTop = listY; } else slideClose(); };
     F.addEventListener('click', function (e) {
+      if (cur && e.target.closest('[data-in=bd]')) { haptic(); gone(); drawList(); box.scrollTop = 0; return; }        // 글 안에서 '게시판'을 누르면 목록으로
       var p = e.target.closest('.bdr'), b = e.target.closest('[data-bd]'), tb = e.target.closest('[data-cat]'), pn = e.target.closest('[data-pg]');
       if (tb) { haptic(); cat = tb.dataset.cat; pg = 0; drawList(); return; } if (pn) { haptic(); pg = +pn.dataset.pg; drawList(); box.scrollTop = 0; return; }
       if (p) { gone(); cur = p.dataset.id; listY = box.scrollTop; drawPost(); return; } if (!b) return; haptic(); var k = b.dataset.bd, id = cur;
       if (k === 're') ask('new', w); else if (k === 'wr') write();
-      else if (k === 'up') save(function (l) { var x = l.find(function (q) { return q.id === id; }); if (x) x.liked = !x.liked; });
+      else if (k === 'up') { var lk = !(get(id) || {}).liked; save(function (l) { var x = l.find(function (q) { return q.id === id; }); if (x) x.liked = lk; }); }
       else if (k === 'del') { gone(); cur = ''; save(function (l) { var i = l.findIndex(function (q) { return q.id === id; }); if (i >= 0) l.splice(i, 1); }); }
     });
     drawList();
@@ -5309,7 +5313,8 @@
   }
   // 대화 캡처: 말풍선을 골라서 한 장 그림으로
   var capSel = null, capMode = 'cap';
-  function capRowOf(el) { var r = el.closest('.row,.day.skipline'); return r && r.id ? r.id.slice(2) : ''; }
+  var CAPR = '.row[id]:not(.typing),.skipline[id],.arkc[id]';        // 고를 수 있는 것: 말풍선 줄 · 가운데 줄 · 카드
+  function capRowOf(el) { var r = el.closest('.row,.day.skipline,.arkc'); return r && r.id ? r.id.slice(2) : ''; }
   function startCap(id, mode) {
     capMode = mode || 'cap';
     capSel = {}; if (id && capMode === 'del') capSel[id] = 1;        // 캡처는 아무것도 안 고른 채로 시작 (삭제는 누른 말풍선부터)
@@ -5328,6 +5333,7 @@
     var x = roomInfo(room), me = roomMe(room);
     var rows = store.chat.filter(function (m) { return capSel && capSel[m.id] && !m.hide; });
     var txt = rows.map(function (m) {
+      if (m.ark) return '(' + arkLabel(m.ark) + (m.ark.n != null ? ' ' + m.ark.n + '%' : '') + ')'; if (m.skip) return '(' + m.skip + ')';
       var t = m.sticker ? '(이모티콘)' : m.photo || m.img ? (vis(m.text) || '(사진)') : vis(m.text);
       if (!t) return '';
       if (x.face) return t;
@@ -5338,25 +5344,25 @@
   // 모드 바뀌어도 보던 말풍선이 그 자리에 있게
   function holdPos(id) {
     var el = (id && document.getElementById('m-' + id)) || null, lr = log.getBoundingClientRect();
-    if (!el) { var rows = log.querySelectorAll('.row[id]'); for (var i = 0; i < rows.length; i++) { if (rows[i].getBoundingClientRect().bottom > lr.top) { el = rows[i]; break; } } }
+    if (!el) { var rows = log.querySelectorAll(CAPR); for (var i = 0; i < rows.length; i++) { if (rows[i].getBoundingClientRect().bottom > lr.top) { el = rows[i]; break; } } }
     var y0 = el ? el.getBoundingClientRect().top : 0;
     return function () { if (!el || !el.isConnected) return; var fix = function () { if (el.isConnected) log.scrollTop += el.getBoundingClientRect().top - y0; }; fix(); requestAnimationFrame(fix); setTimeout(fix, 60); setTimeout(fix, 260); };
   }
   function endCap() { var keep = holdPos(); capSel = null; $('#vChat').classList.remove('capmode'); keep(); var b = $('.capbar'); if (b) b.remove(); log.querySelectorAll('.capon').forEach(function (x) { x.classList.remove('capon'); }); }
   function paintCap() {
     if (!capSel) return;
-    log.querySelectorAll('.row[id]').forEach(function (r) { r.classList.toggle('capon', !!capSel[r.id.slice(2)]); });
+    log.querySelectorAll(CAPR).forEach(function (r) { r.classList.toggle('capon', !!capSel[r.id.slice(2)]); });
     var n = Object.keys(capSel).length, c = $('.capbar .cn');
     if (c) c.textContent = n ? n + '개 선택' : '';
     document.querySelectorAll('.capbar .cok').forEach(function (b) { b.disabled = !n; });
   }
   function capRows() {        // 고를 수 있는 줄. 현실방은 한 메시지가 지문 · 말풍선 여러 줄로 나뉘어 같은 id를 쓰니까 id마다 한 번만
-    var seen = {}, out = []; [].forEach.call(log.querySelectorAll('.row[id]:not(.typing)'), function (x) { if (!seen[x.id]) { seen[x.id] = 1; out.push(x); } }); return out;
+    var seen = {}, out = []; [].forEach.call(log.querySelectorAll(CAPR), function (x) { if (!seen[x.id]) { seen[x.id] = 1; out.push(x); } }); return out;
   }
   function capIdx(rows, r) { for (var k = 0; k < rows.length; k++) if (rows[k].id === r.id) return k; return -1; }
   log.addEventListener('click', function (e) {
     if (!capSel) return;
-    var r = e.target.closest('.row[id]'); if (!r || r.classList.contains('typing')) return;
+    var r = e.target.closest(CAPR); if (!r || r.classList.contains('typing')) return;
     e.stopPropagation(); e.preventDefault();
     if (log.dataset.capdrag) return;
     var id = r.id.slice(2);
@@ -5378,7 +5384,7 @@
   (function () {
     var dr = null, holdT = 0, raf = 0, lastY = 0;
     function rowAt(y) {
-      var rows = log.querySelectorAll('.row[id]:not(.typing)'), best = null;
+      var rows = log.querySelectorAll(CAPR), best = null;
       for (var i = 0; i < rows.length; i++) { var b = rows[i].getBoundingClientRect(); if (y >= b.top - 2 && y <= b.bottom + 2) return rows[i]; if (b.top > y) { best = best || rows[i]; } }
       return null;
     }
@@ -5404,7 +5410,7 @@
     var sx = 0, sy = 0, sr = null;
     log.addEventListener('touchstart', function (e) {
       if (!capSel || e.touches.length > 1) return;
-      var t = e.touches[0], r = e.target.closest('.row[id]'); if (!r || r.classList.contains('typing')) return;
+      var t = e.touches[0], r = e.target.closest(CAPR); if (!r || r.classList.contains('typing')) return;
       sx = t.clientX; sy = t.clientY; lastY = sy; sr = r;
       if (t.clientX - log.getBoundingClientRect().left < 44) { begin(r); return; }
       holdT = setTimeout(function () { if (sr) begin(sr); }, 280);
@@ -5426,7 +5432,7 @@
     // 마우스: 누른 채로 끌면 범위 선택
     var md = null;
     log.addEventListener('mousedown', function (e) {
-      if (!capSel || e.button !== 0) return; var r = e.target.closest('.row[id]'); if (!r || r.classList.contains('typing')) return;
+      if (!capSel || e.button !== 0) return; var r = e.target.closest(CAPR); if (!r || r.classList.contains('typing')) return;
       md = { r: r, x: e.clientX, y: e.clientY }; e.preventDefault();
     });
     window.addEventListener('mousemove', function (e) {
@@ -5476,7 +5482,7 @@
       store.chat.forEach(function (m) {
         if (!capSel[m.id]) return;
         var src = document.getElementById('m-' + m.id); if (!src) return;
-        var c = src.cloneNode(true); c.removeAttribute('id'); c.classList.remove('capon', 'shit', 'scur', 'flash'); c.style.transform = ''; c.style.transition = ''; c.style.opacity = ''; c.querySelectorAll('.unr,.retry').forEach(function (x) { x.remove(); });
+        var c = src.cloneNode(true); c.removeAttribute('id'); c.classList.remove('capon', 'shit', 'scur', 'flash'); c.style.transform = ''; c.style.transition = ''; c.style.opacity = ''; c.querySelectorAll('.unr,.retry,[data-arkgo]').forEach(function (x) { x.remove(); });
         inner.appendChild(c);
       });
       // 아이폰은 blob 주소 그림을 캡처에 못 넣어서, 그림을 전부 data 주소로 바꿔 둠
@@ -5504,7 +5510,7 @@
     }
   }
   function skipMenu(m, el) {
-    popMenu(el, [{ icon: 'del', label: '삭제', del: true, run: function () {
+    popMenu(el, [{ icon: 'cap', label: '캡처', run: function () { startCap(m.id); } }, { icon: 'del', label: '삭제', del: true, run: function () {
       store.chat = store.chat.filter(function (x) { return x.id !== m.id; }); renderChat();
       Core.modifyJSON(RP(), EMPTY(), function (d) { norm(d); d.chat = d.chat.filter(function (x) { return x.id !== m.id; }); }, '삭제').catch(function (e) { fail(e); reloadChat(); });
     } }]);
