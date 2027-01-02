@@ -3307,7 +3307,7 @@
         + '<div class="fld"><label for="feRule">절대 규칙</label><textarea id="feRule"></textarea></div>'
         + '<div class="fld"><label for="feFace">현실방 문체 지침</label><textarea id="feFace"></textarea></div>'
         + '<div class="fld"><label for="feRels">관계</label><textarea id="feRels" placeholder="이름: 관계"></textarea></div>'
-        + (pid === 'main' ? '' : '<div class="fld"><label for="feWn">따로 쓰는 세계관 이름</label><input id="feWn" maxlength="20"></div><div class="fld"><label for="feWt">따로 쓰는 세계관 내용</label><textarea id="feWt"></textarea></div>')
+        + (pid === 'main' ? '' : '<div class="fld"><label for="feWn">세계관 이름</label><input id="feWn" maxlength="20"></div><div class="fld"><label for="feWt">세계관</label><textarea id="feWt"></textarea></div>')
         + ((cfg.nai_styles || []).length ? '<div class="fld"><label for="feSt">그림체</label><select id="feSt">' + stOpts(cfg.nai_styles, isNew ? '' : pid === 'main' ? cfg.nai_pick_main : (people()[pid] || {}).nai_pick, '설정 따라가기') + '</select></div>' : '')
         + '<div class="fld"><label for="feLook">외모 태그</label><p>사진을 그림으로 그릴 때 본인이 나오면 들어가는 NovelAI 태그</p><textarea id="feLook"></textarea></div><div class="fld"><label for="feWear">의상 태그</label><textarea id="feWear" class="sm"></textarea></div><div class="fld"><label for="feLookX">웃을 때 태그</label><textarea id="feLookX" class="sm"></textarea></div>')
       + (!isNew && pid !== 'main' && pid !== 'me' ? '<div class="btns"><button class="btn del" type="button" id="feDel">' + (persona(pid) ? '멀티프로필 삭제' : '친구 삭제') + '</button></div>' : '') + '</div>';
