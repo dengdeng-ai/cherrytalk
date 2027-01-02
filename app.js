@@ -4148,7 +4148,7 @@
   function arkCard(m) {
     var k = m.ark, r = room, x = roomInfo(r), o = arkWho(r), me = roomMe(r), call = k.k === 'call';
     var row = function (a, b) { return '<div><span>' + esc(a) + '</span><b>' + esc(b) + '</b></div>'; };
-    return '<div class="arkc ' + (k.n >= 80 ? 'hot' : k.n >= 50 ? 'warm' : '') + '" data-id="' + esc(m.id) + '" id="m-' + esc(m.id) + '"' + '' + '><div class="arkch"><b>' + (call ? '긴급 호출' : '정기 검진') + '</b><span>' + esc([o.world, dayOf(m.at).replace(/-/g, '.')].filter(Boolean).join(' · ')) + '</span></div>'
+    return '<div class="arkc' + (call ? ' call' : '') + '" data-id="' + esc(m.id) + '" id="m-' + esc(m.id) + '"' + '' + '><div class="arkch"><b>' + (call ? '긴급 호출' : '정기 검진') + '</b><span>' + esc([o.world, dayOf(m.at).replace(/-/g, '.')].filter(Boolean).join(' · ')) + '</span></div>'
       + (call ? '<p>' + esc(pname(x.pid)) + ' 수치 ' + (+k.n) + '%. 전속 가이드는 즉시 출석 바랍니다.</p><button type="button" data-arkgo>가이딩하러 가기</button>'
         : row('대상', pname(x.pid)) + row('전속 가이드', pname(me === 'me' ? 'me' : me)) + row((o.mt_name || '수치'), (+k.n) + '% · ' + arkStage(+k.n)) + (k.sync !== '' && k.sync != null ? row('동기화율', k.sync + '%') : '') + '<p>' + esc(k.note || '') + '</p>') + '</div>';
   }
@@ -4185,47 +4185,44 @@
     }
     return d;
   }
-  function arkOpen(v) { try { if (v == null) return localStorage.getItem('cherry_ark') !== '0'; localStorage.setItem('cherry_ark', v ? '1' : '0'); } catch (e) { return true; } }
-  var arkG = '';        // 가이딩 고르는 중인 방
   function arkAct(k) {
     var r = room, x = roomInfo(r), v = mtOf(r); if (!v) return;
     var aw = arkAway(r), sy = arkSync(arkWho(r));
     if (k === 'guide') {
-      if (x.face) { arkG = r; arkOpen(true); renderMeter(); return; }
+      if (x.face) { arkBox('g'); return; }
+      closeLayer();
       Promise.resolve(switchPair()).then(function () {        // 가이딩은 만나야 됨: 이어진 현실방으로 (없으면 새로 만듦)
-        var n = 0, w = setInterval(function () { if (room !== r && roomInfo(room).face) { clearInterval(w); arkG = room; arkOpen(true); setTimeout(function () { if (mtOf(room)) renderMeter(); }, 250); } else if (++n > 40) clearInterval(w); }, 100);
+        var n = 0, w = setInterval(function () { if (room !== r && roomInfo(room).face) { clearInterval(w); setTimeout(function () { if (mtOf(room)) arkBox('g'); }, 250); } else if (++n > 40) clearInterval(w); }, 100);
       }); return;
     }
+    closeLayer();
     if (k === 'back') { arkBack(r, aw); return; }
     if (k === 'check') { send({ ark: { k: 'check', n: v.n, sync: sy, note: arkNote(v.n, sy) } }); return; }
     send({ ark: k === 'out' ? { k: 'out', until: stamp(new Date(Date.now() + (12 + Math.random() * 28) * 60000)) } : { k: 'burst' } });
   }
-  function renderMeter() {        // 채팅 위에 늘 떠 있는 상태창 (접으면 파형만)
+  function arkTone(n) { return n >= 80 ? 'hot' : n >= 50 ? 'warm' : ''; }
+  function arkBox(step) {        // 상태창
+    var v = mtOf(room); if (!v) return;
+    var n = v.n, aw = arkAway(room), hs = arkHist(room), sy = arkSync(arkWho(room)), W = 360, H = 170, dis = function (c) { return c ? ' disabled' : ''; };
+    layer.className = 'layer mid';
+    layer.innerHTML = '<div class="box arkb ' + arkTone(n) + '"><div class="arkv"><svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true"><path d="' + arkWave(hs, W, H) + '"/></svg><strong aria-label="' + esc(v.name + (n == null ? '' : ' ' + n + '%')) + '">' + (n == null ? '-' : n) + '</strong></div>'
+      + '<p><b>' + (aw ? '임무 중' : arkStage(n)) + '</b>' + (sy !== '' ? '<span>동기화율 ' + esc(sy) + '%</span>' : '') + '</p>'
+      + '<div class="arka">' + (step === 'g' ? ARK_T.map(function (t) { return '<button type="button" data-gt="' + t + '">' + t + '</button>'; }).join('')
+        : '<button type="button" data-ak="' + (aw ? 'back' : 'out') + '">' + (aw ? '복귀' : '임무') + '</button><button type="button" data-ak="guide"' + dis(aw) + '>가이딩</button><button type="button" data-ak="check"' + dis(aw || n == null) + '>검진</button><button type="button" data-ak="burst"' + dis(aw) + '>폭주</button>') + '</div></div>';
+    layer.hidden = false;
+    $('.arka', layer).onclick = function (e) {
+      var t = e.target.closest('button'); if (!t || t.disabled) return; haptic();
+      if (t.dataset.gt) { closeLayer(); send({ ark: { k: 'guide', t: t.dataset.gt } }); } else arkAct(t.dataset.ak);
+    };
+  }
+  function renderMeter() {        // 이름 밑에 수치 한 줄. 누르면 상태창
     var v = mtOf(room), b = $('#mtb'), V = $('#vChat'), skin = !!v && arkWho(room).mt_skin !== 'off';
+    V.classList.toggle('mton', !!v);
     if (V.classList.contains('ark') !== skin) { V.classList.toggle('ark', skin); syncBar(); }
     if (!v) { if (b) b.remove(); return; }
-    if (arkG && arkG !== room) arkG = '';
-    if (!b) {
-      b = document.createElement('div'); b.id = 'mtb';
-      b.onclick = function (e) {
-        var t = e.target.closest('button'); if (!t || t.disabled) return; haptic();
-        if (t.dataset.fold != null) { arkOpen(!arkOpen()); arkG = ''; b.dataset.k = ''; renderMeter(); return; }
-        if (t.dataset.gx != null) { arkG = ''; renderMeter(); return; }
-        if (t.dataset.gt) { arkG = ''; renderMeter(); send({ ark: { k: 'guide', t: t.dataset.gt } }); return; }
-        if (t.dataset.ak) arkAct(t.dataset.ak);
-      };
-    }
-    var at = $('#fst') || log; if (b.nextElementSibling !== at) at.before(b);
-    var n = v.n, aw = arkAway(room), hs = arkHist(room), sy = arkSync(arkWho(room)), op = arkOpen(), g = arkG === room;
-    var key = JSON.stringify([room, n, !!aw, hs, sy, op, g, v.name]); if (b.dataset.k === key) return; b.dataset.k = key;
-    b.className = 'mtb' + (op ? ' open' : '') + (n >= 80 ? ' hot' : n >= 50 ? ' warm' : '');
-    var W = 340, H = op ? 34 : 14, dis = function (c) { return c ? ' disabled' : ''; };
-    var fold = '<button type="button" class="mfold" data-fold aria-label="' + (op ? '상태창 접기' : '상태창 펼치기') + '"><svg viewBox="0 0 24 24"><path d="M6 9.5l6 6 6-6"/></svg></button>';
-    var wave = '<svg class="mwave" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="img" aria-label="' + esc(v.name + (n == null ? '' : ' ' + n + '%')) + '"><path d="' + arkWave(hs, W, H) + '"/></svg>';
-    b.innerHTML = !op ? wave + fold
-      : '<div class="mhead"><strong>' + (n == null ? '-' : n + '<small>%</small>') + '</strong><em>' + (aw ? '임무 중' : arkStage(n)) + '</em>' + (sy !== '' ? '<span>동기화율 ' + esc(sy) + '%</span>' : '') + fold + '</div>' + wave
-        + '<div class="mact">' + (g ? ARK_T.map(function (t) { return '<button type="button" data-gt="' + t + '">' + t + '</button>'; }).join('') + '<button type="button" class="mx" data-gx aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></button>'
-          : '<button type="button" data-ak="' + (aw ? 'back' : 'out') + '">' + (aw ? '복귀' : '임무') + '</button><button type="button" data-ak="guide"' + dis(aw) + '>가이딩</button><button type="button" data-ak="check"' + dis(aw || n == null) + '>검진</button><button type="button" data-ak="burst"' + dis(aw) + '>폭주</button>') + '</div>';
+    if (!b) { b = document.createElement('button'); b.type = 'button'; b.id = 'mtb'; b.onclick = function () { haptic(); arkBox(); }; $('#topName').after(b); }
+    b.className = 'mtb ' + arkTone(v.n); b.setAttribute('aria-label', v.name + (v.n == null ? '' : ' ' + v.n + '%'));
+    b.textContent = (v.n == null ? '' : v.n + '% ') + (arkAway(room) ? '임무 중' : arkStage(v.n));
   }
   function renderState() { renderState0(); renderMeter(); }
   function renderState0() {        // 현실방(한 줄): 지금 상태(시각 · 장소 · 의상 · 자세 · 상황)를 위에 접어 두기
