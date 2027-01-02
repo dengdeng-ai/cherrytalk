@@ -4250,7 +4250,7 @@
       var no = 0, old = $('.bdin textarea', F), txt = old ? old.value : '';
       box.innerHTML = '<article class="bdp"><em>' + esc(x.cat || '잡담') + '</em><h3>' + esc(x.title) + '</h3><small>' + (x.role ? '<i class="rl">' + esc(x.role) + '</i>' : '') + (x.me ? '내 글' : '익명') + '<i>' + when(x.at) + '</i></small><p>' + esc(x.body) + '</p><div><button type="button" data-bd="up" aria-pressed="' + !!x.liked + '">추천 ' + ups(x) + '</button><button type="button" data-bd="del">삭제</button></div></article>'
         + (x.comments || []).map(function (c) { var op = c.op || (c.me && x.me); return '<div class="bdc' + (op ? ' op' : '') + '"><b>' + (op ? '글쓴이' : c.me ? '나' : '익명' + (++no)) + '</b>' + (c.role || (op && x.role) ? '<i class="rl">' + esc(c.role || x.role) + '</i>' : '') + '<small>' + when(c.at) + '</small><p>' + esc(c.text) + '</p></div>'; }).join('') + (bdBusy[x.id] ? '<div class="bdc wait"><i></i><i></i><i></i></div>' : '');
-      if (!$('.bdin', F)) { box.insertAdjacentHTML('afterend', '<form class="bdin"><textarea rows="1" maxlength="300" aria-label="댓글"></textarea><button type="submit">등록</button></form>'); $('.bdin', F).onsubmit = function (e) { e.preventDefault(); var t = $('.bdin textarea', F), q = t.value.trim(); if (!q) return; t.value = ''; comment(q); }; }
+      if (!$('.bdin', F)) { box.insertAdjacentHTML('afterend', '<form class="bdin"><textarea rows="1" maxlength="300" aria-label="댓글" placeholder="익명으로 댓글 입력"></textarea><button type="submit">등록</button></form>'); $('.bdin', F).onsubmit = function (e) { e.preventDefault(); var t = $('.bdin textarea', F), q = t.value.trim(); if (!q) return; t.value = ''; comment(q); }; }
       if (txt) $('.bdin textarea', F).value = txt;
       if (!keep) box.scrollTop = 0;
     };
