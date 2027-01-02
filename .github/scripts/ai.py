@@ -796,7 +796,7 @@ def hidden(cfg, pid):
 def talk_pids(cfg):
     """먼저 말 걸 수 있는 사람들"""
     people = cfg.get('people') or {}
-    rest = [] if cfg.get('only_main') else [k for k in dict.fromkeys(list(PEOPLE_DEF) + list(people)) if not (people.get(k) or {}).get('removed')]
+    rest = [k for k in dict.fromkeys(list(PEOPLE_DEF) + list(people)) if not (people.get(k) or {}).get('removed')]
     return [k for k in ['main'] + rest if not hidden(cfg, k)]
 
 
@@ -815,7 +815,7 @@ def talk_room(cfg, pid):
 
 def dm_room(cfg, pid, pers, now=True):
     """홈피 · 인스타 보고 말 걸 방: 그 프로필로 그 사람과 쓰던 1:1 방 먼저. (방 id, 이미 있는지). 보낼 데가 없으면 (None, False)"""
-    if hidden(cfg, pid) or cfg.get('only_main') and pid != 'main':          # '○○하고만 대화': 다른 사람은 DM · 카톡 안 보냄 (공감 · 댓글은 그대로)
+    if hidden(cfg, pid):          # 숨긴 친구는 DM · 카톡 안 보냄 (공감 · 댓글은 그대로)
         return None, False
     ids = {g.get('id') for g in cfg.get('rooms') or []}
     cands = []
