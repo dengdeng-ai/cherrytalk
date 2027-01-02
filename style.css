@@ -2161,3 +2161,18 @@ html.ignth-dim #vInsta .igph.igdesc{background:#1c2833;color:#8b98a5}html.ignth-
 .arka button:active{background:#2b3743}
 .arka button:disabled{opacity:.35}
 .skipline.arkline svg{fill:none}
+.arkb .arka button{flex-basis:44%}
+.arkn i{margin-left:auto;font-style:normal;font-size:12.5px;color:#8b97a3}
+.arkn i b{font-weight:600;color:#e9eef2}
+.arkc{--ak:#5cc8c4;align-self:center;width:min(290px,84%);margin:14px auto;padding:15px 16px;border-radius:16px;background:#12171f;color:#e9eef2;font-size:13px}
+.arkc.warm{--ak:#e0a04a}
+.arkc.hot{--ak:#e5574c}
+.arkch{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px}
+.arkch b{font-size:14px;color:var(--ak)}
+.arkch span{font-size:11.5px;color:#8b97a3}
+.arkc>div:not(.arkch){display:flex;justify-content:space-between;gap:12px;padding:4px 0}
+.arkc>div:not(.arkch) span{color:#8b97a3}
+.arkc>div:not(.arkch) b{font-weight:600;text-align:right}
+.arkc p{word-break:keep-all;margin:9px 0 0;line-height:1.5;color:#c6ced6}
+.arkc[data-arkopen]{cursor:pointer}
+.arkc[data-arkopen] p{margin:0}

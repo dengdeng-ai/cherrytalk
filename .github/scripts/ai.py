@@ -922,6 +922,10 @@ GUIDE = {'손 잡기': (4, 10), '이마 맞대기': (8, 16), '안기': (12, 24),
 def ark_line(k, cfg):
     u, a = C(cfg, 'user_name'), C(cfg, 'ai_name')
     w = k.get('k')
+    if w == 'check':
+        return f"정기 검진 결과지가 나옴: 수치 {k.get('n')}%" + (f", 둘의 동기화율 {k['sync']}%" if k.get('sync') not in (None, '') else '') + f", 담당자 소견 '{k.get('note') or ''}'"
+    if w == 'call':
+        return f"{a} 수치 {k.get('n')}%. 중앙 관리국이 전속 가이드 {u}에게 긴급 호출을 보냄"
     return fix_josa(f"{a}에게 출동 명령이 떨어짐" if w == 'out' else f"{a}이(가) 임무를 마치고 돌아옴" if w == 'back' else
                     f"{u}이(가) {a}을(를) 가이딩함: {k.get('t') or '손 잡기'}" if w == 'guide' else f"{a}의 수치가 치솟아 폭주 직전까지 감")
 
@@ -987,6 +991,8 @@ def ark_event(store, cfg, was):
                     '무슨 임무였는지는 세계관에 맞게 정하되 보고하듯 늘어놓지 말고 네 성격대로 툭. 괜찮은 척하는 성격이면 그렇게.', lo, lo + 22)
         if k.get('k') == 'burst':
             return ('수치가 한꺼번에 치솟아 폭주 직전이야. 설정에 적힌 폭주 징조와 상태 그대로 굴어. 말이 거의 안 나오거나 상대를 못 알아볼 수 있어.', 95, 99)
+        if k.get('k') == 'check':
+            return (f"방금 정기 검진 결과지가 너랑 {C(cfg, 'user_name')}한테 같이 왔어. {ark_line(k, cfg)}. 그 결과지를 본 네 반응을 보여 줘. 숫자를 그대로 읊지는 마.", was, was + 1)
         a, b = 0, 0
         for x in ev:
             if x.get('k') == 'guide':
@@ -2094,6 +2100,8 @@ def make_chat(store, cfg):
         draw_photos(cfg, items)
     if mt is not None and items:
         items[-1]['mt'] = mt
+        if not FACE and not call_id and mt >= 80 and (last_mt(store, cfg)[0] or 0) < 80:          # 80을 막 넘김: 관리국이 전속 가이드(나)를 부름
+            items.append({'id': new_id('a'), 'from': 'ai', 'text': '', 'at': stamp(), 'ark': {'k': 'call', 'n': mt}})
     if aff and items and not GROUP:
         items[-1]['aff'] = aff          # 호감(지금 {user}를 어떻게 보는지 한 줄)
         if affn is not None:
@@ -3545,8 +3553,8 @@ def push(cfg, patch):
         extra = {'items': [{k: r[k] for k in keep if k in r} for r in patch['chat']], 'upto': patch.get('answered_upto') or '',
                  'react': patch.get('react'), 'got': patch.get('got')}
         for i, r in enumerate([r for r in patch['chat'] if r.get('from') != 'me'][:8]):
-            t = '음성통화' if r.get('ring') else '사진' if (r.get('img') or PHOTO.fullmatch(r.get('text') or '')) else ('송금' if r.get('money') else '오목' if r.get('omok') else ('이모티콘' if r.get('sticker') else (r.get('text') or '')))
-            m0 = {'title': (who(cfg, r) if GROUP else room_name), 'body': t, 'room': ROOM or 'main', 'tag': r.get('id')}
+            t = f"{C(cfg, 'ai_name')} 수치 {r['ark'].get('n')}%. 전속 가이드 출석 요망" if r.get('ark') else '음성통화' if r.get('ring') else '사진' if (r.get('img') or PHOTO.fullmatch(r.get('text') or '')) else ('송금' if r.get('money') else '오목' if r.get('omok') else ('이모티콘' if r.get('sticker') else (r.get('text') or '')))
+            m0 = {'title': (f"{cfg.get('_world') or ''} 긴급 호출".strip() if r.get('ark') else who(cfg, r) if GROUP else room_name), 'body': t, 'room': ROOM or 'main', 'tag': r.get('id')}
             if GROUP:
                 m0['sub'] = room_name
             if i == 0:
