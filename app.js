@@ -2561,7 +2561,6 @@
     var fv = cfg.friend_fav || {}, favs = ids.filter(function (pid) { return fv[pid]; });
     if (favs.length) h += '<div class="fsub">즐겨찾기 ' + favs.length + '</div>' + favs.map(row).join('');
     h += '<div class="fsub">친구 ' + ids.length + '</div>' + ids.map(row).join('');
-    if (hids.length) h += '<button type="button" class="fsub fhid' + (fHidOpen ? ' on' : '') + '" id="fHidT">숨긴 친구 ' + hids.length + '<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>' + (fHidOpen ? '<div class="fhidl">' + hids.map(row).join('') + '</div>' : '');
     L.innerHTML = h;
     L.querySelectorAll('.av[data-pid]').forEach(function (el) { avatarHTML(el, el.dataset.pid); });
   }
