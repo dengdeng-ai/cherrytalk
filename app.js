@@ -4179,20 +4179,23 @@
     roomList().forEach(function (x) { if (w || x.group || x.self || !mtOf(x.id) || hidRoom(x.id)) return; var a = arkAway(x.id); if (a && Date.parse(a.m.ark.until || 0) <= t && !busyR[a.id]) w = a; });
     if (!w) return; arkTick = true; try { await arkBack(w.id, w); } finally { setTimeout(function () { arkTick = false; }, 30000); }
   }, 15000);
-  function arkWave(cv, n) {        // 계측 화면처럼 흐르는 파형. 수치가 높을수록 크고 빠르고 거칠게. 창이 닫히면 멈춤
-    var g = cv.getContext('2d'), v = (n || 0) / 100, rough = Math.max(0, (v - .45) / .55), D = Math.min(3, devicePixelRatio || 1), W = 0, H = 0, ph = 2, last = 0, c = getComputedStyle(cv).color;
+  function arkWave(cv, n) {        // 관제 화면 파형: 결이 여러 겹으로 흐름. 수치가 높을수록 크고 빠르고 거칠게. 창이 닫히면 멈춤
+    var g = cv.getContext('2d'), v = (n || 0) / 100, rough = Math.max(0, (v - .45) / .55), D = Math.min(2, devicePixelRatio || 1), W = 0, H = 0, ph = 2, last = 0, c = n >= 80 ? '255,122,108' : n >= 50 ? '247,190,104' : '127,227,220', L = 11;
     (function draw(t) {
       if (!cv.isConnected) return;
       requestAnimationFrame(draw);
       if (t - last < 15) return;
       var w = cv.clientWidth, h = cv.clientHeight; if (w !== W || h !== H) { W = w; H = h; cv.width = w * D; cv.height = h * D; }
-      ph += Math.min(50, t - last) / 1000 * (.9 + v * 3.2); last = t;
-      g.setTransform(D, 0, 0, D, 0, 0); g.clearRect(0, 0, W, H); g.strokeStyle = c; g.lineWidth = 1.5; g.lineJoin = 'round'; g.beginPath();
-      for (var x = 0; x <= W; x += 1.5) {
-        var q = x / 26 * (1 + v * .8) - ph * 2, y = Math.sin(q) * .65 + Math.sin(q * .47 + 1) * .35 + rough * (.5 * Math.sin(q * 3.1 + 2) + .3 * Math.sin(q * 5.3));
-        y = H / 2 - y * (.16 + v * .5) * (H / 2 - 3); if (x) g.lineTo(x, y); else g.moveTo(x, y);
+      ph += Math.min(50, t - last) / 1000 * (.55 + v * 2.2); last = t;
+      g.setTransform(D, 0, 0, D, 0, 0); g.clearRect(0, 0, W, H); g.lineJoin = 'round';
+      for (var k = 0; k < L; k++) {
+        var z = (k + 1) / L, top = k === L - 1; g.strokeStyle = top ? 'rgba(240,255,253,.95)' : 'rgba(' + c + ',' + (.06 + z * .42) + ')'; g.lineWidth = top ? 1.8 : 1; g.beginPath();
+        for (var x = 0; x <= W; x += 2) {
+          var q = x / W * Math.PI * 2 * (1.9 + v * 1.6 + z * .28) - ph + (1 - z) * .5, y = Math.sin(q) * .65 + Math.sin(q * .47 + 1 - ph * .2) * .35 + rough * .4 * Math.sin(q * 3.1 - ph * .8 + z);
+          y = H / 2 - y * (.2 + z * .8) * (.34 + v * .5) * (H / 2 - 4); if (x) g.lineTo(x, y); else g.moveTo(x, y);
+        }
+        g.stroke();
       }
-      g.stroke();
     })(16);
   }
   function arkAct(k) {
@@ -4227,35 +4230,32 @@
   var BOARD = 'data/board.json', bdData = null, bdBusy = {};
   function board(r, still) {
     var w = arkWho(r).world; if (!w) return;
-    var box = full(w + ' 인트라넷'), F = $('.full', layer), cur = '', back = $('.back', layer); F.classList.add('bdv'); if (still) F.classList.add('still'); inGo(r, F); syncBar();
+    var box = full(w), F = $('.full', layer), cur = '', back = $('.back', layer); F.classList.add('bdv'); if (still) F.classList.add('still'); inGo(r, F); syncBar();
     var live = function () { return F.isConnected; }, list = function () { return ((((bdData || {}).worlds || {})[w]) || []).slice().sort(function (a, b) { return a.at < b.at ? 1 : -1; }); }, get = function (id) { return list().find(function (x) { return x.id === id; }); };
-    $('.top', F).insertAdjacentHTML('beforeend', '<button class="ic bdt" type="button" data-bd="re" aria-label="새 글 받기"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5M19 4.5V8h-3.5"/></svg></button>');
+    $('.top', F).insertAdjacentHTML('beforeend', inTabs(r, 'bd'));
     var CATS = ['잡담', '질문', '썰', '불만', '목격담', '찾습니다'], cat = '', pg = 0, PER = 15;
-    var NOTI = [{ id: 'n1', noti: 1, title: '익명게시판 이용 안내', body: '1. 작성자 정보는 수집하지 않습니다.\n2. 특정 직원을 비방하는 글은 통보 없이 삭제됩니다.\n3. 작전 및 시설 보안 사항은 게시할 수 없습니다.' }];
-    var head = function (on) { var b = $('.bdt', F); b.hidden = !on; b.classList.toggle('spin', !!bdBusy[w]); };
-    var crumb = function (t) { return inTabs(r, 'bd') + '<div class="bdh"><small>사내게시판 &gt; 익명게시판</small><h2>' + t + '</h2></div>'; };
-    var day = function (at) { var t = inDate(at); return new Date(at).toDateString() === new Date().toDateString() ? t.slice(6) : t.slice(0, 5); };
+    var crumb = function (t, re) { return '<div class="inw"><h2>' + t + '</h2>' + (re ? '<button type="button" class="bdt" data-bd="re"' + (bdBusy[w] ? ' disabled' : '') + '>' + (bdBusy[w] ? '받는 중' : '새 글 받기') + '</button>' : '') + '</div>'; };
     var ups = function (x) { return (+x.up || 0) + (x.liked ? 1 : 0); };
-    var hit = function (x) { var h = 0, d = String(x.id); for (var i = 0; i < d.length; i++) h = (h * 31 + d.charCodeAt(i)) % 97; var o = Math.max(0, (Date.now() - Date.parse(x.at)) / 6e4); return Math.round(ups(x) * 6 + (x.comments || []).length * 9 + (20 + h) * Math.min(1, o / 90)) + 1; };        // 조회수: 추천 · 댓글 · 지난 시간으로 어림
+    var when = function (at) { return igRecent(at) || inDate(at).slice(0, 5).replace('-', '.'); };
     var mine = function () { return list().filter(function (x) { return !cat || (x.cat || '잡담') === cat; }); };
     var drawList = function () {
-      cur = ''; head(true); var l = mine(), np = Math.max(1, Math.ceil(l.length / PER)); pg = Math.min(pg, np - 1);
-      var row = function (x, no) { var c = (x.comments || []).length, nw = x.at && Date.now() - Date.parse(x.at) < 3 * 36e5; return '<button type="button" class="bdr' + (x.noti ? ' noti' : '') + '" data-id="' + esc(x.id) + '"><i>' + no + '</i><span><b>' + (x.noti ? '' : '[' + esc(x.cat || '잡담') + '] ') + esc(x.title) + '</b>' + (c ? '<em>[' + c + ']</em>' : '') + (nw ? '<u>N</u>' : '') + '<small>' + (x.noti ? '관리자' : (x.me ? '익명(나)' : '익명') + '<s></s>' + day(x.at) + '<s></s>조회 ' + hit(x) + '<s></s>추천 ' + ups(x)) + '</small></span></button>'; };
-      box.innerHTML = crumb('익명게시판') + '<div class="bdtab">' + [''].concat(CATS).map(function (q) { return '<button type="button" data-cat="' + q + '" aria-pressed="' + (q === cat) + '">' + (q || '전체') + '</button>'; }).join('') + '</div><div class="bdcnt"><span>전체 <b>' + l.length + '</b>건</span><span>' + (pg + 1) + ' / ' + np + ' 페이지</span></div><div class="bdl">'
-        + (cat || pg ? '' : NOTI.map(function (x) { return row(x, '공지'); }).join('')) + l.slice(pg * PER, pg * PER + PER).map(function (x, i) { return row(x, l.length - pg * PER - i); }).join('') + (l.length ? '' : '<p class="bdno">' + (bdBusy[w] ? '글을 불러오는 중입니다' : '등록된 글이 없습니다') + '</p>') + '</div>'
-        + '<div class="bdft"><div>' + Array.from({ length: np }, function (_, i) { return '<button type="button" data-pg="' + i + '" aria-pressed="' + (i === pg) + '">' + (i + 1) + '</button>'; }).join('') + '</div><button type="button" class="bdb" data-bd="wr">글쓰기</button></div>';
+      cur = ''; var l = mine(), np = Math.max(1, Math.ceil(l.length / PER)); pg = Math.min(pg, np - 1);
+      box.innerHTML = crumb('익명게시판', true) + '<div class="bdtab">' + [''].concat(CATS).map(function (q) { return '<button type="button" data-cat="' + q + '" aria-pressed="' + (q === cat) + '">' + (q || '전체') + '</button>'; }).join('') + '</div>'
+        + l.slice(pg * PER, pg * PER + PER).map(function (x) { return '<button type="button" class="bdr" data-id="' + esc(x.id) + '"><b>' + esc(x.title) + '</b><span>' + esc(String(x.body || '').replace(/\s+/g, ' ')) + '</span><small><em>' + esc(x.cat || '잡담') + '</em>' + (x.me ? '<i>내 글</i>' : '') + '<i>' + when(x.at) + '</i><i>추천 ' + ups(x) + '</i><i>댓글 ' + (x.comments || []).length + '</i></small></button>'; }).join('') + (l.length ? '' : '<p class="bdno">' + (bdBusy[w] ? '글을 불러오는 중입니다' : '등록된 글이 없습니다') + '</p>')
+        + (np > 1 ? '<div class="bdpg">' + Array.from({ length: np }, function (_, i) { return '<button type="button" data-pg="' + i + '" aria-pressed="' + (i === pg) + '">' + (i + 1) + '</button>'; }).join('') + '</div>' : '') + '<i class="bdsp"></i>';
+      if (!$('.bdfab', F)) box.insertAdjacentHTML('afterend', '<button type="button" class="bdfab" data-bd="wr">글쓰기</button>');
     };
     var drawPost = function (keep) {
-      var x = get(cur) || NOTI.find(function (q) { return q.id === cur; }); if (!x) { drawList(); return; } head(false);
-      var no = 0, old = $('.bdin textarea', F), txt = old ? old.value : '', l = mine(), at = l.findIndex(function (q) { return q.id === x.id; }), nav = function (t, q) { return '<button type="button" class="bdnv"' + (q ? ' data-id="' + esc(q.id) + '"' : ' disabled') + '><b>' + t + '</b><span>' + (q ? esc(q.title) : '글이 없습니다') + '</span></button>'; };
-      box.innerHTML = crumb('익명게시판') + '<article class="bdp"><h3>' + (x.noti ? '[공지] ' : '[' + esc(x.cat || '잡담') + '] ') + esc(x.title) + '</h3><dl><div><dt>작성자</dt><dd>' + (x.noti ? '관리자' : x.me ? '익명(나)' : '익명') + '</dd></div>' + (x.noti ? '' : '<div><dt>작성일</dt><dd>' + inDate(x.at) + '</dd></div><div><dt>조회</dt><dd>' + hit(x) + '</dd></div>') + '</dl><p>' + esc(x.body) + '</p>' + (x.noti ? '' : '<div class="bdup"><button type="button" data-bd="up" aria-pressed="' + !!x.liked + '">추천 ' + ups(x) + '</button></div>') + '</article>'
-        + '<div class="bdft"><button type="button" class="bdb line" data-bd="ls">목록</button>' + (x.noti ? '' : '<button type="button" class="bdb line" data-bd="del">삭제</button>') + '</div>'
-        + (x.noti ? '' : '<div class="bdcs"><h4>댓글 <b>' + (x.comments || []).length + '</b></h4>' + (x.comments || []).map(function (c) { var op = c.op || (c.me && x.me); return '<div class="bdc' + (op ? ' op' : '') + '"><b>' + (op ? '글쓴이' : c.me ? '익명(나)' : '익명' + (++no)) + '</b><small>' + inDate(c.at) + '</small><p>' + esc(c.text) + '</p></div>'; }).join('') + (bdBusy[x.id] ? '<div class="bdc wait"><i></i><i></i><i></i></div>' : '') + '</div>' + nav('이전글', l[at + 1]) + nav('다음글', l[at - 1]));
-      if (!x.noti && !$('.bdin', F)) { box.insertAdjacentHTML('afterend', '<form class="bdin"><textarea rows="1" maxlength="300" aria-label="댓글"></textarea><button type="submit">등록</button></form>'); $('.bdin', F).onsubmit = function (e) { e.preventDefault(); var t = $('.bdin textarea', F), q = t.value.trim(); if (!q) return; t.value = ''; comment(q); }; }
-      if (txt && $('.bdin', F)) $('.bdin textarea', F).value = txt;
+      var x = get(cur); if (!x) { drawList(); return; } nofab();
+      var no = 0, old = $('.bdin textarea', F), txt = old ? old.value : '';
+      box.innerHTML = '<article class="bdp"><em>' + esc(x.cat || '잡담') + '</em><h3>' + esc(x.title) + '</h3><small>' + (x.me ? '내 글' : '익명') + '<i>' + when(x.at) + '</i></small><p>' + esc(x.body) + '</p><div><button type="button" data-bd="up" aria-pressed="' + !!x.liked + '">추천 ' + ups(x) + '</button><button type="button" data-bd="del">삭제</button></div></article>'
+        + (x.comments || []).map(function (c) { var op = c.op || (c.me && x.me); return '<div class="bdc' + (op ? ' op' : '') + '"><b>' + (op ? '글쓴이' : c.me ? '나' : '익명' + (++no)) + '</b><small>' + when(c.at) + '</small><p>' + esc(c.text) + '</p></div>'; }).join('') + (bdBusy[x.id] ? '<div class="bdc wait"><i></i><i></i><i></i></div>' : '');
+      if (!$('.bdin', F)) { box.insertAdjacentHTML('afterend', '<form class="bdin"><textarea rows="1" maxlength="300" aria-label="댓글"></textarea><button type="submit">등록</button></form>'); $('.bdin', F).onsubmit = function (e) { e.preventDefault(); var t = $('.bdin textarea', F), q = t.value.trim(); if (!q) return; t.value = ''; comment(q); }; }
+      if (txt) $('.bdin textarea', F).value = txt;
       if (!keep) box.scrollTop = 0;
     };
     var draw = function (keep) { if (!live()) return; if (cur === 'wr') return; if (cur) drawPost(keep); else { var y = box.scrollTop; drawList(); if (keep) box.scrollTop = y; } };
+    var listY = 0, nofab = function () { var f = $('.bdfab', F); if (f) f.remove(); };
     var gone = function () { var f = $('.bdin', F); if (f) f.remove(); };
     var save = async function (fn) {
       try { bdData = await Core.modifyJSON(BOARD, {}, function (d) { d.worlds = d.worlds || {}; d.worlds[w] = d.worlds[w] || []; fn(d.worlds[w]); d.updated_at = stamp(); return d; }, '게시판'); draw(true); return true; } catch (e) { fail(e); return false; }
@@ -4268,7 +4268,7 @@
     };
     var comment = async function (v) { var id = cur; if (await save(function (l) { var x = l.find(function (q) { return q.id === id; }); if (x) (x.comments = x.comments || []).push({ id: uid('bc'), at: stamp(), text: v, me: true }); })) { box.scrollTop = box.scrollHeight; ask('post:' + id, id); } };
     var write = function () {
-      cur = 'wr'; head(false); var cats = CATS, c = cats[0];
+      cur = 'wr'; nofab(); var cats = CATS, c = cats[0];
       box.innerHTML = crumb('글쓰기') + '<form class="bdw"><div class="bdcat">' + cats.map(function (q, i) { return '<button type="button" data-c="' + q + '" aria-pressed="' + !i + '">' + q + '</button>'; }).join('') + '</div><input maxlength="60" aria-label="제목" placeholder="제목"><textarea maxlength="900" aria-label="내용" placeholder="내용"></textarea><button type="submit">등록</button></form>';
       var f = $('.bdw', box); $('.bdcat', f).onclick = function (e) { var b = e.target.closest('[data-c]'); if (!b) return; c = b.dataset.c; f.querySelectorAll('[data-c]').forEach(function (q) { q.setAttribute('aria-pressed', q === b); }); };
       f.onsubmit = async function (e) {
@@ -4277,13 +4277,12 @@
         cur = id; if (await save(function (l) { l.push({ id: id, at: stamp(), cat: c, title: t, body: b, me: true, up: 0, comments: [] }); })) ask('post:' + id, id); else { cur = 'wr'; bt.disabled = false; }
       };
     };
-    back.onclick = function () { if (cur) { gone(); drawList(); } else slideClose(); };
+    back.onclick = function () { if (cur) { gone(); drawList(); box.scrollTop = listY; } else slideClose(); };
     F.addEventListener('click', function (e) {
-      var p = e.target.closest('.bdr,.bdnv[data-id]'), b = e.target.closest('[data-bd]'), tb = e.target.closest('[data-cat]'), pn = e.target.closest('[data-pg]');
+      var p = e.target.closest('.bdr'), b = e.target.closest('[data-bd]'), tb = e.target.closest('[data-cat]'), pn = e.target.closest('[data-pg]');
       if (tb) { haptic(); cat = tb.dataset.cat; pg = 0; drawList(); return; } if (pn) { haptic(); pg = +pn.dataset.pg; drawList(); box.scrollTop = 0; return; }
-      if (p) { gone(); cur = p.dataset.id; drawPost(); return; } if (!b) return; haptic(); var k = b.dataset.bd, id = cur;
+      if (p) { gone(); cur = p.dataset.id; listY = box.scrollTop; drawPost(); return; } if (!b) return; haptic(); var k = b.dataset.bd, id = cur;
       if (k === 're') ask('new', w); else if (k === 'wr') write();
-      else if (k === 'ls') { gone(); drawList(); box.scrollTop = 0; }
       else if (k === 'up') save(function (l) { var x = l.find(function (q) { return q.id === id; }); if (x) x.liked = !x.liked; });
       else if (k === 'del') { gone(); cur = ''; save(function (l) { var i = l.findIndex(function (q) { return q.id === id; }); if (i >= 0) l.splice(i, 1); }); }
     });
@@ -4292,7 +4291,7 @@
   }
   function arkTone(n) { return n >= 80 ? 'hot' : n >= 50 ? 'warm' : ''; }
   function inTabs(r, on) {        // 인트라넷 위 메뉴: 현황 · 게시판
-    var a = mtOf(r) ? [['st', '센티넬 현황']] : []; if (arkWho(r).world) a.push(['bd', '사내게시판']);
+    var a = mtOf(r) ? [['st', '현황']] : []; if (arkWho(r).world) a.push(['bd', '게시판']);
     return a.length > 1 ? '<nav class="inm">' + a.map(function (q) { return '<button type="button" data-in="' + q[0] + '" aria-pressed="' + (q[0] === on) + '">' + q[1] + '</button>'; }).join('') + '</nav>' : '';
   }
   function inGo(r, F) {        // 메뉴 누르면 그 화면으로 (옆에서 또 밀려 나오지 않게)
@@ -4307,14 +4306,17 @@
   function arkBox(step, still) {        // 상태창: 인트라넷의 센티넬 현황
     var v = mtOf(room); if (!v) return;
     var r = room, x = roomInfo(r), me = roomMe(r), o = arkWho(r), n = v.n, aw = arkAway(r), sy = arkSync(o), inf = arkInfo(o), sg = inf.sign.find(function (q) { return n >= q[0]; }), lg = arkLog(r), dis = function (c) { return c ? ' disabled' : ''; };
-    var box = full((o.world ? o.world + ' ' : '') + '인트라넷'), F = $('.full', layer), row = function (a, b) { return '<div><dt>' + esc(a) + '</dt><dd>' + esc(b) + '</dd></div>'; };
+    var box = full(o.world || pname(x.pid)), F = $('.full', layer), row = function (a, b) { return '<div><dt>' + esc(a) + '</dt><dd>' + esc(b) + '</dd></div>'; };
     F.classList.add('bdv'); if (still) F.classList.add('still'); inGo(r, F);
-    box.innerHTML = inTabs(r, 'st') + '<div class="bdh"><small>인사 &gt; 센티넬 현황</small><h2>' + esc(pname(x.pid)) + '</h2></div>'
-      + '<dl class="ina">' + (inf.grade ? row('등급', inf.grade) : '') + inf.rows.map(function (q) { return row(q[0], q[1]); }).join('') + row('전속 가이드', pname(me === 'me' ? 'me' : me)) + (sy !== '' ? row('동기화율', sy + '%') : '') + row('근무 상태', aw ? '임무 중' : n >= 80 ? '임무 제한' : '대기') + '</dl>'
-      + '<section class="ins ' + arkTone(n) + '"><h3>' + esc(v.name) + '</h3><div class="inn"><strong>' + (n == null ? '-' : n + '<small>%</small>') + '</strong><p><b>' + arkStage(n) + '</b>' + (sg ? '<span>' + esc(sg[1]) + '</span>' : '') + '</p></div><div class="inb"><u style="width:' + (n || 0) + '%"></u><i style="left:50%"></i><i style="left:80%"></i><em style="left:50%">50</em><em style="left:80%">80</em></div><canvas aria-hidden="true"></canvas></section>'
-      + '<section class="ins"><h3>기록</h3><table><thead><tr><th>일시</th><th>구분</th><th>수치</th></tr></thead><tbody>' + (lg.length ? lg.map(function (q) { return '<tr><td>' + inDate(q[0]) + '</td><td>' + esc(q[1]) + '</td><td>' + (q[2] == null ? '-' : q[2] + '%') + '</td></tr>'; }).join('') : '<tr><td colspan="3">기록이 없습니다</td></tr>') + '</tbody></table></section>';
-    box.insertAdjacentHTML('afterend', '<div class="arka">' + (step === 'g' ? ARK_T.map(function (t) { return '<button type="button" data-gt="' + t + '">' + t + '</button>'; }).join('')
-      : '<button type="button" data-ak="' + (aw ? 'back' : n >= 80 ? 'ward' : 'out') + '">' + (aw ? '복귀' : n >= 80 ? '안정화실' : '임무') + '</button><button type="button" data-ak="guide"' + dis(aw) + '>가이딩</button><button type="button" data-ak="check"' + dis(aw || n == null) + '>검진</button><button type="button" data-ak="burst"' + dis(aw) + '>폭주</button>') + '</div>');
+    $('.top', F).insertAdjacentHTML('beforeend', inTabs(r, 'st'));
+    box.innerHTML = '<div class="mon ' + arkTone(n) + '"><canvas aria-hidden="true"></canvas><div aria-label="' + esc(v.name) + '"><strong>' + (n == null ? '-' : n) + '</strong><p><b>' + arkStage(n) + '</b>' + (sg ? '<span>' + esc(sg[1]) + '</span>' : '') + '</p></div></div>'
+      + '<div class="inw"><h2>' + esc(pname(x.pid)) + '</h2>' + (inf.grade ? '<span>' + esc(inf.grade) + '</span>' : '') + '</div>'
+      + '<dl class="ina">' + inf.rows.map(function (q) { return row(q[0], q[1]); }).join('') + row('전속 가이드', pname(me === 'me' ? 'me' : me)) + (sy !== '' ? row('동기화율', sy + '%') : '') + (aw || n >= 80 ? row('근무 상태', aw ? '임무 중' : '임무 제한') : '') + '</dl>'
+      + (lg.length ? '<section class="ins"><h3>기록</h3>' + lg.map(function (q) { return '<div><small>' + inDate(q[0]) + '</small><b>' + esc(q[1]) + '</b><span>' + (q[2] == null ? '' : q[2] + '%') + '</span></div>'; }).join('') + '</section>' : '');
+    var AI = { out: '<path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5"/>', back: '<path d="M19 12H6M11 6.5L5.5 12l5.5 5.5"/>', ward: '<path d="M12 3.5l7 3v5c0 4.4-3 7.6-7 9-4-1.4-7-4.6-7-9v-5zM12 8.5v7M8.5 12h7"/>', guide: '<path d="M12 19.5s-7.5-4.5-7.5-9.7A4.2 4.2 0 0 1 12 7.3a4.2 4.2 0 0 1 7.5 2.5c0 5.2-7.5 9.7-7.5 9.7z"/>', check: '<path d="M3.5 12.5h4l2.3-5.5 3.8 11 2.3-5.5h4.6"/>', burst: '<path d="M13 3.5L6 13.5h5l-1 7 7-10h-5z"/>' };
+    var ab = function (k, t, d) { return '<button type="button" data-ak="' + k + '"' + dis(d) + '><svg viewBox="0 0 24 24">' + AI[k] + '</svg>' + t + '</button>'; };
+    box.insertAdjacentHTML('afterend', '<div class="arka' + (step === 'g' ? ' gd' : '') + '"><div>' + (step === 'g' ? ARK_T.map(function (t) { return '<button type="button" data-gt="' + t + '">' + t + '</button>'; }).join('')
+      : (aw ? ab('back', '복귀') : n >= 80 ? ab('ward', '안정화실') : ab('out', '임무')) + ab('guide', '가이딩', aw) + ab('check', '검진', aw || n == null) + ab('burst', '폭주', aw)) + '</div></div>');
     arkWave($('canvas', box), n); syncBar();
     $('.arka', F).onclick = function (e) {
       var t = e.target.closest('button'); if (!t || t.disabled) return; haptic();
