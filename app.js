@@ -4139,7 +4139,7 @@
     var v = mtOf(room), b = $('#mtb');
     if (!v) { if (b) b.remove(); return; }
     if (!b) {
-      b = document.createElement('button'); b.type = 'button'; b.id = 'mtb'; b.className = 'mtb'; b.innerHTML = '<i><u></u></i>';
+      b = document.createElement('button'); b.type = 'button'; b.id = 'mtb'; b.className = 'mtb'; b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M2.5 12.5h4l2.6-7 4.6 13 2.8-8 1.3 2h3.7"/></svg><i><u></u></i>';
       b.onclick = function () { var w = mtOf(room); if (w) toast(w.name + (w.n == null ? ' 아직 없습니다' : ' ' + w.n + '%')); };
     }
     var at = $('#fst') || log; if (b.nextElementSibling !== at) at.before(b);
