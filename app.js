@@ -788,6 +788,7 @@
 
   // ------------------------------------------------------------ 친구
   var FR_ORDER = ['chanhee', 'yuri', 'main', 'bomin', 'wooju', 'beom'];
+  function byName(ids) { return ids.slice().sort(function (a, b) { return pname(a).localeCompare(pname(b), 'ko'); }); }
   function friendIds() {        // 친구 순서: 정해 둔 애들 먼저, 나머지는 추가한 순서대로
     var all = ['main'].concat(Object.keys(people()));
     return FR_ORDER.filter(function (p) { return all.indexOf(p) >= 0; }).concat(all.filter(function (p) { return FR_ORDER.indexOf(p) < 0; }));
@@ -2549,7 +2550,7 @@
   }
   function renderFriends() {
     var L = $('#friendList'); if (!L) return;
-    var ids = friendIds(), un = C('user_name');
+    var ids = byName(friendIds()), un = C('user_name');
     var h = '<button class="frow me-row" type="button" data-friend="me"><div class="av big" data-pid="me"></div><div class="ft"><b>' + esc(un) + '</b>' + (cfg.user_status ? '<span>' + esc(cfg.user_status) + '</span>' : '') + '</div></button>'
       + '';
     var mps = Object.keys(cfg.personas || {}).filter(function (k) { return !(cfg.personas[k] || {}).removed; });
@@ -5897,7 +5898,7 @@
       + '<label class="sw">캐릭터도 이모지 반응<input type="checkbox" data-k="ai_react"' + (draft.ai_react !== false ? ' checked' : '') + '></label>'
       + '<label class="sw">가끔 읽씹<input type="checkbox" data-k="allow_ignore"' + (draft.allow_ignore ? ' checked' : '') + '></label>'
       + '<label class="sw">현대 방 인터넷 검색<input type="checkbox" data-k="web_search"' + (draft.web_search ? ' checked' : '') + '></label>'
-      + '<div class="fld hidhd"><label>숨길 캐릭터</label></div>' + friendIds().map(function (k) { return '<label class="sw">' + esc(pname(k)) + '<input type="checkbox" data-k="friend_hide.' + esc(k) + '"' + ((draft.friend_hide || {})[k] ? ' checked' : '') + '></label>'; }).join('')
+      + '<div class="fld"><label>대화할 캐릭터</label><div class="pkrow">' + byName(friendIds().filter(function (k) { return k !== 'main'; })).map(function (k) { return '<button type="button" class="pk1" data-hide="' + esc(k) + '" aria-pressed="' + !(draft.friend_hide || {})[k] + '"><span class="av" data-hpid="' + esc(k) + '"></span><span class="pkn">' + esc(pname(k)) + '</span></button>'; }).join('') + '</div></div>'
       + fld('ig_space', '친구 홈피 공유 암호', {})
       + '<div class="fld"><label for="f-call_first">먼저 거는 전화</label><select id="f-call_first" data-k="call_first">' + [['', '가끔'], ['often', '자주'], ['off', '안 걺']].map(function (o) { return '<option value="' + o[0] + '"' + ((draft.call_first || '') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>'
       + '<div class="fld"><label for="f-cy_freq">미니홈피 캐릭터 글</label><select id="f-cy_freq" data-k="cy_freq">' + [['', '성격대로'], ['often', '자주'], ['daily', '하루 한 번쯤'], ['rare', '이틀에 한 번쯤'], ['off', '안 올림']].map(function (o) { return '<option value="' + o[0] + '"' + ((draft.cy_freq || '') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>'
@@ -5938,6 +5939,7 @@
     var labels = B.querySelectorAll('.gi');
     labels.forEach(function (b) { var k = b.dataset.sec; b.querySelector('.gl').textContent = ({ prompt: '대화 규칙', profile: '기본', look: '화면', group: '단톡방', ai: 'AI', memory: '기억', nai: '그림', usage: '사용량', archive: '보관함', letter: '편지', cal: '캘린더', call: '통화', device: '이 기기' })[k]; });
     $('#setTitle').textContent = curSec ? (secTitles[curSec] || '설정') : '설정'; $('#setBack').hidden = !curSec;
+    B.querySelectorAll('[data-hpid]').forEach(function (el) { avatarHTML(el, el.dataset.hpid); });
     B.querySelectorAll('[data-pf]').forEach(function (el) { avatarHTML(el, el.dataset.pf); });
     ktInfo(); pushInfo();
     B.querySelectorAll('textarea[data-k]').forEach(function (t) { grow(t); count(t); });
@@ -5994,6 +5996,11 @@
   var pickFor = 'main';
   setBody.addEventListener('click', async function (e) {
     var gi = e.target.closest('[data-sec]'); if (gi) { if (gi.dataset.sec === 'letter') { letterFrom = 'vSet'; go('vLetter'); return; } if (gi.dataset.sec === 'cal') { planAll(); return; } if (gi.dataset.sec === 'call') { callBack = 'vSet'; go('vCall'); try { renderCalls(); } catch (er) {} return; } showSec(gi.dataset.sec); return; }
+    var hb = e.target.closest('[data-hide]');
+    if (hb) {
+      var hk = hb.dataset.hide, hv = !(draft.friend_hide || {})[hk]; draft.friend_hide = Object.assign({}, draft.friend_hide); if (hv) draft.friend_hide[hk] = true; else delete draft.friend_hide[hk];
+      hb.setAttribute('aria-pressed', String(!hv)); haptic(); dirty = JSON.stringify(draft) !== JSON.stringify(baseN || {}); $('#saveBar').hidden = !dirty; return;
+    }
     if (e.target.closest('#stAdd')) { draft.nai_styles = (draft.nai_styles || []).concat([{ id: 's' + Date.now().toString(36), n: '', t: '' }]); stSync(true); var ns = $('#stList').lastElementChild; if (ns) ns.querySelector('input').focus(); return; }
     var sx = e.target.closest('[data-stdel]'); if (sx) { var sid = sx.closest('[data-st]').dataset.st; draft.nai_styles = draft.nai_styles.filter(function (x) { return x.id !== sid; }); if (draft.nai_pick === sid) draft.nai_pick = ''; stSync(true); return; }
     var pk = e.target.closest('[data-pick]'); if (pk) { pickFor = pk.dataset.pick; $('#pfIn').click(); return; }

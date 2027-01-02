@@ -2121,3 +2121,9 @@ html.ignth-dim #vInsta .igph.igdesc{background:#1c2833;color:#8b98a5}html.ignth-
 .sthd{display:flex;gap:8px;margin-bottom:8px}
 .sthd input{flex:1;min-width:0}
 .sthd .btn{flex:none}
+.pkrow{display:flex;flex-wrap:wrap;gap:14px 10px;padding:6px 0 4px}
+.pk1{width:58px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:0;background:none;border:0;color:inherit;transition:opacity .15s}
+.pk1 .av{width:48px;height:48px;flex:none}
+.pk1 .pkn{max-width:100%;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pk1[aria-pressed="false"]{opacity:.32}
+.pk1[aria-pressed="false"] .av{filter:grayscale(1)}
