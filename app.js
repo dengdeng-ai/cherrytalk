@@ -126,9 +126,11 @@
     requestAnimationFrame(function () { el.classList.add('on'); });
     var gone = function () { el.classList.remove('on'); setTimeout(function () { el.remove(); }, 250); };
     var t = setTimeout(gone, 4500), sy = 0;
-    el.onclick = function () { clearTimeout(t); gone(); closeLayer(); if (b.room === 'insta') { go('vInsta'); loadInsta(); } else if (b.letter) { go('vLetter'); reloadRoom('main'); } else openRoom(b.room); };
-    el.addEventListener('touchstart', function (e) { sy = e.touches[0].clientY; }, { passive: true });
-    el.addEventListener('touchmove', function (e) { if (e.touches[0].clientY - sy < -12) { clearTimeout(t); gone(); } }, { passive: true });
+    var used = false, mv = false, goIt = function () { if (used) return; used = true; clearTimeout(t); gone(); var ae = document.activeElement; if (ae && ae.blur && ae !== document.body) ae.blur(); closeLayer(); if (b.room === 'insta') { go('vInsta'); loadInsta(); } else if (b.letter) { go('vLetter'); reloadRoom('main'); } else openRoom(b.room); };
+    el.onclick = goIt;
+    el.addEventListener('touchstart', function (e) { sy = e.touches[0].clientY; mv = false; }, { passive: true });
+    el.addEventListener('touchmove', function (e) { var dy = e.touches[0].clientY - sy; if (Math.abs(dy) > 12) mv = true; if (dy < -18 && !used) { used = true; clearTimeout(t); gone(); } }, { passive: true });
+    el.addEventListener('touchend', function (e) { if (mv) return; e.preventDefault(); goIt(); }, { passive: false });        // 키보드가 떠 있으면 아이폰이 click을 안 주는 때가 있어서 손 뗄 때 바로
   }
   function toast(msg) { var t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { t.hidden = true; }, Math.max(3200, Math.min(7000, 1800 + String(msg).length * 90))); t.onclick = function () { clearTimeout(toastT); t.hidden = true; }; }      // 글이 길수록 오래 (3~7초), 누르면 바로 닫힘
 
@@ -337,7 +339,7 @@
     } catch (e) { fail(e); return; }
     renderAll(); if (curTab === 'vChat' || wide()) renderChat(true);
     catchUp('main'); if (room !== 'main') catchUp(room);
-    routeHash();
+    routeHash(); setTimeout(checkOpenNote, 400);
     if (canPush() && Notification.permission === 'granted') navigator.serviceWorker.register('sw.js').catch(function () {});
   }
   async function reloadRoom(r) {
@@ -640,6 +642,9 @@
   }
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') setTimeout(checkOpenNote, 300); });
   window.addEventListener('focus', function () { setTimeout(checkOpenNote, 300); });
+  window.addEventListener('pageshow', function () { setTimeout(checkOpenNote, 300); });
+  window.addEventListener('hashchange', function () { if (ready) { if (/^#(room-|letter)/.test(location.hash || '')) closeLayer(); routeHash(); } });        // 켜진 채로 폰 알림을 누르면 주소 끝만 바뀌고 새로 안 열림
+  setInterval(function () { if (document.visibilityState === 'visible') checkOpenNote(); }, 1500);        // 켜진 채로 폰 알림을 눌렀는데 신호를 놓친 때
 
   // ------------------------------------------------------------ 탭
   var curTab = 'vChat', prevTab = '', swiped = false;
