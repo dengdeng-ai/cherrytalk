@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content, maximum-scale=1">
+<title>체리톡</title>
+<meta name="theme-color" content="#fffcf8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#211d1b" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="체리톡">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png?v=11">
+<link rel="icon" href="icon-180.png?v=11">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik+Dirt&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600&display=swap">
+<script>var V=Date.now();document.write('<link rel="stylesheet" href="style.css?v='+V+'">')</script>
+<style id="ktStyle"></style>
+<script>try{var md=localStorage.getItem("cherry_mode");if(md==="light"||md==="dark")document.documentElement.dataset.mode=md;var pl=localStorage.getItem("cherry_pal");if(pl)document.documentElement.dataset.pal=pl}catch(e){}</script>
+</head>
+<body><div class="tbar"><img src="icon-180.png" alt=""><span>체리톡</span></div>
+<div class="app" id="app">
+
+  <!-- 설치 -->
+  <section class="setup" id="setup" hidden>
+    <div class="setup-in">
+      <h1>처음 설정</h1>
+      <div class="step" id="stepToken">
+        <label for="tokIn">GitHub 토큰</label>
+        <p class="note">GitHub → Settings → Developer settings → Fine-grained tokens. 이 저장소만, Contents·Actions 읽기/쓰기로 만들어 주세요.</p>
+        <input id="tokIn" type="password" autocomplete="off" spellcheck="false">
+        <button class="btn pri" id="tokOk" type="button">확인</button>
+      </div>
+      <div class="step" id="stepNewKey" hidden>
+        <label>열쇠</label>
+        <button class="btn pri" id="mkKey" type="button">새 열쇠 만들기</button>
+        <button class="btn" id="haveKey" type="button">열쇠가 이미 있습니다</button>
+        <div id="keyBox" hidden>
+          <code class="key" id="keyShow"></code>
+          <button class="btn" id="keyCopy" type="button">복사</button>
+          <p class="note">저장소 Settings → Secrets and variables → Actions → New repository secret, 이름 <b>VAULT_KEY</b>로 넣고 메모장에도 따로 보관해 주세요. 잃어버리면 대화를 못 엽니다.</p>
+          <button class="btn pri" id="keyDone" type="button">넣었습니다</button>
+        </div>
+      </div>
+      <div class="step" id="stepOldKey" hidden>
+        <label for="keyIn">열쇠 붙여넣기</label>
+        <input id="keyIn" type="password" autocomplete="off" spellcheck="false">
+        <button class="btn pri" id="keyOk" type="button">확인</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 친구 -->
+  <section class="view" id="vFriends" hidden>
+    <header class="top"><b class="ttl">친구</b><button class="ic" id="fAdd" type="button" aria-label="친구 추가"><svg viewBox="0 0 24 24"><circle cx="10" cy="8.5" r="3.5"/><path d="M3.5 20c.8-3.6 3.4-5.5 6.5-5.5 1.6 0 3 .5 4.1 1.4"/><path d="M18 14v6M15 17h6"/></svg></button></header>
+    <div class="scroll" id="friendList"></div>
+  </section>
+
+  <!-- 방 목록 -->
+  <section class="view" id="vRooms" hidden>
+    <header class="top"><b class="ttl">채팅</b><button class="ic rsb" type="button" data-rs="roomList" aria-label="검색"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg></button><button class="ic" id="roomAdd" type="button" aria-label="새 채팅"><svg viewBox="0 0 24 24"><path d="M4 7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-6l-3.5 3v-3H7a3 3 0 0 1-3-3z"/><path d="M12 7.5v6M9 10.5h6"/></svg></button></header>
+    <div class="scroll" id="roomList"></div>
+  </section>
+
+  <!-- 채팅 -->
+  <section class="view" id="vChat" hidden>
+    <header class="top chat-top">
+      <button class="ic pconly" id="bFold" aria-label="목록 접기"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M9.5 5v14"/></svg></button>
+      <button class="ic back" id="bBack" aria-label="방 목록"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="av" id="topAv" hidden></div>
+      <b class="ttl" id="topName"></b>
+      <button class="ic pconly" id="bPop" aria-label="새 창으로"><svg viewBox="0 0 24 24"><path d="M14 4.5h5.5V10M19.5 4.5 12 12M10 5.5H6.5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V14"/></svg></button>
+      <button class="ic" id="bSearch" aria-label="검색"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg></button>
+      <button class="ic" id="bMenu" aria-label="메뉴"><svg viewBox="0 0 24 24"><path d="M4.5 7h15M4.5 12h15M4.5 17h15"/></svg></button>
+      <button id="bFav" hidden></button><button id="bReload" hidden></button>
+    </header>
+    <main class="log" id="log"></main>
+    <form class="bar" id="fChat">
+      <div class="pill">
+        <button class="plus" type="button" id="bPhoto" aria-label="사진"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></button>
+        <input type="file" id="fileIn" accept="image/*" multiple hidden>
+        <button class="mdl" type="button" id="bModel" aria-label="모델"><span></span><svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg></button>
+        <textarea id="tIn" placeholder="메시지 입력" rows="1" aria-label="메시지"></textarea>
+        <button class="emo ast" type="button" id="bAst" aria-label="별표"><svg viewBox="0 0 24 24"><path d="M12 6v12M6.8 9l10.4 6M6.8 15l10.4-6"/></svg></button>
+        <button class="emo ast" type="button" id="bQt" aria-label="따옴표">"</button>
+        <button class="emo" type="button" id="bStk" aria-label="이모티콘"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8.6 14.2c.9 1.3 2 1.9 3.4 1.9s2.5-.6 3.4-1.9"/><circle cx="9.3" cy="10" r=".9" fill="currentColor" stroke="none"/><circle cx="14.7" cy="10" r=".9" fill="currentColor" stroke="none"/></svg></button>
+        <button class="send" id="bSend" disabled aria-label="보내기"><svg viewBox="0 0 24 24"><path d="M12 18.5V6M6.5 11.5 12 6l5.5 5.5"/></svg></button>
+      </div>
+    </form>
+  </section>
+
+  <!-- 편지 -->
+  <section class="view" id="vCall" hidden>
+    <header class="top"><button class="ic" id="bCallBack" aria-label="뒤로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><b class="ttl">통화</b></header>
+    <div class="scroll" id="callList"></div>
+  </section>
+  <section class="view" id="vFace" hidden>
+    <header class="top"><b class="ttl">현실</b><button class="ic rsb" type="button" data-rs="faceList" aria-label="검색"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg></button><button class="ic" id="bFaceNew" aria-label="새 현실 방"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></button></header>
+    <div class="scroll" id="faceList"></div>
+  </section>
+  <section class="view" id="vLetter" hidden>
+    <header class="top"><button class="ic back" id="bLetBack" aria-label="뒤로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><b class="ttl">편지</b></header>
+    <div class="scroll" id="letterList"></div>
+    <div class="scroll" id="letterOne" hidden></div>
+  </section>
+
+  <!-- 설정 -->
+  <section class="view" id="vSet" hidden>
+    <header class="top"><button class="ic back" id="setBack" type="button" aria-label="설정 목록" hidden><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><b class="ttl" id="setTitle">설정</b><button class="ic" id="appReload" type="button" aria-label="앱 새로고침"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4v4h-4"/></svg></button></header>
+    <div class="scroll" id="setBody"></div>
+    <div class="savebar" id="saveBar" hidden>
+      <button class="btn" type="button" id="bRevert">되돌리기</button>
+      <button class="btn pri" type="button" id="bSave">저장</button>
+    </div>
+  </section>
+
+  <!-- 인스타 -->
+  <section class="view" id="vInsta" hidden>
+    <header class="top igtop"><button class="ic" id="igNew" type="button" aria-label="사진 올리기"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><b class="ttl igttl">미니홈피</b><button class="ic igact-b" id="igAct" type="button" aria-label="알림"><svg viewBox="0 0 24 24"><path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 1.5H5z"/><path d="M10 20.5h4"/></svg></button></header>
+    <div class="scroll" id="igFeed"></div>
+  </section>
+
+
+  <nav class="tabs" id="tabs" hidden>
+    <button data-tab="vFriends"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.2" r="3.9"/><path d="M4.5 20c.9-3.9 3.9-6 7.5-6s6.6 2.1 7.5 6"/></svg><span>친구</span></button>
+    <button data-tab="vRooms"><svg viewBox="0 0 24 24"><path d="M4 7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-6l-3.5 3v-3H7a3 3 0 0 1-3-3z"/></svg><span>채팅</span></button>
+    <button data-tab="vFace"><svg viewBox="0 0 24 24"><path d="M12 7c-2-1.4-4.6-1.8-7.5-1.4v12.2c2.9-.4 5.5 0 7.5 1.4 2-1.4 4.6-1.8 7.5-1.4V5.6c-2.9-.4-5.5 0-7.5 1.4z"/><path d="M12 7v12.2"/></svg><span>현실</span></button>
+    <button data-tab="vInsta"><svg viewBox="0 0 24 24"><path d="M4.5 10.5L12 4.5l7.5 6V19a1 1 0 0 1-1 1h-4v-5.5h-5V20h-4a1 1 0 0 1-1-1z"/></svg><span>홈피</span></button>
+    <button data-tab="vSet"><svg viewBox="0 0 24 24"><g transform="translate(12 12) scale(.76) translate(-12 -12)" stroke-width="2.35"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></g></svg><span>설정</span></button>
+  </nav>
+</div>
+
+<div class="layer" id="layer" hidden></div>
+<div class="toast" id="toast" hidden></div>
+
+<script>document.write('<script src="cy/mm.js?v='+V+'"><\/script><script src="core.js?v='+V+'"><\/script><script src="app.js?v='+V+'"><\/script>')</script>
+</body>
+</html>
