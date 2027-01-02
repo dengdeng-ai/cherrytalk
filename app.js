@@ -4133,7 +4133,8 @@
       var ch = (stores[id] || {}).chat || [];
       for (var i = ch.length - 1; i >= 0; i--) if (typeof ch[i].mt === 'number' && !ch[i].hid) { if (!best || ch[i].at > best.at) best = ch[i]; break; }
     });
-    return { name: o.mt_name, n: best ? best.mt : null };
+    var st = /처음\s*(?:값|수치)?\s*[은는이가:]?\s*(\d{1,3})/.exec(o.mt_rule || '');        // 아직 기록이 없으면 규칙에 적힌 처음 값
+    return { name: o.mt_name, n: best ? best.mt : st ? Math.min(100, +st[1]) : null };
   }
   // ------------------------------------------------------------ 세계관 상태창 (수치를 쓰는 캐릭터만)
   var ARK_T = ['손 잡기', '이마 맞대기', '안기', '입맞춤'];
@@ -4173,30 +4174,30 @@
     roomList().forEach(function (x) { if (w || x.group || x.self || !mtOf(x.id) || hidRoom(x.id)) return; var a = arkAway(x.id); if (a && Date.parse(a.m.ark.until || 0) <= t && !busyR[a.id]) w = a; });
     if (!w) return; arkTick = true; try { await arkBack(w.id, w); } finally { setTimeout(function () { arkTick = false; }, 30000); }
   }, 15000);
-  function arkWave(cv, n) {        // 흐르는 파형: 수치가 높을수록 크고 빠르고 거칠게. 창이 닫히면 멈춤
-    var g = cv.getContext('2d'), v = (n || 0) / 100, rough = Math.max(0, (v - .45) / .55), D = Math.min(3, devicePixelRatio || 1), W = 0, H = 0, ph = 0, last = 0;
-    var C = n >= 80 ? ['255,92,80', '255,170,120'] : n >= 50 ? ['255,178,84', '255,226,170'] : ['64,206,200', '150,190,255'];
-    var L = 7, amp = .2 + v * .72, sp = .9 + v * 2.6, fr = 1.5 + v * 2.2;
+  function arkWave(cv, n) {        // 프사 둘레를 도는 바람. 수치가 높을수록 넓고 빠르고 거칠게. 창이 닫히면 멈춤
+    var g = cv.getContext('2d'), v = (n || 0) / 100, rough = Math.max(0, (v - .45) / .55), D = Math.min(2, devicePixelRatio || 1), W = 0, H = 0, ph = 3, last = 0;
+    var C = n >= 80 ? ['255,98,84', '255,176,150'] : n >= 50 ? ['245,178,84', '255,226,176'] : ['70,212,204', '178,238,240'];
+    var L = Math.round(24 + v * 26), sp = .3 + v * 1.3, N = 40;
     (function draw(t) {
       if (!cv.isConnected) return;
+      requestAnimationFrame(draw);
+      if (t - last < 15) return;
       var w = cv.clientWidth, h = cv.clientHeight; if (w !== W || h !== H) { W = w; H = h; cv.width = w * D; cv.height = h * D; }
       ph += Math.min(50, t - last || 0) / 1000 * sp; last = t;
-      g.setTransform(D, 0, 0, D, 0, 0); g.clearRect(0, 0, W, H); g.globalCompositeOperation = 'lighter';
-      for (var k = L - 1; k >= 0; k--) {
-        var a = (k ? .42 - k * .045 : 1), c = k % 2 ? C[1] : C[0], gr = g.createLinearGradient(0, 0, W, 0);
-        gr.addColorStop(0, 'rgba(' + c + ',0)'); gr.addColorStop(.25, 'rgba(' + c + ',' + a * .75 + ')'); gr.addColorStop(.5, 'rgba(' + (k ? c : '255,255,255') + ',' + a + ')'); gr.addColorStop(.75, 'rgba(' + c + ',' + a * .75 + ')'); gr.addColorStop(1, 'rgba(' + c + ',0)');
-        g.strokeStyle = gr; g.lineWidth = k ? 1 : 1.8; g.beginPath();
-        for (var x = 0; x <= W; x += 2) {
-          var u = x / W, e = Math.pow(Math.sin(Math.PI * u), 2.2), q = u * Math.PI * 2 * fr;
-          var y = Math.sin(q - ph * 1.6 + k * .28) * .72 + Math.sin(q * .53 - ph * .9 + k * .5) * .28;
-          if (rough) y = y * (1 - rough * .3) + rough * .42 * Math.sin(q * 4.3 - ph * 4.1 + k * .6) * (.6 + .4 * Math.sin(ph * 1.7 + u * 5));
-          y *= e * amp * (1 - k * .15) * (H / 2 - 3);
-          if (x) g.lineTo(x, H / 2 + y); else g.moveTo(x, H / 2 + y);
+      var cx = W / 2, cy = H / 2, R0 = H * .295, room0 = H / 2 - R0 - 6, gap = room0 * (.55 + v * .45) / L;
+      g.setTransform(D, 0, 0, D, 0, 0); g.clearRect(0, 0, W, H); g.lineCap = 'butt';
+      for (var k = 0; k < L; k++) {
+        var R = R0 + 5 + k * gap, sx = 1 + (k / L) * .42, turn = ph * (1.5 - k / L * .8) + k * 2.399, len = 1.1 + (k * 37 % 10) / 10 * 2.6, c = k % 5 === 0 ? C[1] : C[0], px = 0, py = 0;
+        g.lineWidth = k % 5 === 0 ? 1.6 : .8;
+        for (var i = 0; i <= N; i++) {
+          var f = i / N, th = turn - len + f * len;
+          var r = R + Math.sin(th * 2 + ph * .7 + k * .5) * (1.5 + v * 5) + (rough ? Math.sin(th * 7 - ph * 3 + k * 1.3) * rough * 5 : 0);
+          var x = cx + Math.cos(th) * r * sx, y = cy + Math.sin(th) * r;
+          if (i) { g.strokeStyle = 'rgba(' + c + ',' + (f * f * (1 - k / L * .72) * .95).toFixed(3) + ')'; g.beginPath(); g.moveTo(px, py); g.lineTo(x, y); g.stroke(); px = x; py = y; }
+          else { px = x; py = y; }
         }
-        g.stroke();
       }
-      requestAnimationFrame(draw);
-    })(0);
+    })(16);
   }
   function arkAct(k) {
     var r = room, x = roomInfo(r), v = mtOf(r); if (!v) return;
@@ -4231,13 +4232,16 @@
     var n = v.n, aw = arkAway(room), sy = arkSync(arkWho(room)), dis = function (c) { return c ? ' disabled' : ''; };
     layer.className = 'layer arkl ' + arkTone(n);
     var x = roomInfo(room), me = roomMe(room), inf = arkInfo(arkWho(room)), sg = inf.sign.find(function (q) { return n >= q[0]; }), row = function (a, b) { return '<div><dt>' + esc(a) + '</dt><dd>' + esc(b) + '</dd></div>'; };
-    layer.innerHTML = '<div class="arkbg" aria-hidden="true"></div><button type="button" class="arkx" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>'
-      + '<div class="arkb"><div class="arkh"><span class="av arkp"></span><div><b>' + esc(pname(x.pid)) + '</b>' + (inf.grade ? '<span>' + esc(inf.grade) + '</span>' : '') + '</div></div>'
-      + '<div class="arkm"><div><strong>' + (n == null ? '-' : n + '<small>%</small>') + '</strong><p><b>' + (aw ? '임무 중' : arkStage(n)) + '</b>' + esc(v.name) + '</p></div><canvas aria-hidden="true"></canvas></div>'
-      + '<dl>' + (sg ? '<div class="on"><dt>징조</dt><dd>' + esc(sg[1]) + '</dd></div>' : '') + inf.rows.map(function (q) { return row(q[0], q[1]); }).join('') + row('전속 가이드', pname(me === 'me' ? 'me' : me)) + (sy !== '' ? row('동기화율', sy + '%') : '') + '</dl></div>'
+    var gd = pname(me === 'me' ? 'me' : me);
+    layer.innerHTML = '<button type="button" class="arkx" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>'
+      + '<div class="arkb"><div class="arke"><canvas aria-hidden="true"></canvas><span class="av arkp"></span></div>'
+      + '<div class="arkh"><b>' + esc(pname(x.pid)) + '</b>' + (inf.grade ? '<span>' + esc(inf.grade) + '</span>' : '') + '</div>'
+      + '<div class="arkm" aria-label="' + esc(v.name) + '"><strong>' + (n == null ? '-' : n + '<small>%</small>') + '</strong><p><b>' + (aw ? '임무 중' : arkStage(n)) + '</b>' + (sg ? esc(sg[1]) : esc(v.name)) + '</p></div>'
+      + (inf.rows.length ? '<dl>' + inf.rows.map(function (q) { return row(q[0], q[1]); }).join('') + '</dl>' : '')
+      + '<div class="arkgd"><span class="av"></span><div><p><b>' + esc(gd) + '</b>' + (sy !== '' ? '<span>동기화율 ' + esc(sy) + '%</span>' : '<span>전속 가이드</span>') + '</p>' + (sy !== '' ? '<i><u style="width:' + Math.max(0, Math.min(100, +sy || 0)) + '%"></u></i>' : '') + '</div></div></div>'
       + '<div class="arka">' + (step === 'g' ? ARK_T.map(function (t) { return '<button type="button" data-gt="' + t + '">' + t + '</button>'; }).join('')
         : '<button type="button" data-ak="' + (aw ? 'back' : 'out') + '">' + (aw ? '복귀' : '임무') + '</button><button type="button" data-ak="guide"' + dis(aw) + '>가이딩</button><button type="button" data-ak="check"' + dis(aw || n == null) + '>검진</button><button type="button" data-ak="burst"' + dis(aw) + '>폭주</button>') + '</div>';
-    avatarHTML($('.arkp', layer), x.pid); if (pphoto(x.pid)) avatarHTML($('.arkbg', layer), x.pid);
+    avatarHTML($('.arkp', layer), x.pid); avatarHTML($('.arkgd .av', layer), me);
     layer.hidden = false; arkWave($('canvas', layer), n); syncBar();
     layer.onclick = function (e) { if (!e.target.closest('.arka button')) closeLayer(); };        // 빈 곳이나 X로 닫기
     $('.arka', layer).onclick = function (e) {
