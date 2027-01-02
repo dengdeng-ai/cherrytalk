@@ -4135,13 +4135,19 @@
     });
     return { name: o.mt_name, n: best ? best.mt : null };
   }
-  function renderMeter() {
-    var v = mtOf(room), bar = $('#mtb');
-    if (!v) { if (bar) bar.remove(); return; }
-    if (!bar) { bar = document.createElement('div'); bar.id = 'mtb'; bar.className = 'mtb'; bar.innerHTML = '<span></span><i><u></u></i><b></b>'; }
-    var at = $('#fst') || log; if (bar.nextElementSibling !== at) at.before(bar);
-    bar.querySelector('span').textContent = v.name; bar.querySelector('b').textContent = v.n == null ? '-' : v.n + '%';
-    bar.querySelector('u').style.width = (v.n || 0) + '%'; bar.classList.toggle('hot', v.n >= 80); bar.classList.toggle('warm', v.n >= 50 && v.n < 80);
+  function renderMeter() {        // 헤더의 작은 고리: 둘레가 수치만큼 참. 누르면 이름이랑 값
+    var v = mtOf(room), b = $('#mtb');
+    if (!v) { if (b) b.remove(); return; }
+    if (!b) {
+      b = document.createElement('button'); b.type = 'button'; b.id = 'mtb'; b.className = 'mtb';
+      b.innerHTML = '<svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5"/><circle class="v" cx="18" cy="18" r="15.5" pathLength="100"/></svg><b></b>';
+      b.onclick = function () { var w = mtOf(room); if (w) toast(w.name + (w.n == null ? ' 아직 없습니다' : ' ' + w.n + '%')); };
+      if (PC) $('#topName').after(b); else $('#bBack').after(b);
+    }
+    b.setAttribute('aria-label', v.name + (v.n == null ? '' : ' ' + v.n + '%'));
+    b.querySelector('b').textContent = v.n == null ? '' : v.n;
+    b.querySelector('.v').style.strokeDasharray = (v.n || 0) + ' 100'; b.querySelector('.v').style.opacity = v.n ? 1 : 0;
+    b.classList.toggle('hot', v.n >= 80); b.classList.toggle('warm', v.n >= 50 && v.n < 80);
   }
   function renderState() { renderState0(); renderMeter(); }
   function renderState0() {        // 현실방(한 줄): 지금 상태(시각 · 장소 · 의상 · 자세 · 상황)를 위에 접어 두기
