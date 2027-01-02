@@ -118,7 +118,7 @@
 
   // ------------------------------------------------------------ 겹창
   var layer = $('#layer');
-  function closeLayer() { if (layer.classList.contains('arkl')) setTimeout(syncBar, 0); layer.hidden = true; layer.className = 'layer'; layer.innerHTML = ''; layer.onclick = null; layer.style.height = ''; layer.style.bottom = ''; layer.style.transform = ''; }
+  function closeLayer() { if (layer.querySelector('.bdv')) setTimeout(syncBar, 0); layer.hidden = true; layer.className = 'layer'; layer.innerHTML = ''; layer.onclick = null; layer.style.height = ''; layer.style.bottom = ''; layer.style.transform = ''; }
   layer.addEventListener('click', function (e) { if (e.target === layer || e.target.classList.contains('ghost')) closePop(); });
   var hapEl = null;
   function haptic(force) {
@@ -355,7 +355,7 @@
         for (var hi = 0; hi < hits.length; hi++) { hv = hits[hi].closest('.view'); if (hv) { hit = hits[hi]; break; } }
         if (hv) { v = hv; el = hv.querySelector('.top') || hit; }
       }
-      var co = !PC && (document.querySelector('.callov:not(.mini):not(.out)') || document.querySelector('.layer.arkl:not([hidden])'));        // 통화 화면이 덮고 있으면 그 색으로 (밝은 상단바가 어두운 통화 화면 위에 따로 뜨지 않게)
+      var co = !PC && (document.querySelector('.callov:not(.mini):not(.out)') || document.querySelector('.layer:not([hidden]) .bdv .top'));        // 통화 화면이 덮고 있으면 그 색으로 (밝은 상단바가 어두운 통화 화면 위에 따로 뜨지 않게)
       [co, el, v, document.body].some(function (x) { if (!x) return false; var b = getComputedStyle(x).backgroundColor; if (b && b !== 'transparent' && !/rgba\([^)]*,\s*0\)$/.test(b)) { c = b; return true; } return false; });
       if (!c) return;
       if (!/^(rgb|#)/.test(c)) try {        // color-mix 같은 건 color(srgb 0.9 …)로 나와서 PC 앱이 검정으로 읽음 → rgb로
@@ -3891,12 +3891,12 @@
     var afn = af0 ? affOf.n : null;
     if (af0) h += '<div class="ricard riaff' + (afn != null ? ' shut' : '') + '"><b>호감' + (afn != null ? '<em>' + AFF_ST[afn] + '</em>' : '') + '</b><span>' + esc(af0) + '</span>' + (afn != null ? '<i class="affbar">' + AFF_ST.map(function (_, k) { return '<u' + (k <= afn ? ' class="on"' : '') + '></u>'; }).join('') + '</i>' : '') + '</div>';
     if (x.face) {          // 현실방: 소설에 맞는 메뉴
-      h += '<div class="ricard">' + riRow('search', '대화 검색') + riRow('bm', '북마크') + (arkWho(r).world ? riRow('board', '익명 게시판') : '') + riRow('cap', '대화 캡처') + '</div>';      // 보기
+      h += '<div class="ricard">' + riRow('search', '대화 검색') + riRow('bm', '북마크') + (arkWho(r).world ? riRow('board', '사내게시판') : '') + riRow('cap', '대화 캡처') + '</div>';      // 보기
       h += '<div class="ricard">' + riRow('mem', '기억') + (x.group ? '' : riRow('style', '문체 지침')) + riRow('model', '모델 · ' + mName) + '</div>';      // AI
       h += '<div class="ricard">' + riRow('fstyle', '글 모양 · ' + (x.novel ? '소설' : '말풍선')) + (x.group ? '' : riRow('pair', '문자방 잇기' + ((pairOf(r) || {}).id ? ' · ' + pairName((pairOf(r) || {}).id) : ''))) + riRow('imp', '사칭 · ' + (x.imp === 'all' ? '대사까지' : x.imp === 'act' ? '행동만' : '안 함')) + (x.novel ? riRow('text', '화면') : '') + riRow('reload', '새로고침') + '</div>';      // 화면 (장면 시작 · 끝은 + 메뉴에)
     } else {
       h += '<div class="ricard">' + riRow('photo', '사진') + (photos.length ? '<div class="ristrip"></div>' : '') + '</div>';
-      h += '<div class="ricard">' + riRow('search', '대화 검색') + riRow('bm', '북마크') + (arkWho(r).world ? riRow('board', '익명 게시판') : '') + riRow('heart', '반응 모아 보기') + riRow('cap', '대화 캡처') + (r === 'main' ? riRow('letter', '편지') : '') + '</div>';      // 보기
+      h += '<div class="ricard">' + riRow('search', '대화 검색') + riRow('bm', '북마크') + (arkWho(r).world ? riRow('board', '사내게시판') : '') + riRow('heart', '반응 모아 보기') + riRow('cap', '대화 캡처') + (r === 'main' ? riRow('letter', '편지') : '') + '</div>';      // 보기
       h += '<div class="ricard">' + riRow('call', '통화') + riRow('regen', '다시 답하기') + riRow('mem', '기억') + riRow('model', '모델 · ' + mName) + '</div>';      // AI
       h += '<div class="ricard">' + riRow('bg', '배경 사진') + riRow('reload', '새로고침') + '</div>';      // 화면
     }
@@ -4179,29 +4179,20 @@
     roomList().forEach(function (x) { if (w || x.group || x.self || !mtOf(x.id) || hidRoom(x.id)) return; var a = arkAway(x.id); if (a && Date.parse(a.m.ark.until || 0) <= t && !busyR[a.id]) w = a; });
     if (!w) return; arkTick = true; try { await arkBack(w.id, w); } finally { setTimeout(function () { arkTick = false; }, 30000); }
   }, 15000);
-  function arkWave(cv, n) {        // 프사 둘레를 도는 바람. 수치가 높을수록 넓고 빠르고 거칠게. 창이 닫히면 멈춤
-    var g = cv.getContext('2d'), v = (n || 0) / 100, rough = Math.max(0, (v - .45) / .55), D = Math.min(2, devicePixelRatio || 1), W = 0, H = 0, ph = 3, last = 0;
-    var C = n >= 80 ? ['255,98,84', '255,176,150'] : n >= 50 ? ['245,178,84', '255,226,176'] : ['70,212,204', '178,238,240'];
-    var L = Math.round(24 + v * 26), sp = .3 + v * 1.3, N = 40;
+  function arkWave(cv, n) {        // 계측 화면처럼 흐르는 파형. 수치가 높을수록 크고 빠르고 거칠게. 창이 닫히면 멈춤
+    var g = cv.getContext('2d'), v = (n || 0) / 100, rough = Math.max(0, (v - .45) / .55), D = Math.min(3, devicePixelRatio || 1), W = 0, H = 0, ph = 2, last = 0, c = getComputedStyle(cv).color;
     (function draw(t) {
       if (!cv.isConnected) return;
       requestAnimationFrame(draw);
       if (t - last < 15) return;
       var w = cv.clientWidth, h = cv.clientHeight; if (w !== W || h !== H) { W = w; H = h; cv.width = w * D; cv.height = h * D; }
-      ph += Math.min(50, t - last || 0) / 1000 * sp; last = t;
-      var cx = W / 2, cy = H / 2, R0 = H * .295, room0 = H / 2 - R0 - 6, gap = room0 * (.55 + v * .45) / L;
-      g.setTransform(D, 0, 0, D, 0, 0); g.clearRect(0, 0, W, H); g.lineCap = 'butt';
-      for (var k = 0; k < L; k++) {
-        var R = R0 + 5 + k * gap, sx = 1 + (k / L) * .42, turn = ph * (1.5 - k / L * .8) + k * 2.399, len = 1.1 + (k * 37 % 10) / 10 * 2.6, c = k % 5 === 0 ? C[1] : C[0], px = 0, py = 0;
-        g.lineWidth = k % 5 === 0 ? 1.6 : .8;
-        for (var i = 0; i <= N; i++) {
-          var f = i / N, th = turn - len + f * len;
-          var r = R + Math.sin(th * 2 + ph * .7 + k * .5) * (1.5 + v * 5) + (rough ? Math.sin(th * 7 - ph * 3 + k * 1.3) * rough * 5 : 0);
-          var x = cx + Math.cos(th) * r * sx, y = cy + Math.sin(th) * r;
-          if (i) { g.strokeStyle = 'rgba(' + c + ',' + (f * f * (1 - k / L * .72) * .95).toFixed(3) + ')'; g.beginPath(); g.moveTo(px, py); g.lineTo(x, y); g.stroke(); px = x; py = y; }
-          else { px = x; py = y; }
-        }
+      ph += Math.min(50, t - last) / 1000 * (.9 + v * 3.2); last = t;
+      g.setTransform(D, 0, 0, D, 0, 0); g.clearRect(0, 0, W, H); g.strokeStyle = c; g.lineWidth = 1.5; g.lineJoin = 'round'; g.beginPath();
+      for (var x = 0; x <= W; x += 1.5) {
+        var q = x / 26 * (1 + v * .8) - ph * 2, y = Math.sin(q) * .65 + Math.sin(q * .47 + 1) * .35 + rough * (.5 * Math.sin(q * 3.1 + 2) + .3 * Math.sin(q * 5.3));
+        y = H / 2 - y * (.16 + v * .5) * (H / 2 - 3); if (x) g.lineTo(x, y); else g.moveTo(x, y);
       }
+      g.stroke();
     })(16);
   }
   function arkAct(k) {
@@ -4234,26 +4225,34 @@
   }
   // ------------------------------------------------------------ 세계관 익명 게시판
   var BOARD = 'data/board.json', bdData = null, bdBusy = {};
-  function board(r) {
+  function board(r, still) {
     var w = arkWho(r).world; if (!w) return;
-    var box = full('익명 게시판'), F = $('.full', layer), cur = '', back = $('.back', layer); F.classList.add('bdv');
+    var box = full(w + ' 인트라넷'), F = $('.full', layer), cur = '', back = $('.back', layer); F.classList.add('bdv'); if (still) F.classList.add('still'); inGo(r, F); syncBar();
     var live = function () { return F.isConnected; }, list = function () { return ((((bdData || {}).worlds || {})[w]) || []).slice().sort(function (a, b) { return a.at < b.at ? 1 : -1; }); }, get = function (id) { return list().find(function (x) { return x.id === id; }); };
-    var ago = function (at) { return igRecent(at) || (function (d) { return (d.getMonth() + 1) + '.' + d.getDate(); })(new Date(at)); };
-    var IC = { wr: '<path d="M4.5 19.5l1-4L16 5l3 3L8.5 18.500z"/>', re: '<path d="M19 12a7 7 0 1 1-2.1-5M19 4.500V8h-3.5"/>', up: '<path d="M8 11v8H5v-8zM8 11l3.5-6.500c1.5 0 2.2 1 1.9 2.500L13 9.500h5c1 0 1.7.9 1.5 1.900l-1.2 6c-.2.9-.9 1.6-1.9 1.600H8"/>', cm: '<path d="M5 6h14v10h-7l-4 3.500V16H5z"/>' }, ic = function (k) { return '<svg viewBox="0 0 24 24">' + IC[k] + '</svg>'; };
-    $('.top', F).insertAdjacentHTML('beforeend', '<button class="ic bdt" type="button" data-bd="re" aria-label="새 글 받기">' + ic('re') + '</button><button class="ic bdt" type="button" data-bd="wr" aria-label="글쓰기">' + ic('wr') + '</button>');
-    var head = function (t, on) { $('.ttl', F).textContent = t; F.querySelectorAll('.bdt').forEach(function (b) { b.hidden = !on; }); $('.bdt', F).classList.toggle('spin', !!bdBusy[w]); };
+    $('.top', F).insertAdjacentHTML('beforeend', '<button class="ic bdt" type="button" data-bd="re" aria-label="새 글 받기"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5M19 4.5V8h-3.5"/></svg></button>');
+    var CATS = ['잡담', '질문', '썰', '불만', '목격담', '찾습니다'], cat = '', pg = 0, PER = 15;
+    var NOTI = [{ id: 'n1', noti: 1, title: '익명게시판 이용 안내', body: '1. 작성자 정보는 수집하지 않습니다.\n2. 특정 직원을 비방하는 글은 통보 없이 삭제됩니다.\n3. 작전 및 시설 보안 사항은 게시할 수 없습니다.' }];
+    var head = function (on) { var b = $('.bdt', F); b.hidden = !on; b.classList.toggle('spin', !!bdBusy[w]); };
+    var crumb = function (t) { return inTabs(r, 'bd') + '<div class="bdh"><small>사내게시판 &gt; 익명게시판</small><h2>' + t + '</h2></div>'; };
+    var day = function (at) { var t = inDate(at); return new Date(at).toDateString() === new Date().toDateString() ? t.slice(6) : t.slice(0, 5); };
+    var ups = function (x) { return (+x.up || 0) + (x.liked ? 1 : 0); };
+    var hit = function (x) { var h = 0, d = String(x.id); for (var i = 0; i < d.length; i++) h = (h * 31 + d.charCodeAt(i)) % 97; var o = Math.max(0, (Date.now() - Date.parse(x.at)) / 6e4); return Math.round(ups(x) * 6 + (x.comments || []).length * 9 + (20 + h) * Math.min(1, o / 90)) + 1; };        // 조회수: 추천 · 댓글 · 지난 시간으로 어림
+    var mine = function () { return list().filter(function (x) { return !cat || (x.cat || '잡담') === cat; }); };
     var drawList = function () {
-      cur = ''; head('익명 게시판', true); var l = list();
-      box.innerHTML = l.length ? l.map(function (x) { return '<button type="button" class="bdr" data-id="' + esc(x.id) + '"><em>' + esc(x.cat || '잡담') + '</em><b>' + esc(x.title) + '</b><span>' + esc(String(x.body || '').replace(/\s+/g, ' ')) + '</span><small>' + (x.me ? '내 글' : '익명') + '<i>' + esc(ago(x.at)) + '</i>' + ic('up') + ((+x.up || 0) + (x.liked ? 1 : 0)) + ic('cm') + (x.comments || []).length + '</small></button>'; }).join('')
-        : '<p class="bdno">' + (bdBusy[w] ? '글을 불러오는 중입니다' : '아직 글이 없습니다') + '</p>';
+      cur = ''; head(true); var l = mine(), np = Math.max(1, Math.ceil(l.length / PER)); pg = Math.min(pg, np - 1);
+      var row = function (x, no) { var c = (x.comments || []).length, nw = x.at && Date.now() - Date.parse(x.at) < 3 * 36e5; return '<button type="button" class="bdr' + (x.noti ? ' noti' : '') + '" data-id="' + esc(x.id) + '"><i>' + no + '</i><span><b>' + (x.noti ? '' : '[' + esc(x.cat || '잡담') + '] ') + esc(x.title) + '</b>' + (c ? '<em>[' + c + ']</em>' : '') + (nw ? '<u>N</u>' : '') + '<small>' + (x.noti ? '관리자' : (x.me ? '익명(나)' : '익명') + '<s></s>' + day(x.at) + '<s></s>조회 ' + hit(x) + '<s></s>추천 ' + ups(x)) + '</small></span></button>'; };
+      box.innerHTML = crumb('익명게시판') + '<div class="bdtab">' + [''].concat(CATS).map(function (q) { return '<button type="button" data-cat="' + q + '" aria-pressed="' + (q === cat) + '">' + (q || '전체') + '</button>'; }).join('') + '</div><div class="bdcnt"><span>전체 <b>' + l.length + '</b>건</span><span>' + (pg + 1) + ' / ' + np + ' 페이지</span></div><div class="bdl">'
+        + (cat || pg ? '' : NOTI.map(function (x) { return row(x, '공지'); }).join('')) + l.slice(pg * PER, pg * PER + PER).map(function (x, i) { return row(x, l.length - pg * PER - i); }).join('') + (l.length ? '' : '<p class="bdno">' + (bdBusy[w] ? '글을 불러오는 중입니다' : '등록된 글이 없습니다') + '</p>') + '</div>'
+        + '<div class="bdft"><div>' + Array.from({ length: np }, function (_, i) { return '<button type="button" data-pg="' + i + '" aria-pressed="' + (i === pg) + '">' + (i + 1) + '</button>'; }).join('') + '</div><button type="button" class="bdb" data-bd="wr">글쓰기</button></div>';
     };
     var drawPost = function (keep) {
-      var x = get(cur); if (!x) { drawList(); return; } head(x.cat || '잡담', false);
-      var no = 0, old = $('.bdin textarea', F), txt = old ? old.value : '';
-      box.innerHTML = '<article class="bdp"><h2>' + esc(x.title) + '</h2><small>' + (x.me ? '내 글' : '익명') + '<i>' + esc(ago(x.at)) + '</i></small><p>' + esc(x.body) + '</p><div><button type="button" data-bd="up" aria-pressed="' + !!x.liked + '">' + ic('up') + ((+x.up || 0) + (x.liked ? 1 : 0)) + '</button><button type="button" data-bd="del">삭제</button></div></article><div class="bdcs">'
-        + (x.comments || []).map(function (c) { var op = c.op || (c.me && x.me); return '<div class="bdc' + (op ? ' op' : '') + '"><b>' + (op ? '글쓴이' : c.me ? '나' : '익명' + (++no)) + '</b><small>' + esc(ago(c.at)) + '</small><p>' + esc(c.text) + '</p></div>'; }).join('') + (bdBusy[x.id] ? '<div class="bdc wait"><i></i><i></i><i></i></div>' : '') + '</div>';
-      if (!$('.bdin', F)) { box.insertAdjacentHTML('afterend', '<form class="bdin"><textarea rows="1" maxlength="300" aria-label="댓글"></textarea><button type="submit">등록</button></form>'); $('.bdin', F).onsubmit = function (e) { e.preventDefault(); var t = $('.bdin textarea', F), v = t.value.trim(); if (!v) return; t.value = ''; comment(v); }; }
-      if (txt) $('.bdin textarea', F).value = txt;
+      var x = get(cur) || NOTI.find(function (q) { return q.id === cur; }); if (!x) { drawList(); return; } head(false);
+      var no = 0, old = $('.bdin textarea', F), txt = old ? old.value : '', l = mine(), at = l.findIndex(function (q) { return q.id === x.id; }), nav = function (t, q) { return '<button type="button" class="bdnv"' + (q ? ' data-id="' + esc(q.id) + '"' : ' disabled') + '><b>' + t + '</b><span>' + (q ? esc(q.title) : '글이 없습니다') + '</span></button>'; };
+      box.innerHTML = crumb('익명게시판') + '<article class="bdp"><h3>' + (x.noti ? '[공지] ' : '[' + esc(x.cat || '잡담') + '] ') + esc(x.title) + '</h3><dl><div><dt>작성자</dt><dd>' + (x.noti ? '관리자' : x.me ? '익명(나)' : '익명') + '</dd></div>' + (x.noti ? '' : '<div><dt>작성일</dt><dd>' + inDate(x.at) + '</dd></div><div><dt>조회</dt><dd>' + hit(x) + '</dd></div>') + '</dl><p>' + esc(x.body) + '</p>' + (x.noti ? '' : '<div class="bdup"><button type="button" data-bd="up" aria-pressed="' + !!x.liked + '">추천 ' + ups(x) + '</button></div>') + '</article>'
+        + '<div class="bdft"><button type="button" class="bdb line" data-bd="ls">목록</button>' + (x.noti ? '' : '<button type="button" class="bdb line" data-bd="del">삭제</button>') + '</div>'
+        + (x.noti ? '' : '<div class="bdcs"><h4>댓글 <b>' + (x.comments || []).length + '</b></h4>' + (x.comments || []).map(function (c) { var op = c.op || (c.me && x.me); return '<div class="bdc' + (op ? ' op' : '') + '"><b>' + (op ? '글쓴이' : c.me ? '익명(나)' : '익명' + (++no)) + '</b><small>' + inDate(c.at) + '</small><p>' + esc(c.text) + '</p></div>'; }).join('') + (bdBusy[x.id] ? '<div class="bdc wait"><i></i><i></i><i></i></div>' : '') + '</div>' + nav('이전글', l[at + 1]) + nav('다음글', l[at - 1]));
+      if (!x.noti && !$('.bdin', F)) { box.insertAdjacentHTML('afterend', '<form class="bdin"><textarea rows="1" maxlength="300" aria-label="댓글"></textarea><button type="submit">등록</button></form>'); $('.bdin', F).onsubmit = function (e) { e.preventDefault(); var t = $('.bdin textarea', F), q = t.value.trim(); if (!q) return; t.value = ''; comment(q); }; }
+      if (txt && $('.bdin', F)) $('.bdin textarea', F).value = txt;
       if (!keep) box.scrollTop = 0;
     };
     var draw = function (keep) { if (!live()) return; if (cur === 'wr') return; if (cur) drawPost(keep); else { var y = box.scrollTop; drawList(); if (keep) box.scrollTop = y; } };
@@ -4269,8 +4268,8 @@
     };
     var comment = async function (v) { var id = cur; if (await save(function (l) { var x = l.find(function (q) { return q.id === id; }); if (x) (x.comments = x.comments || []).push({ id: uid('bc'), at: stamp(), text: v, me: true }); })) { box.scrollTop = box.scrollHeight; ask('post:' + id, id); } };
     var write = function () {
-      cur = 'wr'; head('글쓰기', false); var cats = ['잡담', '질문', '썰', '불만', '목격담', '찾습니다'], c = cats[0];
-      box.innerHTML = '<form class="bdw"><div class="bdcat">' + cats.map(function (q, i) { return '<button type="button" data-c="' + q + '" aria-pressed="' + !i + '">' + q + '</button>'; }).join('') + '</div><input maxlength="60" aria-label="제목" placeholder="제목"><textarea maxlength="900" aria-label="내용" placeholder="내용"></textarea><button type="submit">등록</button></form>';
+      cur = 'wr'; head(false); var cats = CATS, c = cats[0];
+      box.innerHTML = crumb('글쓰기') + '<form class="bdw"><div class="bdcat">' + cats.map(function (q, i) { return '<button type="button" data-c="' + q + '" aria-pressed="' + !i + '">' + q + '</button>'; }).join('') + '</div><input maxlength="60" aria-label="제목" placeholder="제목"><textarea maxlength="900" aria-label="내용" placeholder="내용"></textarea><button type="submit">등록</button></form>';
       var f = $('.bdw', box); $('.bdcat', f).onclick = function (e) { var b = e.target.closest('[data-c]'); if (!b) return; c = b.dataset.c; f.querySelectorAll('[data-c]').forEach(function (q) { q.setAttribute('aria-pressed', q === b); }); };
       f.onsubmit = async function (e) {
         e.preventDefault(); var t = $('input', f).value.trim(), b = $('textarea', f).value.trim(); if (!t) { toast('제목을 넣어 주세요'); return; }
@@ -4280,9 +4279,11 @@
     };
     back.onclick = function () { if (cur) { gone(); drawList(); } else slideClose(); };
     F.addEventListener('click', function (e) {
-      var p = e.target.closest('.bdr'), b = e.target.closest('[data-bd]');
-      if (p) { cur = p.dataset.id; drawPost(); return; } if (!b) return; haptic(); var k = b.dataset.bd, id = cur;
+      var p = e.target.closest('.bdr,.bdnv[data-id]'), b = e.target.closest('[data-bd]'), tb = e.target.closest('[data-cat]'), pn = e.target.closest('[data-pg]');
+      if (tb) { haptic(); cat = tb.dataset.cat; pg = 0; drawList(); return; } if (pn) { haptic(); pg = +pn.dataset.pg; drawList(); box.scrollTop = 0; return; }
+      if (p) { gone(); cur = p.dataset.id; drawPost(); return; } if (!b) return; haptic(); var k = b.dataset.bd, id = cur;
       if (k === 're') ask('new', w); else if (k === 'wr') write();
+      else if (k === 'ls') { gone(); drawList(); box.scrollTop = 0; }
       else if (k === 'up') save(function (l) { var x = l.find(function (q) { return q.id === id; }); if (x) x.liked = !x.liked; });
       else if (k === 'del') { gone(); cur = ''; save(function (l) { var i = l.findIndex(function (q) { return q.id === id; }); if (i >= 0) l.splice(i, 1); }); }
     });
@@ -4290,24 +4291,32 @@
     Core.readJSON(BOARD, {}).then(function (x) { bdData = x.data || {}; draw(true); var m = (bdData.made || {})[w]; if (!m || Date.now() - Date.parse(m) > 12 * 36e5) ask('new', w); }).catch(fail);        // 처음이거나 반나절 지났으면 새 글을 받아 옴
   }
   function arkTone(n) { return n >= 80 ? 'hot' : n >= 50 ? 'warm' : ''; }
-  function arkBox(step) {        // 상태창
+  function inTabs(r, on) {        // 인트라넷 위 메뉴: 현황 · 게시판
+    var a = mtOf(r) ? [['st', '센티넬 현황']] : []; if (arkWho(r).world) a.push(['bd', '사내게시판']);
+    return a.length > 1 ? '<nav class="inm">' + a.map(function (q) { return '<button type="button" data-in="' + q[0] + '" aria-pressed="' + (q[0] === on) + '">' + q[1] + '</button>'; }).join('') + '</nav>' : '';
+  }
+  function inGo(r, F) {        // 메뉴 누르면 그 화면으로 (옆에서 또 밀려 나오지 않게)
+    F.addEventListener('click', function (e) { var b = e.target.closest('[data-in]'); if (!b || b.getAttribute('aria-pressed') === 'true') return; haptic(); if (b.dataset.in === 'bd') board(r, true); else arkBox('', true); });
+  }
+  function inDate(at) { var d = new Date(at), z = function (q) { return String(q).padStart(2, '0'); }; return z(d.getMonth() + 1) + '-' + z(d.getDate()) + ' ' + z(d.getHours()) + ':' + z(d.getMinutes()); }
+  function arkLog(r) {        // 실제로 있었던 일만: [때, 구분, 그 뒤 수치]
+    var all = []; arkRooms(r).forEach(function (id) { ((stores[id] || {}).chat || []).forEach(function (m) { if (!m.hid && (m.ark || typeof m.mt === 'number')) all.push(m); }); });
+    all.sort(function (a, b) { return a.at < b.at ? -1 : 1; });
+    return all.map(function (m, i) { if (!m.ark) return null; var n = m.ark.n; for (var k = i + 1; n == null && k < all.length && !all[k].ark; k++) n = all[k].mt; return [m.at, arkLabel(m.ark), n]; }).filter(Boolean).slice(-6).reverse();
+  }
+  function arkBox(step, still) {        // 상태창: 인트라넷의 센티넬 현황
     var v = mtOf(room); if (!v) return;
-    var n = v.n, aw = arkAway(room), sy = arkSync(arkWho(room)), dis = function (c) { return c ? ' disabled' : ''; };
-    layer.className = 'layer arkl ' + arkTone(n);
-    var x = roomInfo(room), me = roomMe(room), inf = arkInfo(arkWho(room)), sg = inf.sign.find(function (q) { return n >= q[0]; }), row = function (a, b) { return '<div><dt>' + esc(a) + '</dt><dd>' + esc(b) + '</dd></div>'; };
-    var gd = pname(me === 'me' ? 'me' : me);
-    layer.innerHTML = (arkWho(room).world ? '<button type="button" class="arkbd">게시판</button>' : '') + '<button type="button" class="arkx" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>'
-      + '<div class="arkb"><div class="arke"><canvas aria-hidden="true"></canvas><span class="av arkp"></span></div>'
-      + '<div class="arkh"><b>' + esc(pname(x.pid)) + '</b>' + (inf.grade ? '<span>' + esc(inf.grade) + '</span>' : '') + '</div>'
-      + '<div class="arkm" aria-label="' + esc(v.name) + '"><strong>' + (n == null ? '-' : n + '<small>%</small>') + '</strong><p><b>' + (aw ? '임무 중' : arkStage(n)) + '</b>' + (sg ? esc(sg[1]) : esc(v.name)) + '</p></div>'
-      + (inf.rows.length ? '<dl>' + inf.rows.map(function (q) { return row(q[0], q[1]); }).join('') + '</dl>' : '')
-      + '<div class="arkgd"><span class="av"></span><div><p><b>' + esc(gd) + '</b>' + (sy !== '' ? '<span>동기화율 ' + esc(sy) + '%</span>' : '<span>전속 가이드</span>') + '</p>' + (sy !== '' ? '<i><u style="width:' + Math.max(0, Math.min(100, +sy || 0)) + '%"></u></i>' : '') + '</div></div></div>'
-      + '<div class="arka">' + (step === 'g' ? ARK_T.map(function (t) { return '<button type="button" data-gt="' + t + '">' + t + '</button>'; }).join('')
-        : '<button type="button" data-ak="' + (aw ? 'back' : n >= 80 ? 'ward' : 'out') + '">' + (aw ? '복귀' : n >= 80 ? '안정화실' : '임무') + '</button><button type="button" data-ak="guide"' + dis(aw) + '>가이딩</button><button type="button" data-ak="check"' + dis(aw || n == null) + '>검진</button><button type="button" data-ak="burst"' + dis(aw) + '>폭주</button>') + '</div>';
-    avatarHTML($('.arkp', layer), x.pid); avatarHTML($('.arkgd .av', layer), me);
-    layer.hidden = false; arkWave($('canvas', layer), n); syncBar();
-    layer.onclick = function (e) { if (e.target.closest('.arkbd')) { haptic(); closeLayer(); board(room); return; } if (!e.target.closest('.arka button')) closeLayer(); };        // 빈 곳이나 X로 닫기
-    $('.arka', layer).onclick = function (e) {
+    var r = room, x = roomInfo(r), me = roomMe(r), o = arkWho(r), n = v.n, aw = arkAway(r), sy = arkSync(o), inf = arkInfo(o), sg = inf.sign.find(function (q) { return n >= q[0]; }), lg = arkLog(r), dis = function (c) { return c ? ' disabled' : ''; };
+    var box = full((o.world ? o.world + ' ' : '') + '인트라넷'), F = $('.full', layer), row = function (a, b) { return '<div><dt>' + esc(a) + '</dt><dd>' + esc(b) + '</dd></div>'; };
+    F.classList.add('bdv'); if (still) F.classList.add('still'); inGo(r, F);
+    box.innerHTML = inTabs(r, 'st') + '<div class="bdh"><small>인사 &gt; 센티넬 현황</small><h2>' + esc(pname(x.pid)) + '</h2></div>'
+      + '<dl class="ina">' + (inf.grade ? row('등급', inf.grade) : '') + inf.rows.map(function (q) { return row(q[0], q[1]); }).join('') + row('전속 가이드', pname(me === 'me' ? 'me' : me)) + (sy !== '' ? row('동기화율', sy + '%') : '') + row('근무 상태', aw ? '임무 중' : n >= 80 ? '임무 제한' : '대기') + '</dl>'
+      + '<section class="ins ' + arkTone(n) + '"><h3>' + esc(v.name) + '</h3><div class="inn"><strong>' + (n == null ? '-' : n + '<small>%</small>') + '</strong><p><b>' + arkStage(n) + '</b>' + (sg ? '<span>' + esc(sg[1]) + '</span>' : '') + '</p></div><div class="inb"><u style="width:' + (n || 0) + '%"></u><i style="left:50%"></i><i style="left:80%"></i><em style="left:50%">50</em><em style="left:80%">80</em></div><canvas aria-hidden="true"></canvas></section>'
+      + '<section class="ins"><h3>기록</h3><table><thead><tr><th>일시</th><th>구분</th><th>수치</th></tr></thead><tbody>' + (lg.length ? lg.map(function (q) { return '<tr><td>' + inDate(q[0]) + '</td><td>' + esc(q[1]) + '</td><td>' + (q[2] == null ? '-' : q[2] + '%') + '</td></tr>'; }).join('') : '<tr><td colspan="3">기록이 없습니다</td></tr>') + '</tbody></table></section>';
+    box.insertAdjacentHTML('afterend', '<div class="arka">' + (step === 'g' ? ARK_T.map(function (t) { return '<button type="button" data-gt="' + t + '">' + t + '</button>'; }).join('')
+      : '<button type="button" data-ak="' + (aw ? 'back' : n >= 80 ? 'ward' : 'out') + '">' + (aw ? '복귀' : n >= 80 ? '안정화실' : '임무') + '</button><button type="button" data-ak="guide"' + dis(aw) + '>가이딩</button><button type="button" data-ak="check"' + dis(aw || n == null) + '>검진</button><button type="button" data-ak="burst"' + dis(aw) + '>폭주</button>') + '</div>');
+    arkWave($('canvas', box), n); syncBar();
+    $('.arka', F).onclick = function (e) {
       var t = e.target.closest('button'); if (!t || t.disabled) return; haptic();
       if (t.dataset.gt) { closeLayer(); send({ ark: { k: 'guide', t: t.dataset.gt } }); } else arkAct(t.dataset.ak);
     };
