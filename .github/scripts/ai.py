@@ -661,7 +661,7 @@ def load_store():
         if r.get('hid'):
             continue                # 다시 답하기로 넘겨 둔 이전 답
         t = re.sub(r'[ \t]{2,}', ' ', OOC_RE.sub(' ', str(r.get('text') or ''))).strip()
-        if r.get('from') == 'me' and not t and not r.get('img') and not any(r.get(k) for k in ('skip', 'cont', 'regen', 'money', 'omok', 'sticker', 'callStart', 'callEnd', 'sceneEnd', 'sceneStart')):
+        if r.get('from') == 'me' and not t and not r.get('img') and not any(r.get(k) for k in ('skip', 'cont', 'regen', 'money', 'omok', 'ark', 'sticker', 'callStart', 'callEnd', 'sceneEnd', 'sceneStart')):
             continue
         view.append(dict(r, text=t))
     s['view'] = view
@@ -730,6 +730,8 @@ def history(store, cfg, n=None, days=None):
             return f"--- (통화 끝 · {sec // 60}분 {sec % 60}초) ---" if sec else '--- (통화 안 됨) ---'
         if r.get('sceneStart'):
             return '--- (새 장면 시작) ---'
+        if r.get('ark'):
+            return f"--- ({ark_line(r['ark'], cfg)}) ---"
         if r.get('cont'):
             return f"--- (이어서 진행: {r.get('contLabel') or r['cont']}) ---"
         if r.get('skip'):
@@ -914,9 +916,18 @@ def last_aff(store, cfg):
     return best[1]
 
 
-def last_mt(store, cfg):
-    """캐릭터에 정해 둔 수치(예: 가이딩 필요 수치)의 지금 값: 같은 프로필로 그 사람과 쓰는 방들(문자 · 현실) 중 제일 최근 것. (값, 적힌 시각)"""
-    best = ('', None)
+GUIDE = {'손 잡기': (4, 10), '이마 맞대기': (8, 16), '안기': (12, 24), '입맞춤': (20, 36)}      # 가이딩: 접촉마다 내려가는 폭
+
+
+def ark_line(k, cfg):
+    u, a = C(cfg, 'user_name'), C(cfg, 'ai_name')
+    w = k.get('k')
+    return fix_josa(f"{a}에게 출동 명령이 떨어짐" if w == 'out' else f"{a}이(가) 임무를 마치고 돌아옴" if w == 'back' else
+                    f"{u}이(가) {a}을(를) 가이딩함: {k.get('t') or '손 잡기'}" if w == 'guide' else f"{a}의 수치가 치솟아 폭주 직전까지 감")
+
+
+def same_rooms(store, cfg):
+    """같은 프로필로 그 사람과 쓰는 방들(문자 · 현실)의 대화 목록"""
     me, pid, here = persona_of(cfg, ROOM), room_pid(cfg), ROOM or 'main'
     rows = [store['view']]
     for rid, _, _ in one_rooms(cfg, pid):
@@ -925,13 +936,66 @@ def last_mt(store, cfg):
                 rows.append((load('data/chat.json' if rid == 'main' else f'data/rooms/{rid}.json', None) or {}).get('chat') or [])
             except Exception:
                 continue
-    for ch in rows:
+    return rows
+
+
+def last_mt(store, cfg):
+    """캐릭터에 정해 둔 수치(예: 가이딩 필요 수치)의 지금 값: 그 방들 중 제일 최근 것. (값, 적힌 시각)"""
+    best = ('', None)
+    for ch in same_rooms(store, cfg):
         for r in reversed(ch):
             if isinstance(r.get('mt'), int) and not r.get('hid'):
                 if str(r.get('at') or '') > best[0]:
                     best = (str(r['at']), r['mt'])
                 break
     return best[1], best[0]
+
+
+def ark_away(rows):
+    """임무 나가 있으면 그 기록, 아니면 None"""
+    last = None
+    for ch in rows:
+        for r in reversed(ch):
+            if (r.get('ark') or {}).get('k') in ('out', 'back') and not r.get('hid'):
+                if not last or str(r.get('at') or '') > str(last.get('at') or ''):
+                    last = r
+                break
+    return last if last and last['ark']['k'] == 'out' else None
+
+
+def ark_over(r):
+    try:
+        return datetime.fromisoformat(r['ark']['until']) <= now()
+    except (KeyError, TypeError, ValueError):
+        return True
+
+
+def ark_event(store, cfg, was):
+    """이번에 답할 것 중 세계관 버튼으로 생긴 일: (프롬프트에 넣을 말, 수치 아래, 수치 위). 없으면 None"""
+    if GROUP or not str(cfg.get('mt_name') or '').strip():
+        return None
+    upto = store.get('answered_upto') or ''
+    ev = [r['ark'] for r in store['view'] if r.get('from') == 'me' and r.get('ark') and r['at'] > upto]
+    was = 20 if was is None else was
+    if ev:
+        k, kinds = ev[-1], [x.get('k') for x in ev]
+        if k.get('k') == 'out':
+            return ('방금 출동 명령이 떨어졌어. 너는 지금 바로 나가. 나가면서 짧게 한두 마디만. 언제 오는지 장담하지 마.', was, was + 4)
+        if k.get('k') == 'back':
+            lo = was + 22
+            return ('임무가 끝나고 방금 돌아왔어. 이번엔 네가 먼저 연락하는 거야. 능력을 크게 써서 수치가 많이 올랐고 지쳐 있어. 가볍게 다쳤을 수도 있어. '
+                    '무슨 임무였는지는 세계관에 맞게 정하되 보고하듯 늘어놓지 말고 네 성격대로 툭. 괜찮은 척하는 성격이면 그렇게.', lo, lo + 22)
+        if k.get('k') == 'burst':
+            return ('수치가 한꺼번에 치솟아 폭주 직전이야. 설정에 적힌 폭주 징조와 상태 그대로 굴어. 말이 거의 안 나오거나 상대를 못 알아볼 수 있어.', 95, 99)
+        a, b = 0, 0
+        for x in ev:
+            if x.get('k') == 'guide':
+                g = GUIDE.get(x.get('t'), (4, 10)); a += g[0]; b += g[1]
+        names_ = ', '.join(x.get('t') or '' for x in ev if x.get('k') == 'guide')
+        return (fix_josa(f"방금 {C(cfg, 'user_name')}이(가) 먼저 다가와 가이딩을 했어 ({names_}). 닿은 순간부터 수치가 내려가고 머리가 맑아지는 걸 느껴. 그 감각이랑 네 반응을 보여 줘."), was - b, was - a)
+    if ark_away(same_rooms(store, cfg)):
+        return ('너는 지금 임무 현장에 나가 있어. 답은 틈날 때 아주 짧게 한 마디. 자세한 상황은 말하지 마.', was, was + 6)
+    return None
 
 
 def mt_note(store, cfg):
@@ -941,11 +1005,13 @@ def mt_note(store, cfg):
     v, at = last_mt(store, cfg)
     an = C(cfg, 'ai_name')
     rule = names(cfg, str(cfg.get('mt_rule') or '').strip())
+    ev = ark_event(store, cfg, v)
     return (f"\n\n# {nm} ({an}의 지금 상태, 0~100)\n" + (f"직전: {v} ({say_gap(mins(at, stamp())).replace(' 만에', '')} 전)\n" if v is not None else '직전: 아직 없음. 지금 상황에 맞는 값으로 시작해.\n') +
             (rule + '\n' if rule else '') +
-            f"- 답 맨 끝에 <수치>숫자</수치> 를 붙여. 이번 답까지 일어난 일을 반영한 값이야. 예: <수치>34</수치>\n"
-            "- 대개 0~3씩만 움직여. 크게 바뀌는 건 그럴 만한 일이 실제로 있었을 때만.\n" +
-            ('' if FACE else '- 지금은 떨어져서 연락하는 중이라, 직접 만나야 되는 일로는 안 바뀌어.\n') +
+            f"- 답 맨 끝에 <수치>숫자</수치> 를 붙여. 이번 답까지 일어난 일을 반영한 값이야. 예: <수치>34</수치>\n" +
+            (f"- 지금 상황: {ev[0]}\n- 이번 값은 {max(0, min(100, ev[1]))}~{max(0, min(100, ev[2]))} 사이에서 골라.\n" if ev else
+             "- 대개 0~3씩만 움직여. 크게 바뀌는 건 그럴 만한 일이 실제로 있었을 때만.\n") +
+            ('' if FACE or ev else '- 지금은 떨어져서 연락하는 중이라, 직접 만나야 되는 일로는 안 바뀌어.\n') +
             f"- 값에 맞게 몸 상태랑 말투에 티가 나게. 숫자를 매번 말로 꺼내지는 마.")
 
 
@@ -1880,11 +1946,19 @@ def make_chat(store, cfg):
                          think_level=think(cfg, 'chat'), images=imgs, web=web)
     mt = None
     mt_ = re.search(r'<\s*수치\s*>\s*(\d{1,3})[^<]*(?:<\s*/\s*수치\s*>)?', text or '')
-    if mt_ and cfg.get('mt_name') and not GROUP:
-        mt = max(0, min(100, int(mt_.group(1))))
+    if cfg.get('mt_name') and not GROUP:
         was = last_mt(store, cfg)[0]
-        if was is not None:          # 한 번에 너무 튀지 않게
-            mt = max(was - 45, min(was + 30, mt))
+        ev = ark_event(store, cfg, was)
+        if mt_:
+            mt = int(mt_.group(1))
+            if ev:                       # 버튼으로 생긴 일: 정해진 폭 안에서
+                mt = max(ev[1], min(ev[2], mt))
+            elif was is not None:        # 한 번에 너무 튀지 않게
+                mt = max(was - 45, min(was + 30, mt))
+        elif ev:
+            mt = round((ev[1] + ev[2]) / 2)
+        if mt is not None:
+            mt = max(0, min(100, mt))
     text = re.sub(r'<\s*수치\s*>[^<\n]*(?:<\s*/\s*수치\s*>)?', '', text or '').strip()
     at = stamp()
     stat, text = pick_status(cfg, text) if cfg.get('ai_status', True) else ({}, text)
@@ -2044,8 +2118,28 @@ def make_chat(store, cfg):
 FIRST = {'some': (4, 0.15, 2), 'often': (2, 0.35, 4)}     # 마지막 대화 뒤 최소 시간, 한 시간마다 확률, 하루 최대
 
 
+def ark_due(cfg):
+    """임무 나갔다가 돌아올 시간이 지난 방"""
+    for pid in talk_pids(cfg):
+        if not str((cfg.get('mt_name') if pid == 'main' else ((cfg.get('people') or {}).get(pid) or {}).get('mt_name')) or '').strip():
+            continue
+        by = {}
+        for rid, _, _ in one_rooms(cfg, pid):
+            ch = (load('data/chat.json' if rid == 'main' else f'data/rooms/{rid}.json', None) or {}).get('chat') or []
+            by.setdefault(persona_of(cfg, rid), []).append((rid, ch))
+        for g in by.values():
+            r = ark_away([c for _, c in g])
+            if r and ark_over(r):
+                return next(rid for rid, c in g if r in c)
+    return None
+
+
 def first_room(cfg):
     """선톡 보낼 1:1 방을 고름. 조건 안 맞으면 None"""
+    due = ark_due(cfg)
+    if due:
+        print('[임무] 돌아올 시간')
+        return due
     lvl = cfg.get('first_msg') or ''
     if lvl not in FIRST:
         print('선톡 꺼짐')
@@ -2172,6 +2266,13 @@ def _shift_note(store, cfg):
 
 def make_first(store, cfg):
     t = now()
+    aw = None if GROUP else ark_away([store['view']])
+    if aw and ark_over(aw):          # 임무 끝: 돌아온 기록을 남기고 그 얘기로 먼저 연락
+        row = {'id': new_id('m'), 'from': 'me', 'text': '', 'at': stamp(), 'ark': {'k': 'back'}}
+        out = make_chat(dict(store, view=store['view'] + [row]), cfg)
+        if out and out.get('chat'):
+            out['chat'] = [row] + [dict(x, first=True) for x in out['chat']]
+        return out
     u = C(cfg, 'user_name')
     last = store['view'][-1] if store['view'] else None
     gap = say_gap(mins(last['at'], t.isoformat())).replace(' 만에', '') + ' 전' if last else '없음'
@@ -2295,6 +2396,8 @@ def make_memory(store, cfg, extra_chat=(), letter=None, force=False):
             return f"(이모티콘: {sticker_name(r['sticker'])})"
         if r.get('money'):
             return f"(송금 {int((r['money'] or {}).get('amt') or 0):,}원)"
+        if r.get('ark'):
+            return f"({ark_line(r['ark'], cfg)})"
         if r.get('omok'):
             return f"(오목 한 판 결과: {omok_desc(r['omok'], C(cfg, 'user_name'), C(cfg, 'ai_name'))})"
         if r.get('callEnd') and int((r['callEnd'] or {}).get('sec') or 0):
@@ -3438,10 +3541,10 @@ def push(cfg, patch):
         return                              # 통화 중 대사는 알림 안 보냄
     if patch.get('chat'):
         # 말풍선마다 알림 하나씩 (카톡처럼). 첫 알림에 답장 내용을 실어서 앱이 바로 띄우게
-        keep = ('id', 'from', 'who', 'text', 'at', 'img', 'land', 'caption', 'money', 'sticker', 'amb', 'call', 'ring', 'state', 'rc', 'first', 'model', 'aff', 'affn', 'affs', 'reply', 'mt')
+        keep = ('id', 'from', 'who', 'text', 'at', 'img', 'land', 'caption', 'money', 'sticker', 'amb', 'call', 'ring', 'state', 'rc', 'first', 'model', 'aff', 'affn', 'affs', 'reply', 'mt', 'ark')
         extra = {'items': [{k: r[k] for k in keep if k in r} for r in patch['chat']], 'upto': patch.get('answered_upto') or '',
                  'react': patch.get('react'), 'got': patch.get('got')}
-        for i, r in enumerate(patch['chat'][:8]):
+        for i, r in enumerate([r for r in patch['chat'] if r.get('from') != 'me'][:8]):
             t = '음성통화' if r.get('ring') else '사진' if (r.get('img') or PHOTO.fullmatch(r.get('text') or '')) else ('송금' if r.get('money') else '오목' if r.get('omok') else ('이모티콘' if r.get('sticker') else (r.get('text') or '')))
             m0 = {'title': (who(cfg, r) if GROUP else room_name), 'body': t, 'room': ROOM or 'main', 'tag': r.get('id')}
             if GROUP:

@@ -2138,3 +2138,26 @@ html.ignth-dim #vInsta .igph.igdesc{background:#1c2833;color:#8b98a5}html.ignth-
 .mtb u{display:block;height:100%;border-radius:4px;background:currentColor;transition:width .5s}
 .mtb.warm{color:#d08a2e}
 .mtb.hot{color:#c8352b}
+.arkb{--ak:#5cc8c4;padding:20px;border-radius:22px;background:#12171f;color:#e9eef2;border:0}
+.arkb.warm{--ak:#e0a04a}
+.arkb.hot{--ak:#e5574c}
+.arkh{display:flex;align-items:center;gap:12px}
+.arkh .av{width:42px;height:42px;flex:none}
+.arkh div{flex:1;min-width:0}
+.arkh b{display:block;font-size:16px}
+.arkh div span{display:block;margin-top:1px;font-size:12px;color:#8b97a3}
+.arkh em{flex:none;font-style:normal;font-size:12.5px;font-weight:600;color:var(--ak)}
+.arkn{display:flex;align-items:baseline;gap:10px;margin:20px 0 8px}
+.arkn strong{font-size:44px;line-height:1;font-weight:600;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.arkn small{margin-left:2px;font-size:20px;font-weight:500;color:#8b97a3}
+.arkn span{font-size:12.5px;color:#8b97a3}
+.arkg{display:block;width:100%;height:46px;overflow:visible}
+.arkg polyline{fill:none;stroke:var(--ak);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.arkl{height:4px;margin:14px 0 6px;border-radius:4px;background:#26303b;overflow:hidden}
+.arkl u{display:block;height:100%;border-radius:4px;background:var(--ak)}
+.arka{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.arka button{flex:1 1 28%;min-height:44px;padding:0 8px;border:0;border-radius:12px;background:#1f2833;color:#e9eef2;font-size:14px;font-weight:600}
+.arka button[data-gt]{flex-basis:44%}
+.arka button:active{background:#2b3743}
+.arka button:disabled{opacity:.35}
+.skipline.arkline svg{fill:none}

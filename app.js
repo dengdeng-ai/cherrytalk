@@ -3533,7 +3533,7 @@
       return a.i - b.i;
     });
     L.innerHTML = list.map(function (o) { return o.x; }).map(function (x) {
-      var m = lastOf(x.id), t = m ? (m.callEnd ? '음성통화' + (m.callEnd.sec ? ' ' + mmss(m.callEnd.sec) : '') : vis(m.text).replace(SHARE_RE, function (_, k) { return k; }).replace(/\*/g, '').replace(/\s+/g, ' ').trim() || (m.omok ? '오목' : m.money ? '송금 ' + won(m.money.amt) : m.sticker ? '이모티콘' : '사진')) : '';
+      var m = lastOf(x.id), t = m ? (m.callEnd ? '음성통화' + (m.callEnd.sec ? ' ' + mmss(m.callEnd.sec) : '') : vis(m.text).replace(SHARE_RE, function (_, k) { return k; }).replace(/\*/g, '').replace(/\s+/g, ' ').trim() || (m.ark ? arkLabel(m.ark, x.id) : m.omok ? '오목' : m.money ? '송금 ' + won(m.money.amt) : m.sticker ? '이모티콘' : '사진')) : '';
       if (m && x.group && m.from === 'ai' && m.who) t = pname(m.who) + ': ' + t;
       var pics = x.group ? '<div class="gav">' + x.members.slice(0, 2).map(function (pid) { return '<div class="av" data-pid="' + esc(pid) + '"></div>'; }).join('') + '</div>' : '<div class="av" data-pid="' + esc(x.pid) + '"></div>';
       var pinOn = pins.indexOf(x.id) >= 0, favOn = !!favs[x.id], muteOn = !!mutes[x.id];
@@ -4121,7 +4121,7 @@
   var AFF_ST = ['남', '아는 사이', '편한 사이', '신경 쓰이는 사이', '마음을 인정한 사이', '연인'];
   function affOf(r) {        // 캐릭터가 지금 나를 어떻게 보는지 한 줄 (이 방 · 짝인 방 중 최근)
     var best = null, look = function (st) { ((st && st.chat) || []).forEach(function (m) { if (m.aff && !m.hid && (!best || m.at > best.at)) best = m; }); };
-    look(stores[r]); var pr = pairOf(r); if (pr) look(stores[pr]);
+    look(stores[r]); var pr = pairOf(r); if (pr && pr.id) look(stores[pr.id]);
     affOf.n = best && typeof best.affs === 'number' ? Math.max(0, Math.min(5, best.affs)) : best && typeof best.affn === 'number' ? Math.max(0, Math.min(5, Math.round(best.affn / 20))) : null;        // 가까운 정도: 여섯 칸 중 몇 번째 (있으면)
     return best ? best.aff : '';
   }
@@ -4135,12 +4135,66 @@
     });
     return { name: o.mt_name, n: best ? best.mt : null };
   }
+  // ------------------------------------------------------------ 세계관 상태창 (수치를 쓰는 캐릭터만)
+  var ARK_T = ['손 잡기', '이마 맞대기', '안기', '입맞춤'];
+  function arkLabel(k, r) { var n = pname(roomInfo(r || room).pid); return k.k === 'out' ? n + ' 출동' : k.k === 'back' ? n + ' 복귀' : k.k === 'guide' ? '가이딩 · ' + (k.t || '') : '폭주'; }
+  function arkRooms(r) { var x = roomInfo(r), me = roomMe(r); return roomList().filter(function (y) { return !y.group && !y.self && y.pid === x.pid && roomMe(y.id) === me; }).map(function (y) { return y.id; }).concat([r]).filter(function (v, i, a) { return a.indexOf(v) === i; }); }
+  function arkAway(r) {        // 임무 나가 있으면 { id(방), m(기록) }
+    var best = null;
+    arkRooms(r).forEach(function (id) { var ch = (stores[id] || {}).chat || []; for (var i = ch.length - 1; i >= 0; i--) { var k = ch[i].ark; if (k && (k.k === 'out' || k.k === 'back') && !ch[i].hid) { if (!best || ch[i].at > best.m.at) best = { id: id, m: ch[i] }; break; } } });
+    return best && best.m.ark.k === 'out' ? best : null;
+  }
+  function arkHist(r) { var a = []; arkRooms(r).forEach(function (id) { ((stores[id] || {}).chat || []).forEach(function (m) { if (typeof m.mt === 'number' && !m.hid) a.push([m.at, m.mt]); }); }); return a.sort(function (x, y) { return x[0] < y[0] ? -1 : 1; }).slice(-24).map(function (x) { return x[1]; }); }
+  async function arkBack(r, w) {        // 돌아옴: 나갔던 방에 기록을 남기고 바로 답을 받음 (다른 기기가 먼저 했으면 안 함)
+    var row = { id: uid('m'), from: 'me', text: '', at: stamp(), dev: DEV, ark: { k: 'back' } }, did = false;
+    try {
+      var d = await Core.modifyJSON(RP(w.id), EMPTY(), function (d) { norm(d); did = false; var l = d.chat.filter(function (x) { return x.ark && (x.ark.k === 'out' || x.ark.k === 'back'); }).pop(); if (l && l.ark.k === 'out') { d.chat.push(row); did = true; } return d; }, '복귀');
+      setStore(w.id, d); if (room === w.id) { store = stores[w.id]; renderChat(true); }
+      if (did) fire(w.id, true);
+    } catch (e) { fail(e); }
+  }
+  var arkTick = false;
+  setInterval(async function () {
+    if (!ready || arkTick || document.visibilityState !== 'visible') return;
+    var seen = {}, w = null, t = Date.now();
+    roomList().forEach(function (x) { if (w || x.group || x.self || !mtOf(x.id) || hidRoom(x.id)) return; var a = arkAway(x.id); if (a && Date.parse(a.m.ark.until || 0) <= t && !busyR[a.id]) w = a; });
+    if (!w) return; arkTick = true; try { await arkBack(w.id, w); } finally { setTimeout(function () { arkTick = false; }, 30000); }
+  }, 15000);
+  function arkBox(step) {
+    var r = room, x = roomInfo(r), v = mtOf(r); if (!v) return;
+    var o = x.pid === 'main' ? cfg : people()[x.pid] || {}, n = v.n, aw = arkAway(r), me = roomMe(r), hs = arkHist(r);
+    var st = aw ? '임무 중' : n == null ? '기록 없음' : n >= 95 ? '폭주 직전' : n >= 80 ? '감각 과부하' : n >= 50 ? '주의' : '안정';
+    var W = 260, H = 46, pts = hs.map(function (q, i) { return (hs.length > 1 ? i / (hs.length - 1) * W : W).toFixed(1) + ',' + (H - 3 - q / 100 * (H - 6)).toFixed(1); });
+    layer.className = 'layer mid';
+    layer.innerHTML = '<div class="box arkb ' + (n >= 80 ? 'hot' : n >= 50 ? 'warm' : '') + '">'
+      + '<div class="arkh"><span class="av" id="arkAv"></span><div><b></b><span></span></div><em></em></div>'
+      + '<div class="arkn"><strong>' + (n == null ? '-' : n) + (n == null ? '' : '<small>%</small>') + '</strong><span></span></div>'
+      + (hs.length > 1 ? '<svg class="arkg" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none"><polyline points="' + pts.join(' ') + '"/></svg>' : '<div class="arkl"><u style="width:' + (n || 0) + '%"></u></div>')
+      + '<div class="arka">' + (step === 'g' ? ARK_T.map(function (t) { return '<button type="button" data-gt="' + t + '">' + t + '</button>'; }).join('')
+        : '<button type="button" data-ak="' + (aw ? 'back' : 'out') + '">' + (aw ? '복귀' : '출동') + '</button><button type="button" data-ak="guide"' + (aw ? ' disabled' : '') + '>가이딩</button><button type="button" data-ak="burst"' + (aw ? ' disabled' : '') + '>폭주</button>') + '</div></div>';
+    layer.hidden = false;
+    avatarHTML($('#arkAv'), x.pid);
+    $('.arkh b', layer).textContent = pname(x.pid); $('.arkh div span', layer).textContent = [o.world, me !== 'me' ? pname(me) + ' 전속' : ''].filter(Boolean).join(' · '); $('.arkh em', layer).textContent = st; $('.arkn span', layer).textContent = v.name;
+    layer.querySelectorAll('[data-gt]').forEach(function (b) { b.onclick = function () { haptic(); closeLayer(); send({ ark: { k: 'guide', t: b.dataset.gt } }); }; });
+    layer.querySelectorAll('[data-ak]').forEach(function (b) { b.onclick = function () {
+      var k = b.dataset.ak; haptic();
+      if (k === 'guide') {
+        if (x.face) { arkBox('g'); return; }
+        closeLayer(); Promise.resolve(switchPair()).then(function () {        // 가이딩은 만나야 됨: 이어진 현실방으로 (없으면 새로 만듦)
+          var n = 0, w = setInterval(function () { if (room !== r && roomInfo(room).face) { clearInterval(w); setTimeout(function () { if (mtOf(room)) arkBox('g'); }, 250); } else if (++n > 40) clearInterval(w); }, 100);
+        }); return;
+      }
+      closeLayer();
+      if (k === 'back') { arkBack(r, aw); return; }
+      send({ ark: k === 'out' ? { k: 'out', until: stamp(new Date(Date.now() + (12 + Math.random() * 28) * 60000)) } : { k: 'burst' } });
+    }; });
+  }
   function renderMeter() {        // 채팅 위 얇은 막대 (글씨 없이). 누르면 이름이랑 값
     var v = mtOf(room), b = $('#mtb');
     if (!v) { if (b) b.remove(); return; }
     if (!b) {
       b = document.createElement('button'); b.type = 'button'; b.id = 'mtb'; b.className = 'mtb'; b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M2.5 12.5h4l2.6-7 4.6 13 2.8-8 1.3 2h3.7"/></svg><i><u></u></i>';
-      b.onclick = function () { var w = mtOf(room); if (w) toast(w.name + (w.n == null ? ' 아직 없습니다' : ' ' + w.n + '%')); };
+      b.onclick = function () { haptic(); arkBox(); };
     }
     var at = $('#fst') || log; if (b.nextElementSibling !== at) at.before(b);
     b.setAttribute('aria-label', v.name + (v.n == null ? '' : ' ' + v.n + '%'));
@@ -4207,6 +4261,7 @@
       if (m.cont && info.face) return;
       if (m.sceneStart) { h.push('<div class="day skipline scend scstart" data-id="' + esc(m.id) + '" data-scnote="' + esc(m.id) + '" id="m-' + esc(m.id) + '">장면 시작' + (m.apart ? ' · 따로' : '') + (m.place ? '<em class="scnote scpln">' + esc(m.place) + '</em>' : '') + (m.note ? '<em class="scnote">' + esc(m.note) + '</em>' : '') + '</div>'); return; }
       if (m.sceneEnd) { h.push('<div class="day skipline scend" data-id="' + esc(m.id) + '" data-scnote="' + esc(m.id) + '" id="m-' + esc(m.id) + '">장면 끝' + (m.note ? '<em class="scnote">' + esc(m.note) + '</em>' : '') + '</div>'); return; }
+      if (m.ark) { h.push('<div class="day skipline arkline" data-id="' + esc(m.id) + '" id="m-' + esc(m.id) + '"><svg viewBox="0 0 24 24"><path d="M2.5 12.5h4l2.6-7 4.6 13 2.8-8 1.3 2h3.7"/></svg>' + esc(arkLabel(m.ark)) + '</div>'); return; }
       if (m.skip || m.cont) { h.push('<div class="day skipline" data-id="' + esc(m.id) + '" id="m-' + esc(m.id) + '"><svg viewBox="0 0 24 24">' + (m.skip ? '<circle cx="12" cy="12.5" r="7.5"/><path d="M12 8.5v4l2.5 2M10 3h4"/>' : '<path d="M6 6l6 6-6 6M13 6l6 6-6 6"/>') + '</svg>' + esc(m.skip || ('이어서 · ' + (m.contLabel || ''))) + '</div>'); return; }
       if (info.novel && m.illu && m.img) { h.push('<div class="row nvrow illurow" id="m-' + esc(m.id) + '"><div class="photo nvill' + (m.land ? ' land' : '') + '" data-img="' + esc(m.img) + '" data-id="' + esc(m.id) + '"></div></div>'); return; }      // 장면 삽화
       if (info.novel && !m.img && !PHOTO_RE.test(vis(m.text))) {          // 대면 방: 소설처럼 (사진·사진 설명은 카드로)
@@ -4557,9 +4612,10 @@
     if (m.callEnd) return;
     if (m.sceneStart) { job.then(function () { toast('새 장면을 시작했습니다'); }, function () {}); return; }
     if (m.sceneEnd) { job.then(function () { Core.runAI('memory', { room: r }).catch(function () {}); }, function () {}); return; }      // 장면 끝: 기억에 접어 넣기
-    if (!vis(m.text) && !m.img && !m.sticker && !m.skip && !m.cont && !m.money && !m.callStart) { job.then(function () { toast('다음 답부터 반영됩니다'); }, function () {}); return; }
+    if (!vis(m.text) && !m.img && !m.sticker && !m.skip && !m.cont && !m.money && !m.omok && !m.ark && !m.callStart) { job.then(function () { toast('다음 답부터 반영됩니다'); }, function () {}); return; }
     if (m.call) { callHold(r); if (CALL) renderCall(); return; }   // 통화 중: 말 끝날 때까지 조금 기다렸다가
     if (roomInfo(r).self) return;        // 나와의 채팅: 메모용, 답 없음
+    if (m.ark) { clearTimeout(timers[r]); timers[r] = null; fire(r, true); return; }
     if (roomInfo(r).face && !m.cont && !m.skip) return;        // 현실방: 자동으로 답 안 함 (빈 칸 전송 누르면 답)
     clearTimeout(timers[r]); timers[r] = setTimeout(function () { timers[r] = null; fire(r); }, 5000);
   }
@@ -4577,7 +4633,7 @@
   function pendingIn(r) {
     var st = stores[r]; if (!st || !st.chat) return false;
     var up = st.answered_upto || '';
-    return st.chat.some(function (m) { return m.from === 'me' && m.at > up && (vis(m.text) || m.img || m.sticker || m.skip || m.cont || m.regen || m.money || m.omok || m.callStart); });
+    return st.chat.some(function (m) { return m.from === 'me' && m.at > up && (vis(m.text) || m.img || m.sticker || m.skip || m.cont || m.regen || m.money || m.omok || m.ark || m.callStart); });
   }
   function catchUp(r) {   // 앱을 닫아둔 사이 답 못 받은 방
     if (busyR[r] || timers[r] || !pendingIn(r)) return;
@@ -4945,7 +5001,7 @@
   function find(id) { return store.chat.find(function (x) { return x.id === id; }); }
   function msgMenu(id, el) {
     var m = find(id); if (!m) return;
-    if (m.skip || m.cont || m.money) return skipMenu(m, el);
+    if (m.skip || m.cont || m.money || m.ark) return skipMenu(m, el);
     var items = [
       { icon: 'reply', label: '답장', run: function () { setReply(m); setTimeout(function () { tIn.focus(); }, 80); } },
       { icon: 'bm', label: m.bm ? '북마크 빼기' : '북마크', run: function () { toggleBm(id); } },
