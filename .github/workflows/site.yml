@@ -1,0 +1,31 @@
+name: site
+on:
+  push:
+    branches: [main]
+    paths: ['**', '!data/**', '!.github/**', '!desktop/**', '.github/workflows/site.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: site
+  cancel-in-progress: false
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: 앱 파일만 site 브랜치로 (대화 저장은 사이트 반영을 안 건드리게)
+        env:
+          GIT_TOKEN: ${{ github.token }}
+        run: |
+          b="$(printf 'x-access-token:%s' "$GIT_TOKEN" | base64 -w0)"; echo "::add-mask::$b"
+          git init -q -b main .
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY"
+          git config http.https://github.com/.extraheader "AUTHORIZATION: basic $b"
+          git config user.name site; git config user.email site@users.noreply.github.com
+          for t in 25 35 60 120; do timeout "$t" git fetch -q --no-tags --depth 1 origin main && break; rm -f .git/shallow.lock; sleep 1; done
+          git reset -q --hard FETCH_HEAD
+          git rm -rq --cached --ignore-unmatch data .github desktop
+          touch .nojekyll; git add -f .nojekyll
+          c=$(git commit-tree "$(git write-tree)" -m "앱 ${GITHUB_SHA:0:7}")
+          git push -q -f origin "$c:refs/heads/site"
