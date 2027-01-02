@@ -2968,12 +2968,12 @@ def make_insta(cfg, act='sync'):
                         m = ig_mood(cfg, pid, data)
                         if m:
                             cy.set_mood(pid, m, ops); print(f'[홈피] {pid} 기분 {m}')
-                lg = max([g['at'] for g in cy.guest() if g.get('host') == 'me' and g.get('by') == pid] or [''])
+                lg = max([g['at'] for g in cy.guest() if g.get('host') == 'me' and g.get('by') == pid] + [str((data.get('guest_at') or {}).get(pid) or '')])        # 내가 지운 글도 남긴 걸로 침 (안 그러면 지우자마자 또 씀)
                 hg = mins(lg, stamp()) / 60 if lg else 72
-                if ig_knows_me(cfg, pid) and not any(o.get('op') == 'guest' and o['g'].get('host') == 'me' for o in ops) and hg > 36 and random.random() < min(0.5, (hg - 36) / 96):
+                if ig_knows_me(cfg, pid) and not any(o.get('op') == 'guest' and o['g'].get('host') == 'me' for o in ops) and hg > 120 and random.random() < min(0.3, (hg - 120) / 480):        # 닷새는 지나야, 그 뒤로 조금씩
                     v = ig_guest(cfg, pid, {'guest': cy.guest()})
                     if v:
-                        cy.add_guest(pid, v, ops); print(f'[홈피] {pid} 방명록')
+                        cy.add_guest(pid, v, ops); ops.append({'op': 'gat', 'by': pid}); print(f'[홈피] {pid} 방명록')
                 if ig_knows_me(cfg, pid) and not any(i.get('host') == 'me' and i.get('by') == pid for i in cy.ilchon()) and random.random() < 0.15:      # 모르는 사이면 일촌평 · 방명록 안 남김
                     v = ig_ilchon(cfg, pid)
                     if v:
@@ -3133,6 +3133,9 @@ def apply_insta(ops):
     by = {x.get('id'): x for x in posts}
     for o in ops:
         if o.get('sb'):                 # Supabase에 이미 씀 (알림용)
+            continue
+        if o['op'] == 'gat':
+            data.setdefault('guest_at', {})[o['by']] = stamp()
             continue
         if o['op'] == 'frn':
             data['fr_notified'] = ((data.get('fr_notified') or []) + [o['id']])[-200:]
