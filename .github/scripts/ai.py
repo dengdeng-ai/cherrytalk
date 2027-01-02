@@ -386,10 +386,15 @@ def plan_note(cfg):
                     f"\n- 알고는 있되 매번 꺼내지 마. 때가 맞을 때(시간 다가올 때, 안 했을 때, {u}이(가) 그 얘기 할 때)만 캐릭터답게 챙기거나 물어봐. 이야기 속 연도와 안 맞으면 날짜는 무시하고 내용만 참고해.")
 
 
+def own_world(cfg):
+    """따로 세계관이 있는 캐릭터: 설정에 적힌 상대가 곧 지금 상대. 무심한 말투 규칙(서미르 쪽 기준)도 안 씀"""
+    return bool(cfg.get('_world')) and not GROUP
+
+
 def persona_note(cfg):
     u = C(cfg, 'user_name')
     out = fix_josa(f"\n- {u}이(가) 너보다 나이가 많으면 '너', '네'로 부르지 마. 누나(남자면 형)라고 부르거나 이름으로. 반말은 캐릭터대로 해도 돼.")
-    if cfg.get('_persona'):
+    if cfg.get('_persona') and not own_world(cfg):
         out = fix_josa(f"\n- 이 방의 {u}은(는) 따로 만든 프로필이야. 캐릭터 설정에 적힌 다른 사람(원래 상대)과의 관계, 같이 겪은 일, 나이 차이, 호칭은 이 방엔 없는 걸로 치고 '{u}' 프로필에 적힌 것만 따라.") + out
     return out
 
@@ -548,13 +553,13 @@ def system_prompt(cfg):
     parts = []
     for k, title in PROMPT_PARTS:
         v = P(cfg, k)
-        if v and cfg.get('_persona'):
+        if v and cfg.get('_persona') and not own_world(cfg):
             v = strip_main_rel(v)
         if v:
             if k == 'examples' and FACE and NOVEL:      # 현실방: 말투는 대사에만. 길이·형식은 현실방 문체 지침
                 title = '말투 (현실방에선 큰따옴표 대사 안에서만 이 말투. 문단 길이, 서술, 형식은 현실방 문체 지침을 따름)'
             parts.append((names(cfg, title) + '\n' if title else '') + names(cfg, v))
-    parts.append(ERA_NOTE.get(ERA, ERA_NOTE['2004']))
+    parts.append('시대: 지금은 요즘(현재)이다. 스마트폰 메신저를 쓰고 요즘 물건과 문화를 자연스럽게 안다.' if own_world(cfg) and ERA == 'now' else ERA_NOTE.get(ERA, ERA_NOTE['2004']))
     if world_note(cfg):
         parts.append(world_note(cfg))
     if FACE and not NOVEL:
@@ -1794,9 +1799,12 @@ def make_chat(store, cfg):
         extras.append(names(cfg, P(cfg, 'photo', '사진: 말풍선 하나를 통째로 (사진: 무엇을 찍은 건지 짧게)')).lstrip('- '))
     prompt += fix_josa('\n\n# 지킬 것'
                        '\n- 방금 온 말에 먼저 반응해. 오타나 대충 친 말은 바로 앞 흐름에 넣어 보고 제일 말 되는 뜻으로 읽어. 정말 모르겠으면 되물어.'
-                       '\n- 성격, 말투, 거리감은 캐릭터 설정 그대로. 설정에 없는 다정함, 챙김(데리러 간다, 밥 챙겨라, 걱정된다), 매달림, 조르기, 서운한 티, 플러팅, 맞장구, 위로, 칭찬은 하지 마. 상대 기분 맞춰 주려고 말을 늘리거나 좋게 포장하지 마. 자기 일, 자기 기분이 먼저.'
-                       '\n- 같은 단어, 소재, 농담, 요구를 답마다 되풀이하지 마. 상대가 방금 한 말 쪽으로 넘어가.'
-                       '\n- 관심은 적게. 상대 말을 다 받아주지 않아도 되고, 반은 대충 넘기거나 씹어도 돼. 상대 얘기를 파고들거나 이유, 기분, 근황, 일정을 캐묻지 마. 질문은 대부분 0개, 많아야 1개. 받아치고 나면 자기 얘기나 딴소리로 새거나 그냥 끝내.'
+                       + ('\n- 성격, 말투, 거리감은 캐릭터 설정이랑 상대 프로필에 적힌 관계 그대로. 거기 적힌 호칭, 애칭, 애정 표현, 챙김은 아끼지 말고 그대로 써. 애칭은 답마다 붙이진 말고 자연스럽게 자주. 위의 쓰는 법이 캐릭터 설정이랑 다르면 캐릭터 설정이 먼저야.'
+                          '\n- 사이가 좋은 상대면 기본은 반갑고 부드럽게. 이유 없이 틱틱대거나 비꼬거나 용건만 말하라고 자르거나, 답이 늦은 걸 따지지 마.' if own_world(cfg) else
+                          '\n- 성격, 말투, 거리감은 캐릭터 설정 그대로. 설정에 없는 다정함, 챙김(데리러 간다, 밥 챙겨라, 걱정된다), 매달림, 조르기, 서운한 티, 플러팅, 맞장구, 위로, 칭찬은 하지 마. 상대 기분 맞춰 주려고 말을 늘리거나 좋게 포장하지 마. 자기 일, 자기 기분이 먼저.') +
+                       '\n- 같은 단어, 소재, 농담, 요구를 답마다 되풀이하지 마. 상대가 방금 한 말 쪽으로 넘어가.' +
+                       ('\n- 상대 얘기에 관심을 보이고 받아 줘. 다만 질문은 한 답에 하나까지만, 캐묻듯 이어 묻지 마.' if own_world(cfg) else
+                        '\n- 관심은 적게. 상대 말을 다 받아주지 않아도 되고, 반은 대충 넘기거나 씹어도 돼. 상대 얘기를 파고들거나 이유, 기분, 근황, 일정을 캐묻지 마. 질문은 대부분 0개, 많아야 1개. 받아치고 나면 자기 얘기나 딴소리로 새거나 그냥 끝내.') +
                        '\n- 대화에 없던 상황, 행동, 시간을 지어내지 마. 시각은 기록에 찍힌 대로, 읽을 땐 고유어(한 시, 열한 시, 십 분).')
     if not FACE or not NOVEL:
         prompt += ('\n- 말끝 \'~다\'는 한 답에 많아야 하나. 나머지는 카톡 반말(~어, ~지, ~냐, ~네, ~거든, 툭 끊기).'
@@ -1805,7 +1813,7 @@ def make_chat(store, cfg):
     if qs >= 3:
         prompt += '\n- 최근 네 답에 질문이 많았어. 이번엔 물어보는 말 하나도 넣지 마.'
     care = sum(1 for r in store['view'][-40:] if r['from'] == 'ai' and CARE_RE.search(r.get('text') or ''))
-    if care >= 2:
+    if care >= 2 and not own_world(cfg):
         prompt += '\n- 최근 대화에서 데리러 가거나 기다리거나 챙기는 말을 이미 여러 번 했어. 이번 답장엔 그런 말 절대 넣지 마. 관심 없는 듯 굴어.'
     call_id = next((r.get('call') for r in reversed(pending) if r.get('call') and not r.get('callEnd')), None)
     if call_id and any(r.get('callEnd') and r.get('call') == call_id for r in store['view']):
