@@ -2901,9 +2901,9 @@ def ig_guest_char(cfg, pid, host, rel, old):
 def ig_greply(cfg, pid, g, who=None):
     """그 캐릭터 홈피 방명록에 남은 글 → 주인 답글"""
     u = who or C(cfg, 'user_name')
-    text, _ = ig_ask(cfg, pid, fix_josa(f"# 할 일\n{u}이(가) 네 미니홈피 방명록에 글을 남겼어. 홈피 주인으로 답글을 달아.\n- 남긴 글: {g.get('text')}\n\n# 형식\n답글: (한두 줄)"))
+    text, _ = ig_ask(cfg, pid, fix_josa(f"# 할 일\n{u}이(가) 네 미니홈피 방명록에 글을 남겼어. 홈피 주인으로 답글을 달지 정해.\n- 남긴 글: {g.get('text')}\n- 네 성격이면 굳이 답 안 할 글이면 비워. 답할 거면 성격대로 짧게. 친절하게 응대하거나 고맙다고 인사치레하지 마(원래 그런 성격이면 괜찮아).\n\n# 형식\n답글: (달 거면 한두 줄, 안 달면 비워)"))
     v = ig_field(text, '답글')
-    return '' if v in ('', '없음', '(없음)') else v[:300]
+    return '' if v in ('', '없음', '(없음)', '비워', '(비워)', '비움') else v[:300]
 
 
 def ig_ilchon(cfg, pid):
@@ -3104,7 +3104,9 @@ def make_insta(cfg, act='sync'):
     IG_NOW = False
     for g in cy.guest()[:60]:          # 캐릭터 홈피 방명록에 남은 글 → 주인 답글
         if g.get('by') != g.get('host') and g.get('host') in pp and not g.get('answered') and g.get('text'):
-            r = ig_greply(cfg, g['host'], g, who=g.get('by_name'))
+            mob = str(g.get('by')).startswith('mob:')
+            p = 1 if g.get('by') == 'me' else (0.08 if g['host'] == 'main' else 0.3) if mob else 0.35        # 남이 남긴 글엔 가끔만 (메인은 모르는 사람 글 거의 무시)
+            r = ig_greply(cfg, g['host'], g, who=g.get('by_name')) if random.random() < p else ''
             cy.reply(g, r, ops)
     space = str(cfg.get('ig_space') or '').strip()
     if space:
