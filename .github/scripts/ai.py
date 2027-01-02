@@ -249,6 +249,7 @@ def person_cfg(cfg, pid):
     c['_world'] = pworld(cfg, pid)
     c['_pick'] = p.get('nai_pick') or ''
     c['mt_name'], c['mt_rule'] = p.get('mt_name') or '', p.get('mt_rule') or ''
+    c['mt_info'] = p.get('mt_info') or ''
     return c
 
 
@@ -812,6 +813,8 @@ def history(store, cfg, n=None, days=None):
                 return t.rstrip()
         if r.get('img'):
             return t + f"(사진을 보냄{' — 아래 첨부' if r.get('_new') else ''}) {r.get('caption') or r.get('text') or ''}".rstrip()
+        if r.get('sz'):
+            t += '(크게) ' if r['sz'] == 'big' else '(작게) '
         return t + r['text']
 
     me_row = next((x for x in rows if x.get('from') == 'me'), None)
@@ -1558,6 +1561,28 @@ def quote_items(items, qs, store, cfg):
     return out
 
 
+SIZE_RE = re.compile(r'^\s*\(\s*(크게|작게)\s*\)\s*(?=\S)')
+
+
+def size_item(item):
+    """'(크게) 말' · '(작게) 말' → 글자를 키우거나 줄인 말풍선"""
+    m = SIZE_RE.match(item.get('text') or '')
+    if m:
+        item['text'] = item['text'][m.end():].strip()
+        if not solo(item['text']):
+            item['sz'] = 'big' if m.group(1) == '크게' else 'small'
+    return item
+
+
+def code_name(cfg, me=False):
+    """'코드네임: …' 이 적혀 있으면 그 이름, 없으면 평소 이름"""
+    for t in ([P(cfg, 'user')] if me else [cfg.get('mt_info'), P(cfg, 'character')]):
+        m = re.search(r'''코드\s*네임\s*\**\s*[:：]\s*\**\s*['"‘’“”]?([^\n,.(（/·|'"‘’“”*]{1,16})''', str(t or ''))
+        if m:
+            return m.group(1).strip()
+    return C(cfg, 'user_name' if me else 'ai_name')
+
+
 def money_item(item):
     """'(송금: 30000원, 메모)' 말풍선 → 송금 카드"""
     m = MONEY_RE.match(item.get('text') or '')
@@ -1901,6 +1926,7 @@ def make_chat(store, cfg):
     if not FACE and not call_id_peek(store, pending):
         extras.append(names(cfg, P(cfg, 'photo', '사진: 말풍선 하나를 통째로 (사진: 무엇을 찍은 건지 짧게)')).lstrip('- '))
         extras.append('음성메시지(손이 안 비거나, 지쳤거나, 글로 치기 애매한 말일 때): 말풍선 하나를 통째로 (음성메시지: 목소리 느낌 · 한 말). 예: (음성메시지: 숨찬 목소리로 · 나 방금 끝났어). 한 말은 입으로 한 그대로 한두 문장')
+        extras.append('글자 크기(소리치거나 신났을 때, 또는 속삭이거나 슬쩍 흘릴 때): 말풍선 맨 앞에 (크게) 또는 (작게). 예: (작게) 보고 싶다고. 한 답에 한 말풍선만')
         if ark_can_go(store, cfg):
             extras.append('임무 나가기(네가 있는 곳은 사람을 쉬지 않고 굴려서 호출이 잦아. 이건 가끔보다 자주 써도 돼): 나간다는 말을 하고 맨 마지막 줄에 (임무 투입). 이걸 안 썼으면 지금 나간다고 하지 마')
             if random.random() < .08:          # 대화 중에 갑자기 호출
@@ -1956,6 +1982,8 @@ def make_chat(store, cfg):
     if imgs:
         prompt += fix_josa(f'\n- {u}이(가) 사진을 보냈어 (첨부). 사진을 직접 보고 그 내용에 맞게 반응해.')
     pend_txt = ' '.join(str(r.get('text') or '') for r in (store.get('view') or store.get('chat') or [])[-12:] if r.get('from') == 'me')
+    if any(r.get('sz') and r.get('from') == 'me' for r in (store.get('view') or [])[-12:]):
+        prompt += fix_josa(f'\n- {u}의 메시지 앞에 (크게)가 있으면 글자를 커다랗게 키워 보낸 거야(소리치거나 신났거나 강조). (작게)는 글자를 아주 작게 줄여 보낸 거야(속삭임, 눈치 봄, 기어들어가는 말). 그 느낌까지 받아.')
     if VOICE.search(pend_txt):
         prompt += fix_josa(f'\n- {u}의 메시지가 (음성메시지: 목소리 느낌 · 한 말)이면 {u}이(가) 목소리로 녹음해서 보낸 거고, 너는 그걸 들었어. 한 말에 답하되 목소리에서 티 나는 게 있으면 알아챌 수 있어. 글자를 읽었다고 하지 마.')
     if re.search(r'\(\s*(선물|위치|일정|링크)\s*[:：]', pend_txt):
@@ -2211,6 +2239,8 @@ def make_chat(store, cfg):
         qtext, qmarks = (text, []) if call_id else quote_marks(text)
         items = [sticker_item(money_item({'id': new_id('a'), 'from': 'ai', 'text': b, 'at': at, 'model': model})) for b in bubbles(cfg, qtext, keep=bool(call_id))]
         items = quote_items(items, qmarks, store, cfg)
+    if not FACE and not call_id:
+        items = [size_item(x) for x in items]
     if ring:
         items.append({'id': new_id('a'), 'from': 'ai', 'text': '', 'at': stamp(), 'model': model, 'ring': new_id('c')})
     if call_id:
@@ -2453,6 +2483,7 @@ def make_first(store, cfg):
         print('[먼저 연락] 전화를 걺', flush=True)
         return {'chat': [{'id': new_id('a'), 'from': 'ai', 'text': '', 'at': at, 'model': model, 'first': True, 'ring': new_id('c')}]}
     items = draw_photos(cfg, [{'id': new_id('a'), 'from': 'ai', 'text': b, 'at': at, 'model': model, 'first': True} for b in bubbles(cfg, text)])
+    items = [size_item(x) for x in items]
     if go_now and items:
         items.append(dict(ark_go(store, cfg, model), first=True))
     return {'chat': items}
@@ -3688,11 +3719,11 @@ def push(cfg, patch):
         return                              # 통화 중 대사는 알림 안 보냄
     if patch.get('chat'):
         # 말풍선마다 알림 하나씩 (카톡처럼). 첫 알림에 답장 내용을 실어서 앱이 바로 띄우게
-        keep = ('id', 'from', 'who', 'text', 'at', 'img', 'land', 'caption', 'money', 'sticker', 'amb', 'call', 'ring', 'state', 'rc', 'first', 'model', 'aff', 'affn', 'affs', 'reply', 'mt', 'ark')
+        keep = ('id', 'from', 'who', 'text', 'at', 'img', 'land', 'caption', 'money', 'sticker', 'amb', 'call', 'ring', 'state', 'rc', 'first', 'model', 'aff', 'affn', 'affs', 'reply', 'mt', 'ark', 'sz')
         extra = {'items': [{k: r[k] for k in keep if k in r} for r in patch['chat']], 'upto': patch.get('answered_upto') or '',
                  'react': patch.get('react'), 'got': patch.get('got')}
         for i, r in enumerate([r for r in patch['chat'] if r.get('from') != 'me'][:8]):
-            t = f"{C(cfg, 'ai_name')} 수치 {r['ark'].get('n')}%. 비상 안정화실 이송. 전속 가이드 출석 요망" if (r.get('ark') or {}).get('k') == 'call' else '임무 투입' if r.get('ark') else '음성메시지' if VOICE_ONE.fullmatch(r.get('text') or '') else '음성통화' if r.get('ring') else '사진' if (r.get('img') or PHOTO.fullmatch(r.get('text') or '')) else ('송금' if r.get('money') else '오목' if r.get('omok') else ('이모티콘' if r.get('sticker') else (r.get('text') or '')))
+            t = f"{code_name(cfg)} 수치 {r['ark'].get('n')}%. 비상 안정화실 이송. 전속 가이드 출석 요망" if (r.get('ark') or {}).get('k') == 'call' else '임무 투입' if r.get('ark') else '음성메시지' if VOICE_ONE.fullmatch(r.get('text') or '') else '음성통화' if r.get('ring') else '사진' if (r.get('img') or PHOTO.fullmatch(r.get('text') or '')) else ('송금' if r.get('money') else '오목' if r.get('omok') else ('이모티콘' if r.get('sticker') else (r.get('text') or '')))
             m0 = {'title': (f"{cfg.get('_world') or ''} 긴급 호출".strip() if (r.get('ark') or {}).get('k') == 'call' else who(cfg, r) if GROUP else room_name), 'body': t, 'room': ROOM or 'main', 'tag': r.get('id')}
             if GROUP:
                 m0['sub'] = room_name
@@ -3816,13 +3847,13 @@ def board_who(cfg):
     for pid in (cfg.get('people') or {}):
         if pworld(cfg, pid) == w and not ((cfg['people'][pid]) or {}).get('removed'):
             pc = person_cfg(cfg, pid)
-            out.append(f"## {C(pc, 'ai_name')}\n" + clip(names(cfg, str(P(pc, 'character') or '')), 700) + (('\n' + clip(names(cfg, str(P(pc, 'rels') or '')), 500)) if P(pc, 'rels') else ''))
+            out.append(f"## {code_name(pc)}\n" + clip(names(cfg, str(P(pc, 'character') or '')), 700) + (('\n' + clip(names(cfg, str(P(pc, 'rels') or '')), 500)) if P(pc, 'rels') else ''))
     return '\n\n'.join(out)
 
 
 def board_news(cfg):
     """요 며칠 겉으로 드러난 일만 (임무, 이송). 둘이 나눈 얘기는 게시판이 모름"""
-    a, out = C(cfg, 'ai_name'), []
+    a, out = code_name(cfg), []
     for r in sorted((r for ch in same_rooms(load_store(), cfg) for r in ch if r.get('ark') and not r.get('hid')), key=lambda r: r['at'])[-6:]:
         t = {'out': f'{a} 임무 투입', 'back': f'{a} 임무 중에 폭주해서 제압팀 출동' if r['ark'].get('bad') else f'{a} 임무에서 복귀', 'burst': f'{a} 폭주 직전까지 감', 'call': f'{a} 수치 80 넘어서 긴급 호출 울림', 'ward': f'{a} 비상 안정화실로 이송됨'}.get(r['ark'].get('k'))
         if t and (mins(r['at'], stamp()) or 0) < 3 * 1440:

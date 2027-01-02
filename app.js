@@ -4170,12 +4170,17 @@
     var a = n >= 95 ? '격리 검토. 전속 가이드 즉시 호출.' : n >= 80 ? '임무 투입 제한. 즉시 가이딩 요망.' : n >= 50 ? '수치 상승 중. 48시간 내 가이딩 권장.' : '이상 없음. 현 상태 유지.';
     return a + (sy !== '' && +sy < 30 ? ' 동기화율 기준 미달로 재배정 대상이나, 실측 가이딩 효율은 상위권. 원인 불명.' : '');
   }
+  function codeOf(t) { var m = /코드\s*네임\s*\**\s*[:：]\s*\**\s*['"‘’“”]?([^\n,.(（/·|'"‘’“”*]{1,16})/.exec(String(t || '')); return m ? m[1].trim() : ''; }
+  function arkName(pid) {        // 아이기스 화면에 뜨는 이름: '코드네임: …' 이 적혀 있으면 그걸로, 없으면 친구 이름
+    var me = pid === 'me' || String(pid).indexOf('me:') === 0, o = pid === 'me' || pid === 'main' ? cfg : me ? persona(pid) || {} : people()[pid] || {};
+    return (me ? codeOf(pid === 'me' ? (cfg.prompt || {}).user : o.info) : codeOf(o.mt_info) || codeOf((o.prompt || {}).character)) || pname(pid);
+  }
   function arkCard(m) {
     var k = m.ark, r = room, x = roomInfo(r), o = arkWho(r), me = roomMe(r), call = k.k === 'call';
     var row = function (a, b) { return '<div><span>' + esc(a) + '</span><b>' + esc(b) + '</b></div>'; };
     return '<div class="arkc' + (call ? ' call' : '') + '" data-id="' + esc(m.id) + '" id="m-' + esc(m.id) + '"' + '' + '><div class="arkch"><b>' + (call ? '긴급 호출' : '정기 검진') + '</b><span>' + esc([o.world, dayOf(m.at).replace(/-/g, '.')].filter(Boolean).join(' · ')) + '</span></div>'
-      + (call ? '<p>' + esc(pname(x.pid)) + ' 수치 ' + (+k.n) + '%. 비상 안정화실로 이송합니다. 전속 가이드는 즉시 출석 바랍니다.</p><button type="button" data-arkgo>비상 안정화실로 가기</button>'
-        : row('대상', pname(x.pid)) + row('전속 가이드', pname(me === 'me' ? 'me' : me)) + row((o.mt_name || '수치'), (+k.n) + '% · ' + arkStage(+k.n)) + (k.sync !== '' && k.sync != null ? row('동기화율', k.sync + '%') : '') + '<p>' + esc(k.note || '') + '</p>') + '</div>';
+      + (call ? '<p>' + esc(arkName(x.pid)) + ' 수치 ' + (+k.n) + '%. 비상 안정화실로 이송합니다. 전속 가이드는 즉시 출석 바랍니다.</p><button type="button" data-arkgo>비상 안정화실로 가기</button>'
+        : row('대상', arkName(x.pid)) + row('전속 가이드', arkName(me)) + row((o.mt_name || '수치'), (+k.n) + '% · ' + arkStage(+k.n)) + (k.sync !== '' && k.sync != null ? row('동기화율', k.sync + '%') : '') + '<p>' + esc(k.note || '') + '</p>') + '</div>';
   }
   function arkRooms(r) { var x = roomInfo(r), me = roomMe(r); return roomList().filter(function (y) { return !y.group && !y.self && y.pid === x.pid && roomMe(y.id) === me; }).map(function (y) { return y.id; }).concat([r]).filter(function (v, i, a) { return a.indexOf(v) === i; }); }
   function arkAway(r) {        // 임무 나가 있으면 { id(방), m(기록) }
@@ -4239,6 +4244,7 @@
       var m = /^[\s\-*•]*([^:：]{1,12}?)\s*[:：]\s*(.+?)\s*$/.exec(l); if (!m) return;
       var k = m[1].replace(/\*/g, '').trim(), v = m[2].replace(/\*/g, '').trim(), g = /^징조\s*(\d+)/.exec(k);
       if (g) { out.sign.push([+g[1], v]); return; }
+      if (/^코드\s*네임$/.test(k)) return;        // 위에 이름으로 뜸
       if (k === '등급' && !out.grade) { out.grade = v; return; }
       if (own || (/^(속성|능력|능력명|소속)$/.test(k) && v.length <= 24)) out.rows.push([k, v]);
     });
@@ -4337,8 +4343,8 @@
     F.classList.add('bdv'); if (still) F.classList.add('still'); inGo(r, F);
     $('.top', F).insertAdjacentHTML('beforeend', inTabs(r, 'st'));
     box.innerHTML = '<div class="mon ' + arkTone(n) + '"><canvas aria-hidden="true"></canvas><div aria-label="' + esc(v.name) + '"><strong>' + (n == null ? '-' : n) + '</strong><p><b>' + arkStage(n) + '</b>' + (sg ? '<span>' + esc(sg[1]) + '</span>' : '') + '</p></div></div>'
-      + '<div class="inw"><h2>' + esc(pname(x.pid)) + '</h2>' + (inf.grade ? '<span>' + esc(inf.grade) + '</span>' : '') + '</div>'
-      + '<dl class="ina">' + inf.rows.map(function (q) { return row(q[0], q[1]); }).join('') + row('전속 가이드', pname(me === 'me' ? 'me' : me)) + (sy !== '' ? row('동기화율', sy + '%') : '') + (aw || n >= 80 ? row('근무 상태', aw ? '임무 중' : '임무 제한') : '') + '</dl>'
+      + '<div class="inw"><h2>' + esc(arkName(x.pid)) + '</h2>' + (inf.grade ? '<span>' + esc(inf.grade) + '</span>' : '') + '</div>'
+      + '<dl class="ina">' + inf.rows.map(function (q) { return row(q[0], q[1]); }).join('') + row('전속 가이드', arkName(me)) + (sy !== '' ? row('동기화율', sy + '%') : '') + (aw || n >= 80 ? row('근무 상태', aw ? '임무 중' : '임무 제한') : '') + '</dl>'
       + (lg.length ? '<section class="ins"><h3>기록</h3>' + lg.map(function (q) { return '<div><small>' + inDate(q[0]) + '</small><b>' + esc(q[1]) + '</b><span>' + (q[2] == null ? '' : q[2] + '%') + '</span></div>'; }).join('') + '</section>' : '');
     var AI = { out: '<path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5"/>', back: '<path d="M19 12H6M11 6.5L5.5 12l5.5 5.5"/>', ward: '<path d="M12 3.5l7 3v5c0 4.4-3 7.6-7 9-4-1.4-7-4.6-7-9v-5zM12 8.5v7M8.5 12h7"/>', guide: '<path d="M12 19.5s-7.5-4.5-7.5-9.7A4.2 4.2 0 0 1 12 7.3a4.2 4.2 0 0 1 7.5 2.5c0 5.2-7.5 9.7-7.5 9.7z"/>', check: '<path d="M3.5 12.5h4l2.3-5.5 3.8 11 2.3-5.5h4.6"/>', burst: '<path d="M13 3.5L6 13.5h5l-1 7 7-10h-5z"/>' };
     var ab = function (k, t, d) { return '<button type="button" data-ak="' + k + '"' + dis(d) + '><svg viewBox="0 0 24 24">' + AI[k] + '</svg>' + t + '</button>'; };
@@ -4491,7 +4497,7 @@
       var meta = (showT || unr) ? '<div class="meta">' + unr + (showT ? '<span>' + timeLabel(m.at) + '</span>' : '') + '</div>' : '';
       var retry = me && failed[m.id] && (m._src || m) === lastMe ? '<button class="retry" type="button" data-retry="1" aria-label="다시 요청"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4v4h-4"/></svg></button>' : '';
       var pic = !me ? '<div class="pic">' + (first ? '<div class="av" data-pid="' + esc(spk) + '"></div>' : '') + '</div>' : '';
-      h.push('<div class="row ' + (me ? 'me' : 'him') + (first ? ' first' : '') + '" id="m-' + esc(m.id) + '">' + pic + body + meta + retry + '</div>');
+      h.push('<div class="row ' + (me ? 'me' : 'him') + (first ? ' first' : '') + (m.sz === 'big' ? ' szb' : m.sz === 'small' ? ' szs' : '') + '" id="m-' + esc(m.id) + '">' + pic + body + meta + retry + '</div>');
     });
     var vi = !busy && verInfo();
     if (vi) { var vk = vi.vs.indexOf(vi.cur); h.push('<div class="verpg"><button type="button" data-ver="-1"' + (vk ? '' : ' disabled') + ' aria-label="이전 답"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><span>' + (vk + 1) + ' / ' + vi.vs.length + '</span><button type="button" data-ver="1"' + (vk < vi.vs.length - 1 ? '' : ' disabled') + ' aria-label="다음 답"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>'); }
@@ -4531,7 +4537,27 @@
   });
   // 보내기 눌러도 키보드 안 내려가게 (입력칸에서 초점이 안 빠지게)
   bSend.addEventListener('mousedown', function (e) { e.preventDefault(); });
+  // 전송 꾹: 크게 · 작게 보내기 (아이메시지처럼)
+  var szNext = '', szHeld = false, szT = 0;
+  function szClose() { var p = $('#szPop'); if (p) p.remove(); document.removeEventListener('pointerdown', szOut, true); }
+  function szOut(e) { if (!e.target.closest('#szPop')) { szClose(); } }
+  function szOpen() {
+    if (!tIn.value.trim() || stkPick || roomInfo(room).face) return;
+    szClose(); szHeld = true; haptic();
+    var p = document.createElement('div'), r = bSend.getBoundingClientRect(), v = $('#vChat').getBoundingClientRect(), z = v.width / ($('#vChat').offsetWidth || 1) || 1;
+    p.id = 'szPop'; p.innerHTML = '<button type="button" data-sz="big">크게</button><button type="button" data-sz="small">작게</button>';
+    p.style.right = ((v.right - r.right) / z) + 'px'; p.style.bottom = ((v.bottom - r.top) / z + 10) + 'px';
+    p.addEventListener('mousedown', function (e) { e.preventDefault(); });
+    var pick = function (e) { var b = e.target.closest('[data-sz]'); if (!b) return; e.preventDefault(); szNext = b.dataset.sz; szClose(); haptic(); $('#fChat').requestSubmit(); szNext = ''; tIn.focus(); };
+    p.addEventListener('touchend', pick, { passive: false }); p.addEventListener('click', pick);
+    $('#vChat').appendChild(p); setTimeout(function () { document.addEventListener('pointerdown', szOut, true); }, 0);
+  }
+  bSend.addEventListener('pointerdown', function (e) { szHeld = false; clearTimeout(szT); if (!bSend.disabled && !(e.button > 0)) szT = setTimeout(szOpen, 400); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (k) { bSend.addEventListener(k, function () { clearTimeout(szT); }); });
+  bSend.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  bSend.addEventListener('click', function (e) { if (szHeld) { szHeld = false; e.preventDefault(); } });
   bSend.addEventListener('touchend', function (e) {
+    clearTimeout(szT); if (szHeld) { szHeld = false; e.preventDefault(); return; }
     if (bSend.disabled) return;
     e.preventDefault(); $('#fChat').requestSubmit(); tIn.focus();
   }, { passive: false });
@@ -4551,7 +4577,7 @@
       v.split(/(\*[^*\n]+\*)/).map(function (x) { return x.trim(); }).filter(Boolean).forEach(function (seg) { send({ text: seg }); });
       return;
     }
-    var ex = { text: v }; if (replyTo) { ex.reply = replyTo; setReply(null); } send(ex);
+    var ex = { text: v }; if (szNext) ex.sz = szNext; if (replyTo) { ex.reply = replyTo; setReply(null); } send(ex);
   });
   // ---------------------------------------------------------------- 이모티콘
   var STK = [{"id": "d01", "name": "등돌림"}, {"id": "d02", "name": "백허그"}, {"id": "d03", "name": "광기 질주"}, {"id": "d04", "name": "출근완"}, {"id": "d05", "name": "퇴그니 ㅎㅎ"}, {"id": "d06", "name": "초롱초롱"}, {"id": "d07", "name": "선글라스 통화"}, {"id": "d08", "name": "엎드려 흐뭇"}, {"id": "d09", "name": "식은땀"}, {"id": "d10", "name": "들썩들썩"}, {"id": "d11", "name": "긁적"}, {"id": "d12", "name": "헤드폰"}, {"id": "d13", "name": "Hi"}, {"id": "d14", "name": "꼭 가야됩니까"}, {"id": "d15", "name": "근육 자랑"}, {"id": "d16", "name": "삿대질 싸움"}, {"id": "d17", "name": "뿌듯"}, {"id": "d18", "name": "물벼락"}, {"id": "d19", "name": "뿌아앙 오열"}, {"id": "d20", "name": "혼자 뚱뚱"}, {"id": "d21", "name": "손하트"}, {"id": "d22", "name": "신나는 춤"}, {"id": "d23", "name": "엄지척"}, {"id": "d24", "name": "째려봄"}, {"id": "d25", "name": "발악"}, {"id": "d26", "name": "엉엉"}, {"id": "d27", "name": "시무룩"}, {"id": "d28", "name": "눈물"}, {"id": "d29", "name": "어깨 으쓱"}, {"id": "d30", "name": "기둥 뒤 엿보기"}, {"id": "d31", "name": "졸림"}, {"id": "d32", "name": "훌쩍"}, {"id": "d33", "name": "토닥토닥"}, {"id": "d34", "name": "빡쳐서 돌진"}], stkPick = null;
