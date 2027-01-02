@@ -635,9 +635,14 @@ def gemini(model_list, system, prompt, max_tokens=4096, temperature=0.95, think_
         body.pop('temperature', None)
     errors = []
     temp = body.get('temperature')
+    base = dict(body)
     for model in model_list:
-        body['model'] = model
-        if temp is not None:
+        body = dict(base, model=model)
+        if re.search(r'-5-6$', model):      # 5.6부터 생각하기를 못 끔. 꺼 둔 일은 제일 얕게, 생각할 몫만큼 길이를 더 줌. temperature 는 안 받음
+            body.pop('temperature', None)
+            if think_level == 'off':
+                body.update(thinking={'type': 'adaptive'}, output_config={'effort': 'low'}, max_tokens=max_tokens + 4000)
+        elif temp is not None:
             body['temperature'] = temp
         for attempt in range(4):
             req = urllib.request.Request(

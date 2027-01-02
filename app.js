@@ -5967,7 +5967,7 @@
   ];
   function get(o, k) { return k.split('.').reduce(function (a, p) { return a == null ? undefined : a[p]; }, o); }
   function set(o, k, v) { var ps = k.split('.'), last = ps.pop(); ps.forEach(function (p) { if (!o[p] || typeof o[p] !== 'object') o[p] = {}; o = o[p]; }); o[last] = v; }
-  var AI_MODELS = [['claude-fable-5-2', 'Fable 5.2'], ['claude-opus-5-5', 'Opus 5.5'], ['claude-sonnet-5-5', 'Sonnet 5.5'], ['claude-haiku-5-5', 'Haiku 5.5'],
+  var AI_MODELS = [['claude-fable-5-2', 'Fable 5.2'], ['claude-opus-5-6', 'Opus 5.6'], ['claude-sonnet-5-6', 'Sonnet 5.6'], ['claude-opus-5-5', 'Opus 5.5'], ['claude-sonnet-5-5', 'Sonnet 5.5'], ['claude-haiku-5-5', 'Haiku 5.5'],
     ['claude-fable-5-1', 'Fable 5.1'], ['claude-fable-5', 'Fable 5'], ['claude-opus-5', 'Opus 5'], ['claude-sonnet-5', 'Sonnet 5'],
     ['claude-opus-4-8', 'Opus 4.8'], ['claude-opus-4-7', 'Opus 4.7'], ['claude-opus-4-6', 'Opus 4.6'], ['claude-sonnet-4-6', 'Sonnet 4.6'],
     ['claude-opus-4-5', 'Opus 4.5'], ['claude-sonnet-4-5', 'Sonnet 4.5'], ['claude-haiku-4-5', 'Haiku 4.5'], ['claude-opus-4-1', 'Opus 4.1']];
@@ -6048,8 +6048,9 @@
       }).join('') + '</div></div>';
   }
   // 토큰 사용량 (가격: 100만 토큰당 달러 · 입력, 출력, 캐시 읽기, 캐시 쓰기)
-  var PRICE = { opus: [4, 20, 0.2, 5], sonnet: [2, 10, 0.1, 2.5], haiku: [1, 5, 0.1, 1.25] };
-  function priceOf(model) { var k = Object.keys(PRICE).find(function (x) { return String(model).indexOf(x) >= 0; }); return PRICE[k || 'opus']; }
+  var PRICE = [[/fable-5-2/, [8, 40, 0.2, 10]], [/fable-5-1/, [10, 50, 0.25, 12.5]], [/fable/, [10, 50, 1, 12.5]], [/opus-5-[56]/, [4, 20, 0.2, 5]], [/opus-4-1/, [15, 75, 1.5, 18.75]], [/opus/, [5, 25, 0.5, 6.25]],
+    [/sonnet-5-[56]/, [2, 10, 0.1, 2.5]], [/sonnet-5/, [2, 10, 0.2, 2.5]], [/sonnet/, [3, 15, 0.3, 3.75]], [/haiku-5-5/, [0.1, 0.5, 0.01, 0.125]], [/haiku/, [1, 5, 0.1, 1.25]]];
+  function priceOf(model) { var k = PRICE.find(function (x) { return x[0].test(String(model)); }); return k ? k[1] : [4, 20, 0.2, 5]; }
   function costOf(model, u) { var p = priceOf(model); return ((u.in || 0) * p[0] + (u.out || 0) * p[1] + (u.cr || 0) * p[2] + (u.cw || 0) * p[3]) / 1e6; }
   function nTok(n) { n = +n || 0; return n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : String(n); }
   async function renderUsage() {
