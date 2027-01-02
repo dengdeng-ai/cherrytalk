@@ -2148,20 +2148,38 @@ html.kt #vChat.ark:not(.novel) .row.me .b{background:var(--mine)!important;color
 html:not(.pc) #vChat.mton .chat-top .ttl{transform:translateY(-5px)}
 html.pc .mtb{position:static;transform:none;flex:none;min-width:0;height:34px;line-height:34px;font-size:13px}
 html.pc #vChat.mton .chat-top{padding-bottom:8px}
-.arkb,.arkc.call{--ak:#8fb7ff;background:#07090d;color:#f3f5f7}
-.arkb.warm{--ak:#f0b45c}
-.arkb.hot,.arkc.call{--ak:#ff6b5e}
-.layer.mid .box.arkb{max-width:360px;gap:0;padding:34px 0 16px;border:0;border-radius:30px;overflow:hidden}
-.arkv{position:relative;display:grid;place-items:center;height:170px}
-.arkv svg{position:absolute;inset:0;width:100%;height:100%}
-.arkv path{fill:none;stroke:var(--ak);stroke-width:1.4;stroke-linejoin:round;vector-effect:non-scaling-stroke;opacity:.6}
-.arkv strong{position:relative;font-size:104px;line-height:1;font-weight:200;letter-spacing:-.05em;font-variant-numeric:tabular-nums;text-shadow:0 0 18px #07090d,0 0 8px #07090d}
-.arkb p{display:flex;justify-content:center;gap:12px;margin:14px 0 26px;font-size:14px}
-.arkb p b{font-weight:600;color:var(--ak)}
-.arkb p span{color:#8a94a3}
-.arka{display:flex;justify-content:center;padding:0 14px}
-.arka button{flex:1 1 auto;min-height:48px;padding:0 4px;border:0;border-radius:14px;background:none;color:#e3e8ee;font-size:15px;font-weight:500;white-space:nowrap}
-.arka button:active{background:#1a1f28}
+.arkc.call{--ak:#ff6b5e;background:#07090d;color:#f3f5f7}
+.layer.arkl{--ak:#4fd3cc;flex-direction:column;align-items:center;justify-content:flex-start;background:#070b10;color:#eef3f6;padding:env(safe-area-inset-top) 0 calc(16px + env(safe-area-inset-bottom));animation:arkin .28s ease-out;overflow:hidden}
+.layer.arkl.warm{--ak:#f3b75d}
+.layer.arkl.hot{--ak:#ff6b5e}
+@keyframes arkin{from{opacity:0}}
+.arkbg{position:absolute;inset:-40px;width:auto!important;height:auto!important;border-radius:0!important;opacity:.28;filter:blur(34px) saturate(1.15);background-color:transparent!important;pointer-events:none}
+.arkbg img{width:100%;height:100%;object-fit:cover}
+.arkbg svg,.arkbg.noimg{display:none}
+.layer.arkl>:not(.arkbg){position:relative;z-index:1}
+.arkx{align-self:flex-end;flex:none;display:grid;place-items:center;width:48px;height:44px;margin:4px 8px 0;padding:0;border:0;background:none;color:#b4bfc9}
+.arkx svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
+.arkb{flex:0 1 auto;min-height:0;overflow-y:auto;margin:auto 0;width:calc(100% - 36px);max-width:400px;border:1px solid color-mix(in srgb,var(--ak) 45%,transparent);border-radius:3px;background:rgba(7,11,16,.62)}
+.arkh{display:flex;align-items:center;gap:14px;padding:16px 18px;border-bottom:1px solid rgba(255,255,255,.1)}
+.arkp{flex:none;width:58px;height:58px;border-radius:3px!important;overflow:hidden;background:#1b2530}
+.arkp img{width:100%;height:100%;object-fit:cover;border-radius:0!important}
+.arkh b{display:block;font-size:20px;line-height:1.3;font-weight:700}
+.arkh div span{display:block;margin-top:2px;font-size:13.5px;color:var(--ak);font-weight:600}
+.arkm{padding:18px 0 6px}
+.arkm>div{display:flex;align-items:flex-end;gap:14px;padding:0 18px}
+.arkm strong{font-size:76px;line-height:.95;font-weight:200;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+.arkm small{margin-left:5px;font-size:24px;font-weight:300;letter-spacing:0;color:#9ba7b3}
+.arkm p{margin:0 0 5px;font-size:12.5px;line-height:1.5;color:#9ba7b3}
+.arkm p b{display:block;font-size:16px;font-weight:700;color:var(--ak)}
+.arkm canvas{display:block;width:100%;height:min(120px,16vh);margin-top:8px}
+.arkb dl{margin:0;padding:4px 18px 16px}
+.arkb dl div{display:flex;justify-content:space-between;gap:18px;padding:7px 0;font-size:14.5px;line-height:1.45}
+.arkb dt{flex:none;color:#9ba7b3}
+.arkb dd{margin:0;text-align:right;font-weight:600;word-break:keep-all}
+.arkb dl .on dd{color:var(--ak)}
+.arka{flex:none;display:flex;justify-content:center;width:100%;max-width:420px;padding:8px 16px 0}
+.arka button{flex:1 1 auto;min-height:50px;padding:0 4px;border:0;border-radius:3px;background:none;color:#eef3f6;font-size:16px;font-weight:600;white-space:nowrap}
+.arka button:active{background:rgba(255,255,255,.1)}
 .arka button:disabled{opacity:.3}
 .arkc{align-self:center;width:min(290px,84%);margin:14px auto;padding:18px 18px 16px;border-radius:22px;background:var(--his);color:var(--hisInk);font-size:13.5px}
 .arkch{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px}

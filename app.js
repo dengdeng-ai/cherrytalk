@@ -118,7 +118,7 @@
 
   // ------------------------------------------------------------ 겹창
   var layer = $('#layer');
-  function closeLayer() { layer.hidden = true; layer.className = 'layer'; layer.innerHTML = ''; layer.onclick = null; layer.style.height = ''; layer.style.bottom = ''; layer.style.transform = ''; }
+  function closeLayer() { if (layer.classList.contains('arkl')) setTimeout(syncBar, 0); layer.hidden = true; layer.className = 'layer'; layer.innerHTML = ''; layer.onclick = null; layer.style.height = ''; layer.style.bottom = ''; layer.style.transform = ''; }
   layer.addEventListener('click', function (e) { if (e.target === layer || e.target.classList.contains('ghost')) closePop(); });
   var hapEl = null;
   function haptic(force) {
@@ -355,7 +355,7 @@
         for (var hi = 0; hi < hits.length; hi++) { hv = hits[hi].closest('.view'); if (hv) { hit = hits[hi]; break; } }
         if (hv) { v = hv; el = hv.querySelector('.top') || hit; }
       }
-      var co = !PC && document.querySelector('.callov:not(.mini):not(.out)');        // 통화 화면이 덮고 있으면 그 색으로 (밝은 상단바가 어두운 통화 화면 위에 따로 뜨지 않게)
+      var co = !PC && (document.querySelector('.callov:not(.mini):not(.out)') || document.querySelector('.layer.arkl:not([hidden])'));        // 통화 화면이 덮고 있으면 그 색으로 (밝은 상단바가 어두운 통화 화면 위에 따로 뜨지 않게)
       [co, el, v, document.body].some(function (x) { if (!x) return false; var b = getComputedStyle(x).backgroundColor; if (b && b !== 'transparent' && !/rgba\([^)]*,\s*0\)$/.test(b)) { c = b; return true; } return false; });
       if (!c) return;
       if (!/^(rgb|#)/.test(c)) try {        // color-mix 같은 건 color(srgb 0.9 …)로 나와서 PC 앱이 검정으로 읽음 → rgb로
@@ -2598,7 +2598,7 @@
   $('#fAdd').onclick = function () { editFriend(null); };
   var MEKEY = { real: 'user_real', name: 'user_name', photo: 'user_photo', status: 'user_status', character: 'prompt.user', cover: 'user_cover', look: 'user_look', lookx: 'user_lookx', wear: 'user_wear' };
   function pcover(pid) { var pp = persona(pid); if (pp) return pp.cover; return pid === 'me' ? cfg.user_cover : pid === 'main' ? cfg.ai_cover : (people()[pid] || {}).cover; }
-  function fkey(pid, k) { if (pid === 'me') return MEKEY[k]; if (String(pid).indexOf('me:') === 0) return 'personas.' + pid.slice(3) + '.' + ({ character: 'info' }[k] || k); return pid === 'main' ? ({ name: 'ai_name', photo: 'ai_photo', status: 'status', nick: 'ai_nick', look: 'nai_look', lookx: 'nai_lookx', wear: 'nai_wear', cover: 'ai_cover', pick: 'nai_pick_main', mtn: 'mt_name', mtr: 'mt_rule', mts: 'mt_sync', mtk: 'mt_skin' }[k] || 'prompt.' + k) : 'people.' + pid + '.' + ({ name: 'ai_name', photo: 'ai_photo', status: 'status', nick: 'nick', look: 'nai_look', lookx: 'nai_lookx', wear: 'nai_wear', cover: 'cover', world: 'world', pick: 'nai_pick', mtn: 'mt_name', mtr: 'mt_rule', mts: 'mt_sync', mtk: 'mt_skin' }[k] || 'prompt.' + k); }
+  function fkey(pid, k) { if (pid === 'me') return MEKEY[k]; if (String(pid).indexOf('me:') === 0) return 'personas.' + pid.slice(3) + '.' + ({ character: 'info' }[k] || k); return pid === 'main' ? ({ name: 'ai_name', photo: 'ai_photo', status: 'status', nick: 'ai_nick', look: 'nai_look', lookx: 'nai_lookx', wear: 'nai_wear', cover: 'ai_cover', pick: 'nai_pick_main', mtn: 'mt_name', mtr: 'mt_rule', mts: 'mt_sync', mti: 'mt_info', mtk: 'mt_skin' }[k] || 'prompt.' + k) : 'people.' + pid + '.' + ({ name: 'ai_name', photo: 'ai_photo', status: 'status', nick: 'nick', look: 'nai_look', lookx: 'nai_lookx', wear: 'nai_wear', cover: 'cover', world: 'world', pick: 'nai_pick', mtn: 'mt_name', mtr: 'mt_rule', mts: 'mt_sync', mti: 'mt_info', mtk: 'mt_skin' }[k] || 'prompt.' + k); }
   function swipeDown(el, scroller, onClose) {
     var sy = 0, sx = 0, dy = 0, t0 = 0, on = false, dir = '';
     el.addEventListener('touchstart', function (e) {
@@ -3308,14 +3308,14 @@
         + '<div class="fld"><label for="feFace">현실방 문체 지침</label><textarea id="feFace"></textarea></div>'
         + '<div class="fld"><label for="feRels">관계</label><textarea id="feRels" placeholder="이름: 관계"></textarea></div>'
         + (pid === 'main' ? '' : '<div class="fld"><label for="feWn">세계관 이름</label><input id="feWn" maxlength="20"></div><div class="fld"><label for="feWt">세계관</label><textarea id="feWt"></textarea></div>')
-        + '<div class="fld"><label for="feMn">수치 이름</label><input id="feMn" maxlength="16"></div><div class="fld"><label for="feMs">동기화율</label><input id="feMs" type="number" inputmode="numeric" min="0" max="100"></div><div class="fld"><label for="feMr">수치 규칙</label><textarea id="feMr"></textarea></div><label class="sw">채팅방 전용 화면<input type="checkbox" id="feMk"></label>'
+        + '<div class="fld"><label for="feMn">수치 이름</label><input id="feMn" maxlength="16"></div><div class="fld"><label for="feMs">동기화율</label><input id="feMs" type="number" inputmode="numeric" min="0" max="100"></div><div class="fld"><label for="feMi">상태창 정보</label><textarea id="feMi"></textarea></div><div class="fld"><label for="feMr">수치 규칙</label><textarea id="feMr"></textarea></div><label class="sw">채팅방 전용 화면<input type="checkbox" id="feMk"></label>'
         + ((cfg.nai_styles || []).length ? '<div class="fld"><label for="feSt">그림체</label><select id="feSt">' + stOpts(cfg.nai_styles, isNew ? '' : pid === 'main' ? cfg.nai_pick_main : (people()[pid] || {}).nai_pick, '설정 따라가기') + '</select></div>' : '')
         + '<div class="fld"><label for="feLook">외모 태그</label><p>사진을 그림으로 그릴 때 본인이 나오면 들어가는 NovelAI 태그</p><textarea id="feLook"></textarea></div><div class="fld"><label for="feWear">의상 태그</label><textarea id="feWear" class="sm"></textarea></div><div class="fld"><label for="feLookX">웃을 때 태그</label><textarea id="feLookX" class="sm"></textarea></div>')
       + (!isNew && pid !== 'main' && pid !== 'me' ? '<div class="btns"><button class="btn del" type="button" id="feDel">' + (persona(pid) ? '멀티프로필 삭제' : '친구 삭제') + '</button></div>' : '') + '</div>';
     $('#feName').value = src.name || ''; if ($('#feReal')) $('#feReal').value = src.real || ''; if ($('#feNick')) $('#feNick').value = isNew ? '' : pnick(pid); $('#feStat').value = src.status || '';
     $('#feChar').value = src.prompt.character || ''; if ($('#feEx')) { $('#feEx').value = src.prompt.examples || ''; $('#feRule').value = src.prompt.rules || ''; $('#feFace').value = src.prompt.face || FACE_DEF[src.name || ''] || ''; } if ($('#feRels')) $('#feRels').value = src.prompt.rels != null ? src.prompt.rels : (REL_DEF[id] || '');
     if ($('#feLook')) $('#feLook').value = isNew ? '' : (pid === 'me' ? cfg.user_look : persona(pid) ? persona(pid).look : pid === 'main' ? cfg.nai_look : (people()[pid] || {}).nai_look) || '';
-    if ($('#feMn')) { var mo = isNew ? {} : pid === 'main' ? cfg : people()[pid] || {}; $('#feMn').value = mo.mt_name || ''; $('#feMr').value = mo.mt_rule || ''; $('#feMs').value = arkSync(mo); $('#feMk').checked = mo.mt_skin !== 'off'; }
+    if ($('#feMn')) { var mo = isNew ? {} : pid === 'main' ? cfg : people()[pid] || {}; $('#feMn').value = mo.mt_name || ''; $('#feMr').value = mo.mt_rule || ''; $('#feMs').value = arkSync(mo); $('#feMi').value = mo.mt_info || ''; $('#feMk').checked = mo.mt_skin !== 'off'; }
     if ($('#feWn')) {
       var wName = isNew ? '' : (people()[pid] || {}).world || ''; $('#feWn').value = wName; $('#feWt').value = (cfg.worlds || {})[wName] || '';
       $('#feWn').onchange = function () { var t = (cfg.worlds || {})[this.value.trim()]; if (t) { $('#feWt').value = t; grow($('#feWt')); } };      // 이미 있는 세계관 이름이면 내용을 불러옴
@@ -3363,7 +3363,7 @@
       vals.cover = cover;
       if ($('#feLook')) vals.look = $('#feLook').value.trim();
       if ($('#feLookX')) vals.lookx = $('#feLookX').value.trim();
-      if ($('#feMn')) { vals.mtn = $('#feMn').value.trim(); vals.mtr = $('#feMr').value.trim(); vals.mts = $('#feMs').value.trim(); vals.mtk = $('#feMk').checked ? '' : 'off'; }
+      if ($('#feMn')) { vals.mtn = $('#feMn').value.trim(); vals.mtr = $('#feMr').value.trim(); vals.mts = $('#feMs').value.trim(); vals.mti = $('#feMi').value.trim(); vals.mtk = $('#feMk').checked ? '' : 'off'; }
       if ($('#feSt')) vals.pick = $('#feSt').value;
       if ($('#feWear')) vals.wear = $('#feWear').value.trim();
       if ($('#feRel')) vals.rel = $('#feRel').value.trim();
@@ -4103,9 +4103,9 @@
     var x = roomInfo(room), A = $('#topAv');
     $('#vChat').classList.toggle('novel', !!x.novel); $('#vChat').classList.toggle('facechat', !!x.face && !x.novel); setTimeout(updSend, 0); mdlLabel();
     if (PC) {         // PC: 카톡처럼 왼쪽 위에 프사 + 이름, 아래 인원
-      $('#topName').innerHTML = '<span class="tn"></span><small class="ts"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.6"/><path d="M5 19.5c1-3.6 3.8-5.4 7-5.4s6 1.8 7 5.4"/></svg>' + (x.group ? x.members.length + 1 : 2) + (x.era === 'now' ? ' · 현대' : '') + (x.face ? ' · 현실' : '') + '</small>';
+      $('#topName').innerHTML = '<span class="tn"></span><small class="ts"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.6"/><path d="M5 19.5c1-3.6 3.8-5.4 7-5.4s6 1.8 7 5.4"/></svg>' + (x.group ? x.members.length + 1 : 2) + (x.era === 'now' && !arkWho(x.id).world ? ' · 현대' : '') + (x.face ? ' · 현실' : '') + '</small>';
       $('#topName .tn').textContent = x.name; A.hidden = false;
-    } else $('#topName').textContent = x.name + (x.group ? ' ' + (x.members.length + 1) : '') + (x.era === 'now' ? ' · 현대' : '') + (x.face ? ' · 현실' : '');
+    } else $('#topName').textContent = x.name + (x.group ? ' ' + (x.members.length + 1) : '') + (x.era === 'now' && !arkWho(x.id).world ? ' · 현대' : '') + (x.face ? ' · 현실' : '');
     if (!x.group && !PC) { var tn0 = $('#topName').textContent; $('#topName').innerHTML = '<span class="tnw"></span>'; $('#topName .tnw').textContent = tn0; }
     if (!x.group && PC) $('#topName .tn').insertAdjacentHTML('beforeend', '<button type="button" class="swpb" title="' + (x.face ? '문자방으로' : '현실방으로') + '" aria-label="' + (x.face ? '문자방으로' : '현실방으로') + '"><svg viewBox="0 0 24 24"><path d="M17 3.5l3.5 3.5-3.5 3.5"/><path d="M4 11.5v-1A3.5 3.5 0 0 1 7.5 7h13"/><path d="M7 20.5L3.5 17 7 13.5"/><path d="M20 12.5v1a3.5 3.5 0 0 1-3.5 3.5h-13"/></svg></button>');      // PC: 문자방 ↔ 현실방 버튼
     if (!x.group && !PC) ($('#topName .tnw') || $('#topName')).insertAdjacentHTML('beforeend', '<svg class="swp" viewBox="0 0 24 24"><path d="M17 3.5l3.5 3.5-3.5 3.5"/><path d="M4 11.5v-1A3.5 3.5 0 0 1 7.5 7h13"/><path d="M7 20.5L3.5 17 7 13.5"/><path d="M20 12.5v1a3.5 3.5 0 0 1-3.5 3.5h-13"/></svg>');
@@ -4138,7 +4138,7 @@
   // ------------------------------------------------------------ 세계관 상태창 (수치를 쓰는 캐릭터만)
   var ARK_T = ['손 잡기', '이마 맞대기', '안기', '입맞춤'];
   function arkLabel(k, r) { return k.k === 'out' ? '임무 투입' : k.k === 'back' ? '임무 종료' : k.k === 'guide' ? '가이딩 · ' + (k.t || '') : k.k === 'check' ? '정기 검진' : k.k === 'call' ? '긴급 호출' : '폭주'; }
-  function arkWho(r) { var x = roomInfo(r); return x.pid === 'main' ? cfg : people()[x.pid] || {}; }
+  function arkWho(r) { var x = roomInfo(r); return x.group ? {} : x.pid === 'main' ? cfg : people()[x.pid] || {}; }
   function arkSync(o) { return o.mt_sync == null ? '17' : String(o.mt_sync); }        // 동기화율 (따로 안 적으면 17)
   function arkStage(n) { return n == null ? '기록 없음' : n >= 95 ? '폭주 직전' : n >= 80 ? '감각 과부하' : n >= 50 ? '주의' : '안정'; }
   function arkNote(n, sy) {
@@ -4158,7 +4158,6 @@
     arkRooms(r).forEach(function (id) { var ch = (stores[id] || {}).chat || []; for (var i = ch.length - 1; i >= 0; i--) { var k = ch[i].ark; if (k && (k.k === 'out' || k.k === 'back') && !ch[i].hid) { if (!best || ch[i].at > best.m.at) best = { id: id, m: ch[i] }; break; } } });
     return best && best.m.ark.k === 'out' ? best : null;
   }
-  function arkHist(r) { var a = []; arkRooms(r).forEach(function (id) { ((stores[id] || {}).chat || []).forEach(function (m) { if (typeof m.mt === 'number' && !m.hid) a.push([m.at, m.mt]); }); }); return a.sort(function (x, y) { return x[0] < y[0] ? -1 : 1; }).slice(-24).map(function (x) { return x[1]; }); }
   async function arkBack(r, w) {        // 돌아옴: 나갔던 방에 기록을 남기고 바로 답을 받음 (다른 기기가 먼저 했으면 안 함)
     var row = { id: uid('m'), from: 'me', text: '', at: stamp(), dev: DEV, ark: { k: 'back' } }, did = false;
     try {
@@ -4174,16 +4173,30 @@
     roomList().forEach(function (x) { if (w || x.group || x.self || !mtOf(x.id) || hidRoom(x.id)) return; var a = arkAway(x.id); if (a && Date.parse(a.m.ark.until || 0) <= t && !busyR[a.id]) w = a; });
     if (!w) return; arkTick = true; try { await arkBack(w.id, w); } finally { setTimeout(function () { arkTick = false; }, 30000); }
   }, 15000);
-  function arkWave(hs, W, H) {        // 기록을 그대로 파형으로: 수치가 높던 때일수록 크고 거칠게
-    if (!hs.length) return 'M0 ' + H / 2 + 'H' + W;
-    var d = '', ph = 0, N = 260;
-    for (var i = 0; i <= N; i++) {
-      var f = hs.length > 1 ? i / N * (hs.length - 1) : 0, a = Math.floor(f), b = Math.min(hs.length - 1, a + 1), v = (hs[a] + (hs[b] - hs[a]) * (f - a)) / 100, jag = Math.max(0, v - .4) / .6;
-      ph += .16 + v * .2;
-      var y = Math.sin(ph) * (1 - jag * .45) + jag * .55 * Math.sin(ph * 2.7 + 1) ;
-      d += (i ? 'L' : 'M') + (i / N * W).toFixed(1) + ' ' + (H / 2 - y * (H / 2 - 2) * (.16 + v * .84)).toFixed(1);
-    }
-    return d;
+  function arkWave(cv, n) {        // 흐르는 파형: 수치가 높을수록 크고 빠르고 거칠게. 창이 닫히면 멈춤
+    var g = cv.getContext('2d'), v = (n || 0) / 100, rough = Math.max(0, (v - .45) / .55), D = Math.min(3, devicePixelRatio || 1), W = 0, H = 0, ph = 0, last = 0;
+    var C = n >= 80 ? ['255,92,80', '255,170,120'] : n >= 50 ? ['255,178,84', '255,226,170'] : ['64,206,200', '150,190,255'];
+    var L = 7, amp = .2 + v * .72, sp = .9 + v * 2.6, fr = 1.5 + v * 2.2;
+    (function draw(t) {
+      if (!cv.isConnected) return;
+      var w = cv.clientWidth, h = cv.clientHeight; if (w !== W || h !== H) { W = w; H = h; cv.width = w * D; cv.height = h * D; }
+      ph += Math.min(50, t - last || 0) / 1000 * sp; last = t;
+      g.setTransform(D, 0, 0, D, 0, 0); g.clearRect(0, 0, W, H); g.globalCompositeOperation = 'lighter';
+      for (var k = L - 1; k >= 0; k--) {
+        var a = (k ? .42 - k * .045 : 1), c = k % 2 ? C[1] : C[0], gr = g.createLinearGradient(0, 0, W, 0);
+        gr.addColorStop(0, 'rgba(' + c + ',0)'); gr.addColorStop(.25, 'rgba(' + c + ',' + a * .75 + ')'); gr.addColorStop(.5, 'rgba(' + (k ? c : '255,255,255') + ',' + a + ')'); gr.addColorStop(.75, 'rgba(' + c + ',' + a * .75 + ')'); gr.addColorStop(1, 'rgba(' + c + ',0)');
+        g.strokeStyle = gr; g.lineWidth = k ? 1 : 1.8; g.beginPath();
+        for (var x = 0; x <= W; x += 2) {
+          var u = x / W, e = Math.pow(Math.sin(Math.PI * u), 2.2), q = u * Math.PI * 2 * fr;
+          var y = Math.sin(q - ph * 1.6 + k * .28) * .72 + Math.sin(q * .53 - ph * .9 + k * .5) * .28;
+          if (rough) y = y * (1 - rough * .3) + rough * .42 * Math.sin(q * 4.3 - ph * 4.1 + k * .6) * (.6 + .4 * Math.sin(ph * 1.7 + u * 5));
+          y *= e * amp * (1 - k * .15) * (H / 2 - 3);
+          if (x) g.lineTo(x, H / 2 + y); else g.moveTo(x, H / 2 + y);
+        }
+        g.stroke();
+      }
+      requestAnimationFrame(draw);
+    })(0);
   }
   function arkAct(k) {
     var r = room, x = roomInfo(r), v = mtOf(r); if (!v) return;
@@ -4200,16 +4213,33 @@
     if (k === 'check') { send({ ark: { k: 'check', n: v.n, sync: sy, note: arkNote(v.n, sy) } }); return; }
     send({ ark: k === 'out' ? { k: 'out', until: stamp(new Date(Date.now() + (12 + Math.random() * 28) * 60000)) } : { k: 'burst' } });
   }
+  function arkInfo(o) {        // 상태창 정보: '항목: 값' 한 줄씩. 비어 있으면 캐릭터 설정에서 같은 항목을 찾아 씀
+    var t = o.mt_info || '', own = !!t.trim(), out = { rows: [], sign: [] };
+    (own ? t : ((o.prompt || {}).character || '')).split('\n').forEach(function (l) {
+      var m = /^[\s\-*•]*([^:：]{1,12}?)\s*[:：]\s*(.+?)\s*$/.exec(l); if (!m) return;
+      var k = m[1].replace(/\*/g, '').trim(), v = m[2].replace(/\*/g, '').trim(), g = /^징조\s*(\d+)/.exec(k);
+      if (g) { out.sign.push([+g[1], v]); return; }
+      if (k === '등급' && !out.grade) { out.grade = v; return; }
+      if (own || (/^(속성|능력|능력명|소속)$/.test(k) && v.length <= 24)) out.rows.push([k, v]);
+    });
+    out.sign.sort(function (a, b) { return b[0] - a[0]; });
+    return out;
+  }
   function arkTone(n) { return n >= 80 ? 'hot' : n >= 50 ? 'warm' : ''; }
   function arkBox(step) {        // 상태창
     var v = mtOf(room); if (!v) return;
-    var n = v.n, aw = arkAway(room), hs = arkHist(room), sy = arkSync(arkWho(room)), W = 360, H = 170, dis = function (c) { return c ? ' disabled' : ''; };
-    layer.className = 'layer mid';
-    layer.innerHTML = '<div class="box arkb ' + arkTone(n) + '"><div class="arkv"><svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true"><path d="' + arkWave(hs, W, H) + '"/></svg><strong aria-label="' + esc(v.name + (n == null ? '' : ' ' + n + '%')) + '">' + (n == null ? '-' : n) + '</strong></div>'
-      + '<p><b>' + (aw ? '임무 중' : arkStage(n)) + '</b>' + (sy !== '' ? '<span>동기화율 ' + esc(sy) + '%</span>' : '') + '</p>'
+    var n = v.n, aw = arkAway(room), sy = arkSync(arkWho(room)), dis = function (c) { return c ? ' disabled' : ''; };
+    layer.className = 'layer arkl ' + arkTone(n);
+    var x = roomInfo(room), me = roomMe(room), inf = arkInfo(arkWho(room)), sg = inf.sign.find(function (q) { return n >= q[0]; }), row = function (a, b) { return '<div><dt>' + esc(a) + '</dt><dd>' + esc(b) + '</dd></div>'; };
+    layer.innerHTML = '<div class="arkbg" aria-hidden="true"></div><button type="button" class="arkx" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>'
+      + '<div class="arkb"><div class="arkh"><span class="av arkp"></span><div><b>' + esc(pname(x.pid)) + '</b>' + (inf.grade ? '<span>' + esc(inf.grade) + '</span>' : '') + '</div></div>'
+      + '<div class="arkm"><div><strong>' + (n == null ? '-' : n + '<small>%</small>') + '</strong><p><b>' + (aw ? '임무 중' : arkStage(n)) + '</b>' + esc(v.name) + '</p></div><canvas aria-hidden="true"></canvas></div>'
+      + '<dl>' + (sg ? '<div class="on"><dt>징조</dt><dd>' + esc(sg[1]) + '</dd></div>' : '') + inf.rows.map(function (q) { return row(q[0], q[1]); }).join('') + row('전속 가이드', pname(me === 'me' ? 'me' : me)) + (sy !== '' ? row('동기화율', sy + '%') : '') + '</dl></div>'
       + '<div class="arka">' + (step === 'g' ? ARK_T.map(function (t) { return '<button type="button" data-gt="' + t + '">' + t + '</button>'; }).join('')
-        : '<button type="button" data-ak="' + (aw ? 'back' : 'out') + '">' + (aw ? '복귀' : '임무') + '</button><button type="button" data-ak="guide"' + dis(aw) + '>가이딩</button><button type="button" data-ak="check"' + dis(aw || n == null) + '>검진</button><button type="button" data-ak="burst"' + dis(aw) + '>폭주</button>') + '</div></div>';
-    layer.hidden = false;
+        : '<button type="button" data-ak="' + (aw ? 'back' : 'out') + '">' + (aw ? '복귀' : '임무') + '</button><button type="button" data-ak="guide"' + dis(aw) + '>가이딩</button><button type="button" data-ak="check"' + dis(aw || n == null) + '>검진</button><button type="button" data-ak="burst"' + dis(aw) + '>폭주</button>') + '</div>';
+    avatarHTML($('.arkp', layer), x.pid); if (pphoto(x.pid)) avatarHTML($('.arkbg', layer), x.pid);
+    layer.hidden = false; arkWave($('canvas', layer), n); syncBar();
+    layer.onclick = function (e) { if (!e.target.closest('.arka button')) closeLayer(); };        // 빈 곳이나 X로 닫기
     $('.arka', layer).onclick = function (e) {
       var t = e.target.closest('button'); if (!t || t.disabled) return; haptic();
       if (t.dataset.gt) { closeLayer(); send({ ark: { k: 'guide', t: t.dataset.gt } }); } else arkAct(t.dataset.ak);
@@ -6037,7 +6067,7 @@
       + '<div class="two">' + fld('max_chat_replies_per_day', '하루 답장 한도', { num: 1, min: 1, max: 999 }) + fld('max_letter_replies', '편지 답글 한도', { num: 1, min: 0, max: 50 }) + '</div>'
       + fld('memory_every', '기억 정리 주기 (메시지)', { num: 1, min: 5, max: 500 })
       + '<div class="two">' + fld('history', '읽을 대화 (개)', { num: 1, min: 4, max: 200 }) + fld('history_days', '읽을 대화 (일)', { num: 1, step: 0.5, min: 0.5, max: 60 }) + '</div></details>';
-    h += secOpen('memory', '기억') + '<select class="memsel" id="memRoom">' + roomList().filter(function (x) { return x.id === 'main' || x.id === memRoom || listed(x); }).map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === memRoom ? ' selected' : '') + '>' + esc(x.name + (x.era === 'now' ? ' · 현대' : '') + (x.face ? ' · 현실' : '')) + '</option>'; }).join('') + '</select>'
+    h += secOpen('memory', '기억') + '<select class="memsel" id="memRoom">' + roomList().filter(function (x) { return x.id === 'main' || x.id === memRoom || listed(x); }).map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === memRoom ? ' selected' : '') + '>' + esc(x.name + (x.era === 'now' && !arkWho(x.id).world ? ' · 현대' : '') + (x.face ? ' · 현실' : '')) + '</option>'; }).join('') + '</select>'
       + '<div class="fld"><label for="memTa">지금 기억<small id="memLeft"></small></label><textarea id="memTa"></textarea></div>'
       + '<div class="btns"><button class="btn" type="button" id="memSave" disabled>기억 저장</button><button class="btn" type="button" id="memRun">지금 다시 정리</button></div><div id="memLog"></div>'
       + '<div class="fld dlyhd"><label>하루 결산</label></div><div class="btns"><button class="btn" type="button" id="dlyRun">어제 결산 다시 만들기</button><button class="btn" type="button" id="dlyCopy">최근 7일 복사</button></div><div id="dlyList"></div></details>';
