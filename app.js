@@ -2598,7 +2598,7 @@
   $('#fAdd').onclick = function () { editFriend(null); };
   var MEKEY = { real: 'user_real', name: 'user_name', photo: 'user_photo', status: 'user_status', character: 'prompt.user', cover: 'user_cover', look: 'user_look', lookx: 'user_lookx', wear: 'user_wear' };
   function pcover(pid) { var pp = persona(pid); if (pp) return pp.cover; return pid === 'me' ? cfg.user_cover : pid === 'main' ? cfg.ai_cover : (people()[pid] || {}).cover; }
-  function fkey(pid, k) { if (pid === 'me') return MEKEY[k]; if (String(pid).indexOf('me:') === 0) return 'personas.' + pid.slice(3) + '.' + ({ character: 'info' }[k] || k); return pid === 'main' ? ({ name: 'ai_name', photo: 'ai_photo', status: 'status', nick: 'ai_nick', look: 'nai_look', lookx: 'nai_lookx', wear: 'nai_wear', cover: 'ai_cover', pick: 'nai_pick_main' }[k] || 'prompt.' + k) : 'people.' + pid + '.' + ({ name: 'ai_name', photo: 'ai_photo', status: 'status', nick: 'nick', look: 'nai_look', lookx: 'nai_lookx', wear: 'nai_wear', cover: 'cover', world: 'world', pick: 'nai_pick' }[k] || 'prompt.' + k); }
+  function fkey(pid, k) { if (pid === 'me') return MEKEY[k]; if (String(pid).indexOf('me:') === 0) return 'personas.' + pid.slice(3) + '.' + ({ character: 'info' }[k] || k); return pid === 'main' ? ({ name: 'ai_name', photo: 'ai_photo', status: 'status', nick: 'ai_nick', look: 'nai_look', lookx: 'nai_lookx', wear: 'nai_wear', cover: 'ai_cover', pick: 'nai_pick_main', mtn: 'mt_name', mtr: 'mt_rule' }[k] || 'prompt.' + k) : 'people.' + pid + '.' + ({ name: 'ai_name', photo: 'ai_photo', status: 'status', nick: 'nick', look: 'nai_look', lookx: 'nai_lookx', wear: 'nai_wear', cover: 'cover', world: 'world', pick: 'nai_pick', mtn: 'mt_name', mtr: 'mt_rule' }[k] || 'prompt.' + k); }
   function swipeDown(el, scroller, onClose) {
     var sy = 0, sx = 0, dy = 0, t0 = 0, on = false, dir = '';
     el.addEventListener('touchstart', function (e) {
@@ -3308,12 +3308,14 @@
         + '<div class="fld"><label for="feFace">현실방 문체 지침</label><textarea id="feFace"></textarea></div>'
         + '<div class="fld"><label for="feRels">관계</label><textarea id="feRels" placeholder="이름: 관계"></textarea></div>'
         + (pid === 'main' ? '' : '<div class="fld"><label for="feWn">세계관 이름</label><input id="feWn" maxlength="20"></div><div class="fld"><label for="feWt">세계관</label><textarea id="feWt"></textarea></div>')
+        + '<div class="fld"><label for="feMn">수치 이름</label><input id="feMn" maxlength="16"></div><div class="fld"><label for="feMr">수치 규칙</label><textarea id="feMr"></textarea></div>'
         + ((cfg.nai_styles || []).length ? '<div class="fld"><label for="feSt">그림체</label><select id="feSt">' + stOpts(cfg.nai_styles, isNew ? '' : pid === 'main' ? cfg.nai_pick_main : (people()[pid] || {}).nai_pick, '설정 따라가기') + '</select></div>' : '')
         + '<div class="fld"><label for="feLook">외모 태그</label><p>사진을 그림으로 그릴 때 본인이 나오면 들어가는 NovelAI 태그</p><textarea id="feLook"></textarea></div><div class="fld"><label for="feWear">의상 태그</label><textarea id="feWear" class="sm"></textarea></div><div class="fld"><label for="feLookX">웃을 때 태그</label><textarea id="feLookX" class="sm"></textarea></div>')
       + (!isNew && pid !== 'main' && pid !== 'me' ? '<div class="btns"><button class="btn del" type="button" id="feDel">' + (persona(pid) ? '멀티프로필 삭제' : '친구 삭제') + '</button></div>' : '') + '</div>';
     $('#feName').value = src.name || ''; if ($('#feReal')) $('#feReal').value = src.real || ''; if ($('#feNick')) $('#feNick').value = isNew ? '' : pnick(pid); $('#feStat').value = src.status || '';
     $('#feChar').value = src.prompt.character || ''; if ($('#feEx')) { $('#feEx').value = src.prompt.examples || ''; $('#feRule').value = src.prompt.rules || ''; $('#feFace').value = src.prompt.face || FACE_DEF[src.name || ''] || ''; } if ($('#feRels')) $('#feRels').value = src.prompt.rels != null ? src.prompt.rels : (REL_DEF[id] || '');
     if ($('#feLook')) $('#feLook').value = isNew ? '' : (pid === 'me' ? cfg.user_look : persona(pid) ? persona(pid).look : pid === 'main' ? cfg.nai_look : (people()[pid] || {}).nai_look) || '';
+    if ($('#feMn')) { var mo = isNew ? {} : pid === 'main' ? cfg : people()[pid] || {}; $('#feMn').value = mo.mt_name || ''; $('#feMr').value = mo.mt_rule || ''; }
     if ($('#feWn')) {
       var wName = isNew ? '' : (people()[pid] || {}).world || ''; $('#feWn').value = wName; $('#feWt').value = (cfg.worlds || {})[wName] || '';
       $('#feWn').onchange = function () { var t = (cfg.worlds || {})[this.value.trim()]; if (t) { $('#feWt').value = t; grow($('#feWt')); } };      // 이미 있는 세계관 이름이면 내용을 불러옴
@@ -3361,6 +3363,7 @@
       vals.cover = cover;
       if ($('#feLook')) vals.look = $('#feLook').value.trim();
       if ($('#feLookX')) vals.lookx = $('#feLookX').value.trim();
+      if ($('#feMn')) { vals.mtn = $('#feMn').value.trim(); vals.mtr = $('#feMr').value.trim(); }
       if ($('#feSt')) vals.pick = $('#feSt').value;
       if ($('#feWear')) vals.wear = $('#feWear').value.trim();
       if ($('#feRel')) vals.rel = $('#feRel').value.trim();
@@ -4122,7 +4125,26 @@
     affOf.n = best && typeof best.affs === 'number' ? Math.max(0, Math.min(5, best.affs)) : best && typeof best.affn === 'number' ? Math.max(0, Math.min(5, Math.round(best.affn / 20))) : null;        // 가까운 정도: 여섯 칸 중 몇 번째 (있으면)
     return best ? best.aff : '';
   }
-  function renderState() {        // 현실방(한 줄): 지금 상태(시각 · 장소 · 의상 · 자세 · 상황)를 위에 접어 두기
+  function mtOf(r) {          // 수치(가이딩 등) 지금 값: 같은 프로필로 그 사람과 쓰는 방들 중 제일 최근 것. 수치를 안 쓰는 캐릭터면 null
+    var x = roomInfo(r); if (!x || x.group || x.self) return null;
+    var o = x.pid === 'main' ? cfg : people()[x.pid] || {}; if (!o.mt_name) return null;
+    var me = roomMe(r), best = null;
+    roomList().filter(function (y) { return !y.group && !y.self && y.pid === x.pid && roomMe(y.id) === me; }).map(function (y) { return y.id; }).concat([r]).forEach(function (id) {
+      var ch = (stores[id] || {}).chat || [];
+      for (var i = ch.length - 1; i >= 0; i--) if (typeof ch[i].mt === 'number' && !ch[i].hid) { if (!best || ch[i].at > best.at) best = ch[i]; break; }
+    });
+    return { name: o.mt_name, n: best ? best.mt : null };
+  }
+  function renderMeter() {
+    var v = mtOf(room), bar = $('#mtb');
+    if (!v) { if (bar) bar.remove(); return; }
+    if (!bar) { bar = document.createElement('div'); bar.id = 'mtb'; bar.className = 'mtb'; bar.innerHTML = '<span></span><i><u></u></i><b></b>'; }
+    var at = $('#fst') || log; if (bar.nextElementSibling !== at) at.before(bar);
+    bar.querySelector('span').textContent = v.name; bar.querySelector('b').textContent = v.n == null ? '-' : v.n + '%';
+    bar.querySelector('u').style.width = (v.n || 0) + '%'; bar.classList.toggle('hot', v.n >= 80); bar.classList.toggle('warm', v.n >= 50 && v.n < 80);
+  }
+  function renderState() { renderState0(); renderMeter(); }
+  function renderState0() {        // 현실방(한 줄): 지금 상태(시각 · 장소 · 의상 · 자세 · 상황)를 위에 접어 두기
     var x = roomInfo(room), bar = $('#fst');
     var sm = x.face && !x.novel ? store.chat.slice().reverse().find(function (m) { return m.state && m.state.length && !m.hid; }) : null;
     if (!sm) { if (bar) bar.remove(); return; }

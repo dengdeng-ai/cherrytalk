@@ -248,6 +248,7 @@ def person_cfg(cfg, pid):
     c['nai_wear'] = p.get('nai_wear') or ''
     c['_world'] = pworld(cfg, pid)
     c['_pick'] = p.get('nai_pick') or ''
+    c['mt_name'], c['mt_rule'] = p.get('mt_name') or '', p.get('mt_rule') or ''
     return c
 
 
@@ -911,6 +912,41 @@ def last_aff(store, cfg):
                 break
     LAST_AFFN = best[2] if isinstance(best[2], int) else None
     return best[1]
+
+
+def last_mt(store, cfg):
+    """캐릭터에 정해 둔 수치(예: 가이딩 필요 수치)의 지금 값: 같은 프로필로 그 사람과 쓰는 방들(문자 · 현실) 중 제일 최근 것. (값, 적힌 시각)"""
+    best = ('', None)
+    me, pid, here = persona_of(cfg, ROOM), room_pid(cfg), ROOM or 'main'
+    rows = [store['view']]
+    for rid, _, _ in one_rooms(cfg, pid):
+        if rid != here and persona_of(cfg, rid) == me:
+            try:
+                rows.append((load('data/chat.json' if rid == 'main' else f'data/rooms/{rid}.json', None) or {}).get('chat') or [])
+            except Exception:
+                continue
+    for ch in rows:
+        for r in reversed(ch):
+            if isinstance(r.get('mt'), int) and not r.get('hid'):
+                if str(r.get('at') or '') > best[0]:
+                    best = (str(r['at']), r['mt'])
+                break
+    return best[1], best[0]
+
+
+def mt_note(store, cfg):
+    nm = str(cfg.get('mt_name') or '').strip()
+    if GROUP or not nm:
+        return ''
+    v, at = last_mt(store, cfg)
+    an = C(cfg, 'ai_name')
+    rule = names(cfg, str(cfg.get('mt_rule') or '').strip())
+    return (f"\n\n# {nm} ({an}의 지금 상태, 0~100)\n" + (f"직전: {v} ({say_gap(mins(at, stamp())).replace(' 만에', '')} 전)\n" if v is not None else '직전: 아직 없음. 지금 상황에 맞는 값으로 시작해.\n') +
+            (rule + '\n' if rule else '') +
+            f"- 답 맨 끝에 <수치>숫자</수치> 를 붙여. 이번 답까지 일어난 일을 반영한 값이야. 예: <수치>34</수치>\n"
+            "- 대개 0~3씩만 움직여. 크게 바뀌는 건 그럴 만한 일이 실제로 있었을 때만.\n" +
+            ('' if FACE else '- 지금은 떨어져서 연락하는 중이라, 직접 만나야 되는 일로는 안 바뀌어.\n') +
+            f"- 값에 맞게 몸 상태랑 말투에 티가 나게. 숫자를 매번 말로 꺼내지는 마.")
 
 
 def mem_host(cfg):
@@ -1813,6 +1849,7 @@ def make_chat(store, cfg):
                            "- 명사구: 지금 장면, 물건, 행동 얘기는 빼고 {u}을(를) 대하는 마음만. 예: 귀찮은 후배 / 신경 쓰이는 애 / 편한 동생\n"
                            f"- 지금 사이: 다음 여섯 중 하나를 글자 그대로. {' → '.join(AFF_ST)}\n"
                            "- 캐릭터 설정의 관계 진행 속도 그대로. 한두 마디로 안 바뀌어. 사이가 다음 칸으로 넘어가는 건 그럴 만한 일이 쌓였을 때만이고, 바뀐 게 없으면 명사구도 사이도 직전 그대로 다시 적어. 점수나 숫자는 쓰지 마.")
+    prompt += mt_note(store, cfg)
     status_push = ''
     if cfg.get('ai_status', True):
         cur = {k: status_of(cfg, k) for k, _ in GROUP} if GROUP else {room_pid(cfg): status_of(cfg, room_pid(cfg))}
@@ -1841,6 +1878,14 @@ def make_chat(store, cfg):
                    '검색했다는 말이나 출처는 붙이지 말고, 캐릭터가 원래 알거나 방금 폰으로 찾아본 것처럼 캐릭터 말투로. 필요 없으면 검색하지 마.')
     text, model = gemini(models(cfg, 'light'), system_prompt(cfg), prompt, temperature=float(C(cfg, 'temperature')),
                          think_level=think(cfg, 'chat'), images=imgs, web=web)
+    mt = None
+    mt_ = re.search(r'<\s*수치\s*>\s*(\d{1,3})[^<]*(?:<\s*/\s*수치\s*>)?', text or '')
+    if mt_ and cfg.get('mt_name') and not GROUP:
+        mt = max(0, min(100, int(mt_.group(1))))
+        was = last_mt(store, cfg)[0]
+        if was is not None:          # 한 번에 너무 튀지 않게
+            mt = max(was - 45, min(was + 30, mt))
+    text = re.sub(r'<\s*수치\s*>[^<\n]*(?:<\s*/\s*수치\s*>)?', '', text or '').strip()
     at = stamp()
     stat, text = pick_status(cfg, text) if cfg.get('ai_status', True) else ({}, text)
     if stat:
@@ -1973,6 +2018,8 @@ def make_chat(store, cfg):
             items[-1]['hang'] = True
     elif not FACE:
         draw_photos(cfg, items)
+    if mt is not None and items:
+        items[-1]['mt'] = mt
     if aff and items and not GROUP:
         items[-1]['aff'] = aff          # 호감(지금 {user}를 어떻게 보는지 한 줄)
         if affn is not None:
@@ -3391,7 +3438,7 @@ def push(cfg, patch):
         return                              # 통화 중 대사는 알림 안 보냄
     if patch.get('chat'):
         # 말풍선마다 알림 하나씩 (카톡처럼). 첫 알림에 답장 내용을 실어서 앱이 바로 띄우게
-        keep = ('id', 'from', 'who', 'text', 'at', 'img', 'land', 'caption', 'money', 'sticker', 'amb', 'call', 'ring', 'state', 'rc', 'first', 'model', 'aff', 'affn', 'affs', 'reply')
+        keep = ('id', 'from', 'who', 'text', 'at', 'img', 'land', 'caption', 'money', 'sticker', 'amb', 'call', 'ring', 'state', 'rc', 'first', 'model', 'aff', 'affn', 'affs', 'reply', 'mt')
         extra = {'items': [{k: r[k] for k in keep if k in r} for r in patch['chat']], 'upto': patch.get('answered_upto') or '',
                  'react': patch.get('react'), 'got': patch.get('got')}
         for i, r in enumerate(patch['chat'][:8]):
