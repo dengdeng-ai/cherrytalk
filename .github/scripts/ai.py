@@ -394,7 +394,7 @@ def own_world(cfg):
 def chat_how(cfg):
     """메신저 쓰는 법. 따로 세계관이 있는 캐릭터한테는 공통 칸(서미르 말투 기준) 대신 중립적인 것만"""
     if own_world(cfg):
-        return '말풍선 1~3개. 캐릭터 설정의 말투랑 말투 예시를 그대로 살려서, 그 사람이 진짜로 이 상대한테 보낼 법한 톡으로. 예시의 어미, 호칭, 장난치는 방식, 문장 길이를 따라가. 예시에 없는 퉁명스러운 단답이나 명령조는 쓰지 마.'
+        return '말풍선 1~2개(할 말이 정말 많을 때만 3개), 하나에 한 문장, 20자 안팎. 길어도 35자를 넘기지 마. 캐릭터 설정의 말투랑 말투 예시를 그대로 살려서, 그 사람이 진짜로 이 상대한테 보낼 법한 톡으로. 예시의 어미, 호칭, 장난치는 방식을 따라가. 짧아도 다정하게. 설명, 비유, 덧말을 줄줄이 붙이지 말고 제일 하고 싶은 말 하나만. 예시에 없는 퉁명스러운 단답이나 명령조는 쓰지 마.'
     return P(cfg, 'chat', '짧은 말풍선 1~3개. 메신저처럼 자연스럽게.')
 
 
@@ -1020,7 +1020,7 @@ def ark_away(rows):
 
 
 def ark_can_go(store, cfg):
-    """캐릭터가 스스로 임무 나가도 되는 때: 문자방, 임무 중 아님, 수치 80 미만, 지난 임무에서 5시간 넘게 지남"""
+    """캐릭터가 스스로 임무 나가도 되는 때: 문자방, 임무 중 아님, 수치 80 미만, 지난 임무에서 1시간 반 넘게 지남"""
     if FACE or not own_world(cfg) or not str(cfg.get('mt_name') or '').strip():
         return False
     rows = same_rooms(store, cfg)
@@ -1028,7 +1028,7 @@ def ark_can_go(store, cfg):
         return False
     last = max([str(r.get('at') or '') for ch in rows for r in ch if (r.get('ark') or {}).get('k') in ('out', 'back', 'burst', 'ward')] or [''])
     gap = mins(last, stamp()) if last else None
-    return gap is None or gap >= 300
+    return gap is None or gap >= 90
 
 
 def ark_go(store, cfg, model, mt=None):
@@ -1894,7 +1894,9 @@ def make_chat(store, cfg):
         extras.append(names(cfg, P(cfg, 'photo', '사진: 말풍선 하나를 통째로 (사진: 무엇을 찍은 건지 짧게)')).lstrip('- '))
         extras.append('음성메시지(손이 안 비거나, 지쳤거나, 글로 치기 애매한 말일 때): 말풍선 하나를 통째로 (음성메시지: 목소리 느낌 · 한 말). 예: (음성메시지: 숨찬 목소리로 · 나 방금 끝났어). 한 말은 입으로 한 그대로 한두 문장')
         if ark_can_go(store, cfg):
-            extras.append('임무 나가기(갑자기 호출이 왔거나 나갈 때가 된 흐름일 때만): 나간다는 말을 하고 맨 마지막 줄에 (임무 투입). 이걸 안 썼으면 지금 나간다고 하지 마')
+            extras.append('임무 나가기(네가 있는 곳은 사람을 쉬지 않고 굴려서 호출이 잦아. 이건 가끔보다 자주 써도 돼): 나간다는 말을 하고 맨 마지막 줄에 (임무 투입). 이걸 안 썼으면 지금 나간다고 하지 마')
+            if random.random() < .08:          # 대화 중에 갑자기 호출
+                prompt += '\n\n# 방금 생긴 일\n호출이 와서 지금 바로 임무에 나가야 해. 상대 말에 짧게 답하고 나간다고 한 다음, 맨 마지막 줄에 (임무 투입) 을 꼭 써.'
     prompt += fix_josa('\n\n# 지킬 것'
                        '\n- 방금 온 말에 먼저 반응해. 오타나 대충 친 말은 바로 앞 흐름에 넣어 보고 제일 말 되는 뜻으로 읽어. 정말 모르겠으면 되물어.'
                        + ('\n- 성격, 말투, 거리감은 캐릭터 설정이랑 상대 프로필에 적힌 관계 그대로. 거기 적힌 호칭, 애칭, 애정 표현, 챙김은 아끼지 말고 그대로 써. 애칭은 답마다 붙이진 말고 자연스럽게 자주. 위의 쓰는 법이 캐릭터 설정이랑 다르면 캐릭터 설정이 먼저야.'
@@ -1908,6 +1910,8 @@ def make_chat(store, cfg):
     if own_world(cfg):
         if not FACE or not NOVEL:
             prompt += '\n- 글말체(~했다, ~이다)로 쓰지 말고 입말로. 어미는 말투 예시를 따라가.'
+            if not FACE and not call_id_peek(store, pending):
+                prompt += '\n- 앞에서 네가 길게 썼더라도 이번엔 짧게. 다 쓰고 나서 35자 넘는 말풍선은 줄이고, 없어도 되는 말풍선은 지워. 상대가 진지하게 긴 얘기를 했을 때만 조금 길어져도 돼.'
     elif not FACE or not NOVEL:
         prompt += ('\n- 말끝 \'~다\'는 한 답에 많아야 하나. 나머지는 카톡 반말(~어, ~지, ~냐, ~네, ~거든, 툭 끊기).'
                    + (' 띄어쓰기는 카톡 치듯 짧은 말은 붙여(뭐하냐, 왜그래). 너무 다 붙이진 말고.' if cfg.get('loose_space', True) else ''))
@@ -2430,7 +2434,7 @@ def make_first(store, cfg):
               + (('\n- 이번에는 문자 말고 전화를 걸 생각이야. 지금 시각이나 흐름상 전화가 정말 어색한 게 아니면, 다른 말 없이 (전화) 한 줄만 써.' if call_now else
                   '\n- 문자 대신 전화를 거는 게 더 캐릭터다우면(급한 용건, 할 말이 길 때, 문자 치기 귀찮을 때) 다른 말 없이 (전화) 한 줄만 써. 가끔만.') if can_call else ''))
     may_go = not GROUP and not ign and not call_now and ark_can_go(store, cfg)
-    go_now = may_go and random.random() < .3          # 몇 번에 한 번은 임무 나가는 길에 연락
+    go_now = may_go and random.random() < .5          # 몇 번에 한 번은 임무 나가는 길에 연락
     if go_now:
         prompt += '\n- 이번에는 방금 호출이 와서 임무 나가기 직전이야. 나간다고 성격대로 짧게 한두 마디만 보내. 언제 오는지 장담하지 마.'
     text, model = gemini(models(cfg, 'light'), system_prompt(cfg), prompt, temperature=float(C(cfg, 'temperature')),
